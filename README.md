@@ -1,25 +1,34 @@
 # Lying Circles
 
-Ein Social-Deduction-Spiel für den Browser, zum Selbsthosten: Ihr sitzt im Kreis, einige lügen,
-und ein Mensch leitet die Partie. Sprache und Video sind eingebaut, mit privaten Gesprächsräumen.
-Mitspielen geht ohne Konto, nur mit einem Link.
+Social-Deduction-Spiele für den Browser, zum Selbsthosten: Ihr sitzt im Kreis, und einige lügen.
+Sprache und Video sind eingebaut, mit privaten Gesprächsräumen. Mitspielen geht ohne Konto, nur mit
+einem Link. Zwischen zwei Partien könnt ihr im selben Raum das Spiel wechseln.
 
-Name, Rollen, Texte und Gestaltung sind eigenständig. Das mitgelieferte Rollenset heißt
-„Die erloschene Sternwarte“.
+Namen, Rollen, Texte und Gestaltung sind eigenständig.
 
-## Ablauf einer Partie
+## Spiele
 
-1. Wer einen Raum öffnet, übernimmt die Spielleitung und verschickt den Link. Im Warteraum lässt sich
-   eine zweite Person aus dem Kreis in die Spielleitung holen, mit denselben Rechten.
-2. Die Spielleitung wählt Rollen aus, verteilt sie zufällig und beginnt die Partie.
-3. **Nachts** sind alle allein in ihrer Kammer. Die Spielleitung besucht sie der Reihe nach oder
-   schreibt ihnen. Was sie nachts ändert, wird erst am Morgen sichtbar.
-4. **Tagsüber** ziehen sich alle in Gesprächsräume zurück. Türen lassen sich von innen abschließen.
-5. Bei offenen **Nominierungen** sind alle im Kuppelsaal. Verbannt wird, wer die meisten Hände
-   bekommt, mindestens aber von der Hälfte der Leuchtenden. Bei Gleichstand passiert nichts.
-6. Erloschene reden weiter mit und haben noch genau eine Stimme.
+| Spiel                     | Worum es geht                                                           | Personen | Leitung      |
+| ------------------------- | ----------------------------------------------------------------------- | -------- | ------------ |
+| Die erloschene Sternwarte | Viele Rollen mit Fähigkeiten, private Gespräche, Nominierungen          | 5–15     | 1–2 Menschen |
+| Werwölfe                  | Nachts jagt das Rudel, tagsüber wählt das Dorf                          | 6–20     | 1–2 Menschen |
+| Mafia                     | Wie Werwölfe, dazu Absprachen in Hinterzimmern                          | 6–20     | 1–2 Menschen |
+| Wortspion                 | Alle kennen das geheime Wort, nur die Spione nicht                      | 3–20     | Server       |
+| Zwei Waggons              | Zwei Gruppen, die sich nicht hören, tauschen nach jeder Runde Leute aus | 6–20     | Server       |
+| Der Hafenrat              | Ein Rat beschließt Erlasse, eine Minderheit sabotiert ihn               | 5–14     | Server       |
 
-Das System setzt keine Fähigkeiten selbst um. Das macht die Spielleitung.
+Beim Hafenrat sind die Rollenzahlen für 11 bis 14 Personen noch nicht erprobt. Sie stehen in einer
+Tabelle in `backend/internal/games/council/council.go`.
+
+**Mit Spielleitung:** Wer den Raum öffnet, leitet die Partie, kennt alle Rollen und spielt nicht mit. Eine
+zweite Person lässt sich dazuholen. Fähigkeiten setzt das System nicht selbst um, das macht die
+Spielleitung. Was sie nachts ändert, wird erst am Morgen sichtbar.
+
+**Ohne Spielleitung:** Der Server achtet auf die Regeln. Wer den Raum geöffnet hat, wählt das Spiel und
+startet es, spielt aber mit und erfährt nichts Geheimes. Verliert jemand die Verbindung und alle warten,
+kann die Raumleitung den Server für diese Person zufällig ziehen lassen.
+
+Jedes Spiel hat im Raum eine Kurzregel zum Aufklappen.
 
 ## Entwickeln
 
@@ -143,8 +152,15 @@ nicht mehr verstehen, muss `Protocol` in `internal/tunnel` erhöht werden.
 
 ```
 backend/
-  internal/game      Regeln als Zustandsmaschine; view.go entscheidet, wer was sehen darf
-  internal/roleset   Format der Rollensets und das mitgelieferte Set
+  internal/table     Was alle Spiele teilen: Personen, Plätze, Räume, Türen; Schnittstelle Game
+  internal/games     Liste aller Spiele, darunter je ein Paket mit den Regeln:
+    led              Sternwarte, Werwölfe und Mafia, also alles mit Spielleitung
+    wordspy          Wortspion
+    carriages        Zwei Waggons
+    council          Der Hafenrat
+    gametest         Spielt für die Tests zufällige Partien
+  internal/ballot    Geheime Wahl
+  internal/roleset   Format der Rollensets und die mitgelieferten Sets
   internal/room      Räume, Zugangstoken, Benachrichtigung der Verbindungen
   internal/voice     LiveKit: Token je Gesprächsraum, Entfernen von Leuten, die ihn verlassen haben
   internal/httpapi   HTTP und WebSocket
@@ -154,22 +170,54 @@ backend/
   internal/relay     TURN-Server der Zentrale
 frontend/src/app/
   core/              Protokoll, Verbindung, Sprache
-  room/              Ansichten für alle
-  leader/            Ansichten nur für die Spielleitung
+  room/              Bausteine für alle Spiele: Kreis, Räume, Sprache, Warteraum, Abstimmung, Uhr
+  games/             Ansichten je Spiel, erst bei Bedarf geladen
 ```
 
 Drei Regeln halten Geheimnisse geheim und Fremde draußen:
 
-- Clients bekommen nur, was die Person wissen darf. Neue geheime Felder gehören in `view.go` und in
-  den Test `TestPlayersOnlySeeTheirOwnSecrets`.
+- Clients bekommen nur, was die Person wissen darf. Das entscheidet die `view.go` jedes Spiels. Neue
+  geheime Felder gehören auch in dessen Test (`TestPlayersOnlySeeTheirOwnSecrets` oder `secrets`).
 - Jeder Gesprächsraum ist ein eigener LiveKit-Raum. Der Server stellt nur Token für den aktuellen Raum
   aus und wirft alle hinaus, die woanders hingehören.
 - Spielserver sind für die Zentrale fremder Code. Ihre Antworten gehen nur durch `proxy.go`, das daraus
   reine Daten macht (Test `TestHostileServerCannotActAsThePage`). TURN erreicht nur angemeldete Server.
 
+## Neues Spiel hinzufügen
+
+Oft reicht ein **Rollenset**: Alles, was Nächte, Tage und eine Spielleitung hat, braucht nur eine
+JSON-Datei (siehe unten). Für andere Regeln:
+
+1. **Backend:** ein Paket unter `internal/games` mit `Kind()`. Es erfüllt die Schnittstelle
+   `table.Game`. `table.Base` liefert Vorgaben für alles, was das Spiel nicht braucht. Danach ein
+   Eintrag in `internal/games/games.go`.
+2. **Frontend:** eine Ansicht unter `games/` und ein Eintrag in `games/registry.ts`. Kreis, Sprache,
+   Warteraum und vieles mehr liegen fertig in `room/`.
+3. **Tests:** `gametest.Play` spielt ganze Partien mit zufälligen und unsinnigen Zügen, in jeder
+   Personenzahl, und ruft bei jedem Schritt deine Prüfung auf, was jede Person sieht.
+
+Als Vorlage eignet sich `wordspy`, das kleinste Spiel. Befehle wie `pick`, `move` oder `start` gehören
+dem Raum (`internal/table/table.go`) und kommen beim Spiel nicht an.
+
+Ältere Spielserver bieten neue Spiele einfach nicht an. `Protocol` muss dafür nicht erhöht werden.
+
 ## Eigene Rollensets
 
-Die Spielleitung kann im Warteraum eine JSON-Datei laden. Vorlage:
-[`backend/internal/roleset/sternwarte.json`](backend/internal/roleset/sternwarte.json).
-`firstNight` und `otherNights` bestimmen die Reihenfolge in der Nacht, `setup` den Vorschlag je
-Personenzahl, `hint` ist als Hinweis für die Spielleitung gedacht.
+Die Spielleitung kann im Warteraum eine JSON-Datei laden. Vorlagen liegen in
+[`backend/internal/roleset`](backend/internal/roleset): `sternwarte.json`, `werwoelfe.json`, `mafia.json`.
+
+| Feld                        | Bedeutung                                                                  |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `setup`                     | Vorschlag je Personenzahl: wie viele Rollen aus welcher Gruppe             |
+| `firstNight`, `otherNights` | Reihenfolge in der Nacht, ohne Angabe schläft die Rolle                    |
+| `max`                       | Wie viele Personen die Rolle haben können, sonst eine                      |
+| `hint`                      | Hinweis, den nur die Spielleitung sieht                                    |
+| `den` (Gruppe)              | Die Gruppe wacht nachts gemeinsam in diesem Raum auf                       |
+| `rules.vote`                | `nominations`: nacheinander mit Handzeichen, `ballot`: alle gleichzeitig   |
+| `rules.talks`               | Nebenräume am Tag                                                          |
+| `rules.reveal`              | Wer ausscheidet, dessen Rolle wird aufgedeckt                              |
+| `rules.ghostVote`           | Ausgeschiedene haben noch eine Stimme                                      |
+| `words`                     | Wie Orte und Vorgänge heißen. `chamber` muss ein weibliches Hauptwort sein |
+
+Fehlen `words` oder `rules`, gelten die der Sternwarte. Die Regeln außer `vote` lassen sich im Warteraum
+umschalten.

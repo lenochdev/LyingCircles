@@ -15,14 +15,15 @@ import { ServerPicker, freeRooms } from './server-picker';
       <div class="flex-1">
         <h1 class="text-5xl font-bold tracking-tight text-balance">Lying Circles</h1>
         <p class="text-muted mt-4 max-w-prose text-lg text-pretty">
-          Ihr sitzt im Kreis, und einige von euch lügen. Redet miteinander, zieht euch zu zweit in
-          Nebenräume zurück und findet heraus, wem ihr glauben könnt. Eine Person leitet die Partie.
+          Ihr sitzt im Kreis, und einige von euch lügen. Redet miteinander und findet heraus, wem
+          ihr glauben könnt. Es gibt mehrere Spiele für 3 bis 20 Personen, mit und ohne
+          Spielleitung. Wechseln könnt ihr nach jeder Partie, im selben Raum.
         </p>
       </div>
       <section class="panel w-full md:w-80" aria-labelledby="create-title">
         <h2 id="create-title" class="panel-title">Neuen Raum öffnen</h2>
         <p class="text-muted mb-4">
-          Du übernimmst die Spielleitung. Danach bekommst du einen Link zum Einladen.
+          Danach bekommst du einen Link zum Einladen und wählst, was ihr spielt.
         </p>
         @if (list()?.central) {
           <app-server-picker
