@@ -5,7 +5,7 @@ import { HouseRules } from './house-rules';
 import { Role, RoleSet } from './protocol';
 import { suggestRoles } from './suggest';
 
-/** Where the leaders pick the roles, deal them and start the game. */
+/** Where the leaders pick the roles, draw who gets which and start the game. */
 @Component({
   selector: 'app-role-setup',
   imports: [HouseRules],
@@ -92,7 +92,7 @@ import { suggestRoles } from './suggest';
         }
         <div class="mt-4 grid grid-cols-2 gap-2">
           <button type="button" class="btn" [disabled]="!canDeal()" (click)="deal()">
-            {{ dealt() ? 'Neu verteilen' : 'Verteilen' }}
+            {{ dealt() ? 'Neu auslosen' : 'Auslosen' }}
           </button>
           <button
             type="button"
@@ -104,8 +104,9 @@ import { suggestRoles } from './suggest';
           </button>
         </div>
         <p class="text-muted mt-2 text-sm text-pretty">
-          {{ total() }} Rollen für {{ players().length }} Personen gewählt. Nach dem Verteilen
-          kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst.
+          {{ total() }} Rollen für {{ players().length }} Personen gewählt. Nach dem Auslosen kannst
+          du einzelne Rollen ändern, indem du jemanden im Kreis auswählst. Verteilt werden sie erst
+          mit „Partie beginnen“. Was du danach änderst, bleibt bei der Spielleitung.
         </p>
       </section>
     }

@@ -55,11 +55,5 @@ export class RoleBook {
     ];
   });
 
-  protected readonly groups = computed(() => {
-    const set = this.led.set();
-    return (set?.groups ?? []).map((group) => ({
-      ...group,
-      roles: set?.roles.filter((role) => role.group === group.id) ?? [],
-    }));
-  });
+  protected readonly groups = this.led.groups;
 }

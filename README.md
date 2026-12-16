@@ -22,7 +22,11 @@ Tabelle in `backend/internal/games/council/council.go`.
 
 **Mit Spielleitung:** Wer den Raum öffnet, leitet die Partie, kennt alle Rollen und spielt nicht mit. Eine
 zweite Person lässt sich dazuholen. Fähigkeiten setzt das System nicht selbst um, das macht die
-Spielleitung. Was sie nachts ändert, wird erst am Morgen sichtbar.
+Spielleitung. Wen sie nachts ausscheiden lässt, sehen die anderen erst am Morgen.
+
+Rollen werden genau einmal verteilt, beim Start der Partie. Danach führen beide Seiten ihre eigene Notiz:
+Was die Spielleitung an den Rollen ändert, erfahren die Mitspielenden nicht, und umgekehrt. Aufgedeckt wird
+am Ende (je nach Regel auch beim Ausscheiden), was die Spielleitung notiert hat.
 
 **Ohne Spielleitung:** Der Server achtet auf die Regeln. Wer den Raum geöffnet hat, wählt das Spiel und
 startet es, spielt aber mit und erfährt nichts Geheimes. Verliert jemand die Verbindung und alle warten,

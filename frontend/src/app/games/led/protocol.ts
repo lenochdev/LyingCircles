@@ -44,6 +44,8 @@ export interface Rules {
 export interface RoleGroup {
   id: string;
   name: string;
+  /** Fabled roles belong to nobody, they apply to the whole game. */
+  kind?: 'traveller' | 'fabled';
   side: Side;
   /** Where the whole group wakes up together, if it does. */
   den?: string;
@@ -83,6 +85,8 @@ export interface Fate {
   ghostVotes: number;
   role?: string;
   shown?: string;
+  /** What the player got when the roles were handed out. */
+  given?: string;
   markers?: Marker[];
   messages?: Message[];
 }
@@ -117,6 +121,7 @@ export interface LedState {
   votesNeeded: number;
   candidate?: string;
   winner?: Side;
+  /** Your own role, as it was given to you or as you have changed it. */
   role?: string;
   messages?: Message[];
   /** Who you have met in your den. */
@@ -133,6 +138,7 @@ export type LedCommand =
   | { type: 'wake' | 'sleep'; group: string }
   | { type: 'deal'; roles: string[] }
   | { type: 'assign'; target: string; role: string; shown: string }
+  | { type: 'setOwnRole'; role: string }
   | { type: 'setAlive'; target: string; on: boolean }
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'movePlayer'; target: string; space: string }

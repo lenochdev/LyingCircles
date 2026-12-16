@@ -42,7 +42,7 @@ import { Thread } from './thread';
           </select>
         </label>
         <label class="block text-sm">
-          <span class="mb-1 block">Angezeigte Rolle</span>
+          <span class="mb-1 block">Hält sich für</span>
           <select class="field" [disabled]="!person().role" (change)="assign($event, 'shown')">
             <option value="" [selected]="!person().shown">Wie links</option>
             @for (role of roles(); track role.id) {
@@ -74,6 +74,12 @@ import { Thread } from './thread';
           </label>
         }
       </div>
+      @if (led.role(person().given); as given) {
+        <p class="text-muted text-sm text-pretty">
+          {{ person().name }} hat „{{ given.name }}“ bekommen. Was du hier änderst, bleibt bei der
+          Spielleitung.
+        </p>
+      }
 
       <div>
         <h3 class="mb-2 font-medium">Marker</h3>

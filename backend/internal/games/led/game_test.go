@@ -189,6 +189,42 @@ func TestRolesAreHandedOutOnce(t *testing.T) {
 	fails(t, g, "p1", Command{Type: "setOwnRole", Role: "chronist"})
 }
 
+func TestHiddenRolesAreHandedOutOnce(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "reset"})
+	yes, no := true, false
+	for _, p := range g.Table.Players() {
+		c := Command{Type: "assign", Target: p.ID, Role: "kartografin"}
+		if p.ID == "p1" {
+			c.HideRole, c.HideSide = &yes, &yes
+		}
+		must(t, g, "L", c)
+	}
+	must(t, g, "L", Command{Type: "start"})
+	own := func(want string, side roleset.Side) {
+		t.Helper()
+		if v := g.ViewFor("p1").Game; v.Role != want || v.Side != side {
+			t.Errorf("p1 sees %q (%s), want %q (%s)", v.Role, v.Side, want, side)
+		}
+	}
+	own("", "")
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "souffleuse", HideSide: &no})
+	own("", "")
+	must(t, g, "p1", Command{Type: "setOwnRole", Role: "chronist"})
+	own("chronist", roleset.Good)
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	own("chronist", roleset.Good)
+
+	// Showing what was hidden makes up for it once, and not again after that.
+	must(t, g, "L", Command{Type: "setVisibility", Target: "p1", HideRole: &no, HideSide: &no})
+	own("vakuum", roleset.Evil)
+	must(t, g, "p1", Command{Type: "setOwnRole"})
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "souffleuse", HideRole: &yes, HideSide: &yes})
+	must(t, g, "L", Command{Type: "setVisibility", Target: "p1", HideRole: &no, HideSide: &no})
+	own("", "")
+}
+
 func TestRolesStayHiddenInLobby(t *testing.T) {
 	g := newTable(t)
 	_ = g.Join("p1", "Ada")

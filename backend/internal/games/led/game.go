@@ -85,6 +85,10 @@ type player struct {
 	// own and ownSide are what the player privately notes as their own role & alignment.
 	own     string
 	ownSide roleset.Side
+	// handed is whether the roles were handed out to the player, even if hidden.
+	// sideGiven is whether that included the alignment.
+	handed    bool
+	sideGiven bool
 	// side is the player's true alignment, independent of role.
 	side roleset.Side
 	// shownSide overrides the alignment the player believes to have.
@@ -298,6 +302,7 @@ func (g *Game) clearRoles() {
 	for _, p := range g.state {
 		p.role, p.shown, p.given, p.own, p.side, p.shownSide, p.ownSide = "", "", "", "", "", "", ""
 		p.hideRole, p.hideSide, p.traveller = false, false, false
+		p.handed, p.sideGiven = false, false
 	}
 }
 
@@ -420,7 +425,7 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	}
 	// If a player joined mid-game (e.g. Traveller) and had no role handed out yet,
 	// hand out their initial role once now.
-	if g.running() && p.given == "" {
+	if g.running() && !p.handed {
 		g.handOut(p)
 	}
 	return nil
@@ -428,6 +433,7 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 
 // handOut gives a player their initial believed role and alignment once.
 func (g *Game) handOut(p *player) {
+	p.handed, p.sideGiven = true, !p.hideSide
 	if !p.hideRole {
 		p.given = p.believed()
 		p.own = p.given
@@ -544,24 +550,24 @@ func (g *Game) setRevealed(target string, on bool) error {
 	return nil
 }
 
+// setVisibility changes what is kept from a player. Showing something that was
+// hidden when the roles were handed out makes up for it, but only once.
 func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, traveller *bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
 	}
 	if hideRole != nil {
-		wasHidden := p.hideRole
 		p.hideRole = *hideRole
-		if wasHidden && !p.hideRole && g.running() && p.own == "" {
+		if !p.hideRole && g.running() && p.handed && p.given == "" {
 			p.given = p.believed()
 			p.own = p.given
 		}
 	}
 	if hideSide != nil {
-		wasHidden := p.hideSide
 		p.hideSide = *hideSide
-		if wasHidden && !p.hideSide && g.running() && p.ownSide == "" {
-			p.ownSide = g.believedSide(p)
+		if !p.hideSide && g.running() && p.handed && !p.sideGiven {
+			p.ownSide, p.sideGiven = g.believedSide(p), true
 		}
 	}
 	if seesNight != nil {

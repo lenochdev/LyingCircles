@@ -26,7 +26,7 @@ import { LedCommand } from './protocol';
               Morgen anbrechen lassen
             </button>
             <p class="text-muted text-sm text-pretty">
-              Was du nachts änderst, sehen die anderen erst am Morgen.
+              Wen du nachts ausscheiden lässt, sehen die anderen erst am Morgen.
             </p>
           } @else if (led.vote() || led.poll()) {
             <button type="button" class="btn btn-primary" (click)="send({ type: 'closeVote' })">

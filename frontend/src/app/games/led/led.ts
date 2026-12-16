@@ -27,6 +27,14 @@ export class Led {
   readonly voters = computed(() => this.players().filter((p) => p.alive || p.ghostVotes > 0));
   readonly running = computed(() => this.state()?.phase !== undefined);
 
+  /** The groups of the set with their roles. */
+  readonly groups = computed(() =>
+    (this.set()?.groups ?? []).map((group) => ({
+      ...group,
+      roles: this.set()?.roles.filter((role) => role.group === group.id) ?? [],
+    })),
+  );
+
   private readonly roles = computed(
     () => new Map((this.set()?.roles ?? []).map((role) => [role.id, role])),
   );

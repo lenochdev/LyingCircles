@@ -247,12 +247,8 @@ func (g *Game) view(viewer *table.Person) View {
 	me := g.of(viewer)
 	v.Messages, v.Allies = me.messages, me.allies
 	if stage != table.Lobby {
-		if !me.hideRole || stage == table.Ended {
-			v.Role = me.own
-		}
-		if !me.hideSide || stage == table.Ended {
-			v.Side = me.ownSide
-		}
+		// What is hidden was never handed out, so this is all the player's own.
+		v.Role, v.Side = me.own, me.ownSide
 	}
 	if stage == table.Running && me.grimoire {
 		grim := &GrimoireView{
