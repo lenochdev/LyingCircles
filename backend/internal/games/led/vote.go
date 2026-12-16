@@ -35,7 +35,8 @@ type nomination struct {
 
 // poll is a vote in which everybody names somebody (or a custom option) at the same time.
 type poll struct {
-	votes     ballot.Ballot
+	votes ballot.Ballot
+	// text is the question. Without one, the poll decides whom to banish.
 	text      string
 	options   []string
 	allowDead bool
@@ -98,14 +99,22 @@ func (g *Game) openPoll(text string, options []string, allowDead bool) error {
 	return nil
 }
 
+// pollError tells why a player must not take part in a poll, or nil.
+func (g *Game) pollError(v *poll, p *player) error {
+	if !v.allowDead && !p.alive && p.ghostVotes == 0 {
+		return errNoVotesLeft
+	}
+	return nil
+}
+
 // cast votes for somebody (or a poll option), or takes the vote back if target is empty.
 func (g *Game) cast(p *player, target string) error {
 	v := g.poll()
 	if v == nil {
 		return errNoVote
 	}
-	if !v.allowDead && !p.alive && p.ghostVotes == 0 {
-		return errNoVotesLeft
+	if err := g.pollError(v, p); err != nil {
+		return err
 	}
 	if target != "" {
 		if len(v.options) > 0 {
@@ -171,7 +180,8 @@ func (g *Game) effectiveMaxNominations(p *player) int {
 	return 0
 }
 
-func (g *Game) nominate(by, target *player) error {
+// nominateError tells why a player cannot nominate anybody right now, or nil.
+func (g *Game) nominateError(by *player) error {
 	if !g.nominationsOpen {
 		return table.Error("Nominierungen sind gerade nicht offen.")
 	}
@@ -183,22 +193,28 @@ func (g *Game) nominate(by, target *player) error {
 	}
 	limit := g.effectiveMaxNominations(by)
 	if limit == 0 {
-		return table.Error("Nur wer noch lebt, kann nominieren.")
+		return table.Error("Du darfst heute nicht nominieren.")
 	}
 	used := 0
 	for _, n := range g.nominations {
-		if n.exile {
-			continue
-		}
-		if n.by == by.ID {
+		if !n.exile && n.by == by.ID {
 			used++
-		}
-		if n.target == target.ID {
-			return table.Error("Diese Person war heute schon nominiert.")
 		}
 	}
 	if used >= limit {
 		return table.Error("Du hast heute schon nominiert.")
+	}
+	return nil
+}
+
+func (g *Game) nominate(by, target *player) error {
+	if err := g.nominateError(by); err != nil {
+		return err
+	}
+	for _, n := range g.nominations {
+		if !n.exile && n.target == target.ID {
+			return table.Error("Diese Person war heute schon nominiert.")
+		}
 	}
 	g.nominations = append(g.nominations, &nomination{
 		by:          by.ID,
@@ -285,28 +301,53 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 	return nil
 }
 
+// counted reports whether the seat of a player was already counted.
+func (v *nomination) counted(p *player) bool {
+	i := slices.Index(v.order, p.ID)
+	return i >= 0 && i < v.locked
+}
+
+// handError tells why a player must not raise a hand, or nil.
+func (g *Game) handError(v *nomination, p *player) error {
+	switch {
+	case v.counted(p):
+		return table.Error("Deine Stimme steht bereits fest.")
+	case v.exile:
+		return nil
+	case g.votePolicy.AliveCannotVote && p.alive && !p.freeVote:
+		return table.Error("Lebende dürfen gerade nicht abstimmen.")
+	case p.alive && p.needsVoteToken && p.ghostVotes == 0:
+		return errNoVotesLeft
+	case !p.alive && !p.freeVote && !g.votePolicy.FreeDeadVotes && p.ghostVotes == 0:
+		return errNoVotesLeft
+	}
+	return nil
+}
+
+// mayVote reports whether a player can take part in the vote that is going on.
+// Only the server knows, because leaders can make exceptions for somebody.
+func (g *Game) mayVote(p *player) bool {
+	if v := g.vote(); v != nil {
+		return g.handError(v, p) == nil
+	}
+	if v := g.poll(); v != nil {
+		return g.pollError(v, p) == nil
+	}
+	return false
+}
+
 func (g *Game) raiseHand(p *player, up bool) error {
 	v := g.vote()
 	if v == nil {
 		return errNoVote
 	}
-	if v.locked > 0 {
-		if idx := slices.Index(v.order, p.ID); idx >= 0 && idx < v.locked {
-			return table.Error("Deine Stimme steht bereits fest.")
-		}
-	}
-	if !v.exile && up {
-		if g.votePolicy.AliveCannotVote && p.alive && !p.freeVote {
-			return table.Error("Lebende dürfen gerade nicht abstimmen.")
-		}
-		if p.alive && p.needsVoteToken && p.ghostVotes == 0 {
-			return errNoVotesLeft
-		}
-		if !p.alive && !p.freeVote && !g.votePolicy.FreeDeadVotes && p.ghostVotes == 0 {
-			return errNoVotesLeft
-		}
+	if v.counted(p) {
+		return table.Error("Deine Stimme steht bereits fest.")
 	}
 	if up {
+		if err := g.handError(v, p); err != nil {
+			return err
+		}
 		v.hands[p.ID] = true
 	} else {
 		delete(v.hands, p.ID)
@@ -513,8 +554,10 @@ func (g *Game) candidateResult() (id string, blind bool) {
 		return *g.candidateOverride, false
 	}
 	if g.rules.Vote == roleset.Ballot {
-		if n := len(g.polls); n > 0 && !g.polls[n-1].open {
-			return g.polls[n-1].votes.Winner(), false
+		for _, v := range slices.Backward(g.polls) {
+			if v.text == "" && !v.open {
+				return v.votes.Winner(), false
+			}
 		}
 		return "", false
 	}

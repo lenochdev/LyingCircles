@@ -28,6 +28,17 @@ import { Led } from './led';
             }
           </dl>
         }
+        @if (jinxes().length) {
+          <h3 class="mt-4 font-semibold">Wenn zwei Rollen zusammentreffen</h3>
+          <dl class="mt-1 space-y-2">
+            @for (jinx of jinxes(); track $index) {
+              <div>
+                <dt class="font-medium">{{ jinx.roles }}</dt>
+                <dd class="text-muted text-sm text-pretty">{{ jinx.reason }}</dd>
+              </div>
+            }
+          </dl>
+        }
       </app-rules>
     }
   `,
@@ -52,8 +63,26 @@ export class RoleBook {
       rules?.ghostVote
         ? 'Wer ausgeschieden ist, redet weiter mit und hat noch genau eine Stimme.'
         : 'Wer ausgeschieden ist, stimmt nicht mehr ab.',
+      ...(rules?.vote === 'nominations' && rules.clockwise
+        ? [
+            'Gezählt wird reihum, zuletzt die nominierte Person. Bis du dran bist, kannst du die Hand heben oder senken.',
+          ]
+        : []),
+      ...(rules?.travellers
+        ? [
+            'Wer später kommt, kann noch einsteigen und ist dann meist auf Reisen: Alle kennen die Rolle, aber nicht die Seite. Wer auf Reisen ist, wird nicht nominiert, sondern ins Exil geschickt. Dafür braucht es die Hälfte aller, auch der Ausgeschiedenen.',
+          ]
+        : []),
+      ...(this.led.set()?.bootlegger ?? []),
     ];
   });
+
+  protected readonly jinxes = computed(() =>
+    (this.led.set()?.jinxes ?? []).map(({ roles, reason }) => ({
+      roles: roles.map((id) => this.led.role(id)?.name ?? id).join(' und '),
+      reason,
+    })),
+  );
 
   protected readonly groups = this.led.groups;
 }

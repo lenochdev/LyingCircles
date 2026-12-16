@@ -1,15 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RoomStore } from '../../core/room-store';
 import { TalkButton } from '../../room/contact/talk-button';
 import { Led } from './led';
-import { CHAMBER_PREFIX, Marker, Player } from './protocol';
+import { Markers } from './markers';
+import { Newcomer } from './newcomer';
+import { PersonKnowledge } from './person-knowledge';
+import { PersonRole } from './person-role';
+import { PersonVotes } from './person-votes';
+import { CHAMBER_PREFIX, Player } from './protocol';
 import { Thread } from './thread';
 
 /** What the leader can do with one player. */
 @Component({
   selector: 'app-person-editor',
-  imports: [ReactiveFormsModule, TalkButton, Thread],
+  imports: [Markers, Newcomer, PersonKnowledge, PersonRole, PersonVotes, TalkButton, Thread],
   template: `
     <section class="panel space-y-4" aria-labelledby="person-title">
       <div class="flex items-center justify-between gap-2">
@@ -27,33 +31,45 @@ import { Thread } from './thread';
           <button type="button" class="btn" [disabled]="isHere()" (click)="visit()">
             Besuchen
           </button>
+          @if (canJudge()) {
+            @if (!person().traveller) {
+              <button
+                type="button"
+                class="btn col-span-2"
+                (click)="led.send({ type: 'execute', target: person().id })"
+              >
+                Ohne Abstimmung {{ led.set()?.words?.banish }}
+              </button>
+            } @else {
+              @if (led.byNomination()) {
+                <button
+                  type="button"
+                  class="btn"
+                  (click)="led.send({ type: 'callExile', target: person().id })"
+                >
+                  Über Exil abstimmen
+                </button>
+              }
+              <button
+                type="button"
+                class="btn"
+                (click)="led.send({ type: 'exile', target: person().id })"
+              >
+                Ins Exil schicken
+              </button>
+            }
+          }
         </div>
       }
       <app-talk-button [person]="person()" />
 
+      @if (running() && !person().role) {
+        <app-newcomer [person]="person()" />
+      }
       <div class="grid grid-cols-2 gap-2">
-        <label class="block text-sm">
-          <span class="mb-1 block">Rolle</span>
-          <select class="field" (change)="assign($event, 'role')">
-            <option value="" disabled [selected]="!person().role">Keine</option>
-            @for (role of roles(); track role.id) {
-              <option [value]="role.id" [selected]="role.id === person().role">
-                {{ role.name }}
-              </option>
-            }
-          </select>
-        </label>
-        <label class="block text-sm">
-          <span class="mb-1 block">Hält sich für</span>
-          <select class="field" [disabled]="!person().role" (change)="assign($event, 'shown')">
-            <option value="" [selected]="!person().shown">Wie links</option>
-            @for (role of roles(); track role.id) {
-              <option [value]="role.id" [selected]="role.id === person().shown">
-                {{ role.name }}
-              </option>
-            }
-          </select>
-        </label>
+        @if (!running() || person().role) {
+          <app-person-role [person]="person()" />
+        }
         @if (running()) {
           <label class="block text-sm">
             <span class="mb-1 block">Raum</span>
@@ -85,31 +101,13 @@ import { Thread } from './thread';
 
       <div>
         <h3 class="mb-2 font-medium">Marker</h3>
-        <ul class="mb-2 flex flex-wrap gap-2 empty:hidden">
-          @for (marker of person().markers; track $index) {
-            <li>
-              <button
-                type="button"
-                class="btn min-h-8 py-1 text-sm"
-                [attr.aria-label]="'Marker ' + label(marker) + ' entfernen'"
-                (click)="removeMarker(marker)"
-              >
-                {{ label(marker) }} <span aria-hidden="true">×</span>
-              </button>
-            </li>
-          }
-        </ul>
-        <form class="flex gap-2" (submit)="addMarker($event)">
-          <input
-            class="field"
-            [formControl]="marker"
-            maxlength="40"
-            autocomplete="off"
-            aria-label="Neuer Marker"
-            placeholder="z. B. Fähigkeit benutzt"
-          />
-          <button class="btn">Setzen</button>
-        </form>
+        <app-markers [target]="person().id" [markers]="person().markers ?? []" />
+      </div>
+      <div class="flex flex-col gap-3">
+        <app-person-knowledge [person]="person()" />
+        @if (running()) {
+          <app-person-votes [person]="person()" />
+        }
       </div>
 
       @if (running()) {
@@ -117,6 +115,21 @@ import { Thread } from './thread';
           <h3 class="mb-2 font-medium">Nachrichten</h3>
           <app-thread [target]="person().id" />
         </div>
+        @if (person().traveller) {
+          <details>
+            <summary class="text-muted">Aus der Partie nehmen</summary>
+            <p class="text-muted my-2 text-sm text-pretty">
+              {{ person().name }} verlässt den Raum, und der Platz verschwindet.
+            </p>
+            <button
+              type="button"
+              class="btn w-full"
+              (click)="led.send({ type: 'removeTraveller', target: person().id })"
+            >
+              {{ person().name }} entfernen
+            </button>
+          </details>
+        }
       }
     </section>
   `,
@@ -129,10 +142,16 @@ export class PersonEditor {
   readonly person = input.required<Player>();
   readonly closed = output<void>();
 
-  protected readonly marker = new FormControl('', { nonNullable: true });
-  protected readonly roles = computed(() => this.led.set()?.roles ?? []);
   protected readonly running = this.led.running;
   protected readonly isHere = computed(() => this.person().space === this.store.state()?.you.space);
+  /** Whether the person could be sent away right now. */
+  protected readonly canJudge = computed(
+    () =>
+      this.led.state()?.phase === 'day' &&
+      !this.led.vote() &&
+      !this.led.poll() &&
+      this.person().alive,
+  );
   protected readonly others = computed(() =>
     this.led.players().filter((p) => p.id !== this.person().id),
   );
@@ -155,11 +174,6 @@ export class PersonEditor {
     if (space) this.store.send({ type: 'move', space });
   }
 
-  protected assign(event: Event, field: 'role' | 'shown'): void {
-    const { id, role = '', shown = '' } = this.person();
-    this.led.send({ type: 'assign', target: id, role, shown, [field]: value(event) });
-  }
-
   protected move(event: Event): void {
     this.led.send({ type: 'movePlayer', target: this.person().id, space: value(event) });
   }
@@ -168,23 +182,6 @@ export class PersonEditor {
     const other = value(event);
     (event.target as HTMLSelectElement).value = '';
     if (other) this.store.send({ type: 'swapSeats', target: this.person().id, other });
-  }
-
-  protected addMarker(event: Event): void {
-    event.preventDefault();
-    const text = this.marker.value.trim();
-    if (!text) return;
-    this.led.send({ type: 'addMarker', target: this.person().id, text });
-    this.marker.reset();
-  }
-
-  protected removeMarker(marker: Marker): void {
-    this.led.send({ type: 'removeMarker', target: this.person().id, ...marker });
-  }
-
-  protected label(marker: Marker): string {
-    const role = this.led.role(marker.role);
-    return role ? `${role.name}: ${marker.text}` : marker.text;
   }
 }
 

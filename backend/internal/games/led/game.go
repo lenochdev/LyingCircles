@@ -127,6 +127,7 @@ type fate struct {
 	ghostVotes int
 	exiled     bool
 	revealed   bool
+	traveller  bool
 }
 
 type Game struct {
@@ -145,6 +146,7 @@ type Game struct {
 	talksLocked       bool               // Matron: blocks side rooms & free private talks
 	candidateOverride *string            // Judge / Legion / Scapegoat block override
 	executed          []string           // players executed today
+	left              map[string]string  // person id -> name of those who left today
 	nominationsOpen   bool
 	nominations       []*nomination
 	polls             []*poll
@@ -292,7 +294,7 @@ func (g *Game) Joined(person *table.Person) {
 		if g.dusk == nil {
 			g.dusk = map[string]fate{}
 		}
-		g.dusk[person.ID] = fate{alive: true}
+		g.dusk[person.ID] = fate{alive: true, traveller: true}
 	}
 }
 
@@ -664,7 +666,7 @@ func (g *Game) Reset() {
 // --- running the game ---
 
 func (g *Game) resetDay() {
-	g.nominations, g.nominationsOpen, g.polls, g.executed = nil, false, nil, nil
+	g.nominations, g.nominationsOpen, g.polls, g.executed, g.left = nil, false, nil, nil, nil
 	g.candidateOverride = nil
 	g.visits = map[string][]string{}
 }
@@ -676,7 +678,7 @@ func (g *Game) toNight() {
 	g.dusk = map[string]fate{}
 	for _, p := range g.players() {
 		g.table.Put(p.Person, table.ChamberPrefix+p.ID)
-		g.dusk[p.ID] = fate{alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled, revealed: p.revealed}
+		g.dusk[p.ID] = fate{alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled, revealed: p.revealed, traveller: p.traveller}
 	}
 	g.table.Freeze()
 }
@@ -884,9 +886,14 @@ func (g *Game) removeTraveller(target string) error {
 	if g.voting() {
 		return errVoteOpen
 	}
+	name := g.table.Person(target).Name
 	if err := g.table.RemovePlayer(target); err != nil {
 		return err
 	}
+	if g.left == nil {
+		g.left = map[string]string{}
+	}
+	g.left[target] = name
 	delete(g.state, target)
 	delete(g.dusk, target)
 	return nil

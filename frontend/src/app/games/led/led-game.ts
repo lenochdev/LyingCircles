@@ -10,16 +10,22 @@ import { TalkButton } from '../../room/contact/talk-button';
 import { Lobby } from '../../room/lobby/lobby';
 import { Spaces } from '../../room/spaces';
 import { VoiceBar } from '../../room/voice-bar';
+import { Catalog } from './catalog';
 import { Center } from './center';
 import { Controls } from './controls';
 import { DayLog } from './day-log';
 import { Led } from './led';
 import { NightList } from './night-list';
+import { Notes } from './notes';
 import { PersonEditor } from './person-editor';
+import { QuestionCard } from './question-card';
 import { RoleBook } from './role-book';
 import { RoleCard } from './role-card';
 import { RoleSetup } from './role-setup';
+import { TableInfo } from './table-info';
 import { Thread } from './thread';
+import { Toolbox } from './toolbox';
+import { isCounted, nextSeat } from './votes';
 
 /** Games with nights and days that a human leads. */
 @Component({
@@ -35,16 +41,20 @@ import { Thread } from './thread';
     DayLog,
     Lobby,
     NightList,
+    Notes,
     PersonEditor,
+    QuestionCard,
     RoleBook,
     RoleCard,
     RoleSetup,
     Spaces,
+    TableInfo,
     TalkButton,
     Thread,
+    Toolbox,
     VoiceBar,
   ],
-  providers: [Led],
+  providers: [Catalog, Led],
   template: `
     <app-board>
       <app-circle [info]="info()" [(selected)]="selected">
@@ -57,8 +67,9 @@ import { Thread } from './thread';
           <app-comm-settings />
           <app-role-setup />
         } @else {
-          <app-controls />
+          <app-controls (picked)="selected.set($event)" />
         }
+        <app-question-card />
         @if (selectedPlayer(); as person) {
           <app-person-editor [person]="person" (closed)="selected.set(null)" />
         }
@@ -66,11 +77,16 @@ import { Thread } from './thread';
           <app-night-list (picked)="selected.set($event)" />
         }
         <app-chat-reader />
+        @if (store.state()?.stage !== 'ended') {
+          <app-toolbox />
+        }
         @if (led.running()) {
           <app-comm-settings />
         }
       } @else {
+        <app-question-card />
         <app-role-card />
+        <app-notes />
         <app-contact-panel [(selected)]="selected" />
         <section class="panel" aria-labelledby="thread-title">
           <h2 id="thread-title" class="panel-title">
@@ -87,6 +103,7 @@ import { Thread } from './thread';
           }
         </section>
       }
+      <app-table-info />
       <app-spaces [confined]="confined()" />
       <app-day-log />
       <app-role-book />
@@ -102,7 +119,9 @@ export class LedGame {
   protected readonly selectedPlayer = computed(() => this.led.player(this.selected() ?? undefined));
 
   protected readonly info = computed(() => {
-    const hands = new Set(this.led.vote()?.hands);
+    const vote = this.led.vote();
+    const hands = new Set(vote?.hands);
+    const next = vote && nextSeat(vote);
     const voters = new Set(this.led.poll()?.voters);
     const words = this.led.set()?.words;
     return (person: Person): SeatInfo => {
@@ -110,17 +129,30 @@ export class LedGame {
       const role = this.led.role(player?.role);
       const alive = player?.alive ?? true;
       const raised = hands.has(person.id);
+      const side = player?.side ?? this.led.roleSide(role);
+      const badge = [
+        raised ? '✋' : voters.has(person.id) ? '✓' : '',
+        next === person.id ? '⏳' : '',
+      ].join('');
       return {
         lit: alive,
         status: [
           (alive ? words?.alive : words?.dead) ?? '',
           raised ? 'Hand gehoben' : '',
+          next === person.id ? 'wird als Nächstes gezählt' : '',
+          vote && isCounted(vote, person.id) ? 'schon gezählt' : '',
           voters.has(person.id) ? 'hat gewählt' : '',
+          role && side ? `gehört zu: ${this.led.sideName(side)}` : '',
         ],
-        badge: raised ? '✋' : voters.has(person.id) ? '✓' : undefined,
+        badge: badge || undefined,
         label: role?.name,
-        tone: role && (this.led.isEvil(role) ? 'evil' : 'good'),
-        note: player?.markers?.map((marker) => marker.text).join(', '),
+        tone: role && side,
+        note: [
+          player?.exiled ? 'im Exil' : player?.traveller ? 'auf Reisen' : '',
+          ...(player?.markers ?? []).map((marker) => marker.text),
+        ]
+          .filter(Boolean)
+          .join(', '),
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
       };
     };
@@ -131,8 +163,11 @@ export class LedGame {
     if (this.led.state()?.phase === 'night') {
       return 'Nachts bleibst du für dich, bis dich die Spielleitung besucht.';
     }
-    if (this.led.state()?.nominationsOpen || this.led.poll()) {
+    if (this.led.state()?.nominationsOpen || this.led.vote() || this.led.poll()) {
       return 'Während der Abstimmung bleiben alle zusammen.';
+    }
+    if (this.led.state()?.talksLocked) {
+      return 'Die Spielleitung hält gerade alle zusammen.';
     }
     return null;
   });

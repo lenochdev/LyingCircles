@@ -1,0 +1,138 @@
+package led
+
+import (
+	"testing"
+	"time"
+)
+
+// The page only offers what the server says is possible, so both have to agree.
+func TestMayVoteAgreesWithTheRules(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "setAlive", Target: "p4", On: false}) // has one vote left
+	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	must(t, g, "L", Command{Type: "setGhostVotes", Target: "p5", Count: 0})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+
+	check := func(what string, want map[string]bool) {
+		t.Helper()
+		for id, may := range want {
+			if got := g.ViewFor(id).Game.MayVote; got != may {
+				t.Errorf("%s: %s may vote = %v, want %v", what, id, got, may)
+			}
+			err := g.Apply(id, Command{Type: "raiseHand", On: true})
+			if (err == nil) != may {
+				t.Errorf("%s: %s raises a hand: %v, want %v", what, id, err, may)
+			}
+			_ = g.Apply(id, Command{Type: "raiseHand", On: false})
+		}
+	}
+	if g.ViewFor("p1").Game.MayVote {
+		t.Error("p1 may vote although there is no vote")
+	}
+	must(t, g, "L", Command{Type: "nominate", Target: "p2"})
+	check("default", map[string]bool{"p1": true, "p4": true, "p5": false})
+	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p5", FreeVote: ptrBool(true)})
+	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p1", NeedsVoteToken: ptrBool(true)})
+	check("exceptions", map[string]bool{"p1": false, "p2": true, "p5": true})
+	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{AliveCannotVote: true}})
+	check("only the dead", map[string]bool{"p2": false, "p4": true, "p5": true})
+	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{}})
+
+	// The seat after the nominee is counted first.
+	must(t, g, "L", Command{Type: "stepVote"})
+	check("counted", map[string]bool{"p3": false, "p4": true})
+	if g.ViewFor("L").Game.MayVote {
+		t.Error("leaders never vote")
+	}
+}
+
+func TestMayNominate(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	check := func(what string, want map[string]bool) {
+		t.Helper()
+		for id, may := range want {
+			if got := g.ViewFor(id).Game.MayNominate; got != may {
+				t.Errorf("%s: %s may nominate = %v, want %v", what, id, got, may)
+			}
+		}
+	}
+	check("closed", map[string]bool{"p1": false})
+	must(t, g, "L", Command{Type: "openNominations", On: true})
+	check("open", map[string]bool{"p1": true, "p5": false})
+	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p5", MaxNominations: ptrInt(1)})
+	check("exception", map[string]bool{"p5": true})
+	must(t, g, "p1", Command{Type: "nominate", Target: "p2"})
+	check("during the vote", map[string]bool{"p3": false})
+	must(t, g, "L", Command{Type: "closeVote"})
+	check("after the vote", map[string]bool{"p1": false, "p3": true})
+	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{StorytellerOnly: true}})
+	check("only leaders", map[string]bool{"p3": false})
+}
+
+// Clocks of different computers differ, so the page gets the time left.
+func TestClockTellsTheTimeLeft(t *testing.T) {
+	g, now := newBotCGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", Target: "p2"})
+	must(t, g, "L", Command{Type: "startVote", Seconds: 4})
+	*now = now.Add(time.Second)
+	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 3000 {
+		t.Errorf("left = %d, want 3000", left)
+	}
+	must(t, g, "L", Command{Type: "pauseVote"})
+	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 0 {
+		t.Errorf("left while paused = %d, want 0", left)
+	}
+}
+
+func TestQuestionsDoNotBanish(t *testing.T) {
+	g := newTable(t)
+	must(t, g, "L", map[string]any{"type": "pick", "game": "werwoelfe"})
+	g.Game = g.Table.Game().(*Game)
+	for _, id := range []string{"p1", "p2", "p3", "p4", "p5", "p6"} {
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+		must(t, g, "L", Command{Type: "assign", Target: id, Role: g.set.Roles[0].ID})
+	}
+	must(t, g, "L", Command{Type: "start"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+
+	ask := func(c Command, choice string) {
+		t.Helper()
+		c.Type = "openPoll"
+		must(t, g, "L", c)
+		must(t, g, "p1", Command{Type: "cast", Target: choice})
+		must(t, g, "L", Command{Type: "closeVote"})
+	}
+	ask(Command{Text: "Wer führt das Dorf an?"}, "p3")
+	if got := g.candidate(); got != "" {
+		t.Errorf("a question banishes %q", got)
+	}
+	ask(Command{}, "p2")
+	ask(Command{Text: "Noch eine Runde?", Options: []string{"Ja", "Nein"}}, "Ja")
+	if got := g.ViewFor("p1").Game.Candidate; got != "p2" {
+		t.Errorf("candidate = %q, want p2", got)
+	}
+	must(t, g, "L", Command{Type: "setCandidate", Target: ""})
+	if v := g.ViewFor("L").Game; v.Candidate != "" || !v.CandidateSet {
+		t.Errorf("overruled: %q %v", v.Candidate, v.CandidateSet)
+	}
+	if g.ViewFor("p1").Game.CandidateSet {
+		t.Error("only leaders know that the votes were overruled")
+	}
+}
+
+func TestTravellersAppearInTheMorning(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "setVisibility", Target: "p1", Traveller: ptrBool(true)})
+	if p := g.ViewFor("p2").Game.Players["p1"]; p.Traveller || p.Role != "" {
+		t.Errorf("known at night: %+v", p)
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if p := g.ViewFor("p2").Game.Players["p1"]; !p.Traveller || p.Role == "" {
+		t.Errorf("unknown in the morning: %+v", p)
+	}
+}

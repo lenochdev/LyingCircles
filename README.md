@@ -28,6 +28,17 @@ Rollen werden genau einmal verteilt, beim Start der Partie. Danach führen beide
 Was die Spielleitung an den Rollen ändert, erfahren die Mitspielenden nicht, und umgekehrt. Aufgedeckt wird
 am Ende (je nach Regel auch beim Ausscheiden), was die Spielleitung notiert hat.
 
+Damit die Spielleitung auch ungewöhnliche Fähigkeiten abbilden kann, hat sie Werkzeuge dafür:
+
+- **Je Person** (im Kreis auswählen): Seite unabhängig von der Rolle, Marker auch für alle sichtbar, eigenes
+  Stimmrecht. Sie kann jemandem die eigene Rolle oder Seite vorenthalten, eine Rolle allen zeigen oder eine
+  Person bis zum Morgen in ihre Notizen schauen lassen.
+- **Abstimmungen:** reihum zählen, auch mit Uhr, verdeckt abstimmen, selbst nominieren, das Ergebnis
+  überstimmen oder eine beliebige Frage zur Wahl stellen.
+- **Nachts:** beliebige Personen gemeinsam in einem Raum wecken.
+- **Während der Partie einsteigen:** Wer dazukommt, bekommt von der Spielleitung eine Rolle und ist auf Wunsch
+  auf Reisen. Dann kennen alle die Rolle, und die Runde kann die Person ins Exil schicken.
+
 **Ohne Spielleitung:** Der Server achtet auf die Regeln. Wer den Raum geöffnet hat, wählt das Spiel und
 startet es, spielt aber mit und erfährt nichts Geheimes. Verliert jemand die Verbindung und alle warten,
 kann die Raumleitung den Server für diese Person zufällig ziehen lassen.
@@ -224,11 +235,16 @@ Die Spielleitung kann im Warteraum eine JSON-Datei laden. Vorlagen liegen in
 | `firstNight`, `otherNights` | Reihenfolge in der Nacht, ohne Angabe schläft die Rolle                    |
 | `max`                       | Wie viele Personen die Rolle haben können, sonst eine                      |
 | `hint`                      | Hinweis, den nur die Spielleitung sieht                                    |
+| `reminders`                 | Vorschläge für Marker, die zur Rolle passen                                |
 | `den` (Gruppe)              | Die Gruppe wacht nachts gemeinsam in diesem Raum auf                       |
 | `rules.vote`                | `nominations`: nacheinander mit Handzeichen, `ballot`: alle gleichzeitig   |
 | `rules.talks`               | Nebenräume am Tag                                                          |
 | `rules.reveal`              | Wer ausscheidet, dessen Rolle wird aufgedeckt                              |
 | `rules.ghostVote`           | Ausgeschiedene haben noch eine Stimme                                      |
+| `rules.travellers`          | Auch während der Partie kann noch jemand einsteigen                        |
+| `rules.clockwise`           | Handzeichen werden reihum gezählt, `voteSeconds` ist die Zeit je Platz     |
+| `nightInfo`                 | Schritte der Nacht, die zu keiner Rolle gehören                            |
+| `jinxes`                    | Was gilt, wenn zwei bestimmte Rollen zusammentreffen                       |
 | `words`                     | Wie Orte und Vorgänge heißen. `chamber` muss ein weibliches Hauptwort sein |
 
 Fehlen `words` oder `rules`, gelten die der Sternwarte. Die Regeln außer `vote` lassen sich im Warteraum

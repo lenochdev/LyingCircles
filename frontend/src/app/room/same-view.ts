@@ -1,25 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RoomStore } from '../core/room-store';
+import { Toggle } from './toggle';
 
 /** Lets hosts choose whether the circle looks the same for everybody. */
 @Component({
   selector: 'app-same-view',
+  imports: [Toggle],
   template: `
-    <label class="flex cursor-pointer items-start gap-3">
-      <input
-        type="checkbox"
-        class="accent-lamp mt-1 size-4 shrink-0"
-        [checked]="store.state()?.sameView"
-        (change)="store.send({ type: 'setSameView', on: !store.state()?.sameView })"
-      />
-      <span>
-        Gleiche Ansicht für alle
-        <span class="text-muted block text-sm text-pretty">
-          Der Kreis steht bei allen gleich und dreht sich nie. Sonst sieht jede Person sich selbst
-          unten.
-        </span>
-      </span>
-    </label>
+    <app-toggle
+      text="Gleiche Ansicht für alle"
+      hint="Der Kreis steht bei allen gleich und dreht sich nie. Sonst sieht jede Person sich selbst unten."
+      [on]="store.state()?.sameView"
+      (toggled)="store.send({ type: 'setSameView', on: $event })"
+    />
   `,
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,

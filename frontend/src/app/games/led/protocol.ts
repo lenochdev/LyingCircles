@@ -15,6 +15,25 @@ export interface RoleSet {
   groups: RoleGroup[];
   setup: Record<string, Record<string, number>>;
   roles: Role[];
+  /** A script whose roles come from the catalog of the server. */
+  botc?: boolean;
+  lang?: string;
+  /** Rules that only apply with this script. */
+  bootlegger?: string[];
+  /** What changes if two roles are in the same game. */
+  jinxes?: { roles: [string, string]; reason: string }[];
+  nightInfo?: NightStep[];
+}
+
+/** Something to do at night that belongs to no role. */
+export interface NightStep {
+  id: string;
+  name: string;
+  firstNight?: number;
+  otherNights?: number;
+  firstHint?: string;
+  otherHint?: string;
+  minPlayers?: number;
 }
 
 /** What things are called in the world of the set. */
@@ -39,6 +58,24 @@ export interface Rules {
   reveal: boolean;
   /** There are rooms for private talks during the day. */
   talks: boolean;
+  /** People can join a running game, with a role that everybody knows. */
+  travellers?: boolean;
+  /** Hands are counted one seat after another. */
+  clockwise?: boolean;
+  /** Time per seat for that, or 0 if the leaders go on by hand. */
+  voteSeconds?: number;
+}
+
+/** How votes differ from the rules for now. */
+export interface VotePolicy {
+  /** Only leaders see the hands and the result. */
+  blind?: boolean;
+  freeDeadVotes?: boolean;
+  aliveCannotVote?: boolean;
+  /** Replaces half of those who are alive if it is not 0. */
+  minVotes?: number;
+  /** Nobody but the leaders can nominate. */
+  storytellerOnly?: boolean;
 }
 
 export interface RoleGroup {
@@ -46,7 +83,8 @@ export interface RoleGroup {
   name: string;
   /** Fabled roles belong to nobody, they apply to the whole game. */
   kind?: 'traveller' | 'fabled';
-  side: Side;
+  /** Missing if the leader decides it for each person. */
+  side?: Side;
   /** Where the whole group wakes up together, if it does. */
   den?: string;
 }
@@ -61,6 +99,12 @@ export interface Role {
   firstNight?: number;
   otherNights?: number;
   hint?: string;
+  firstNightReminder?: string;
+  otherNightReminder?: string;
+  /** Markers for when the role is in the game. */
+  reminders?: string[];
+  /** Markers that make sense even if nobody has the role. */
+  remindersGlobal?: string[];
 }
 
 export interface Message {
@@ -72,31 +116,72 @@ export interface Message {
   round: number;
 }
 
-/** A reminder the leader puts on a person. */
+/** A reminder the leader puts on a person or on the table. */
 export interface Marker {
   /** The role it belongs to, if any. */
   role?: string;
   text: string;
+  /** Whether everybody sees it. */
+  public?: boolean;
 }
 
 export interface Fate {
   alive: boolean;
   /** Votes left once out of the game. */
   ghostVotes: number;
+  /** Has a role that everybody knows, and is sent into exile instead of being banished. */
+  traveller?: boolean;
+  exiled?: boolean;
+  /** Everybody sees the role. */
+  revealed?: boolean;
   role?: string;
+  markers?: Marker[];
+
+  // Only leaders get what follows, and everybody gets the side in the end.
+  side?: Side;
   shown?: string;
   /** What the player got when the roles were handed out. */
   given?: string;
-  markers?: Marker[];
+  /** The side the player was told, if it is another one than that of the role. */
+  shownSide?: Side;
+  hideRole?: boolean;
+  hideSide?: boolean;
+  /** Sees the notes of the leaders until the morning. */
+  grimoire?: boolean;
+  seesNight?: boolean;
+  voteWeight?: number;
+  /** Missing for the usual number. */
+  maxNominations?: number;
+  /** Can always vote and never uses up a vote. */
+  freeVote?: boolean;
+  /** Uses up votes even while alive. */
+  needsVoteToken?: boolean;
   messages?: Message[];
+}
+
+/** What somebody sees who is shown the notes of the leaders. */
+export interface Notes {
+  players: Record<string, Fate>;
+  bluffs?: string[];
 }
 
 export type Player = Person & Fate;
 
 export interface Nomination {
+  /** Empty for the leaders, and so is the target. */
   by: string;
   target: string;
+  exile?: boolean;
+  blind?: boolean;
+  needed: number;
   hands: string[];
+  /** The seats in the order in which they are counted. */
+  order?: string[];
+  /** How many seats were counted already. */
+  locked?: number;
+  running?: boolean;
+  /** Milliseconds until the next seat is counted. */
+  left?: number;
   open: boolean;
   votes: number;
 }
@@ -104,6 +189,12 @@ export interface Nomination {
 /** A vote in which everybody names somebody at the same time. */
 export interface Poll {
   open: boolean;
+  /** The question, or nothing if it is about whom to banish. */
+  text?: string;
+  /** Ids of people or other answers. Without any, all who are alive. */
+  options?: string[];
+  /** Those who are out vote as well, without using up a vote. */
+  allowDead?: boolean;
   voters: string[];
   /** Who votes for whom. Only your own vote until it is counted. */
   votes: Record<string, string>;
@@ -120,9 +211,29 @@ export interface LedState {
   polls: Poll[];
   votesNeeded: number;
   candidate?: string;
+  /** A leader has overruled the votes. */
+  candidateSet?: boolean;
+  /** Who was banished today, even if they stay in the game. */
+  executed?: string[];
+  /** The names of those who left today, by their id. */
+  left?: Record<string, string>;
+  /** Active roles that belong to nobody. */
+  fabled?: string[];
+  /** Roles that nobody has. Only for leaders until the end. */
+  bluffs?: string[];
+  /** Those on the table, not on a person. */
+  markers?: Marker[];
+  votePolicy?: VotePolicy;
+  talksLocked?: boolean;
   winner?: Side;
-  /** Your own role, as it was given to you or as you have changed it. */
+
+  // What follows is about you.
+  mayVote?: boolean;
+  mayNominate?: boolean;
+  /** Your own role and side, as they were given to you or as you have changed them. */
   role?: string;
+  side?: Side;
+  grimoire?: Notes;
   messages?: Message[];
   /** Who you have met in your den. */
   allies?: string[];
@@ -131,20 +242,55 @@ export interface LedState {
 
 export type LedCommand =
   | { type: 'whisper'; text: string; target?: string }
-  | { type: 'nominate' | 'cast'; target: string }
+  | { type: 'nominate'; target: string; by?: string }
+  | { type: 'cast' | 'callExile' | 'exile' | 'removeTraveller'; target: string }
   | { type: 'raiseHand' | 'openNominations'; on: boolean }
   | { type: 'setRoleset'; set: RoleSet }
   | { type: 'setRules'; rules: Rules }
   | { type: 'wake' | 'sleep'; group: string }
   | { type: 'deal'; roles: string[] }
-  | { type: 'assign'; target: string; role: string; shown: string }
-  | { type: 'setOwnRole'; role: string }
-  | { type: 'setAlive'; target: string; on: boolean }
+  | {
+      type: 'assign';
+      target: string;
+      role: string;
+      shown?: string;
+      side?: Side;
+      shownSide?: Side;
+    }
+  | { type: 'setSide'; target: string; side: Side; shownSide?: Side }
+  | { type: 'setOwnRole'; role: string; side?: Side }
+  | { type: 'setAlive' | 'setGrimoire' | 'setRevealed'; target: string; on: boolean }
+  | ({ type: 'setVisibility'; target: string } & Visibility)
+  | { type: 'setGhostVotes'; target: string; count: number }
+  | { type: 'setVoteWeight'; target: string; weight: number }
+  | ({ type: 'setPlayerVote'; target: string } & VoteRights)
+  | { type: 'setVotePolicy'; votePolicy: VotePolicy }
+  | { type: 'setCandidate'; target: string; clear?: boolean }
+  | { type: 'execute'; target: string; survives?: boolean }
+  | { type: 'setTalksLocked'; on: boolean }
+  | { type: 'setBluffs'; roles: string[] }
+  | { type: 'addFabled' | 'removeFabled'; role: string }
+  | { type: 'wakePlayers' | 'sleepPlayers'; targets: string[] }
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
   | { type: 'nextPhase'; from: Phase }
-  | { type: 'openPoll' | 'closeVote' | 'cancelVote' | 'banish' | 'gather' };
+  | { type: 'openPoll'; text?: string; options?: string[]; allowDead?: boolean }
+  | { type: 'startVote' | 'pauseVote' | 'stepVote' | 'closeVote' | 'cancelVote' }
+  | { type: 'gather' };
+
+/** What a person is told or not, only the given parts change. */
+export type Visibility = Partial<
+  Record<'hideRole' | 'hideSide' | 'seesNight' | 'traveller', boolean>
+>;
+export interface VoteRights {
+  /** -1 for the usual number. */
+  maxNominations?: number;
+  freeVote?: boolean;
+  needsVoteToken?: boolean;
+}
 
 export const CHAMBER_PREFIX = 'chamber-';
 export const DEN_PREFIX = 'den-';
+/** Where leaders wake up any people together. */
+export const MEETING = 'night-meeting';

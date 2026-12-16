@@ -8,14 +8,16 @@ import {
 } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
-import { DEN_PREFIX, Player, Role } from './protocol';
+import { NightMeeting } from './night-meeting';
+import { DEN_PREFIX, NightStep, Player, Role } from './protocol';
 
-/** Somebody who wakes up alone, or a group that does so together. */
+/** Somebody who wakes up alone, a group that does so together, or something else to do. */
 interface Entry {
   id: string;
   order: number;
   title: string;
-  who: string;
+  /** Missing if it is not about anybody. */
+  who?: string;
   /** Set if the person is already out of the game. */
   out: boolean;
   texts: string[];
@@ -28,6 +30,7 @@ interface Entry {
 /** Who wakes up tonight, in order, plus what the leader needs to know for it. */
 @Component({
   selector: 'app-night-list',
+  imports: [NightMeeting],
   template: `
     <section class="panel" aria-labelledby="night-title">
       <h2 id="night-title" class="panel-title">Ablauf der Nacht</h2>
@@ -38,12 +41,12 @@ interface Entry {
               type="checkbox"
               class="accent-lamp mt-1 size-5 shrink-0"
               [checked]="done().has(entry.id)"
-              [attr.aria-label]="entry.who + ' erledigt'"
+              [attr.aria-label]="(entry.who ?? entry.title) + ' erledigt'"
               (change)="check(entry.id)"
             />
             <div class="min-w-0 flex-1">
               <p class="font-medium">
-                {{ entry.title }}: {{ entry.who }}
+                {{ entry.title }}{{ entry.who ? ': ' + entry.who : '' }}
                 @if (entry.out) {
                   <span class="text-muted font-normal">({{ led.set()?.words?.dead }})</span>
                 }
@@ -79,6 +82,7 @@ interface Entry {
           <li class="text-muted">Heute Nacht wacht niemand auf.</li>
         }
       </ol>
+      <app-night-meeting />
       @if (visits().length) {
         <h3 class="mt-4 font-semibold">Heute in den Räumen</h3>
         <dl class="text-sm">
@@ -101,7 +105,7 @@ export class NightList {
   readonly picked = output<string>();
 
   protected readonly entries = computed<Entry[]>(() =>
-    [...this.alone(), ...this.together()].sort((a, b) => a.order - b.order),
+    [...this.steps(), ...this.alone(), ...this.together()].sort((a, b) => a.order - b.order),
   );
 
   protected readonly visits = computed(() =>
@@ -130,9 +134,29 @@ export class NightList {
     this.picked.emit(player.id);
   }
 
-  private order(role: Role | undefined): number {
-    const first = this.led.state()?.round === 1;
-    return (first ? role?.firstNight : role?.otherNights) ?? 0;
+  private readonly first = computed(() => this.led.state()?.round === 1);
+
+  private order(thing: Role | NightStep | undefined): number {
+    return (this.first() ? thing?.firstNight : thing?.otherNights) ?? 0;
+  }
+
+  /** What the leader has to think of for a role tonight. */
+  private hints(role: Role): string[] {
+    return notes(role.hint, this.first() ? role.firstNightReminder : role.otherNightReminder);
+  }
+
+  private steps(): Entry[] {
+    const players = this.led.players().filter((player) => !player.traveller).length;
+    return (this.led.set()?.nightInfo ?? [])
+      .filter((step) => this.order(step) > 0 && players >= (step.minPlayers ?? 0))
+      .map((step) => ({
+        id: 'step-' + step.id,
+        order: this.order(step),
+        title: step.name,
+        out: false,
+        texts: [],
+        hints: notes(this.first() ? step.firstHint : step.otherHint),
+      }));
   }
 
   private den(role: Role | undefined): string | undefined {
@@ -152,7 +176,7 @@ export class NightList {
         who: player.name,
         out: !player.alive,
         texts: [role.ability],
-        hints: role.hint ? [role.hint] : [],
+        hints: this.hints(role),
         player,
       };
     });
@@ -176,10 +200,15 @@ export class NightList {
         who: members.map((player) => player.name).join(', '),
         out: false,
         texts: roles.map((role) => `${role.name}: ${role.ability}`),
-        hints: roles.flatMap((role) => (role.hint ? `${role.name}: ${role.hint}` : [])),
+        hints: roles.flatMap((role) => this.hints(role).map((hint) => `${role.name}: ${hint}`)),
         group: group.id,
         awake: members.some((player) => player.space === DEN_PREFIX + group.id),
       };
     });
   }
+}
+
+/** Leaves out what is missing, and the signs scripts have for bold text and for markers. */
+function notes(...texts: (string | undefined)[]): string[] {
+  return texts.flatMap((text) => (text ? text.replace(/\*|:reminder:/g, '').trim() : []));
 }

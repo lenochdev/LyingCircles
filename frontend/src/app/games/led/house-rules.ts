@@ -19,12 +19,26 @@ import { Rules } from './protocol';
           <span>{{ rule.text }}</span>
         </label>
       }
+      @if (led.byNomination() && led.state()?.rules?.clockwise) {
+        <label class="mt-1 flex items-center gap-3">
+          <span class="flex-1">Zeit je Platz</span>
+          <select class="field w-auto" (change)="setSeconds($event)">
+            @for (seconds of times; track seconds) {
+              <option [value]="seconds" [selected]="seconds === led.state()?.rules?.voteSeconds">
+                {{ seconds ? seconds + ' Sekunden' : 'Ohne Uhr' }}
+              </option>
+            }
+          </select>
+        </label>
+      }
     </fieldset>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HouseRules {
-  private readonly led = inject(Led);
+  protected readonly led = inject(Led);
+
+  protected readonly times = [0, 2, 3, 4, 5, 7, 10, 15, 20];
 
   protected readonly rules = computed(() => {
     const rules = this.led.state()?.rules;
@@ -32,11 +46,33 @@ export class HouseRules {
       { key: 'talks' as const, text: 'Nebenräume für private Gespräche', on: rules?.talks },
       { key: 'reveal' as const, text: 'Rolle beim Ausscheiden aufdecken', on: rules?.reveal },
       { key: 'ghostVote' as const, text: 'Eine letzte Stimme nach dem Aus', on: rules?.ghostVote },
+      { key: 'travellers' as const, text: 'Einstieg während der Partie', on: rules?.travellers },
+      ...(this.led.byNomination()
+        ? [
+            {
+              key: 'clockwise' as const,
+              text: 'Hände reihum zählen statt auf einmal',
+              on: rules?.clockwise,
+            },
+          ]
+        : []),
     ];
   });
 
-  protected toggle(key: Exclude<keyof Rules, 'vote'>): void {
+  protected toggle(key: Exclude<keyof Rules, 'vote' | 'voteSeconds'>): void {
     const rules = this.led.state()?.rules;
-    if (rules) this.led.send({ type: 'setRules', rules: { ...rules, [key]: !rules[key] } });
+    if (rules) this.change({ [key]: !rules[key] });
+  }
+
+  protected setSeconds(event: Event): void {
+    this.change({ voteSeconds: Number((event.target as HTMLSelectElement).value) });
+  }
+
+  private change(part: Partial<Rules>): void {
+    const old = this.led.state()?.rules;
+    if (!old) return;
+    const rules = { ...old, ...part };
+    if (part.clockwise && rules.voteSeconds === undefined) rules.voteSeconds = 3;
+    this.led.send({ type: 'setRules', rules });
   }
 }

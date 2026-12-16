@@ -12,17 +12,20 @@ import {
 @Component({
   selector: 'app-clock',
   template: `{{ text() }}`,
-  host: { role: 'timer', class: 'tabular-nums', '[class.text-evil]': 'seconds() <= 30' },
+  host: { role: 'timer', class: 'tabular-nums', '[class.text-evil]': 'seconds() <= warnAt()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Clock {
   /** How many milliseconds were left when the state arrived. */
   readonly left = input.required<number>();
+  /** From how many seconds on it looks urgent. */
+  readonly warnAt = input(30);
 
   private readonly now = signal(performance.now());
   private readonly end = computed(() => performance.now() + this.left());
+  /** Never more than there were, as the last tick was before the state arrived. */
   protected readonly seconds = computed(() =>
-    Math.max(0, Math.ceil((this.end() - this.now()) / 1000)),
+    Math.ceil(Math.max(0, Math.min(this.left(), this.end() - this.now())) / 1000),
   );
   protected readonly text = computed(() => {
     const seconds = this.seconds();

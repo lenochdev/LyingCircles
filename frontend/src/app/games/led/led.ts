@@ -1,6 +1,18 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
-import { CHAMBER_PREFIX, LedCommand, LedState, Message, Player, Role, RoleSet } from './protocol';
+import {
+  CHAMBER_PREFIX,
+  LedCommand,
+  LedState,
+  Marker,
+  Message,
+  Player,
+  Role,
+  RoleGroup,
+  RoleSet,
+  Side,
+} from './protocol';
+import { hasOwnAnswers } from './votes';
 
 /** What the views of a led game share. */
 @Injectable()
@@ -18,13 +30,20 @@ export class Led {
   readonly me = computed(() => this.player(this.store.state()?.you.id));
   readonly vote = computed(() => this.state()?.nominations.find((n) => n.open));
   readonly poll = computed(() => this.state()?.polls.find((p) => p.open));
+  /** Whether the poll has answers that are not people. */
+  readonly ownAnswers = computed(() =>
+    hasOwnAnswers(this.poll(), (id) => this.store.person(id) !== undefined),
+  );
   readonly alive = computed(() =>
     this.players()
       .filter((p) => p.alive)
       .map((p) => p.id),
   );
-  /** Who may still vote today. */
-  readonly voters = computed(() => this.players().filter((p) => p.alive || p.ghostVotes > 0));
+  /** Who may take part when everybody votes at the same time. */
+  readonly voters = computed(() =>
+    this.players().filter((p) => p.alive || p.ghostVotes > 0 || this.poll()?.allowDead),
+  );
+  readonly byNomination = computed(() => this.state()?.rules.vote === 'nominations');
   readonly running = computed(() => this.state()?.phase !== undefined);
 
   /** The groups of the set with their roles. */
@@ -34,6 +53,15 @@ export class Led {
       roles: this.set()?.roles.filter((role) => role.group === group.id) ?? [],
     })),
   );
+  /** Those groups with roles that people can have. */
+  readonly playable = computed(() =>
+    this.groups().filter((group) => group.kind !== 'fabled' && group.roles.length > 0),
+  );
+
+  /** Active roles that belong to nobody. */
+  readonly fabled = computed(() => this.known(this.state()?.fabled));
+  /** Roles nobody has, as the leaders have noted them down. */
+  readonly bluffs = computed(() => this.known(this.state()?.bluffs));
 
   private readonly roles = computed(
     () => new Map((this.set()?.roles ?? []).map((role) => [role.id, role])),
@@ -84,8 +112,35 @@ export class Led {
     return id === undefined ? undefined : this.roles().get(id);
   }
 
-  isEvil(role: Role): boolean {
-    return this.set()?.groups.find((g) => g.id === role.group)?.side === 'evil';
+  private known(ids: string[] = []): Role[] {
+    return ids.map((id) => this.role(id)).filter((role) => role !== undefined);
+  }
+
+  markerText(marker: Marker): string {
+    const role = this.role(marker.role);
+    return role ? `${role.name}: ${marker.text}` : marker.text;
+  }
+
+  /** The side a role belongs to, if it always does. */
+  roleSide(role: Role | undefined): Side | undefined {
+    return this.groupOf(role)?.side;
+  }
+
+  roleKind(id: string): RoleGroup['kind'] {
+    return this.groupOf(this.role(id))?.kind;
+  }
+
+  private groupOf(role: Role | undefined): RoleGroup | undefined {
+    return this.set()?.groups.find((group) => group.id === role?.group);
+  }
+
+  sideName(side: Side | undefined): string {
+    return (side && this.set()?.sides[side]) ?? '';
+  }
+
+  /** The name of a person, or the answer itself if it is something else. */
+  answer(option: string): string {
+    return this.store.person(option)?.name ?? this.state()?.left?.[option] ?? option;
   }
 
   spaceName(id: string | undefined): string {

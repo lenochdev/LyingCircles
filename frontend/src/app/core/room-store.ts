@@ -18,6 +18,7 @@ export class RoomStore implements OnDestroy {
   readonly status = signal<ConnectionStatus>('connecting');
   readonly error = signal<string | null>(null);
   readonly link = signal('');
+  readonly room = signal<RoomRef | undefined>(undefined);
   /** Hides everything only you may know, e.g. while you share your screen. */
   readonly covered = signal(false);
 
@@ -43,6 +44,7 @@ export class RoomStore implements OnDestroy {
   private attempts = 0;
 
   connect(room: RoomRef, token: string): void {
+    this.room.set(room);
     this.link.set(location.origin + roomPath(room));
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(`${scheme}://${location.host}${roomUrl(room)}/ws`);

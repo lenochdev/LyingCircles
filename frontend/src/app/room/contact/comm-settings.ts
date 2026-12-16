@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { ChatScope, Comm, CommWhen, TalkMode } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
+import { Toggle } from '../toggle';
 
 type Options<T extends string> = readonly (readonly [value: T, text: string])[];
 
@@ -24,6 +25,7 @@ const SOMETIMES: Options<CommWhen> = [...ALWAYS, ['never', 'Nie']];
 /** Lets hosts choose who can write to and talk with whom. */
 @Component({
   selector: 'app-comm-settings',
+  imports: [Toggle],
   template: `
     @if (fields(); as fields) {
       <details class="panel">
@@ -47,20 +49,13 @@ const SOMETIMES: Options<CommWhen> = [...ALWAYS, ['never', 'Nie']];
           </label>
         }
         @for (box of boxes(); track box.key) {
-          <label class="mt-3 flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              class="accent-lamp mt-1 size-4 shrink-0"
-              [checked]="box.on"
-              (change)="toggle(box.key)"
-            />
-            <span>
-              {{ box.text }}
-              @if (box.hint) {
-                <span class="text-muted block text-sm text-pretty">{{ box.hint }}</span>
-              }
-            </span>
-          </label>
+          <app-toggle
+            class="mt-3"
+            [text]="box.text"
+            [hint]="box.hint"
+            [on]="box.on"
+            (toggled)="toggle(box.key)"
+          />
         }
       </details>
     }
