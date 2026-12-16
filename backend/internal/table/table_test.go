@@ -119,6 +119,23 @@ func TestNumberOfPlayers(t *testing.T) {
 	must(t, tb, "H", command{"type": "start"})
 }
 
+func TestHostsChooseTheView(t *testing.T) {
+	tb := newTable(t)
+	if tb.ViewFor("a").SameView {
+		t.Error("people should see themselves at the bottom by default")
+	}
+	fails(t, tb, "a", command{"type": "setSameView", "on": true})
+	must(t, tb, "H", command{"type": "setSameView", "on": true})
+	must(t, tb, "H", command{"type": "start"}) // it stays, and also works in a running game
+	if !tb.ViewFor("a").SameView || !tb.ViewFor("H").SameView {
+		t.Error("everybody should have the same view")
+	}
+	must(t, tb, "H", command{"type": "setSameView", "on": false})
+	if tb.ViewFor("a").SameView {
+		t.Error("the view should be individual again")
+	}
+}
+
 func TestHostsSetTheNumberOfSeats(t *testing.T) {
 	tb, err := New(kinds(), "H", "Host", func(string) bool { return true })
 	if err != nil {

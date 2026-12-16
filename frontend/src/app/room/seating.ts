@@ -3,11 +3,11 @@ export interface Direction {
   y: number;
 }
 
-/** Where seats are, seen from the middle: clockwise, with the own seat at the bottom. */
-export function seatDirections(count: number, ownIndex: number): Direction[] {
-  const own = Math.max(0, ownIndex);
+/** Where seats are, seen from the middle: clockwise, with one seat at the bottom. */
+export function seatDirections(count: number, bottom: number): Direction[] {
+  const first = Math.max(0, bottom);
   return Array.from({ length: count }, (_, i) => {
-    const angle = Math.PI / 2 + (2 * Math.PI * (i - own)) / count;
+    const angle = Math.PI / 2 + (2 * Math.PI * (i - first)) / count;
     return { x: Math.cos(angle), y: Math.sin(angle) };
   });
 }

@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MAX_PEOPLE } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
+import { SameView } from '../same-view';
 
 /** How many people can sit in the circle, and in which order they do. */
 @Component({
   selector: 'app-seats',
+  imports: [SameView],
   template: `
     <section class="panel" aria-labelledby="seats-title">
       <h2 id="seats-title" class="panel-title">
@@ -24,6 +26,7 @@ import { RoomStore } from '../../core/room-store';
           Start leer sind, fehlen nur während der Partie.
         </p>
       }
+      <app-same-view class="mt-3" />
       <ol class="mt-3 space-y-1">
         @for (
           person of seats();

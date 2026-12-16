@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
+import { SameView } from '../../room/same-view';
 import { Led } from './led';
 import { LedCommand } from './protocol';
 
 /** The buttons that move the game forward. */
 @Component({
   selector: 'app-controls',
+  imports: [SameView],
   template: `
     @if (led.state(); as state) {
       <section class="panel" aria-labelledby="controls-title">
@@ -65,6 +67,7 @@ import { LedCommand } from './protocol';
             </button>
           }
         </div>
+        <app-same-view class="mt-3" />
         @if (state.phase && led.set(); as set) {
           <details class="mt-3">
             <summary class="text-muted">Partie beenden</summary>

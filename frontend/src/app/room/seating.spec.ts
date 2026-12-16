@@ -1,7 +1,7 @@
 import { seatDirections, seatSize } from './seating';
 
 describe('seating', () => {
-  it('puts the own seat at the bottom', () => {
+  it('puts the given seat at the bottom', () => {
     const own = seatDirections(7, 3)[3];
     expect(own.x).toBeCloseTo(0);
     expect(own.y).toBeCloseTo(1);

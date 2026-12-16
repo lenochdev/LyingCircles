@@ -8,8 +8,10 @@ type View struct {
 	People []PersonView `json:"people"`
 	// Seats are the ids of the players in the order they sit. In the lobby there
 	// are also empty seats, which have an empty id.
-	Seats  []string    `json:"seats"`
-	Spaces []SpaceView `json:"spaces"`
+	Seats []string `json:"seats"`
+	// SameView means that nobody turns the circle to their own seat.
+	SameView bool        `json:"sameView,omitempty"`
+	Spaces   []SpaceView `json:"spaces"`
 	// Waiting are the ids of the players the game is waiting for.
 	Waiting []string `json:"waiting,omitempty"`
 	Game    any      `json:"game"`
@@ -45,7 +47,7 @@ func (t *Table) ViewFor(id string) View {
 	leads := t.Leads(viewer)
 	v := View{
 		You:   You{ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space},
-		Stage: t.stage, Kind: t.kind.ID, Seats: []string{}, Game: t.game.View(viewer),
+		Stage: t.stage, Kind: t.kind.ID, Seats: []string{}, SameView: t.sameView, Game: t.game.View(viewer),
 	}
 	for _, p := range t.people {
 		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID)}

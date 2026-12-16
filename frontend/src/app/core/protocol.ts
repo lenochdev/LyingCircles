@@ -39,6 +39,8 @@ export interface TableState {
   people: Person[];
   /** The ids of the players in the order they sit, '' for an empty seat. */
   seats: string[];
+  /** Whether the circle looks the same for everybody, instead of having the own seat at the bottom. */
+  sameView?: boolean;
   spaces: Space[];
   /** The players the game is waiting for. */
   waiting?: string[];
@@ -58,6 +60,7 @@ export type TableCommand =
   | { type: 'swapSeats'; target: string; other: string }
   | { type: 'sit'; target: string; seat: number }
   | { type: 'setSeats'; count: number }
+  | { type: 'setSameView'; on: boolean }
   | { type: 'start' | 'reset' };
 
 export const MAX_HOSTS = 2;

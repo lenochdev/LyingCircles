@@ -71,10 +71,13 @@ type Table struct {
 	people []*Person // in the order they came
 	// seats has the same people in the order they sit, and nil for empty seats.
 	// Leaders keep theirs for games in which they play along, see around.
-	seats  []*Person
-	spaces []*space // never empty, people gather in the first one
-	frozen *frozen
-	online func(id string) bool
+	seats []*Person
+	// sameView shows the circle to everybody in the same way. Otherwise it is
+	// turned so that people see themselves at the bottom.
+	sameView bool
+	spaces   []*space // never empty, people gather in the first one
+	frozen   *frozen
+	online   func(id string) bool
 }
 
 // New opens a room with its first host and picks the first kind of game.
@@ -222,6 +225,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		run = func() error { return t.sit(c.Target, c.Seat) }
 	case "setSeats":
 		run = func() error { return t.setSeats(c.Count) }
+	case "setSameView":
+		run = func() error { t.sameView = c.On; return nil }
 	case "pick":
 		run = func() error { return t.pick(c.Game) }
 	case "kick":

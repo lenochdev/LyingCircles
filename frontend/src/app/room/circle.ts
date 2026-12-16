@@ -85,7 +85,8 @@ export interface SeatInfo {
                     }
                   </span>
                   <span
-                    class="bg-night relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
+                    [class]="$index === own() ? 'bg-ink text-night' : 'bg-night'"
+                    class="relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
                     >{{ person.name }}</span><span class="sr-only">, {{ seat.status }}</span>
                   @if (seat.label) {
                     <span
@@ -140,17 +141,19 @@ export class Circle {
   readonly selected = model<string | null>(null);
 
   protected readonly size = computed(() => seatSize(this.store.seats().length));
-  private readonly own = computed(() =>
+  protected readonly own = computed(() =>
     this.store.seats().findIndex((p) => p && p.id === this.store.state()?.you.id),
   );
   protected readonly seats = computed(() => {
     const seats = this.store.seats();
-    const directions = seatDirections(seats.length, this.own());
+    const bottom = this.store.state()?.sameView ? 0 : this.own();
+    const directions = seatDirections(seats.length, bottom);
     return seats.map((person, i) => {
       if (!person) return { ...directions[i], person };
       const info = this.info()(person);
       const [first, ...rest] = info.status;
-      const status = [first, person.online ? '' : 'nicht verbunden', ...rest];
+      const you = i === this.own() ? 'du' : '';
+      const status = [first, person.online ? '' : 'nicht verbunden', ...rest, you];
       return { ...directions[i], person, ...info, status: status.filter(Boolean).join(', ') };
     });
   });
