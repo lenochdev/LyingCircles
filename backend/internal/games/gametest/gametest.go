@@ -87,14 +87,19 @@ func Play(t *testing.T, tb *table.Table, types []string, check Check) {
 		if tb.Stage() == table.Ended {
 			return
 		}
-		if len(types) > 0 && rand.IntN(3) == 0 {
-			Apply(tb, anybody(), map[string]any{
-				"type": types[rand.IntN(len(types))], "target": anybody(), "on": rand.IntN(2) == 0,
-				"index": rand.IntN(5) - 1, "targets": []string{anybody(), anybody()},
+		waiting := tb.Game().Waiting()
+		// While only the clock runs, people can do a lot.
+		if len(types) > 0 && (rand.IntN(3) == 0 || len(waiting) == 0 && rand.IntN(40) > 0) {
+			actor := anybody()
+			spaces := tb.ViewFor(actor).Spaces
+			Apply(tb, actor, map[string]any{
+				"type": types[rand.IntN(len(types))], "target": anybody(), "on": rand.IntN(3) > 0,
+				"index": rand.IntN(5) - 1, "targets": []string{anybody(), anybody()}[:1+rand.IntN(2)],
+				"full": rand.IntN(2) == 0, "space": spaces[rand.IntN(len(spaces))].ID,
 			})
 			continue
 		}
-		if waiting := tb.Game().Waiting(); len(waiting) > 0 {
+		if len(waiting) > 0 {
 			Must(t, tb, "p0", map[string]string{"type": "skip", "target": waiting[rand.IntN(len(waiting))]})
 		} else if !tb.Game().Deadline().IsZero() {
 			tb.Game().Expire()

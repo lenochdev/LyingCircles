@@ -50,12 +50,15 @@ export class Spaces {
 
   /** Why you have to stay where you are, if that is so. */
   readonly confined = input<string | null>(null);
+  /** Leaves out spaces that do not matter to you. */
+  readonly relevant = input<(id: string) => boolean>(() => true);
 
   protected readonly spaces = computed(() => {
     const state = this.store.state();
     if (!state) return [];
     const { leads } = state.you;
-    return state.spaces.map((space) => {
+    const spaces = state.spaces.filter((space) => this.relevant()(space.id));
+    return spaces.map((space) => {
       const here = state.you.space === space.id;
       return {
         ...space,
