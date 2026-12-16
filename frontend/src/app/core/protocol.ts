@@ -1,105 +1,59 @@
-/** Mirrors the JSON types of the Go backend (internal/game, internal/roleset). */
+/** Mirrors the JSON types of internal/table in the Go backend. */
 
-export type Side = 'good' | 'evil';
-export type Phase = 'lobby' | 'night' | 'day' | 'ended';
+export type Stage = 'lobby' | 'running' | 'ended';
 
-export interface RoleSet {
+/** A game people can pick. */
+export interface Kind {
   id: string;
+  /** Which view shows it, see games/registry.ts. */
+  engine: string;
   name: string;
-  intro: string;
-  sides: Record<Side, string>;
-  groups: RoleGroup[];
-  setup: Record<string, Record<string, number>>;
-  roles: Role[];
-}
-
-export interface RoleGroup {
-  id: string;
-  name: string;
-  side: Side;
-}
-
-export interface Role {
-  id: string;
-  name: string;
-  group: string;
-  ability: string;
-  firstNight?: number;
-  otherNights?: number;
-  hint?: string;
-}
-
-export interface Message {
-  /** The id of the person who wrote it. */
-  from: string;
   text: string;
-  phase: Phase;
-  round: number;
+  min: number;
+  max: number;
+  /** Led games have a human leader, who does not play. */
+  led: boolean;
 }
 
 export interface Person {
   id: string;
   name: string;
+  host?: boolean;
   online: boolean;
-  alive: boolean;
-  afterglow: number;
+  /** Missing if you must not know it. */
   space?: string;
-  role?: string;
-  shown?: string;
-  markers?: string[];
-  messages?: Message[];
 }
 
 export interface Space {
   id: string;
   name: string;
+  /** Open spaces have no door to lock. */
+  open?: boolean;
   locked: boolean;
 }
 
-export interface Nomination {
-  by: string;
-  target: string;
-  hands: string[];
-  open: boolean;
-  votes: number;
-}
-
-export interface GameState {
-  you: { id: string; isLeader: boolean; space: string; role?: string; messages?: Message[] };
-  leaders: Person[];
-  players: Person[];
+export interface TableState {
+  you: { id: string; host: boolean; leads: boolean; space: string };
+  stage: Stage;
+  kind: string;
+  people: Person[];
+  /** The ids of the players in the order they sit. */
+  seats: string[];
   spaces: Space[];
-  phase: Phase;
-  round: number;
-  nominationsOpen: boolean;
-  nominations: Nomination[];
-  votesNeeded: number;
-  candidate?: string;
-  winner?: Side;
-  visits?: Record<string, string[]>;
+  /** Only the view of the current engine knows what this is. */
+  game: unknown;
 }
 
 export type ServerMessage =
-  { type: 'state'; state: GameState; set?: RoleSet } | { type: 'error'; message: string };
+  | { type: 'state'; state: TableState; kinds?: Kind[]; content?: unknown }
+  | { type: 'error'; message: string };
 
-export type Command =
+export type TableCommand =
   | { type: 'move'; space: string }
   | { type: 'lock'; space: string; on: boolean }
-  | { type: 'whisper'; text: string; target?: string }
-  | { type: 'nominate' | 'kick' | 'promote' | 'demote'; target: string }
-  | { type: 'raiseHand' | 'openNominations'; on: boolean }
-  | { type: 'setRoleset'; set: RoleSet }
+  | { type: 'pick'; game: string }
+  | { type: 'kick' | 'promote' | 'demote' | 'skip'; target: string }
   | { type: 'swapSeats'; target: string; other: string }
-  | { type: 'deal'; roles: string[] }
-  | { type: 'assign'; target: string; role: string; shown: string }
-  | { type: 'setAlive'; target: string; on: boolean }
-  | { type: 'addMarker'; target: string; text: string }
-  | { type: 'removeMarker'; target: string; text: string }
-  | { type: 'movePlayer'; target: string; space: string }
-  | { type: 'end'; side: Side }
-  | { type: 'nextPhase'; from: Phase }
-  | { type: 'start' | 'closeVote' | 'cancelVote' | 'banish' | 'gather' | 'reset' };
+  | { type: 'start' | 'reset' };
 
-export const MAX_LEADERS = 2;
-export const HALL = 'hall';
-export const CHAMBER_PREFIX = 'chamber-';
+export const MAX_HOSTS = 2;

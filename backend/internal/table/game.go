@@ -1,0 +1,68 @@
+package table
+
+import (
+	"encoding/json"
+	"time"
+)
+
+// Kind is a game people can pick.
+type Kind struct {
+	ID string `json:"id"`
+	// Engine tells the page which view to load. Several kinds can share one.
+	Engine string `json:"engine"`
+	Name   string `json:"name"`
+	Text   string `json:"text"`
+	// Min and Max are the number of players. In a led game they are advice.
+	Min int `json:"min"`
+	Max int `json:"max"`
+	// Led games have a human leader, who does not play.
+	Led bool `json:"led"`
+
+	New func(*Table) Game `json:"-"`
+}
+
+// Game holds the rules of one kind. It is created when the kind is picked and
+// is started at most once at a time. Embed Base and replace what is needed.
+type Game interface {
+	// Start deals a new game to Table.Players.
+	Start() error
+	// Apply runs a command the table does not know, in any stage.
+	Apply(actor *Person, command json.RawMessage) error
+	// View returns what the viewer may know about the game. Anything secret has
+	// to be left out here; clients are never trusted to hide it.
+	View(viewer *Person) any
+
+	// Content is sent along with the first view and again when it is another
+	// pointer. It is for large things that rarely change.
+	Content() any
+	// CanEnter says whether a player may go to a space without being sent.
+	CanEnter(p *Person, space string) error
+	// Moved is called after somebody has gone or was sent to another space.
+	Moved(p *Person)
+	// Sees says whether the viewer may know where somebody in another space is.
+	Sees(viewer, p *Person) bool
+	// Demoted is called in the lobby when a former host becomes a normal player.
+	Demoted()
+	// Reset is called on the way back to the lobby.
+	Reset()
+	// Deadline is when Expire has to be called, or zero for never.
+	Deadline() time.Time
+	Expire()
+	// Skip makes a random legal move for a player the game is waiting for.
+	Skip(p *Person) error
+}
+
+// Base is a game without secrets about spaces and without deadlines.
+type Base struct{}
+
+func (Base) Content() any                   { return nil }
+func (Base) CanEnter(*Person, string) error { return nil }
+func (Base) Moved(*Person)                  {}
+func (Base) Sees(_, _ *Person) bool         { return true }
+func (Base) Demoted()                       {}
+func (Base) Reset()                         {}
+func (Base) Deadline() time.Time            { return time.Time{} }
+func (Base) Expire()                        {}
+func (Base) Skip(*Person) error {
+	return Error("Auf diese Person wartet gerade niemand.")
+}

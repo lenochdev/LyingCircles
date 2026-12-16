@@ -14,9 +14,8 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
-	"lyingcircles.com/internal/game"
-	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
+	"lyingcircles.com/internal/table"
 	"lyingcircles.com/internal/voice"
 )
 
@@ -115,7 +114,7 @@ func (a *API) info(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
-	Reply(w, http.StatusOK, map[string]any{"joinable": rm.Phase() == game.Lobby})
+	Reply(w, http.StatusOK, map[string]any{"joinable": rm.Stage() == table.Lobby})
 }
 
 func (a *API) join(w http.ResponseWriter, r *http.Request) {
@@ -161,10 +160,11 @@ func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 }
 
 type serverMessage struct {
-	Type    string       `json:"type"` // state, error
-	State   *game.View   `json:"state,omitempty"`
-	Set     *roleset.Set `json:"set,omitempty"`
-	Message string       `json:"message,omitempty"`
+	Type    string          `json:"type"` // state, error
+	State   json.RawMessage `json:"state,omitempty"`
+	Kinds   []*table.Kind   `json:"kinds,omitempty"`
+	Content any             `json:"content,omitempty"`
+	Message string          `json:"message,omitempty"`
 }
 
 func (a *API) connect(w http.ResponseWriter, r *http.Request) {
@@ -205,13 +205,13 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		defer cancel()
 		for {
-			var cmd game.Command
+			var cmd json.RawMessage
 			if err := wsjson.Read(ctx, c, &cmd); err != nil {
 				return
 			}
 			if err := rm.Apply(id, cmd); err != nil {
 				msg := "Das hat nicht geklappt."
-				if game.IsRuleError(err) {
+				if table.IsRuleError(err) {
 					msg = err.Error()
 				}
 				select {
@@ -238,12 +238,16 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 		case msg := <-errs:
 			out = serverMessage{Type: "error", Message: msg}
 		case <-sub.Dirty:
-			view, set, ok := rm.Snapshot(sub)
+			u, ok, err := rm.Snapshot(sub)
 			if !ok {
 				c.Close(closeRemoved, "removed")
 				return
 			}
-			out = serverMessage{Type: "state", State: &view, Set: set}
+			if err != nil {
+				slog.Error("encode state", "err", err)
+				return
+			}
+			out = serverMessage{Type: "state", State: u.State, Kinds: u.Kinds, Content: u.Content}
 		}
 		if err := withTimeout(ctx, func(ctx context.Context) error { return wsjson.Write(ctx, c, out) }); err != nil {
 			return
@@ -302,7 +306,7 @@ func failWith(w http.ResponseWriter, err error) {
 		Fail(w, http.StatusUnauthorized, "Du gehörst nicht zu diesem Raum.")
 	case errors.Is(err, room.ErrTooMany):
 		Fail(w, http.StatusServiceUnavailable, "Auf diesem Server sind gerade zu viele Räume offen.")
-	case game.IsRuleError(err):
+	case table.IsRuleError(err):
 		Fail(w, http.StatusConflict, err.Error())
 	default:
 		slog.Error("request failed", "err", err)

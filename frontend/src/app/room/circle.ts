@@ -1,13 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
-import { Center } from './center';
 import { seatPositions, seatSize } from './seating';
 
+/** What a game wants to show at somebody's seat. */
+export interface SeatInfo {
+  /** Whether the person still takes part. */
+  lit: boolean;
+  /** Everything that is only visible otherwise, for screen readers. */
+  status: string[];
+  /** A symbol on the picture. */
+  badge?: string;
+  label?: string;
+  tone?: 'good' | 'evil';
+  note?: string;
+}
+
+/** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [Avatar, Center],
+  imports: [Avatar],
   template: `
     <div class="relative mx-auto aspect-square w-full max-w-[min(48rem,92dvh)]">
       <svg viewBox="0 0 100 100" class="text-line absolute inset-0 size-full" aria-hidden="true">
@@ -36,30 +49,30 @@ import { seatPositions, seatSize } from './seating';
                   [class.outline-2]="selected() === seat.person.id"
                   [class.outline-offset-4]="selected() === seat.person.id"
                   [person]="seat.person"
-                  [lit]="seat.person.alive"
+                  [lit]="seat.lit"
                 />
-                @if (seat.raised) {
+                @if (seat.badge) {
                   <span
                     class="bg-ink text-night absolute -top-2 -right-2 rounded-full px-2 py-0.5 font-bold"
                     aria-hidden="true"
-                    >✋</span
+                    >{{ seat.badge }}</span
                   >
                 }
               </span>
               <span class="bg-night mt-1 max-w-full truncate rounded px-1 font-medium">{{
                 seat.person.name
               }}</span><span class="sr-only">, {{ seat.status }}</span>
-              @if (seat.role; as role) {
+              @if (seat.label) {
                 <span
                   class="bg-night max-w-full truncate rounded px-1"
-                  [class.text-evil]="seat.evil"
-                  [class.text-good]="!seat.evil"
-                  >{{ role }}</span
+                  [class.text-evil]="seat.tone === 'evil'"
+                  [class.text-good]="seat.tone === 'good'"
+                  >{{ seat.label }}</span
                 >
               }
-              @if (seat.person.markers?.length) {
+              @if (seat.note) {
                 <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{
-                  seat.person.markers?.join(', ')
+                  seat.note
                 }}</span>
               }
             </button>
@@ -67,7 +80,7 @@ import { seatPositions, seatSize } from './seating';
         }
       </ul>
       <div class="absolute inset-[24%] flex items-center justify-center">
-        <app-center [selected]="selected()" />
+        <ng-content />
       </div>
     </div>
   `,
@@ -76,6 +89,7 @@ import { seatPositions, seatSize } from './seating';
 export class Circle {
   private readonly store = inject(RoomStore);
 
+  readonly info = input.required<(person: Person) => SeatInfo>();
   readonly selected = model<string | null>(null);
 
   protected readonly size = computed(() => seatSize(this.store.players().length));
@@ -83,23 +97,11 @@ export class Circle {
     const players = this.store.players();
     const own = players.findIndex((p) => p.id === this.store.state()?.you.id);
     const positions = seatPositions(players.length, own);
-    const hands = new Set(this.store.vote()?.hands);
     return players.map((person, i) => {
-      const role = this.store.role(person.role);
-      const raised = hands.has(person.id);
-      const status = [
-        person.alive ? 'leuchtet' : 'erloschen',
-        person.online ? '' : 'nicht verbunden',
-        raised ? 'Hand gehoben' : '',
-      ];
-      return {
-        ...positions[i],
-        person,
-        raised,
-        role: role?.name,
-        evil: role !== undefined && this.store.isEvil(role),
-        status: status.filter(Boolean).join(', '),
-      };
+      const info = this.info()(person);
+      const [first, ...rest] = info.status;
+      const status = [first, person.online ? '' : 'nicht verbunden', ...rest];
+      return { ...positions[i], person, ...info, status: status.filter(Boolean).join(', ') };
     });
   });
 

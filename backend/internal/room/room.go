@@ -6,12 +6,13 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"sync"
 	"time"
 
-	"lyingcircles.com/internal/game"
-	"lyingcircles.com/internal/roleset"
+	"lyingcircles.com/internal/games"
+	"lyingcircles.com/internal/table"
 )
 
 const (
@@ -37,6 +38,8 @@ type Options struct {
 	// LobbyTime is the same for rooms without a running game. It is IdleTime by
 	// default, because people may open a room hours before they meet.
 	LobbyTime time.Duration
+	// Kinds are the games people can pick, all of them by default.
+	Kinds []*table.Kind
 }
 
 type Hub struct {
@@ -48,6 +51,9 @@ type Hub struct {
 func NewHub(opt Options) *Hub {
 	if opt.OnMove == nil {
 		opt.OnMove = func() {}
+	}
+	if opt.Kinds == nil {
+		opt.Kinds = games.All()
 	}
 	opt.MaxRooms = cmp.Or(opt.MaxRooms, 500)
 	opt.IdleTime = cmp.Or(opt.IdleTime, 12*time.Hour)
@@ -67,7 +73,8 @@ type Room struct {
 	hub  *Hub
 
 	mu         sync.Mutex
-	game       *game.Game
+	table      *table.Table
+	deadline   *time.Timer         // nil if the game waits for nothing
 	tokens     map[[32]byte]string // hash of the token -> person id
 	subs       map[*Sub]struct{}
 	lastActive time.Time
@@ -77,14 +84,26 @@ type Room struct {
 type Sub struct {
 	PersonID string
 	Dirty    chan struct{}
-	sentSet  *roleset.Set
+
+	greeted bool
+	content any // what was sent last
 }
 
-// Create opens a room and returns the token of its first leader.
-func (h *Hub) Create(leaderName string) (*Room, string, error) {
+// Update is what a client needs to know after something has changed.
+type Update struct {
+	State json.RawMessage
+	// Kinds is only set the first time.
+	Kinds []*table.Kind
+	// Content is only set when it differs from the one sent last.
+	Content any
+}
+
+// Create opens a room and returns the token of its first host.
+func (h *Hub) Create(hostName string) (*Room, string, error) {
+	r := &Room{hub: h, tokens: map[[32]byte]string{}, subs: map[*Sub]struct{}{}, lastActive: time.Now()}
 	id := newID()
-	g, err := game.New(id, leaderName)
-	if err != nil {
+	var err error
+	if r.table, err = table.New(h.opt.Kinds, id, hostName, r.online); err != nil {
 		return nil, "", err
 	}
 	h.mu.Lock()
@@ -96,10 +115,7 @@ func (h *Hub) Create(leaderName string) (*Room, string, error) {
 	for h.rooms[code] != nil {
 		code = newCode()
 	}
-	r := &Room{
-		Code: code, hub: h, game: g,
-		tokens: map[[32]byte]string{}, subs: map[*Sub]struct{}{}, lastActive: time.Now(),
-	}
+	r.Code = code
 	h.rooms[code] = r
 	return r, r.issueToken(id), nil
 }
@@ -120,10 +136,13 @@ func (h *Hub) Sweep(now time.Time) {
 	for code, r := range h.rooms {
 		r.mu.Lock()
 		limit := h.opt.IdleTime
-		if p := r.game.Phase(); p == game.Lobby || p == game.Ended {
+		if r.table.Stage() != table.Running {
 			limit = h.opt.LobbyTime
 		}
 		idle := len(r.subs) == 0 && now.Sub(r.lastActive) > limit
+		if idle && r.deadline != nil {
+			r.deadline.Stop()
+		}
 		r.mu.Unlock()
 		if idle {
 			delete(h.rooms, code)
@@ -131,12 +150,12 @@ func (h *Hub) Sweep(now time.Time) {
 	}
 }
 
-// Join adds a player and returns the token that identifies them from now on.
+// Join adds a person and returns the token that identifies them from now on.
 func (r *Room) Join(name string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	id := newID()
-	if err := r.game.Join(id, name); err != nil {
+	if err := r.table.Join(id, name); err != nil {
 		return "", err
 	}
 	token := r.issueToken(id)
@@ -144,32 +163,57 @@ func (r *Room) Join(name string) (string, error) {
 	return token, nil
 }
 
-func (r *Room) Phase() game.Phase {
+func (r *Room) Stage() table.Stage {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.game.Phase()
+	return r.table.Stage()
 }
 
-// Auth resolves a token to a person who is still part of the game.
+// Auth resolves a token to a person who is still part of the room.
 func (r *Room) Auth(token string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	id, ok := r.tokens[sha256.Sum256([]byte(token))]
-	if !ok || !r.game.Has(id) {
+	if !ok || r.table.Person(id) == nil {
 		return "", ErrAuth
 	}
 	return id, nil
 }
 
-func (r *Room) Apply(personID string, c game.Command) error {
+func (r *Room) Apply(personID string, command json.RawMessage) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if err := r.game.Apply(personID, c); err != nil {
+	if err := r.table.Apply(personID, command); err != nil {
 		return err
 	}
+	r.played()
+	return nil
+}
+
+// played follows up on a change of the game, which may have moved people or
+// set another deadline.
+func (r *Room) played() {
 	r.changed()
 	r.hub.opt.OnMove()
-	return nil
+	if r.deadline != nil {
+		r.deadline.Stop()
+		r.deadline = nil
+	}
+	at := r.table.Game().Deadline()
+	if at.IsZero() {
+		return
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(time.Until(at), func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.deadline != timer {
+			return // replaced while waiting for the lock
+		}
+		r.table.Game().Expire()
+		r.played()
+	})
+	r.deadline = timer
 }
 
 func (r *Room) Subscribe(personID string) *Sub {
@@ -188,34 +232,43 @@ func (r *Room) Unsubscribe(s *Sub) {
 	r.changed()
 }
 
-// Snapshot returns the current view. The roleset is only included when it
-// differs from the one this subscriber got last. ok is false once the person
-// has been removed from the game.
-func (r *Room) Snapshot(s *Sub) (v game.View, set *roleset.Set, ok bool) {
+// Snapshot returns what is new for a subscriber. ok is false once the person
+// has been removed from the room.
+func (r *Room) Snapshot(s *Sub) (u Update, ok bool, err error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if !r.game.Has(s.PersonID) {
-		return v, nil, false
+	if r.table.Person(s.PersonID) == nil {
+		return u, false, nil
 	}
-	if cur := r.game.Roleset(); cur != s.sentSet {
-		s.sentSet, set = cur, cur
+	if u.State, err = json.Marshal(r.table.ViewFor(s.PersonID)); err != nil {
+		return u, true, err
 	}
-	online := func(id string) bool {
-		for o := range r.subs {
-			if o.PersonID == id {
-				return true
-			}
+	if !s.greeted {
+		s.greeted, u.Kinds = true, r.hub.opt.Kinds
+	}
+	if cur := r.table.Game().Content(); cur != s.content {
+		s.content, u.Content = cur, cur
+	}
+	return u, true, nil
+}
+
+func (r *Room) online(id string) bool {
+	for s := range r.subs {
+		if s.PersonID == id {
+			return true
 		}
-		return false
 	}
-	return r.game.ViewFor(s.PersonID, online), set, true
+	return false
 }
 
 // Whereabouts returns the name and the current space of a person.
 func (r *Room) Whereabouts(personID string) (name, space string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.game.Name(personID), r.game.SpaceOf(personID)
+	if p := r.table.Person(personID); p != nil {
+		return p.Name, p.Space
+	}
+	return "", ""
 }
 
 // changed wakes all clients; a client that is still busy gets one wake-up.

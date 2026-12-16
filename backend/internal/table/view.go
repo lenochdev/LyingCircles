@@ -1,0 +1,73 @@
+package table
+
+// View is the table as one person may see it.
+type View struct {
+	You    You          `json:"you"`
+	Stage  Stage        `json:"stage"`
+	Kind   string       `json:"kind"`
+	People []PersonView `json:"people"`
+	// Seats are the ids of the players in the order they sit.
+	Seats  []string    `json:"seats"`
+	Spaces []SpaceView `json:"spaces"`
+	Game   any         `json:"game"`
+}
+
+type You struct {
+	ID    string `json:"id"`
+	Host  bool   `json:"host"`
+	Leads bool   `json:"leads"`
+	Space string `json:"space"`
+}
+
+type PersonView struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Host   bool   `json:"host,omitempty"`
+	Online bool   `json:"online"`
+	// Space is empty if the viewer must not know where the person is.
+	Space string `json:"space,omitempty"`
+}
+
+type SpaceView struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Open   bool   `json:"open,omitempty"`
+	Locked bool   `json:"locked"`
+}
+
+// ViewFor builds the view for a person who must exist. It shares memory with
+// the table, so it has to be encoded before anything changes.
+func (t *Table) ViewFor(id string) View {
+	viewer := t.Person(id)
+	leads := t.Leads(viewer)
+	v := View{
+		You:   You{ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space},
+		Stage: t.stage, Kind: t.kind.ID, Seats: []string{}, Game: t.game.View(viewer),
+	}
+	for _, p := range t.people {
+		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID)}
+		if leads || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
+			pv.Space = p.Space
+		}
+		v.People = append(v.People, pv)
+	}
+	past := t.frozen
+	if leads {
+		past = nil
+	}
+	seats := t.seats
+	if past != nil {
+		seats = past.seats
+	}
+	for _, p := range t.playing(seats) {
+		v.Seats = append(v.Seats, p.ID)
+	}
+	for _, s := range t.spaces {
+		sv := SpaceView{ID: s.ID, Name: s.Name, Open: s.Open, Locked: s.locked}
+		if past != nil {
+			sv.Locked = past.locked[s.ID]
+		}
+		v.Spaces = append(v.Spaces, sv)
+	}
+	return v
+}

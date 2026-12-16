@@ -3,10 +3,12 @@
 package roleset
 
 import (
-	_ "embed"
+	"cmp"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"unicode/utf8"
 )
 
 type Side string
@@ -19,14 +21,35 @@ const (
 func (s Side) Valid() bool { return s == Good || s == Evil }
 
 type Set struct {
-	ID     string          `json:"id"`
-	Name   string          `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Text is one sentence for the list of games.
+	Text   string          `json:"text"`
 	Intro  string          `json:"intro"`
+	Words  Words           `json:"words"`
 	Sides  map[Side]string `json:"sides"`
 	Groups []Group         `json:"groups"`
 	// Setup maps a player count to the suggested number of roles per group.
 	Setup map[int]map[string]int `json:"setup"`
 	Roles []Role                 `json:"roles"`
+}
+
+// Words are what things are called in the world of the set.
+type Words struct {
+	// Hall is where everybody meets, Rooms are for private talks, and Chamber
+	// (a feminine noun) is where everybody is alone at night.
+	Hall    string   `json:"hall"`
+	Rooms   []string `json:"rooms"`
+	Chamber string   `json:"chamber"`
+	// Alive and Dead are states, "leuchtet" and "erloschen".
+	Alive string `json:"alive"`
+	Dead  string `json:"dead"`
+	// Kill and Revive are what the leader does to somebody.
+	Kill   string `json:"kill"`
+	Revive string `json:"revive"`
+	// Banish and Banished are what a vote does, "verbannen" and "verbannt".
+	Banish   string `json:"banish"`
+	Banished string `json:"banished"`
 }
 
 type Group struct {
@@ -47,7 +70,37 @@ type Role struct {
 	Hint string `json:"hint,omitempty"`
 }
 
-const maxRoles = 150
+const (
+	maxRoles   = 150
+	maxRooms   = 9
+	maxWordLen = 30
+)
+
+// Complete fills in what a set does not say. Sets used to be written for the
+// observatory only, so its words are the default.
+func (s *Set) Complete() {
+	w, def := &s.Words, sternwarte.Words
+	for _, f := range []struct{ word, def *string }{
+		{&w.Hall, &def.Hall}, {&w.Chamber, &def.Chamber}, {&w.Alive, &def.Alive}, {&w.Dead, &def.Dead},
+		{&w.Kill, &def.Kill}, {&w.Revive, &def.Revive}, {&w.Banish, &def.Banish}, {&w.Banished, &def.Banished},
+	} {
+		*f.word = cmp.Or(*f.word, *f.def)
+	}
+	if w.Rooms == nil {
+		w.Rooms = def.Rooms
+	}
+}
+
+// Players returns the smallest and largest group the set has a suggestion for.
+func (s *Set) Players() (lo, hi int) {
+	for n := range s.Setup {
+		if lo == 0 || n < lo {
+			lo = n
+		}
+		hi = max(hi, n)
+	}
+	return lo, hi
+}
 
 // Validate checks everything the engine and the UI rely on.
 func (s *Set) Validate() error {
@@ -56,6 +109,15 @@ func (s *Set) Validate() error {
 	}
 	if s.Sides[Good] == "" || s.Sides[Evil] == "" {
 		return errors.New("Rollenset braucht Namen für die Seiten good und evil")
+	}
+	w := s.Words
+	if len(w.Rooms) > maxRooms {
+		return fmt.Errorf("Rollenset darf höchstens %d Nebenräume haben", maxRooms)
+	}
+	for _, word := range append([]string{w.Hall, w.Chamber, w.Alive, w.Dead, w.Kill, w.Revive, w.Banish, w.Banished}, w.Rooms...) {
+		if n := utf8.RuneCountInString(word); n < 1 || n > maxWordLen {
+			return fmt.Errorf("Wörter unter words müssen 1 bis %d Zeichen lang sein", maxWordLen)
+		}
 	}
 	if len(s.Roles) == 0 || len(s.Roles) > maxRoles {
 		return fmt.Errorf("Rollenset braucht 1 bis %d Rollen", maxRoles)
@@ -107,17 +169,25 @@ func (s *Set) Role(id string) *Role {
 	return nil
 }
 
-//go:embed sternwarte.json
-var defaultJSON []byte
+//go:embed *.json
+var files embed.FS
 
-// Default returns the set that ships with the server.
-func Default() *Set {
+var sternwarte = load("sternwarte")
+
+// Builtin returns the sets that ship with the server.
+func Builtin() []*Set { return []*Set{sternwarte} }
+
+func load(id string) *Set {
+	b, err := files.ReadFile(id + ".json")
+	if err != nil {
+		panic(err)
+	}
 	var s Set
-	if err := json.Unmarshal(defaultJSON, &s); err != nil {
-		panic("roleset: " + err.Error())
+	if err := json.Unmarshal(b, &s); err != nil {
+		panic("roleset " + id + ": " + err.Error())
 	}
 	if err := s.Validate(); err != nil {
-		panic("roleset: " + err.Error())
+		panic("roleset " + id + ": " + err.Error())
 	}
 	return &s
 }

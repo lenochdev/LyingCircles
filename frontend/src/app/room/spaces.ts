@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { HALL } from '../core/protocol';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RoomStore } from '../core/room-store';
 
+/** Where everybody is, and the ways to go somewhere else. */
 @Component({
   selector: 'app-spaces',
   template: `
@@ -48,29 +48,21 @@ import { RoomStore } from '../core/room-store';
 export class Spaces {
   private readonly store = inject(RoomStore);
 
-  protected readonly confined = computed(() => {
-    const state = this.store.state();
-    if (!state || state.you.isLeader) return null;
-    if (state.phase === 'night') {
-      return 'Nachts bleibst du in deiner Kammer. Dort besucht dich die Spielleitung.';
-    }
-    if (state.nominationsOpen) {
-      return 'Während der Nominierungen bleiben alle im Kuppelsaal.';
-    }
-    return null;
-  });
+  /** Why you have to stay where you are, if that is so. */
+  readonly confined = input<string | null>(null);
 
   protected readonly spaces = computed(() => {
     const state = this.store.state();
     if (!state) return [];
+    const { leads } = state.you;
     return state.spaces.map((space) => {
       const here = state.you.space === space.id;
       return {
         ...space,
         here,
-        canEnter: state.you.isLeader || (!this.confined() && !space.locked),
-        canLock: space.id !== HALL && (here || state.you.isLeader),
-        people: [...state.leaders, ...state.players]
+        canEnter: leads || (!this.confined() && !space.locked),
+        canLock: !space.open && (here || leads),
+        people: [...this.store.leaders(), ...this.store.players()]
           .filter((p) => p.space === space.id)
           .map((p) => p.name)
           .join(', '),

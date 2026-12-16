@@ -1,7 +1,19 @@
 {
   "id": "sternwarte",
   "name": "Die erloschene Sternwarte",
+  "text": "Viele verschiedene Fähigkeiten, Gespräche unter vier Augen und falsche Fährten. Wer ausscheidet, redet weiter mit.",
   "intro": "Der Beobachtungszirkel ist auf dem Berg eingeschneit. Seit gestern fehlt ein Stern am Himmel, und jemand aus eurer Runde ist nicht mehr, wer er war: Eine Leerstelle trägt sein Gesicht. Der Zirkel gewinnt, wenn die Leerstelle erlischt. Die Finsternis gewinnt, sobald nur noch zwei Personen leuchten.",
+  "words": {
+    "hall": "Kuppelsaal",
+    "rooms": ["Bibliothek", "Dunkelkammer", "Teeküche", "Gewächshaus", "Archiv", "Balkon"],
+    "chamber": "Kammer",
+    "alive": "leuchtet",
+    "dead": "erloschen",
+    "kill": "Erlöschen lassen",
+    "revive": "Wieder anzünden",
+    "banish": "verbannen",
+    "banished": "verbannt"
+  },
   "sides": { "good": "Zirkel", "evil": "Finsternis" },
   "groups": [
     { "id": "beobachtende", "name": "Beobachtende", "side": "good" },

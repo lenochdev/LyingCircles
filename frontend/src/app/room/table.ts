@@ -2,84 +2,36 @@ import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  Type,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { RoomStore } from '../core/room-store';
 import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
-import { Controls } from '../leader/controls';
-import { NightList } from '../leader/night-list';
-import { PersonEditor } from '../leader/person-editor';
-import { Setup } from '../leader/setup';
-import { Circle } from './circle';
-import { DayLog } from './day-log';
-import { RoleBook } from './role-book';
-import { RoleCard } from './role-card';
-import { Spaces } from './spaces';
-import { Thread } from './thread';
-import { VoiceBar } from './voice-bar';
+import { ENGINES } from '../games/registry';
 
+/** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
-  imports: [
-    Circle,
-    Controls,
-    DayLog,
-    NightList,
-    PersonEditor,
-    RoleBook,
-    RoleCard,
-    RouterLink,
-    Setup,
-    Spaces,
-    Thread,
-    VoiceBar,
-  ],
+  imports: [NgComponentOutlet, RouterLink],
   providers: [RoomStore, Voice],
   template: `
     @if (store.status() === 'removed') {
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
         <h1 class="text-2xl font-bold">Du bist nicht mehr in diesem Raum</h1>
-        <p class="text-muted">Die Spielleitung hat deinen Platz freigegeben.</p>
+        <p class="text-muted">Die Leitung hat deinen Platz freigegeben.</p>
         <a routerLink="/" class="btn">Zur Startseite</a>
       </main>
-    } @else if (store.state(); as state) {
-      <main class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div class="lg:sticky lg:top-4 lg:self-start">
-          <app-circle [(selected)]="selected" />
-        </div>
-        <div class="flex flex-col gap-4 *:empty:hidden">
-          <app-voice-bar />
-          @if (state.you.isLeader) {
-            @if (state.phase === 'lobby') {
-              <app-setup [room]="room()" />
-            } @else {
-              <app-controls />
-            }
-            @if (selectedPlayer(); as person) {
-              <app-person-editor [person]="person" (closed)="selected.set(null)" />
-            }
-            @if (state.phase === 'night') {
-              <app-night-list (picked)="selected.set($event)" />
-            }
-          } @else {
-            <app-role-card />
-            <section class="panel" aria-labelledby="thread-title">
-              <h2 id="thread-title" class="panel-title">Spielleitung</h2>
-              <app-thread />
-            </section>
-          }
-          <app-spaces />
-          <app-day-log />
-          <app-role-book />
-        </div>
-      </main>
+    } @else if (view(); as view) {
+      <ng-container *ngComponentOutlet="view" />
     } @else {
       <main class="flex min-h-dvh items-center justify-center p-6">
         <h1 class="text-xl">Verbindung wird aufgebaut …</h1>
@@ -104,10 +56,12 @@ export class Table implements OnInit {
   readonly token = input.required<string>();
   readonly rejected = output<void>();
 
-  protected readonly selected = signal<string | null>(null);
-  protected readonly selectedPlayer = computed(() =>
-    this.store.players().find((p) => p.id === this.selected()),
-  );
+  private readonly loaded = signal<{ engine: string; view: Type<unknown> } | null>(null);
+  /** The view of the current game, once it has been loaded. */
+  protected readonly view = computed(() => {
+    const loaded = this.loaded();
+    return loaded?.engine === this.store.kind()?.engine ? loaded?.view : undefined;
+  });
   protected readonly notice = computed(() =>
     this.store.status() === 'lost' && this.store.state()
       ? 'Verbindung unterbrochen. Neuer Versuch läuft …'
@@ -120,10 +74,24 @@ export class Table implements OnInit {
       if (status === 'rejected') this.rejected.emit();
       this.voice.follow(status === 'removed' ? undefined : this.store.state()?.you.space);
     });
+    effect(() => {
+      const engine = this.store.kind()?.engine;
+      if (engine) untracked(() => void this.load(engine));
+    });
   }
 
   ngOnInit(): void {
     this.voice.configure(this.room(), this.token());
     this.store.connect(this.room(), this.token());
+  }
+
+  private async load(engine: string): Promise<void> {
+    if (this.loaded()?.engine === engine) return;
+    try {
+      const view = await ENGINES[engine]();
+      if (this.store.kind()?.engine === engine) this.loaded.set({ engine, view });
+    } catch {
+      this.store.showError('Dieses Spiel lässt sich nicht anzeigen. Lade die Seite neu.');
+    }
   }
 }

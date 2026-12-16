@@ -1,14 +1,6 @@
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
-import {
-  CHAMBER_PREFIX,
-  Command,
-  GameState,
-  Person,
-  Role,
-  RoleSet,
-  ServerMessage,
-} from './protocol';
-import { RoomRef, roomUrl } from './sessions';
+import { Kind, Person, ServerMessage, TableCommand, TableState } from './protocol';
+import { RoomRef, roomPath, roomUrl } from './sessions';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'lost' | 'rejected' | 'removed';
 
@@ -19,22 +11,28 @@ const MAX_RETRY_MS = 10_000;
 /** The live state of one room. Provided by the room page, so it ends with it. */
 @Injectable()
 export class RoomStore implements OnDestroy {
-  readonly state = signal<GameState | null>(null);
-  readonly roleSet = signal<RoleSet | null>(null);
+  readonly state = signal<TableState | null>(null);
+  readonly kinds = signal<Kind[]>([]);
+  /** Large things a game sends only once, e.g. all roles. */
+  readonly content = signal<unknown>(null);
   readonly status = signal<ConnectionStatus>('connecting');
   readonly error = signal<string | null>(null);
+  readonly link = signal('');
 
-  readonly isLeader = computed(() => this.state()?.you.isLeader ?? false);
-  readonly leaders = computed(() => this.state()?.leaders ?? []);
-  readonly players = computed(() => this.state()?.players ?? []);
+  readonly kind = computed(() => this.kinds().find((k) => k.id === this.state()?.kind));
+  readonly isHost = computed(() => this.state()?.you.host ?? false);
+  /** Leading means to know everything and not to play. */
+  readonly isLeader = computed(() => this.state()?.you.leads ?? false);
+  readonly hosts = computed(() => (this.state()?.people ?? []).filter((p) => p.host));
+  readonly leaders = computed(() => (this.kind()?.led ? this.hosts() : []));
+  /** In the order they sit. */
+  readonly players = computed(() =>
+    (this.state()?.seats ?? []).flatMap((id) => this.people().get(id) ?? []),
+  );
   readonly me = computed(() => this.person(this.state()?.you.id));
-  readonly vote = computed(() => this.state()?.nominations.find((n) => n.open));
 
   private readonly people = computed(
-    () => new Map([...this.leaders(), ...this.players()].map((p) => [p.id, p])),
-  );
-  private readonly roles = computed(
-    () => new Map((this.roleSet()?.roles ?? []).map((r) => [r.id, r])),
+    () => new Map((this.state()?.people ?? []).map((p) => [p.id, p])),
   );
 
   private socket?: WebSocket;
@@ -43,6 +41,7 @@ export class RoomStore implements OnDestroy {
   private attempts = 0;
 
   connect(room: RoomRef, token: string): void {
+    this.link.set(location.origin + roomPath(room));
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(`${scheme}://${location.host}${roomUrl(room)}/ws`);
     this.socket = socket;
@@ -66,12 +65,25 @@ export class RoomStore implements OnDestroy {
     this.connect(room, token);
   }
 
-  send(command: Command): void {
+  send(command: TableCommand): void {
+    this.play(command);
+  }
+
+  /** Sends a command that only the current game understands. */
+  play(command: { type: string }): void {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(command));
     } else {
       this.showError('Die Verbindung ist gerade unterbrochen.');
     }
+  }
+
+  /**
+   * The state of the current game, or undefined if it belongs to another
+   * engine. That happens for a moment when the host picks another game.
+   */
+  game<T>(engine: string): T | undefined {
+    return this.kind()?.engine === engine ? (this.state()?.game as T) : undefined;
   }
 
   showError(message: string): void {
@@ -88,19 +100,7 @@ export class RoomStore implements OnDestroy {
     return this.person(id)?.name ?? 'Unbekannt';
   }
 
-  role(id: string | undefined): Role | undefined {
-    return id === undefined ? undefined : this.roles().get(id);
-  }
-
-  isEvil(role: Role): boolean {
-    return this.roleSet()?.groups.find((g) => g.id === role.group)?.side === 'evil';
-  }
-
   spaceName(id: string | undefined): string {
-    if (id?.startsWith(CHAMBER_PREFIX)) {
-      const owner = id.slice(CHAMBER_PREFIX.length);
-      return owner === this.state()?.you.id ? 'Deine Kammer' : `Kammer von ${this.name(owner)}`;
-    }
     return this.state()?.spaces.find((s) => s.id === id)?.name ?? '';
   }
 
@@ -116,7 +116,8 @@ export class RoomStore implements OnDestroy {
     if (message.type === 'error') return this.showError(message.message);
     this.attempts = 0;
     this.status.set('open');
-    if (message.set) this.roleSet.set(message.set);
+    if (message.kinds) this.kinds.set(message.kinds);
+    if (message.content) this.content.set(message.content);
     this.state.set(message.state);
   }
 }

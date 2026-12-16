@@ -52,6 +52,26 @@ func post(t *testing.T, url, token string, in, out any) int {
 	return res.StatusCode
 }
 
+// message is what a client understands of a serverMessage.
+type message struct {
+	Type, Message string
+	State         *struct {
+		You struct {
+			ID    string
+			Leads bool
+		}
+		Stage  string
+		People []struct {
+			ID           string
+			Host, Online bool
+		}
+		Seats []string
+		Game  struct{ Phase, Role string }
+	}
+	Kinds   []struct{ ID string }
+	Content json.RawMessage
+}
+
 type client struct {
 	t *testing.T
 	c *websocket.Conn
@@ -78,12 +98,12 @@ func (c client) send(v any) {
 }
 
 // until reads messages until one matches.
-func (c client) until(match func(serverMessage) bool) serverMessage {
+func (c client) until(match func(message) bool) message {
 	c.t.Helper()
 	ctx, cancel := context.WithTimeout(c.t.Context(), 5*time.Second)
 	defer cancel()
 	for {
-		var m serverMessage
+		var m message
 		if err := wsjson.Read(ctx, c.c, &m); err != nil {
 			c.t.Fatal(err)
 		}
@@ -108,22 +128,22 @@ func TestRoomFlow(t *testing.T) {
 	}
 
 	l, a := dial(t, srv, leader), dial(t, srv, ada)
-	first := a.until(func(m serverMessage) bool { return m.State != nil })
-	if first.Set == nil || first.State.You.IsLeader {
-		t.Fatal("the first state must include the roleset and identify the player")
+	first := a.until(func(m message) bool { return m.State != nil })
+	if first.Content == nil || len(first.Kinds) == 0 || first.State.You.Leads {
+		t.Fatal("the first state must include the games, the roleset and identify the player")
 	}
-	st := l.until(func(m serverMessage) bool { return m.State != nil && m.State.Players[0].Online })
-	adaID := st.State.Players[0].ID
+	st := l.until(func(m message) bool { return m.State != nil && m.State.People[1].Online })
+	adaID := st.State.Seats[0]
 
 	a.send(map[string]any{"type": "start"})
-	if m := a.until(func(m serverMessage) bool { return m.Type == "error" }); m.Message == "" {
+	if m := a.until(func(m message) bool { return m.Type == "error" }); m.Message == "" {
 		t.Error("a player must not start the game")
 	}
 
 	l.send(map[string]any{"type": "deal", "roles": []string{"chronist"}})
 	l.send(map[string]any{"type": "start"})
-	m := a.until(func(m serverMessage) bool { return m.State != nil && m.State.Phase == "night" })
-	if m.State.You.Role != "chronist" || m.Set != nil {
+	m := a.until(func(m message) bool { return m.State != nil && m.State.Game.Phase == "night" })
+	if m.State.Game.Role != "chronist" || m.Content != nil || m.Kinds != nil {
 		t.Error("the player must see the role, and the unchanged roleset must not be resent")
 	}
 
@@ -147,10 +167,10 @@ func TestKickedPlayerIsDisconnected(t *testing.T) {
 	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
 	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
 	l, a := dial(t, srv, leader), dial(t, srv, ada)
-	st := l.until(func(m serverMessage) bool { return m.State != nil && len(m.State.Players) == 1 })
-	l.send(map[string]any{"type": "kick", "target": st.State.Players[0].ID})
+	st := l.until(func(m message) bool { return m.State != nil && len(m.State.Seats) == 1 })
+	l.send(map[string]any{"type": "kick", "target": st.State.Seats[0]})
 	for {
-		var m serverMessage
+		var m message
 		if err := wsjson.Read(t.Context(), a.c, &m); err != nil {
 			if websocket.CloseStatus(err) != closeRemoved {
 				t.Errorf("close status: %v", err)
@@ -168,7 +188,7 @@ func TestInvalidTokenIsRejected(t *testing.T) {
 	var leader session
 	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
 	c := dial(t, srv, session{Code: leader.Code, Token: "wrong"})
-	var m serverMessage
+	var m message
 	if err := wsjson.Read(t.Context(), c.c, &m); websocket.CloseStatus(err) != closeAuth {
 		t.Errorf("got %v", err)
 	}
