@@ -1,5 +1,5 @@
-import { Injectable, OnDestroy, signal } from '@angular/core';
-import type { Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
+import { Injectable, OnDestroy, WritableSignal, signal } from '@angular/core';
+import type { LocalParticipant, Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
 import { RoomRef, request, roomUrl, serverPath } from './sessions';
 
 export type VoiceStatus = 'off' | 'connecting' | 'on';
@@ -177,8 +177,10 @@ export class Voice implements OnDestroy {
     }
     this.room = room;
     this.roomSpace = grant.space;
-    await this.applyMic();
-    await this.applyCamera();
+    // Devices take a moment to open. Nobody has to wait for them, least of all
+    // somebody who is moved on in the meantime.
+    void this.applyMic();
+    void this.applyCamera();
   }
 
   private async leave(): Promise<void> {
@@ -196,21 +198,32 @@ export class Voice implements OnDestroy {
     this.videos.set(new Map());
   }
 
-  private async applyMic(): Promise<void> {
-    try {
-      await this.room?.localParticipant.setMicrophoneEnabled(this.micOn());
-    } catch {
-      this.micOn.set(false);
-      this.problem.set(deviceProblem('das Mikrofon'));
-    }
+  private applyMic(): Promise<void> {
+    return this.apply(this.micOn, 'das Mikrofon', (local, on) => local.setMicrophoneEnabled(on));
   }
 
-  private async applyCamera(): Promise<void> {
+  private applyCamera(): Promise<void> {
+    return this.apply(this.cameraOn, 'die Kamera', (local, on) => local.setCameraEnabled(on));
+  }
+
+  private async apply(
+    wanted: WritableSignal<boolean>,
+    device: string,
+    enable: (local: LocalParticipant, on: boolean) => Promise<unknown>,
+  ): Promise<void> {
+    const room = this.room;
+    if (!room) return;
     try {
-      await this.room?.localParticipant.setCameraEnabled(this.cameraOn());
+      let on: boolean;
+      do {
+        on = wanted();
+        await enable(room.localParticipant, on);
+        // It may have been switched off while the device was still opening.
+      } while (this.room === room && wanted() !== on);
     } catch {
-      this.cameraOn.set(false);
-      this.problem.set(deviceProblem('die Kamera'));
+      if (this.room !== room) return; // it only failed because we have left
+      wanted.set(false);
+      this.problem.set(deviceProblem(device));
     }
   }
 }
