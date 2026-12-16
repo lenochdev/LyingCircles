@@ -25,14 +25,14 @@ export class RoomStore implements OnDestroy {
   readonly error = signal<string | null>(null);
 
   readonly isLeader = computed(() => this.state()?.you.isLeader ?? false);
+  readonly leaders = computed(() => this.state()?.leaders ?? []);
   readonly players = computed(() => this.state()?.players ?? []);
   readonly me = computed(() => this.person(this.state()?.you.id));
   readonly vote = computed(() => this.state()?.nominations.find((n) => n.open));
 
-  private readonly people = computed(() => {
-    const state = this.state();
-    return new Map((state ? [state.leader, ...state.players] : []).map((p) => [p.id, p]));
-  });
+  private readonly people = computed(
+    () => new Map([...this.leaders(), ...this.players()].map((p) => [p.id, p])),
+  );
   private readonly roles = computed(
     () => new Map((this.roleSet()?.roles ?? []).map((r) => [r.id, r])),
   );

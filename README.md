@@ -9,7 +9,8 @@ Name, Rollen, Texte und Gestaltung sind eigenständig. Das mitgelieferte Rollens
 
 ## Ablauf einer Partie
 
-1. Wer einen Raum öffnet, übernimmt die Spielleitung und verschickt den Link.
+1. Wer einen Raum öffnet, übernimmt die Spielleitung und verschickt den Link. Im Warteraum lässt sich
+   eine zweite Person aus dem Kreis in die Spielleitung holen, mit denselben Rechten.
 2. Die Spielleitung wählt Rollen aus, verteilt sie zufällig und beginnt die Partie.
 3. **Nachts** sind alle allein in ihrer Kammer. Die Spielleitung besucht sie der Reihe nach oder
    schreibt ihnen. Was sie nachts ändert, wird erst am Morgen sichtbar.
@@ -73,6 +74,9 @@ docker compose up -d --build
 HTTPS ist Pflicht, weil Browser Mikrofon und Kamera sonst nicht freigeben. In Netzen, die nur Port 443
 erlauben, funktioniert Sprache nicht, und ohne UDP ist sie in Firefox unzuverlässig. Für beides bräuchte
 LiveKit zusätzlich TURN über TLS.
+
+Ton und Video laufen über den Server. Sind 14 Personen mit Kamera in einem Raum, braucht er rund
+35 Mbit/s Upload (gemessen, wenn alle gleichzeitig Ton senden), verteilt auf mehrere Räume deutlich weniger.
 
 Partien liegen nur im Arbeitsspeicher: Ein Neustart beendet sie.
 

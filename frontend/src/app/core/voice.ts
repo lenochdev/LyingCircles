@@ -102,8 +102,13 @@ export class Voice implements OnDestroy {
       {},
       this.token,
     );
-    const { DisconnectReason, Room, RoomEvent } = await import('livekit-client');
-    const room = new Room({ adaptiveStream: true, dynacast: true });
+    const { DisconnectReason, Room, RoomEvent, VideoPresets } = await import('livekit-client');
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      // Faces are shown at about 70 px, so 160x90 is usually all that gets sent.
+      publishDefaults: { videoSimulcastLayers: [VideoPresets.h90, VideoPresets.h180] },
+    });
     const speakers = document.createElement('div');
     speakers.hidden = true;
     speakers.dataset['speakers'] = '';

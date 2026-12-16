@@ -70,7 +70,7 @@ export class Spaces {
         here,
         canEnter: state.you.isLeader || (!this.confined() && !space.locked),
         canLock: space.id !== HALL && (here || state.you.isLeader),
-        people: [state.leader, ...state.players]
+        people: [...state.leaders, ...state.players]
           .filter((p) => p.space === space.id)
           .map((p) => p.name)
           .join(', '),

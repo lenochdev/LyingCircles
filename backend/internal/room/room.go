@@ -59,7 +59,7 @@ type Sub struct {
 	sentSet  *roleset.Set
 }
 
-// Create opens a room and returns the token of its leader.
+// Create opens a room and returns the token of its first leader.
 func (h *Hub) Create(leaderName string) (*Room, string, error) {
 	id := newID()
 	g, err := game.New(id, leaderName)

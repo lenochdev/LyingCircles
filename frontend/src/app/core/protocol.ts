@@ -30,7 +30,8 @@ export interface Role {
 }
 
 export interface Message {
-  fromLeader: boolean;
+  /** The id of the person who wrote it. */
+  from: string;
   text: string;
   phase: Phase;
   round: number;
@@ -65,7 +66,7 @@ export interface Nomination {
 
 export interface GameState {
   you: { id: string; isLeader: boolean; space: string; role?: string; messages?: Message[] };
-  leader: Person;
+  leaders: Person[];
   players: Person[];
   spaces: Space[];
   phase: Phase;
@@ -85,7 +86,7 @@ export type Command =
   | { type: 'move'; space: string }
   | { type: 'lock'; space: string; on: boolean }
   | { type: 'whisper'; text: string; target?: string }
-  | { type: 'nominate' | 'kick'; target: string }
+  | { type: 'nominate' | 'kick' | 'promote' | 'demote'; target: string }
   | { type: 'raiseHand' | 'openNominations'; on: boolean }
   | { type: 'setRoleset'; set: RoleSet }
   | { type: 'swapSeats'; target: string; other: string }
@@ -93,10 +94,12 @@ export type Command =
   | { type: 'assign'; target: string; role: string; shown: string }
   | { type: 'setAlive'; target: string; on: boolean }
   | { type: 'addMarker'; target: string; text: string }
-  | { type: 'removeMarker'; target: string; index: number }
+  | { type: 'removeMarker'; target: string; text: string }
   | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
-  | { type: 'start' | 'nextPhase' | 'closeVote' | 'cancelVote' | 'banish' | 'gather' | 'reset' };
+  | { type: 'nextPhase'; from: Phase }
+  | { type: 'start' | 'closeVote' | 'cancelVote' | 'banish' | 'gather' | 'reset' };
 
+export const MAX_LEADERS = 2;
 export const HALL = 'hall';
 export const CHAMBER_PREFIX = 'chamber-';
