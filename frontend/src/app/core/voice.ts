@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import type { Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
-import { request, roomUrl } from './sessions';
+import { RoomRef, request, roomUrl, serverPath } from './sessions';
 
 export type VoiceStatus = 'off' | 'connecting' | 'on';
 
@@ -19,7 +19,7 @@ export class Voice implements OnDestroy {
   readonly speaking = signal<ReadonlySet<string>>(new Set());
   readonly videos = signal<ReadonlyMap<string, VideoTrack>>(new Map());
 
-  private code = '';
+  private ref?: RoomRef;
   private token = '';
   private enabled = false;
   private space?: string;
@@ -30,8 +30,8 @@ export class Voice implements OnDestroy {
   private busy = false;
   private retry?: ReturnType<typeof setTimeout>;
 
-  configure(code: string, token: string): void {
-    this.code = code;
+  configure(ref: RoomRef, token: string): void {
+    this.ref = ref;
     this.token = token;
   }
 
@@ -96,12 +96,13 @@ export class Voice implements OnDestroy {
   }
 
   private async join(): Promise<void> {
+    const ref = this.ref;
+    if (!ref) return;
     this.status.set('connecting');
-    const grant = await request<{ space: string; token: string }>(
-      `${roomUrl(this.code)}/voice`,
-      {},
-      this.token,
-    );
+    const [grant, iceServers] = await Promise.all([
+      request<{ space: string; token: string }>(`${roomUrl(ref)}/voice`, {}, this.token),
+      ref.server ? relays() : undefined,
+    ]);
     const { DisconnectReason, Room, RoomEvent, VideoPresets } = await import('livekit-client');
     const room = new Room({
       adaptiveStream: true,
@@ -155,7 +156,11 @@ export class Voice implements OnDestroy {
 
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     try {
-      await room.connect(`${scheme}://${location.host}`, grant.token);
+      await room.connect(
+        `${scheme}://${location.host}${serverPath(ref.server)}`,
+        grant.token,
+        iceServers && { rtcConfig: { iceServers } },
+      );
     } catch {
       throw new Error('Der Sprachserver ist nicht erreichbar.');
     }
@@ -196,6 +201,16 @@ export class Voice implements OnDestroy {
       this.cameraOn.set(false);
       this.problem.set(deviceProblem('die Kamera'));
     }
+  }
+}
+
+/** TURN servers of the central site, for networks that block the direct way. */
+async function relays(): Promise<RTCIceServer[] | undefined> {
+  try {
+    const { iceServers } = await request<{ iceServers: RTCIceServer[] }>('/api/turn', {});
+    return iceServers.length ? iceServers : undefined;
+  } catch {
+    return undefined; // most people do not need them
   }
 }
 

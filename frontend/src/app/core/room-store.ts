@@ -8,7 +8,7 @@ import {
   RoleSet,
   ServerMessage,
 } from './protocol';
-import { roomUrl } from './sessions';
+import { RoomRef, roomUrl } from './sessions';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'lost' | 'rejected' | 'removed';
 
@@ -42,9 +42,9 @@ export class RoomStore implements OnDestroy {
   private errorTimer?: ReturnType<typeof setTimeout>;
   private attempts = 0;
 
-  connect(code: string, token: string): void {
+  connect(room: RoomRef, token: string): void {
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${scheme}://${location.host}${roomUrl(code)}/ws`);
+    const socket = new WebSocket(`${scheme}://${location.host}${roomUrl(room)}/ws`);
     this.socket = socket;
     socket.onopen = () => socket.send(JSON.stringify({ token }));
     socket.onmessage = (event: MessageEvent<string>) => this.receive(JSON.parse(event.data));
@@ -54,16 +54,16 @@ export class RoomStore implements OnDestroy {
       if (event.code === CLOSE_REMOVED) return this.status.set('removed');
       this.status.set('lost');
       const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** this.attempts++);
-      this.retry = setTimeout(() => void this.reconnect(code, token), delay);
+      this.retry = setTimeout(() => void this.reconnect(room, token), delay);
     };
   }
 
   /** A failed WebSocket does not say why, so ask whether the room still exists. */
-  private async reconnect(code: string, token: string): Promise<void> {
-    const response = await fetch(roomUrl(code)).catch(() => null);
+  private async reconnect(room: RoomRef, token: string): Promise<void> {
+    const response = await fetch(roomUrl(room)).catch(() => null);
     if (!this.socket) return; // the page was left in the meantime
     if (response?.status === 404) return this.status.set('rejected');
-    this.connect(code, token);
+    this.connect(room, token);
   }
 
   send(command: Command): void {

@@ -2,6 +2,7 @@
 package room
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -14,8 +15,6 @@ import (
 )
 
 const (
-	maxRooms = 500
-	idleTime = 12 * time.Hour
 	// codeAlphabet has 32 characters and avoids look-alikes.
 	codeAlphabet = "abcdefghijkmnpqrstuvwxyz23456789"
 	codeLen      = 8
@@ -27,18 +26,40 @@ var (
 	ErrAuth     = errors.New("room: invalid token")
 )
 
+// Options configure a Hub. Zero values mean the defaults.
+type Options struct {
+	// OnMove is called after somebody may have changed the space.
+	OnMove func()
+	// MaxRooms is how many rooms can be open at once, 500 by default.
+	MaxRooms int
+	// IdleTime is how long a room stays without anybody in it, 12 h by default.
+	IdleTime time.Duration
+	// LobbyTime is the same for rooms without a running game. It is IdleTime by
+	// default, because people may open a room hours before they meet.
+	LobbyTime time.Duration
+}
+
 type Hub struct {
 	mu    sync.Mutex
 	rooms map[string]*Room
-	// onMove is called after somebody may have changed the space.
-	onMove func()
+	opt   Options
 }
 
-func NewHub(onMove func()) *Hub {
-	if onMove == nil {
-		onMove = func() {}
+func NewHub(opt Options) *Hub {
+	if opt.OnMove == nil {
+		opt.OnMove = func() {}
 	}
-	return &Hub{rooms: map[string]*Room{}, onMove: onMove}
+	opt.MaxRooms = cmp.Or(opt.MaxRooms, 500)
+	opt.IdleTime = cmp.Or(opt.IdleTime, 12*time.Hour)
+	opt.LobbyTime = cmp.Or(opt.LobbyTime, opt.IdleTime)
+	return &Hub{rooms: map[string]*Room{}, opt: opt}
+}
+
+// Usage returns how many rooms are open and how many there can be.
+func (h *Hub) Usage() (open, limit int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.rooms), h.opt.MaxRooms
 }
 
 type Room struct {
@@ -68,7 +89,7 @@ func (h *Hub) Create(leaderName string) (*Room, string, error) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if len(h.rooms) >= maxRooms {
+	if len(h.rooms) >= h.opt.MaxRooms {
 		return nil, "", ErrTooMany
 	}
 	code := newCode()
@@ -98,7 +119,11 @@ func (h *Hub) Sweep(now time.Time) {
 	defer h.mu.Unlock()
 	for code, r := range h.rooms {
 		r.mu.Lock()
-		idle := len(r.subs) == 0 && now.Sub(r.lastActive) > idleTime
+		limit := h.opt.IdleTime
+		if p := r.game.Phase(); p == game.Lobby || p == game.Ended {
+			limit = h.opt.LobbyTime
+		}
+		idle := len(r.subs) == 0 && now.Sub(r.lastActive) > limit
 		r.mu.Unlock()
 		if idle {
 			delete(h.rooms, code)
@@ -143,7 +168,7 @@ func (r *Room) Apply(personID string, c game.Command) error {
 		return err
 	}
 	r.changed()
-	r.hub.onMove()
+	r.hub.opt.OnMove()
 	return nil
 }
 

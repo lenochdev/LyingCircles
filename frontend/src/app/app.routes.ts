@@ -12,5 +12,10 @@ export const routes: Routes = [
     title: 'Raum – Lying Circles',
     loadComponent: () => import('./room/room-page').then((m) => m.RoomPage),
   },
+  {
+    path: 's/:server/r/:code',
+    title: 'Raum – Lying Circles',
+    loadComponent: () => import('./room/room-page').then((m) => m.RoomPage),
+  },
   { path: '**', redirectTo: '' },
 ];

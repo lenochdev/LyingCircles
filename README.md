@@ -54,9 +54,22 @@ $env:NODE_IP = '192.168.0.10'
 docker compose -f compose.dev.yaml up
 ```
 
+**Zentrale lokal ausprobieren:** `go run ./cmd/central` läuft ohne `DOMAIN` unverschlüsselt auf
+`localhost:8080` und ersetzt dann das Backend aus Schritt 2. `PUBLIC_IP` ist die Adresse deines Rechners
+im lokalen Netz, `TURN_ADDR=:3478` schaltet TURN dazu. Den Spielserver startest du mit
+`compose.host.yaml` und `CENTRAL_URL=http://host.docker.internal:8080`.
+
 Tests: `go test ./...` in `backend`, `npm test` in `frontend`.
 
 ## Selbst hosten
+
+Es gibt zwei Wege:
+
+- **Eigene Webseite:** Seite und Spiele laufen zusammen unter deiner Domain.
+- **Zentrale mit Spielservern:** Eine zentrale Webseite zeigt eine Auswahl von Spielservern. Jeder kann
+  einen betreiben und braucht dafür weder Domain noch Zertifikat.
+
+### Eigene Webseite
 
 Du brauchst einen Server mit Docker, eine Domain, die auf ihn zeigt, und diese offenen Ports:
 
@@ -73,12 +86,58 @@ docker compose up -d --build
 
 HTTPS ist Pflicht, weil Browser Mikrofon und Kamera sonst nicht freigeben. In Netzen, die nur Port 443
 erlauben, funktioniert Sprache nicht, und ohne UDP ist sie in Firefox unzuverlässig. Für beides bräuchte
-LiveKit zusätzlich TURN über TLS.
+LiveKit zusätzlich TURN über TLS. Die Zentrale bringt das mit.
 
 Ton und Video laufen über den Server. Sind 14 Personen mit Kamera in einem Raum, braucht er rund
 35 Mbit/s Upload (gemessen, wenn alle gleichzeitig Ton senden), verteilt auf mehrere Räume deutlich weniger.
 
 Partien liegen nur im Arbeitsspeicher: Ein Neustart beendet sie.
+
+### Spielserver für eine Zentrale
+
+Du brauchst einen Rechner mit Docker, eine öffentliche IPv4-Adresse und zwei offene Ports: **7882/udp**
+und **7881/tcp**. Zu Hause richtest du dafür im Router Portweiterleitungen ein. Anschlüsse ohne eigene
+IPv4-Adresse (DS-Lite, CGNAT) reichen nicht.
+
+```sh
+cp .env.example .env   # CENTRAL_URL und SERVER_NAME eintragen
+docker compose -f compose.host.yaml up -d --build
+docker compose -f compose.host.yaml logs -f
+```
+
+Im Log steht entweder `connected to the central site` oder welcher Port nicht erreichbar ist. Mehrere
+Server an einem Anschluss brauchen verschiedene `MEDIA_UDP_PORT` und `MEDIA_TCP_PORT`.
+
+- Alle Besucher der Zentrale können auf deinem Server Räume öffnen, höchstens `MAX_ROOMS` gleichzeitig.
+  Für den Upload gilt dasselbe wie oben, und zwar je Raum.
+- Verlassene Räume schließen nach 10 Minuten, während einer Partie nach einer Stunde.
+- Wechselt deine IP-Adresse, meldet sich der Server von selbst neu an. Laufende Partien bleiben
+  erhalten, Ton und Video setzen kurz aus.
+- Im Volume `data` liegt das Geheimnis deines Servers. Geht es verloren, bekommt er eine neue Adresse.
+
+### Zentrale
+
+Du brauchst einen Server mit Docker und öffentlicher IPv4-Adresse sowie zwei DNS-Einträge, die auf ihn
+zeigen: `spiel.example.org` und `turn.spiel.example.org`. Zertifikate holt sich die Zentrale selbst.
+
+| Port            | Wofür                                                   |
+| --------------- | ------------------------------------------------------- |
+| 80/tcp          | Ausstellung der Zertifikate, Weiterleitung auf HTTPS    |
+| 443/tcp         | Webseite, Verbindungen der Spielserver und TURN         |
+| 30000–30199/udp | TURN: von hier gehen Audio und Video an die Spielserver |
+
+```sh
+cp .env.example .env   # DOMAIN eintragen
+docker compose -f compose.central.yaml up -d --build
+```
+
+Audio und Video laufen normalerweise an der Zentrale vorbei. Nur für Leute, deren Netz den direkten Weg
+sperrt, gehen sie über den eingebauten TURN-Server, in einem vollen Raum rund 2,5 Mbit/s je Person
+herein und wieder hinaus.
+
+Anmelden darf sich jeder Spielserver. Unerwünschte sperrst du mit `BLOCKED_SERVERS`: IDs (stehen im Log
+und in den Raumlinks) oder IP-Adressen, durch Kommas getrennt. Nach Änderungen, die ältere Spielserver
+nicht mehr verstehen, muss `Protocol` in `internal/tunnel` erhöht werden.
 
 ## Aufbau
 
@@ -89,18 +148,24 @@ backend/
   internal/room      Räume, Zugangstoken, Benachrichtigung der Verbindungen
   internal/voice     LiveKit: Token je Gesprächsraum, Entfernen von Leuten, die ihn verlassen haben
   internal/httpapi   HTTP und WebSocket
+  internal/tunnel    Verbindung zwischen Spielserver und Zentrale
+  internal/media     LiveKit als Kindprozess eines Spielservers
+  internal/central   Zentrale: Liste der Spielserver, Weiterleitung an sie
+  internal/relay     TURN-Server der Zentrale
 frontend/src/app/
   core/              Protokoll, Verbindung, Sprache
   room/              Ansichten für alle
   leader/            Ansichten nur für die Spielleitung
 ```
 
-Zwei Regeln halten Geheimnisse geheim:
+Drei Regeln halten Geheimnisse geheim und Fremde draußen:
 
 - Clients bekommen nur, was die Person wissen darf. Neue geheime Felder gehören in `view.go` und in
   den Test `TestPlayersOnlySeeTheirOwnSecrets`.
 - Jeder Gesprächsraum ist ein eigener LiveKit-Raum. Der Server stellt nur Token für den aktuellen Raum
   aus und wirft alle hinaus, die woanders hingehören.
+- Spielserver sind für die Zentrale fremder Code. Ihre Antworten gehen nur durch `proxy.go`, das daraus
+  reine Daten macht (Test `TestHostileServerCannotActAsThePage`). TURN erreicht nur angemeldete Server.
 
 ## Eigene Rollensets
 

@@ -17,7 +17,9 @@ services:
     depends_on: [app]
 
   app:
-    build: .
+    build:
+      context: .
+      target: site
     restart: unless-stopped
     environment:
       LIVEKIT_URL: http://livekit:7880

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RoomStore } from '../core/room-store';
+import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
 import { Controls } from '../leader/controls';
 import { NightList } from '../leader/night-list';
@@ -57,7 +58,7 @@ import { VoiceBar } from './voice-bar';
           <app-voice-bar />
           @if (state.you.isLeader) {
             @if (state.phase === 'lobby') {
-              <app-setup [code]="code()" />
+              <app-setup [room]="room()" />
             } @else {
               <app-controls />
             }
@@ -99,7 +100,7 @@ export class Table implements OnInit {
   protected readonly store = inject(RoomStore);
   private readonly voice = inject(Voice);
 
-  readonly code = input.required<string>();
+  readonly room = input.required<RoomRef>();
   readonly token = input.required<string>();
   readonly rejected = output<void>();
 
@@ -122,7 +123,7 @@ export class Table implements OnInit {
   }
 
   ngOnInit(): void {
-    this.voice.configure(this.code(), this.token());
-    this.store.connect(this.code(), this.token());
+    this.voice.configure(this.room(), this.token());
+    this.store.connect(this.room(), this.token());
   }
 }

@@ -29,7 +29,7 @@ func newServer(t *testing.T) *httptest.Server {
 		"index.html": {Data: []byte("<app-root>")},
 		"main.js":    {Data: []byte("js")},
 	}
-	srv := httptest.NewServer(New(room.NewHub(nil), v, static))
+	srv := httptest.NewServer(New(room.NewHub(room.Options{}), v, static))
 	t.Cleanup(srv.Close)
 	return srv
 }

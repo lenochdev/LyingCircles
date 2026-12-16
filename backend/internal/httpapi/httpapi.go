@@ -41,22 +41,50 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	a := &API{hub: hub, voice: v}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /api/status", a.status)
+	mux.HandleFunc("GET /api/servers", func(w http.ResponseWriter, _ *http.Request) {
+		Reply(w, http.StatusOK, ServerList{Servers: []Server{}}) // rooms are opened right here
+	})
 	mux.HandleFunc("POST /api/rooms", a.create)
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
 	mux.HandleFunc("POST /api/rooms/{code}/players", a.join)
 	mux.HandleFunc("POST /api/rooms/{code}/voice", a.joinVoice)
 	mux.HandleFunc("GET /api/rooms/{code}/ws", a.connect)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		fail(w, http.StatusNotFound, "Diese Adresse gibt es nicht.")
+		Fail(w, http.StatusNotFound, "Diese Adresse gibt es nicht.")
 	})
 	if v != nil {
 		mux.Handle("/rtc", v.Proxy())
 		mux.Handle("/rtc/", v.Proxy())
 	}
 	if static != nil {
-		mux.Handle("/", spa(static))
+		mux.Handle("/", SPA(static))
 	}
 	return mux
+}
+
+// Status is how busy a server is.
+type Status struct {
+	Rooms    int `json:"rooms"`
+	MaxRooms int `json:"maxRooms"`
+}
+
+// ServerList is what the start page needs to know. Central is false if the
+// server that sends the page also runs the games.
+type ServerList struct {
+	Central bool     `json:"central"`
+	Servers []Server `json:"servers"`
+}
+
+type Server struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Status
+}
+
+func (a *API) status(w http.ResponseWriter, _ *http.Request) {
+	rooms, limit := a.hub.Usage()
+	Reply(w, http.StatusOK, Status{Rooms: rooms, MaxRooms: limit})
 }
 
 type session struct {
@@ -78,7 +106,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
-	reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
+	Reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
 }
 
 func (a *API) info(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +115,7 @@ func (a *API) info(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
-	reply(w, http.StatusOK, map[string]any{"joinable": rm.Phase() == game.Lobby})
+	Reply(w, http.StatusOK, map[string]any{"joinable": rm.Phase() == game.Lobby})
 }
 
 func (a *API) join(w http.ResponseWriter, r *http.Request) {
@@ -105,13 +133,13 @@ func (a *API) join(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
-	reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
+	Reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
 }
 
 // joinVoice returns a token for the voice room of the space the person is in.
 func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 	if a.voice == nil {
-		fail(w, http.StatusServiceUnavailable, "Auf diesem Server ist Sprache nicht eingerichtet.")
+		Fail(w, http.StatusServiceUnavailable, "Auf diesem Server ist Sprache nicht eingerichtet.")
 		return
 	}
 	rm, err := a.hub.Get(r.PathValue("code"))
@@ -126,7 +154,7 @@ func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, space := rm.Whereabouts(id)
-	reply(w, http.StatusOK, map[string]string{
+	Reply(w, http.StatusOK, map[string]string{
 		"space": space,
 		"token": a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name),
 	})
@@ -229,8 +257,8 @@ func withTimeout(ctx context.Context, f func(context.Context) error) error {
 	return f(ctx)
 }
 
-// spa serves files and falls back to index.html for client-side routes.
-func spa(static fs.FS) http.Handler {
+// SPA serves files and falls back to index.html for client-side routes.
+func SPA(static fs.FS) http.Handler {
 	files := http.FileServerFS(static)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/")
@@ -245,13 +273,14 @@ func spa(static fs.FS) http.Handler {
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
-		fail(w, http.StatusBadRequest, "Die Anfrage ist ungültig.")
+		Fail(w, http.StatusBadRequest, "Die Anfrage ist ungültig.")
 		return false
 	}
 	return true
 }
 
-func reply(w http.ResponseWriter, status int, v any) {
+// Reply writes v as JSON.
+func Reply(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
@@ -260,22 +289,23 @@ func reply(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-func fail(w http.ResponseWriter, status int, msg string) {
-	reply(w, status, map[string]string{"message": msg})
+// Fail reports an error whose text is shown to the person.
+func Fail(w http.ResponseWriter, status int, msg string) {
+	Reply(w, status, map[string]string{"message": msg})
 }
 
 func failWith(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, room.ErrNotFound):
-		fail(w, http.StatusNotFound, "Diesen Raum gibt es nicht (mehr).")
+		Fail(w, http.StatusNotFound, "Diesen Raum gibt es nicht (mehr).")
 	case errors.Is(err, room.ErrAuth):
-		fail(w, http.StatusUnauthorized, "Du gehörst nicht zu diesem Raum.")
+		Fail(w, http.StatusUnauthorized, "Du gehörst nicht zu diesem Raum.")
 	case errors.Is(err, room.ErrTooMany):
-		fail(w, http.StatusServiceUnavailable, "Auf diesem Server sind gerade zu viele Räume offen.")
+		Fail(w, http.StatusServiceUnavailable, "Auf diesem Server sind gerade zu viele Räume offen.")
 	case game.IsRuleError(err):
-		fail(w, http.StatusConflict, err.Error())
+		Fail(w, http.StatusConflict, err.Error())
 	default:
 		slog.Error("request failed", "err", err)
-		fail(w, http.StatusInternalServerError, "Da ist etwas schiefgegangen.")
+		Fail(w, http.StatusInternalServerError, "Da ist etwas schiefgegangen.")
 	}
 }

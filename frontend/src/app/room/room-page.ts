@@ -1,16 +1,25 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Sessions } from '../core/sessions';
 import { NameForm } from '../home/name-form';
+import { ServerNotice } from '../home/server-notice';
 import { Table } from './table';
 
 /** Entry point of a room link: lets people join first, then shows the table. */
 @Component({
   selector: 'app-room-page',
-  imports: [NameForm, RouterLink, Table],
+  imports: [NameForm, RouterLink, ServerNotice, Table],
   template: `
     @if (token(); as token) {
-      <app-table [code]="code()" [token]="token" (rejected)="forget()" />
+      <app-table [room]="room()" [token]="token" (rejected)="forget()" />
     } @else {
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
         <h1 class="text-3xl font-bold">Lying Circles</h1>
@@ -25,6 +34,9 @@ import { Table } from './table';
             [error]="error()"
             (named)="join($event)"
           />
+          @if (server()) {
+            <app-server-notice />
+          }
         }
       </main>
     }
@@ -35,6 +47,9 @@ export class RoomPage implements OnInit {
   private readonly sessions = inject(Sessions);
 
   readonly code = input.required<string>();
+  readonly server = input<string>();
+
+  protected readonly room = computed(() => ({ server: this.server(), code: this.code() }));
 
   protected readonly token = signal<string | null>(null);
   protected readonly blocked = signal<string | null>(null);
@@ -42,13 +57,13 @@ export class RoomPage implements OnInit {
   protected readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.token.set(this.sessions.token(this.code()));
+    this.token.set(this.sessions.token(this.room()));
     if (!this.token()) void this.check();
   }
 
   /** The server does not know this room or token (any more), e.g. after a restart. */
   protected forget(): void {
-    this.sessions.forget(this.code());
+    this.sessions.forget(this.room());
     this.token.set(null);
     void this.check();
   }
@@ -57,7 +72,7 @@ export class RoomPage implements OnInit {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.token.set((await this.sessions.join(this.code(), name)).token);
+      this.token.set(await this.sessions.join(this.room(), name));
     } catch (error) {
       this.error.set((error as Error).message);
     } finally {
@@ -67,7 +82,7 @@ export class RoomPage implements OnInit {
 
   private async check(): Promise<void> {
     try {
-      const joinable = await this.sessions.isJoinable(this.code());
+      const joinable = await this.sessions.isJoinable(this.room());
       if (!joinable) this.blocked.set('In diesem Raum läuft bereits eine Partie.');
     } catch (error) {
       this.blocked.set((error as Error).message);
