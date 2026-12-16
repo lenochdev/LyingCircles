@@ -8,7 +8,8 @@ import (
 
 type command map[string]any
 
-// plain is a game without a leader that remembers for whom it has moved.
+// plain is a game without a leader that waits for a and remembers for whom it
+// has moved.
 type plain struct {
 	Base
 	skipped []string
@@ -17,6 +18,7 @@ type plain struct {
 func (g *plain) Start() error                         { return nil }
 func (g *plain) Apply(*Person, json.RawMessage) error { return ErrCommand }
 func (g *plain) View(*Person) any                     { return nil }
+func (g *plain) Waiting() []string                    { return []string{"a"} }
 func (g *plain) Skip(p *Person) error                 { g.skipped = append(g.skipped, p.ID); return nil }
 
 func kinds() []*Kind {

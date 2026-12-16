@@ -1,19 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Rules } from '../../room/rules';
 import { Led } from './led';
 
 /** All roles that might be in the game, for everybody to look up. */
 @Component({
   selector: 'app-role-book',
+  imports: [Rules],
   template: `
     @if (led.set(); as set) {
-      <details class="panel">
-        <summary class="text-lg font-semibold">Regeln und Rollen: {{ set.name }}</summary>
-        <p class="mt-3 text-pretty">{{ set.intro }}</p>
-        <ul class="mt-3 list-disc space-y-1 pl-5 text-sm">
-          @for (rule of rules(); track $index) {
-            <li class="text-pretty">{{ rule }}</li>
-          }
-        </ul>
+      <app-rules [title]="'Regeln und Rollen: ' + set.name" [intro]="set.intro" [rules]="rules()">
         @for (group of groups(); track group.id) {
           <h3
             class="mt-4 font-semibold"
@@ -33,7 +28,7 @@ import { Led } from './led';
             }
           </dl>
         }
-      </details>
+      </app-rules>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

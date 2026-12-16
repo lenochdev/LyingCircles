@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 import { Avatar } from '../../room/avatar';
+import { BallotBox } from '../../room/ballot-box';
 import { Led } from './led';
 import { CHAMBER_PREFIX, DEN_PREFIX } from './protocol';
 
 /** The middle of the circle: phase, running vote and what you can do about it. */
 @Component({
   selector: 'app-led-center',
-  imports: [Avatar],
+  imports: [Avatar, BallotBox],
   template: `
     @if (led.state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
@@ -41,21 +42,15 @@ import { CHAMBER_PREFIX, DEN_PREFIX } from './protocol';
           }
         } @else if (led.poll(); as poll) {
           <p class="text-pretty">Wen wollt ihr {{ led.set()?.words?.banish }}?</p>
-          <p class="text-lamp font-semibold">
-            {{ poll.voters.length }} von {{ led.voters().length }} haben gewählt
-          </p>
-          @if (canVote()) {
-            @if (choice(); as choice) {
-              <button type="button" class="btn btn-primary" (click)="cast(choice.id)">
-                Für {{ choice.name }} stimmen
-              </button>
-            } @else if (poll.votes[led.me()?.id ?? '']; as own) {
-              <p>Du stimmst für {{ store.name(own) }}.</p>
-              <button type="button" class="btn" (click)="cast('')">Stimme zurückziehen</button>
-            } @else {
-              <p class="text-muted text-sm">Wähle jemanden im Kreis.</p>
-            }
-          }
+          <app-ballot-box
+            [selected]="selected()"
+            [candidates]="led.alive()"
+            [own]="poll.votes[led.me()?.id ?? '']"
+            [canVote]="canVote()"
+            [voted]="poll.voters.length"
+            [total]="led.voters().length"
+            (cast)="cast($event)"
+          />
         } @else if (nominee(); as nominee) {
           <button type="button" class="btn btn-primary" (click)="nominate(nominee.id)">
             {{ nominee.name }} nominieren
@@ -91,13 +86,6 @@ export class Center {
     if (!state?.nominationsOpen || !me?.alive || !person?.alive) return undefined;
     const used = state.nominations.some((n) => n.by === me.id || n.target === person.id);
     return used ? undefined : person;
-  });
-
-  /** The selected person, if you could vote for them and have not done so. */
-  protected readonly choice = computed(() => {
-    const person = this.led.player(this.selected() ?? undefined);
-    const own = this.led.poll()?.votes[this.led.me()?.id ?? ''];
-    return person?.alive && person.id !== own ? person : undefined;
   });
 
   protected readonly leaderNames = computed(() =>

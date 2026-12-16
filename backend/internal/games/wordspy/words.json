@@ -1,0 +1,14 @@
+[
+  { "name": "Essen", "words": ["Pizza", "Pfannkuchen", "Kartoffelsalat", "Sushi", "Currywurst", "Lasagne", "Käsekuchen", "Müsli", "Rührei", "Döner", "Suppe", "Erdbeereis", "Brezel", "Pommes", "Spargel", "Marmelade"] },
+  { "name": "Tiere", "words": ["Pinguin", "Igel", "Elefant", "Wespe", "Krokodil", "Papagei", "Delfin", "Maulwurf", "Giraffe", "Hamster", "Eule", "Schildkröte", "Oktopus", "Kamel", "Fledermaus", "Waschbär"] },
+  { "name": "Berufe", "words": ["Feuerwehr", "Zahnarztpraxis", "Bäckerei", "Pilotin", "Schornsteinfeger", "Detektivin", "Friseur", "Richterin", "Clown", "Taucherin", "Gärtner", "Dirigentin", "Koch", "Lehrerin", "Postbote", "Astronautin"] },
+  { "name": "Orte", "words": ["Schwimmbad", "Flughafen", "Bibliothek", "Friedhof", "Zirkus", "Supermarkt", "Leuchtturm", "Kino", "Bauernhof", "Museum", "Krankenhaus", "Campingplatz", "Burg", "Freizeitpark", "Wüste", "Hafen"] },
+  { "name": "Sport", "words": ["Fußball", "Schach", "Bogenschießen", "Eiskunstlauf", "Marathon", "Judo", "Golf", "Surfen", "Tischtennis", "Klettern", "Reiten", "Boxen", "Rudern", "Skispringen", "Kegeln", "Yoga"] },
+  { "name": "Im Haushalt", "words": ["Staubsauger", "Kühlschrank", "Bügeleisen", "Badewanne", "Wecker", "Toaster", "Regenschirm", "Spiegel", "Waschmaschine", "Kerze", "Teppich", "Korkenzieher", "Besen", "Fernbedienung", "Kopfkissen", "Nähmaschine"] },
+  { "name": "Unterwegs", "words": ["Fahrrad", "U-Bahn", "Heißluftballon", "Motorrad", "Segelboot", "Taxi", "Hubschrauber", "Wohnmobil", "Seilbahn", "Straßenbahn", "Traktor", "Roller", "Fähre", "Kutsche", "Rakete", "Schlitten"] },
+  { "name": "Musik", "words": ["Schlagzeug", "Geige", "Oper", "Kopfhörer", "Karaoke", "Trompete", "Schallplatte", "Chor", "Klavier", "Festival", "Dudelsack", "Ohrwurm", "Mikrofon", "Harfe", "Schlaflied", "Tanzkurs"] },
+  { "name": "Draußen", "words": ["Gewitter", "Lagerfeuer", "Regenbogen", "Wasserfall", "Schneemann", "Vulkan", "Strand", "Nebel", "Höhle", "Sonnenuntergang", "Pilze", "Gletscher", "Vogelnest", "Kornfeld", "Sternschnuppe", "Moor"] },
+  { "name": "Zum Anziehen", "words": ["Gummistiefel", "Krawatte", "Badehose", "Wollmütze", "Brautkleid", "Handschuhe", "Schlafanzug", "Sonnenbrille", "Rucksack", "Lederjacke", "Socken", "Gürtel", "Schürze", "Bademantel", "Fliege", "Kapuze"] },
+  { "name": "Feste", "words": ["Hochzeit", "Geburtstag", "Silvester", "Karneval", "Weihnachtsmarkt", "Einschulung", "Grillabend", "Ostern", "Halloween", "Richtfest", "Kirmes", "Abschlussball", "Klassentreffen", "Picknick", "Umzug", "Junggesellenabschied"] },
+  { "name": "Geschichten", "words": ["Drache", "Vampir", "Schatzkarte", "Meerjungfrau", "Zeitmaschine", "Zauberstab", "Gespenst", "Ritter", "Roboter", "Piratenschiff", "Prinzessin", "Einhorn", "Detektiv", "Hexe", "Superheld", "Labyrinth"] }
+]

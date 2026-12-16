@@ -40,6 +40,8 @@ export interface TableState {
   /** The ids of the players in the order they sit. */
   seats: string[];
   spaces: Space[];
+  /** The players the game is waiting for. */
+  waiting?: string[];
   /** Only the view of the current engine knows what this is. */
   game: unknown;
 }

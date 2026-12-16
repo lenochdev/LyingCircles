@@ -4,6 +4,7 @@ package games
 
 import (
 	"lyingcircles.com/internal/games/led"
+	"lyingcircles.com/internal/games/wordspy"
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/table"
 )
@@ -14,5 +15,5 @@ func All() []*table.Kind {
 	for _, set := range roleset.Builtin() {
 		kinds = append(kinds, led.Kind(set))
 	}
-	return kinds
+	return append(kinds, wordspy.Kind())
 }

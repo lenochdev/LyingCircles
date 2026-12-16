@@ -9,7 +9,9 @@ type View struct {
 	// Seats are the ids of the players in the order they sit.
 	Seats  []string    `json:"seats"`
 	Spaces []SpaceView `json:"spaces"`
-	Game   any         `json:"game"`
+	// Waiting are the ids of the players the game is waiting for.
+	Waiting []string `json:"waiting,omitempty"`
+	Game    any      `json:"game"`
 }
 
 type You struct {
@@ -50,6 +52,9 @@ func (t *Table) ViewFor(id string) View {
 			pv.Space = p.Space
 		}
 		v.People = append(v.People, pv)
+	}
+	if t.stage == Running {
+		v.Waiting = t.game.Waiting()
 	}
 	past := t.frozen
 	if leads {

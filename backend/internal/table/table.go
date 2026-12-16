@@ -337,5 +337,8 @@ func (t *Table) skip(target string) error {
 	if t.online(p.ID) {
 		return Error("Diese Person ist verbunden und kann selbst spielen.")
 	}
+	if !slices.Contains(t.game.Waiting(), p.ID) {
+		return Error("Auf diese Person wartet gerade niemand.")
+	}
 	return t.game.Skip(p)
 }

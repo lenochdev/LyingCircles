@@ -18,6 +18,11 @@ export class Led {
   readonly me = computed(() => this.player(this.store.state()?.you.id));
   readonly vote = computed(() => this.state()?.nominations.find((n) => n.open));
   readonly poll = computed(() => this.state()?.polls.find((p) => p.open));
+  readonly alive = computed(() =>
+    this.players()
+      .filter((p) => p.alive)
+      .map((p) => p.id),
+  );
   /** Who may still vote today. */
   readonly voters = computed(() => this.players().filter((p) => p.alive || p.ghostVotes > 0));
   readonly running = computed(() => this.state()?.phase !== undefined);

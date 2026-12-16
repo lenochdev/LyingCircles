@@ -48,6 +48,9 @@ type Game interface {
 	// Deadline is when Expire has to be called, or zero for never.
 	Deadline() time.Time
 	Expire()
+	// Waiting returns the ids of the players who have to do something before the
+	// game can go on. Everybody sees it, so it must not give away secrets.
+	Waiting() []string
 	// Skip makes a random legal move for a player the game is waiting for.
 	Skip(p *Person) error
 }
@@ -63,6 +66,5 @@ func (Base) Demoted()                       {}
 func (Base) Reset()                         {}
 func (Base) Deadline() time.Time            { return time.Time{} }
 func (Base) Expire()                        {}
-func (Base) Skip(*Person) error {
-	return Error("Auf diese Person wartet gerade niemand.")
-}
+func (Base) Waiting() []string              { return nil }
+func (Base) Skip(*Person) error             { return ErrPhase }
