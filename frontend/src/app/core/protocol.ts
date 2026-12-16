@@ -37,7 +37,7 @@ export interface TableState {
   stage: Stage;
   kind: string;
   people: Person[];
-  /** The ids of the players in the order they sit. */
+  /** The ids of the players in the order they sit, '' for an empty seat. */
   seats: string[];
   spaces: Space[];
   /** The players the game is waiting for. */
@@ -56,6 +56,9 @@ export type TableCommand =
   | { type: 'pick'; game: string }
   | { type: 'kick' | 'promote' | 'demote' | 'skip'; target: string }
   | { type: 'swapSeats'; target: string; other: string }
+  | { type: 'sit'; target: string; seat: number }
+  | { type: 'setSeats'; count: number }
   | { type: 'start' | 'reset' };
 
 export const MAX_HOSTS = 2;
+export const MAX_PEOPLE = 22;

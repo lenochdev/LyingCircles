@@ -167,7 +167,7 @@ func TestKickedPlayerIsDisconnected(t *testing.T) {
 	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
 	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
 	l, a := dial(t, srv, leader), dial(t, srv, ada)
-	st := l.until(func(m message) bool { return m.State != nil && len(m.State.Seats) == 1 })
+	st := a.until(func(m message) bool { return m.State != nil }) // before that, the token is just invalid
 	l.send(map[string]any{"type": "kick", "target": st.State.Seats[0]})
 	for {
 		var m message

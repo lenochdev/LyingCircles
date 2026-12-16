@@ -2,6 +2,7 @@ package led
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -311,7 +312,7 @@ func TestFormerLeaderDoesNotKnowTheRoles(t *testing.T) {
 	must(t, g, "L", Command{Type: "promote", Target: "p1"})
 	must(t, g, "L", Command{Type: "deal", Roles: []string{"vakuum"}})
 	must(t, g, "p1", Command{Type: "demote", Target: "L"})
-	if v := g.ViewFor("L"); v.You.Leads || len(v.Seats) != 2 {
+	if v := g.ViewFor("L"); v.You.Leads || !slices.Contains(v.Seats, "L") {
 		t.Errorf("L must be a player: %+v", v)
 	}
 	fails(t, g, "L", Command{Type: "start"})

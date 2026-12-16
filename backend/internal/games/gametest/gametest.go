@@ -21,6 +21,9 @@ func New(t *testing.T, kind *table.Kind, players int) *table.Table {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := Apply(tb, "p0", map[string]any{"type": "setSeats", "count": players}); err != nil {
+		t.Fatal(err)
+	}
 	for i := 1; i < players; i++ {
 		if err := tb.Join(fmt.Sprintf("p%d", i), fmt.Sprintf("Person %d", i)); err != nil {
 			t.Fatal(err)

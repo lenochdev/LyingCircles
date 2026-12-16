@@ -27,10 +27,10 @@ export class RoomStore implements OnDestroy {
   readonly isLeader = computed(() => this.state()?.you.leads ?? false);
   readonly hosts = computed(() => (this.state()?.people ?? []).filter((p) => p.host));
   readonly leaders = computed(() => (this.kind()?.led ? this.hosts() : []));
+  /** All seats in their order. Empty ones only exist in the lobby. */
+  readonly seats = computed(() => (this.state()?.seats ?? []).map((id) => this.people().get(id)));
   /** In the order they sit. */
-  readonly players = computed(() =>
-    (this.state()?.seats ?? []).flatMap((id) => this.people().get(id) ?? []),
-  );
+  readonly players = computed(() => this.seats().filter((person) => person !== undefined));
   readonly me = computed(() => this.person(this.state()?.you.id));
 
   private readonly people = computed(

@@ -34,7 +34,8 @@ func kinds() []*Kind {
 	}
 }
 
-// newTable has the host H and the players a and b. Only a is offline.
+// newTable has the host H, the players a and b and no empty seats. Only a is
+// offline.
 func newTable(t *testing.T) *Table {
 	t.Helper()
 	tb, err := New(kinds(), "H", "Host", func(id string) bool { return id != "a" })
@@ -46,6 +47,7 @@ func newTable(t *testing.T) *Table {
 			t.Fatal(err)
 		}
 	}
+	must(t, tb, "H", command{"type": "setSeats", "count": 2})
 	return tb
 }
 
@@ -106,6 +108,7 @@ func TestNumberOfPlayers(t *testing.T) {
 	must(t, tb, "H", command{"type": "pick", "game": "plain"})
 	must(t, tb, "H", command{"type": "kick", "target": "b"})
 	fails(t, tb, "H", command{"type": "start"})
+	must(t, tb, "H", command{"type": "setSeats", "count": 5})
 	for _, id := range []string{"c", "d", "e"} {
 		if err := tb.Join(id, id); err != nil {
 			t.Fatal(err)
@@ -114,13 +117,87 @@ func TestNumberOfPlayers(t *testing.T) {
 	fails(t, tb, "H", command{"type": "start"})
 	must(t, tb, "H", command{"type": "kick", "target": "e"})
 	must(t, tb, "H", command{"type": "start"})
+}
 
-	for i := len(tb.people); i < MaxPeople; i++ {
-		tb.people = append(tb.people, &Person{})
+func TestHostsSetTheNumberOfSeats(t *testing.T) {
+	tb, err := New(kinds(), "H", "Host", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
 	}
-	tb.stage = Lobby
-	if err := tb.Join("x", "Zu viel"); err != ErrFull {
-		t.Errorf("full room: %v", err)
+	seats := func(want ...string) {
+		t.Helper()
+		if got := tb.ViewFor("H").Seats; !slices.Equal(got, want) {
+			t.Errorf("seats are %q, want %q", got, want)
+		}
+	}
+	join := func(id string, want error) {
+		t.Helper()
+		if err := tb.Join(id, id); err != want {
+			t.Errorf("%s joins: %v, want %v", id, err, want)
+		}
+	}
+	seats(make([]string, startSeats)...)
+
+	must(t, tb, "H", command{"type": "setSeats", "count": 3})
+	join("a", nil)
+	join("b", nil)
+	seats("a", "b", "")
+	fails(t, tb, "a", command{"type": "setSeats", "count": 4})
+	fails(t, tb, "H", command{"type": "setSeats", "count": 1})
+	fails(t, tb, "H", command{"type": "setSeats", "count": -1})
+
+	// People take any empty seat, and only hosts move others.
+	must(t, tb, "a", command{"type": "sit", "target": "a", "seat": 2})
+	seats("", "b", "a")
+	for _, seat := range []int{-1, 1, 2, 3} {
+		fails(t, tb, "a", command{"type": "sit", "target": "a", "seat": seat})
+	}
+	fails(t, tb, "a", command{"type": "sit", "target": "b", "seat": 0})
+	fails(t, tb, "H", command{"type": "sit", "target": "H", "seat": 0})
+	must(t, tb, "H", command{"type": "sit", "target": "b", "seat": 0})
+	seats("b", "", "a")
+
+	// Whoever joins takes the first empty seat, and nobody can join without one.
+	join("c", nil)
+	join("d", ErrFull)
+	must(t, tb, "H", command{"type": "kick", "target": "b"})
+	seats("", "c", "a")
+
+	// The number stays the same when somebody starts or stops leading.
+	must(t, tb, "H", command{"type": "promote", "target": "c"})
+	seats("", "a", "")
+	must(t, tb, "H", command{"type": "demote", "target": "c"})
+	seats("", "c", "a")
+	join("d", nil)
+	must(t, tb, "H", command{"type": "promote", "target": "c"})
+	join("e", nil)
+	must(t, tb, "H", command{"type": "demote", "target": "c"})
+	seats("d", "c", "a", "e") // unless somebody would have to stand
+
+	// Leaders bring their own seat to games in which they play along.
+	must(t, tb, "H", command{"type": "pick", "game": "plain"})
+	seats("H", "d", "c", "a", "e")
+	must(t, tb, "H", command{"type": "pick", "game": "led"})
+	seats("d", "c", "a", "e")
+
+	// Empty seats are out of the way during a game and come back after it.
+	must(t, tb, "H", command{"type": "setSeats", "count": 6})
+	must(t, tb, "H", command{"type": "pick", "game": "plain"})
+	must(t, tb, "H", command{"type": "kick", "target": "d"})
+	must(t, tb, "H", command{"type": "start"})
+	seats("H", "c", "a", "e")
+	fails(t, tb, "a", command{"type": "sit", "target": "a", "seat": 1})
+	fails(t, tb, "H", command{"type": "setSeats", "count": 9})
+	must(t, tb, "H", command{"type": "reset"})
+	seats("H", "", "c", "a", "e", "", "")
+
+	fails(t, tb, "H", command{"type": "setSeats", "count": MaxPeople + 1})
+	must(t, tb, "H", command{"type": "setSeats", "count": MaxPeople})
+	must(t, tb, "H", command{"type": "pick", "game": "led"})
+	fails(t, tb, "H", command{"type": "setSeats", "count": MaxPeople})
+	must(t, tb, "H", command{"type": "promote", "target": "a"})
+	if n := len(tb.ViewFor("H").Seats); n != MaxPeople-MaxHosts {
+		t.Errorf("a full room with two leaders has %d seats", n)
 	}
 }
 

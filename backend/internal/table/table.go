@@ -24,6 +24,8 @@ const (
 	MaxPeople = 22
 	MaxHosts  = 2
 
+	// startSeats is how many seats a new room has for those who join.
+	startSeats = 8
 	maxNameLen = 24
 )
 
@@ -45,7 +47,7 @@ const (
 	ErrPhase      = Error("Das geht gerade nicht.")
 	ErrPerson     = Error("Diese Person gibt es nicht.")
 	ErrRunning    = Error("Die Partie läuft bereits.")
-	ErrFull       = Error("Der Raum ist voll.")
+	ErrFull       = Error("Alle Plätze sind besetzt. Die Leitung kann weitere dazustellen.")
 	ErrName       = Error("Der Name muss 1 bis 24 Zeichen lang sein.")
 	ErrNameTaken  = Error("Diesen Namen gibt es hier schon.")
 	ErrCommand    = Error("Unbekannter Befehl.")
@@ -67,8 +69,10 @@ type Table struct {
 	game   Game
 	stage  Stage
 	people []*Person // in the order they came
-	seats  []*Person // the same people in the order they sit
-	spaces []*space  // never empty, people gather in the first one
+	// seats has the same people in the order they sit, and nil for empty seats.
+	// Leaders keep theirs for games in which they play along, see around.
+	seats  []*Person
+	spaces []*space // never empty, people gather in the first one
 	frozen *frozen
 	online func(id string) bool
 }
@@ -80,7 +84,8 @@ func New(kinds []*Kind, hostID, hostName string, online func(id string) bool) (*
 		return nil, err
 	}
 	p := &Person{ID: hostID, Name: name, Host: true}
-	t := &Table{kinds: kinds, stage: Lobby, people: []*Person{p}, seats: []*Person{p}, online: online}
+	t := &Table{kinds: kinds, stage: Lobby, people: []*Person{p}, seats: make([]*Person, 1+startSeats), online: online}
+	t.seats[0] = p
 	return t, t.pick(kinds[0].ID)
 }
 
@@ -104,7 +109,8 @@ func (t *Table) Join(id, name string) error {
 	if t.stage != Lobby {
 		return ErrRunning
 	}
-	if len(t.people) >= MaxPeople {
+	seat := slices.Index(t.seats, nil)
+	if seat < 0 {
 		return ErrFull
 	}
 	for _, p := range t.people {
@@ -114,7 +120,7 @@ func (t *Table) Join(id, name string) error {
 	}
 	p := &Person{ID: id, Name: name, Space: t.spaces[0].ID}
 	t.people = append(t.people, p)
-	t.seats = append(t.seats, p)
+	t.seats[seat] = p
 	return nil
 }
 
@@ -125,13 +131,13 @@ func (t *Table) Person(id string) *Person { return find(t.people, id) }
 func (t *Table) Everybody() []*Person { return slices.Clone(t.people) }
 
 // Players are the people who play, in the order they sit.
-func (t *Table) Players() []*Person { return t.playing(t.seats) }
+func (t *Table) Players() []*Person {
+	return slices.DeleteFunc(t.around(t.seats), func(p *Person) bool { return p == nil })
+}
 
-func (t *Table) playing(seats []*Person) []*Person {
-	if !t.kind.Led {
-		return slices.Clone(seats)
-	}
-	return slices.DeleteFunc(slices.Clone(seats), func(p *Person) bool { return p.Host })
+// around leaves out the seats of leaders, who do not sit in the circle.
+func (t *Table) around(seats []*Person) []*Person {
+	return slices.DeleteFunc(slices.Clone(seats), func(p *Person) bool { return p != nil && t.Leads(p) })
 }
 
 // Player returns nil if there is no such player.
@@ -163,6 +169,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		Space  string `json:"space"`
 		Game   string `json:"game"`
 		On     bool   `json:"on"`
+		Seat   int    `json:"seat"`
+		Count  int    `json:"count"`
 	}
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return ErrCommand
@@ -173,6 +181,13 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.Move(actor, c.Space, t.Leads(actor))
 	case "lock":
 		return t.lock(actor, c.Space, c.On)
+	case "sit":
+		if c.Target == actor.ID {
+			return t.sit(c.Target, c.Seat)
+		}
+		run = func() error { return t.sit(c.Target, c.Seat) }
+	case "setSeats":
+		run = func() error { return t.setSeats(c.Count) }
 	case "pick":
 		run = func() error { return t.pick(c.Game) }
 	case "kick":
@@ -225,9 +240,8 @@ func (t *Table) kick(target string) error {
 	if p == nil || p.Host {
 		return ErrPerson
 	}
-	is := func(o *Person) bool { return o == p }
-	t.people = slices.DeleteFunc(t.people, is)
-	t.seats = slices.DeleteFunc(t.seats, is)
+	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
+	t.seats[slices.Index(t.seats, p)] = nil
 	t.unlockEmpty()
 	return nil
 }
@@ -245,7 +259,9 @@ func (t *Table) promote(target string) error {
 	if t.hosts() >= MaxHosts {
 		return Error("Mehr als zwei Personen können nicht leiten.")
 	}
+	seats := len(t.around(t.seats))
 	p.Host = true
+	t.resize(seats)
 	return nil
 }
 
@@ -260,7 +276,9 @@ func (t *Table) demote(target string) error {
 	if t.hosts() == 1 {
 		return Error("Jemand muss die Partie leiten.")
 	}
+	seats := len(t.around(t.seats))
 	p.Host = false
+	t.resize(seats)
 	t.game.Demoted()
 	return nil
 }
@@ -273,6 +291,59 @@ func (t *Table) hosts() int {
 		}
 	}
 	return n
+}
+
+// setSeats changes how many people can sit in the circle.
+func (t *Table) setSeats(n int) error {
+	if t.stage != Lobby {
+		return ErrPhase
+	}
+	if n < len(t.Players()) {
+		return Error("So viele Personen sitzen schon.")
+	}
+	if most := MaxPeople - (len(t.seats) - len(t.around(t.seats))); n > most {
+		return Error(fmt.Sprintf("Mehr als %d Plätze passen nicht in den Kreis.", most))
+	}
+	t.resize(n)
+	return nil
+}
+
+// resize gets as close as it can to n seats in the circle. New ones come last,
+// and nobody has to stand up.
+func (t *Table) resize(n int) {
+	for len(t.around(t.seats)) < n && len(t.seats) < MaxPeople {
+		t.seats = append(t.seats, nil)
+	}
+	for i := len(t.seats) - 1; i >= 0 && len(t.around(t.seats)) > n; i-- {
+		if t.seats[i] == nil {
+			t.seats = slices.Delete(t.seats, i, i+1)
+		}
+	}
+}
+
+// sit moves somebody to an empty seat, counted like View.Seats.
+func (t *Table) sit(target string, seat int) error {
+	if t.stage != Lobby {
+		return ErrPhase
+	}
+	p := t.Player(target)
+	if p == nil {
+		return ErrPerson
+	}
+	for i, o := range t.seats {
+		if o != nil && t.Leads(o) {
+			continue
+		}
+		if seat == 0 {
+			if o != nil {
+				return Error("Dieser Platz ist schon besetzt.")
+			}
+			t.seats[slices.Index(t.seats, p)], t.seats[i] = nil, p
+			return nil
+		}
+		seat--
+	}
+	return Error("Diesen Platz gibt es nicht.")
 }
 
 // swapSeats is also possible during a led game, where some roles need it.

@@ -6,7 +6,8 @@ type View struct {
 	Stage  Stage        `json:"stage"`
 	Kind   string       `json:"kind"`
 	People []PersonView `json:"people"`
-	// Seats are the ids of the players in the order they sit.
+	// Seats are the ids of the players in the order they sit. In the lobby there
+	// are also empty seats, which have an empty id.
 	Seats  []string    `json:"seats"`
 	Spaces []SpaceView `json:"spaces"`
 	// Waiting are the ids of the players the game is waiting for.
@@ -64,8 +65,12 @@ func (t *Table) ViewFor(id string) View {
 	if past != nil {
 		seats = past.seats
 	}
-	for _, p := range t.playing(seats) {
-		v.Seats = append(v.Seats, p.ID)
+	for _, p := range t.around(seats) {
+		if p != nil {
+			v.Seats = append(v.Seats, p.ID)
+		} else if t.stage == Lobby {
+			v.Seats = append(v.Seats, "")
+		}
 	}
 	for _, s := range t.spaces {
 		if s.Hidden && !leads && viewer.Space != s.ID {
