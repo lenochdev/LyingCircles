@@ -1,0 +1,43 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+
+export interface Entry {
+  id: string;
+  name: string;
+  unread: number;
+}
+
+/** Conversations to choose from, with the number of new messages. */
+@Component({
+  selector: 'app-conversation-list',
+  template: `
+    @if (entries().length) {
+      <ul class="flex flex-wrap gap-2" aria-label="Unterhaltungen">
+        @for (entry of entries(); track entry.id) {
+          <li>
+            <button
+              type="button"
+              class="btn min-h-8 py-1 text-sm"
+              [class.outline-2]="entry.id === selected()"
+              [attr.aria-pressed]="entry.id === selected()"
+              (click)="picked.emit(entry.id)"
+            >
+              {{ entry.name }}
+              @if (entry.unread) {
+                <span class="bg-lamp text-night rounded-full px-2 font-bold">
+                  {{ entry.unread }}<span class="sr-only"> neu</span>
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  `,
+  host: { class: 'block empty:hidden' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConversationList {
+  readonly entries = input.required<Entry[]>();
+  readonly selected = input<string | null>(null);
+  readonly picked = output<string>();
+}

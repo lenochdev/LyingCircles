@@ -3,6 +3,8 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
+import { CommSettings } from '../../room/contact/comm-settings';
+import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
 import { Lobby } from '../../room/lobby/lobby';
 import { Result, Results } from '../../room/results';
@@ -19,6 +21,8 @@ import { WordCard } from './word-card';
   imports: [
     Board,
     Circle,
+    CommSettings,
+    ContactPanel,
     HostPanel,
     Lobby,
     Results,
@@ -35,10 +39,12 @@ import { WordCard } from './word-card';
       </app-circle>
       <app-voice-bar />
       <app-word-card />
+      <app-contact-panel [(selected)]="selected" />
       @if (store.isHost()) {
         @if (store.state()?.stage === 'lobby') {
           <app-lobby />
           <app-topic-picker />
+          <app-comm-settings />
         }
         <app-host-panel />
       }

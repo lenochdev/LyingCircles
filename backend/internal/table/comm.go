@@ -94,12 +94,23 @@ type CommState struct {
 	Free bool
 }
 
+// Allowed tells what of Comm a player can do right now.
+type Allowed struct {
+	PlayerChat  bool `json:"playerChat"`
+	LeaderChat  bool `json:"leaderChat"`
+	PrivateTalk bool `json:"privateTalk"`
+}
+
 // ChatMessage is one text message between two people.
 type ChatMessage struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 	Text string `json:"text"`
 	At   int64  `json:"at"`
+
+	// private messages were written while the leaders did not read along. They
+	// stay so, even if the leaders turn that on later.
+	private bool
 }
 
 // ChatThread is the private message history between two people.
@@ -144,7 +155,14 @@ func (t *Table) Comm() Comm { return t.comm }
 // changes its ruleset or rules in the lobby.
 func (t *Table) SetDefaultComm(c Comm) {
 	if c.Validate() == nil {
-		t.comm = c
+		t.useComm(c)
+	}
+}
+
+func (t *Table) useComm(c Comm) {
+	t.comm = c
+	if c.PrivateTalk == TalkOff {
+		t.endTalks()
 	}
 }
 
@@ -158,14 +176,16 @@ func (t *Table) setComm(c *Comm) error {
 	if err := c.Validate(); err != nil {
 		return err
 	}
-	t.comm = *c
-	if t.comm.PrivateTalk == TalkOff {
-		for _, tk := range slices.Clone(t.talks) {
-			t.endTalk(tk)
-		}
-		t.talkInvites = nil
-	}
+	t.useComm(*c)
 	return nil
+}
+
+func (t *Table) allowed() Allowed {
+	return Allowed{
+		PlayerChat:  t.comm.PlayerChat != ChatNone && t.allowedWhen(t.comm.PlayerChatWhen),
+		LeaderChat:  t.CanLeaderChat(),
+		PrivateTalk: t.comm.PrivateTalk != TalkOff && t.allowedWhen(t.comm.PrivateTalkWhen),
+	}
 }
 
 func (t *Table) allowedWhen(when CommWhen) bool {
@@ -227,13 +247,23 @@ func (t *Table) InPrivateTalk(id string) bool {
 	return p != nil && p.Space == tk.space
 }
 
+// talkOf returns the talk a person is in, or else the first one in which
+// somebody waits for that person.
 func (t *Table) talkOf(id string) *privateTalk {
+	var waiting *privateTalk
+	p := t.Person(id)
 	for _, tk := range t.talks {
-		if tk.peers[0] == id || tk.peers[1] == id {
+		if !slices.Contains(tk.peers[:], id) {
+			continue
+		}
+		if p != nil && p.Space == tk.space {
 			return tk
 		}
+		if waiting == nil {
+			waiting = tk
+		}
 	}
-	return nil
+	return waiting
 }
 
 func (t *Table) talkBySpace(space string) *privateTalk {
@@ -246,8 +276,7 @@ func (t *Table) talkBySpace(space string) *privateTalk {
 }
 
 func (t *Table) clearCommState(clearChats bool) {
-	t.talkInvites = nil
-	t.talks = nil
+	t.endTalks()
 	if clearChats {
 		t.chats = map[[2]string][]ChatMessage{}
 	}
@@ -308,6 +337,8 @@ func (t *Table) sendChat(actor *Person, targetID, text string) error {
 		To:   target.ID,
 		Text: text,
 		At:   time.Now().UnixMilli(),
+
+		private: !t.comm.LeaderSeesChat,
 	})
 	return nil
 }
@@ -422,7 +453,13 @@ func (t *Table) openTalk(a, b *Person, moveBoth bool) error {
 	return nil
 }
 
+// declineTalk takes an invitation back or turns it down, also that of somebody
+// who has already gone ahead.
 func (t *Table) declineTalk(actor *Person, otherID string) error {
+	if tk := t.talkBySpace(talkSpaceID(actor.ID, otherID)); tk != nil && actor.Space != tk.space {
+		t.endTalk(tk)
+		return nil
+	}
 	before := len(t.talkInvites)
 	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
 		if otherID == "" {
@@ -457,6 +494,13 @@ func (t *Table) endTalk(tk *privateTalk) {
 	t.unlockEmpty()
 }
 
+func (t *Table) endTalks() {
+	for _, tk := range slices.Clone(t.talks) {
+		t.endTalk(tk)
+	}
+	t.talkInvites = nil
+}
+
 // cleanupTalkAfterMove closes a 1-on-1 talk if one of its participants leaves it.
 func (t *Table) cleanupTalkAfterMove(p *Person, prevSpace string) {
 	if !strings.HasPrefix(prevSpace, TalkPrefix) || p.Space == prevSpace {
@@ -471,7 +515,9 @@ func (t *Table) cleanupPersonComm(id string) {
 	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
 		return inv.From == id || inv.To == id
 	})
-	if tk := t.talkOf(id); tk != nil {
-		t.endTalk(tk)
+	for _, tk := range slices.Clone(t.talks) {
+		if slices.Contains(tk.peers[:], id) {
+			t.endTalk(tk)
+		}
 	}
 }

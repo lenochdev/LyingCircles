@@ -11,6 +11,7 @@ type View struct {
 	Stage       Stage        `json:"stage"`
 	Kind        string       `json:"kind"`
 	Comm        Comm         `json:"comm"`
+	Allowed     Allowed      `json:"allowed"`
 	Neighbors   []string     `json:"neighbors,omitempty"`
 	Chats       []ChatThread `json:"chats,omitempty"`
 	TalkInvites []TalkInvite `json:"talkInvites,omitempty"`
@@ -61,6 +62,7 @@ func (t *Table) ViewFor(id string) View {
 		Stage:     t.stage,
 		Kind:      t.kind.ID,
 		Comm:      t.comm,
+		Allowed:   t.allowed(),
 		Neighbors: t.Neighbors(viewer.ID),
 		Seats:     []string{},
 		SameView:  t.sameView,
@@ -141,10 +143,13 @@ func (t *Table) ViewFor(id string) View {
 		return strings.Compare(a[1], b[1])
 	})
 	for _, pair := range pairs {
-		v.Chats = append(v.Chats, ChatThread{
-			Peers:    pair,
-			Messages: slices.Clone(t.chats[pair]),
-		})
+		messages := slices.Clone(t.chats[pair])
+		if !slices.Contains(pair[:], viewer.ID) {
+			messages = slices.DeleteFunc(messages, func(m ChatMessage) bool { return m.private })
+		}
+		if len(messages) > 0 {
+			v.Chats = append(v.Chats, ChatThread{Peers: pair, Messages: messages})
+		}
 	}
 
 	return v

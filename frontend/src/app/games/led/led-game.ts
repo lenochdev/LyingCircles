@@ -3,6 +3,10 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
+import { ChatReader } from '../../room/contact/chat-reader';
+import { CommSettings } from '../../room/contact/comm-settings';
+import { ContactPanel } from '../../room/contact/contact-panel';
+import { TalkButton } from '../../room/contact/talk-button';
 import { Lobby } from '../../room/lobby/lobby';
 import { Spaces } from '../../room/spaces';
 import { VoiceBar } from '../../room/voice-bar';
@@ -23,7 +27,10 @@ import { Thread } from './thread';
   imports: [
     Board,
     Center,
+    ChatReader,
     Circle,
+    CommSettings,
+    ContactPanel,
     Controls,
     DayLog,
     Lobby,
@@ -33,6 +40,7 @@ import { Thread } from './thread';
     RoleCard,
     RoleSetup,
     Spaces,
+    TalkButton,
     Thread,
     VoiceBar,
   ],
@@ -46,6 +54,7 @@ import { Thread } from './thread';
       @if (store.isLeader()) {
         @if (store.state()?.stage === 'lobby') {
           <app-lobby />
+          <app-comm-settings />
           <app-role-setup />
         } @else {
           <app-controls />
@@ -56,11 +65,26 @@ import { Thread } from './thread';
         @if (led.state()?.phase === 'night') {
           <app-night-list (picked)="selected.set($event)" />
         }
+        <app-chat-reader />
+        @if (led.running()) {
+          <app-comm-settings />
+        }
       } @else {
         <app-role-card />
+        <app-contact-panel [(selected)]="selected" />
         <section class="panel" aria-labelledby="thread-title">
-          <h2 id="thread-title" class="panel-title">Spielleitung</h2>
+          <h2 id="thread-title" class="panel-title">
+            Spielleitung
+            @if (led.unread(store.state()?.you?.id ?? ''); as unread) {
+              <span class="bg-lamp text-night ml-1 rounded-full px-2 text-sm"
+                >{{ unread }} neu</span
+              >
+            }
+          </h2>
           <app-thread />
+          @for (leader of store.leaders(); track leader.id) {
+            <app-talk-button class="mt-3" [person]="leader" />
+          }
         </section>
       }
       <app-spaces [confined]="confined()" />
@@ -97,6 +121,7 @@ export class LedGame {
         label: role?.name,
         tone: role && (this.led.isEvil(role) ? 'evil' : 'good'),
         note: player?.markers?.map((marker) => marker.text).join(', '),
+        unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
       };
     };
   });

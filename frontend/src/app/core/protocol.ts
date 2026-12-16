@@ -30,12 +30,64 @@ export interface Space {
   /** Open spaces have no door to lock. */
   open?: boolean;
   locked: boolean;
+  /** The space of a talk between two people, see Talk. */
+  private?: boolean;
+}
+
+/** Who may write to whom. */
+export type ChatScope = 'none' | 'neighbors' | 'anyone';
+/** Free is the time during the day in which there is no vote. */
+export type CommWhen = 'never' | 'always' | 'day' | 'free';
+/** Whether the other person has to agree before a talk begins. */
+export type TalkMode = 'off' | 'invite' | 'direct';
+
+/** What hosts decide about messages and talks between two people. */
+export interface Comm {
+  playerChat: ChatScope;
+  playerChatWhen: CommWhen;
+  /** Nobody writes to or from people who are in a talk. */
+  blockChatInTalk: boolean;
+  leaderSeesChat: boolean;
+  leaderChatWhen: CommWhen;
+  privateTalk: TalkMode;
+  privateTalkWhen: CommWhen;
+}
+
+export interface ChatMessage {
+  from: string;
+  to: string;
+  text: string;
+  /** In milliseconds since 1970. */
+  at: number;
+}
+
+export type Pair = [string, string];
+
+export interface Chat {
+  peers: Pair;
+  messages: ChatMessage[];
+}
+
+/** Two people who talk alone, or one of them who waits for the other. */
+export interface Talk {
+  space: string;
+  peers: Pair;
 }
 
 export interface TableState {
   you: { id: string; host: boolean; leads: boolean; space: string };
   stage: Stage;
   kind: string;
+  comm: Comm;
+  /** What of it is possible right now. */
+  allowed: { playerChat: boolean; leaderChat: boolean; privateTalk: boolean };
+  /** Who sits next to you. */
+  neighbors?: string[];
+  /** Yours, and for leaders who read along also those of others. */
+  chats?: Chat[];
+  /** Invitations to a talk from you or to you. */
+  talkInvites?: { from: string; to: string }[];
+  talks?: Talk[];
   people: Person[];
   /** The ids of the players in the order they sit, '' for an empty seat. */
   seats: string[];
@@ -61,6 +113,10 @@ export type TableCommand =
   | { type: 'sit'; target: string; seat: number }
   | { type: 'setSeats'; count: number }
   | { type: 'setSameView'; on: boolean }
+  | { type: 'setComm'; comm: Comm }
+  | { type: 'sendChat'; target: string; text: string }
+  | { type: 'inviteTalk' | 'acceptTalk' | 'declineTalk'; target: string }
+  | { type: 'leaveTalk' }
   | { type: 'start' | 'reset' };
 
 export const MAX_HOSTS = 2;

@@ -32,6 +32,14 @@ am Ende (je nach Regel auch beim Ausscheiden), was die Spielleitung notiert hat.
 startet es, spielt aber mit und erfährt nichts Geheimes. Verliert jemand die Verbindung und alle warten,
 kann die Raumleitung den Server für diese Person zufällig ziehen lassen.
 
+**Chat und Einzelgespräche:** Wer im Kreis jemanden auswählt, kann dieser Person schreiben oder sie zu einem
+Einzelgespräch einladen. Dann sind beide allein in einem eigenen Sprachraum, und die anderen sehen nur, dass
+sie reden. Die Spielleitung kann jederzeit dazukommen, das sehen beide. Im Warteraum, mit Spielleitung auch
+während der Partie, lässt sich einstellen, wer wem wann schreiben darf, ob die Spielleitung mitliest und wie
+Einzelgespräche beginnen. Voreingestellt ist das bei Spielen mit Nebenräumen: Schreiben können sich alle, die
+nebeneinander sitzen. Bei den übrigen ist beides aus. Zwei Waggons bietet es nicht an, weil sich die Waggons
+sonst absprechen könnten; dort gibt es Abteile.
+
 Jedes Spiel hat im Raum eine Kurzregel zum Aufklappen.
 
 ## Entwickeln

@@ -1,6 +1,6 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
-import { CHAMBER_PREFIX, LedCommand, LedState, Player, Role, RoleSet } from './protocol';
+import { CHAMBER_PREFIX, LedCommand, LedState, Message, Player, Role, RoleSet } from './protocol';
 
 /** What the views of a led game share. */
 @Injectable()
@@ -38,6 +38,39 @@ export class Led {
   private readonly roles = computed(
     () => new Map((this.set()?.roles ?? []).map((role) => [role.id, role])),
   );
+
+  /** How many messages between a player and the leaders were on the screen. */
+  private readonly seen = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly stage = computed(() => this.store.state()?.stage);
+
+  constructor() {
+    // Every game starts without messages.
+    effect(() => {
+      if (this.stage() === 'running') this.seen.set(new Map());
+    });
+  }
+
+  /** What a player and the leaders have written to each other. */
+  messages(player: string): Message[] {
+    const messages = this.store.isLeader() ? this.player(player)?.messages : this.state()?.messages;
+    return messages ?? [];
+  }
+
+  /** The messages you have not read. An answer means that all before it were. */
+  unread(player: string): number {
+    const incoming = this.messages(player).map(
+      (message) => (message.from === player) === this.store.isLeader(),
+    );
+    const read = Math.max(this.seen().get(player) ?? 0, incoming.lastIndexOf(false) + 1);
+    return Math.max(0, incoming.length - read);
+  }
+
+  markRead(player: string): void {
+    const count = this.messages(player).length;
+    if (this.seen().get(player) !== count) {
+      this.seen.update((seen) => new Map(seen).set(player, count));
+    }
+  }
 
   send(command: LedCommand): void {
     this.store.play(command);

@@ -103,7 +103,11 @@ export class RoomStore implements OnDestroy {
   }
 
   spaceName(id: string | undefined): string {
-    return this.state()?.spaces.find((s) => s.id === id)?.name ?? '';
+    const state = this.state();
+    const name = state?.spaces.find((s) => s.id === id)?.name ?? '';
+    const talk = state?.talks?.find((t) => t.space === id);
+    const other = talk?.peers.find((peer) => peer !== state?.you.id);
+    return talk?.peers.includes(state?.you.id ?? '') ? `${name} mit ${this.name(other)}` : name;
   }
 
   ngOnDestroy(): void {

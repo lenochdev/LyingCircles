@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RoomStore } from '../../core/room-store';
+import { TalkButton } from '../../room/contact/talk-button';
 import { Led } from './led';
 import { CHAMBER_PREFIX, Marker, Player } from './protocol';
 import { Thread } from './thread';
@@ -8,7 +9,7 @@ import { Thread } from './thread';
 /** What the leader can do with one player. */
 @Component({
   selector: 'app-person-editor',
-  imports: [ReactiveFormsModule, Thread],
+  imports: [ReactiveFormsModule, TalkButton, Thread],
   template: `
     <section class="panel space-y-4" aria-labelledby="person-title">
       <div class="flex items-center justify-between gap-2">
@@ -28,6 +29,7 @@ import { Thread } from './thread';
           </button>
         </div>
       }
+      <app-talk-button [person]="person()" />
 
       <div class="grid grid-cols-2 gap-2">
         <label class="block text-sm">
@@ -135,7 +137,9 @@ export class PersonEditor {
     this.led.players().filter((p) => p.id !== this.person().id),
   );
   protected readonly spaces = computed(() => [
-    ...(this.store.state()?.spaces ?? []),
+    ...(this.store.state()?.spaces ?? []).filter(
+      (space) => !space.private || space.id === this.person().space,
+    ),
     ...this.led.players().map(({ id }) => {
       const chamber = CHAMBER_PREFIX + id;
       return { id: chamber, name: this.led.spaceName(chamber) };

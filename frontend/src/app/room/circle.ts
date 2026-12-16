@@ -12,6 +12,7 @@ import {
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
+import { Contacts } from './contact/contacts';
 import { Leaders } from './leaders';
 import { seatDirections, seatSize } from './seating';
 
@@ -26,6 +27,8 @@ export interface SeatInfo {
   label?: string;
   tone?: 'good' | 'evil';
   note?: string;
+  /** New messages from this person, apart from those in the chat. */
+  unread?: number;
 }
 
 /** The people around the table. The content of the element goes in the middle. */
@@ -83,6 +86,27 @@ export interface SeatInfo {
                         >{{ seat.badge }}</span
                       >
                     }
+                    @if (seat.unread) {
+                      <span
+                        class="bg-ink text-night absolute bottom-1 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 font-bold @lg:bottom-[14%] @lg:left-0"
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 16 12" class="h-[0.7em]" fill="currentColor">
+                          <path d="M0 0h16L8 6.5zM0 2v10h16V2L8 8.5z" />
+                        </svg>
+                        {{ seat.unread }}
+                      </span>
+                    } @else if (seat.talking) {
+                      <span
+                        class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 20 16" class="h-[0.9em]" fill="currentColor">
+                          <path d="M0 0h12v8H5l-3 3V8H0z" />
+                          <path d="M14 4h6v8h-2v3l-3-3H8v-2h6z" />
+                        </svg>
+                      </span>
+                    }
                   </span>
                   <span
                     [class]="$index === own() ? 'bg-ink text-night' : 'bg-night'"
@@ -135,6 +159,7 @@ export interface SeatInfo {
 })
 export class Circle {
   protected readonly store = inject(RoomStore);
+  private readonly contacts = inject(Contacts);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
 
   readonly info = input.required<(person: Person) => SeatInfo>();
@@ -152,9 +177,19 @@ export class Circle {
       if (!person) return { ...directions[i], person };
       const info = this.info()(person);
       const [first, ...rest] = info.status;
-      const you = i === this.own() ? 'du' : '';
-      const status = [first, person.online ? '' : 'nicht verbunden', ...rest, you];
-      return { ...directions[i], person, ...info, status: status.filter(Boolean).join(', ') };
+      const unread = (info.unread ?? 0) + (this.contacts.unread().get(person.id) ?? 0);
+      const talking = this.contacts.isBusy(person.id);
+      const status = [
+        first,
+        person.online ? '' : 'nicht verbunden',
+        ...rest,
+        talking ? 'in einem Einzelgespräch' : '',
+        unread ? `neue Nachrichten: ${unread}` : '',
+        i === this.own() ? 'du' : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      return { ...directions[i], person, ...info, unread, talking, status };
     });
   });
   /** The empty seat you are about to take. */

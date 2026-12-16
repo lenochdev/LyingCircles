@@ -332,11 +332,13 @@ func (g *Game) setRules(r *roleset.Rules) error {
 	if r.VoteSeconds < 0 || r.VoteSeconds > maxVoteSeconds {
 		return table.Error("Die Abstimmungszeit muss zwischen 0 und 60 Sekunden liegen.")
 	}
-	vote := g.rules.Vote
+	vote, talks := g.rules.Vote, g.rules.Talks
 	g.rules = *r
 	g.rules.Vote = vote
-	g.furnish()
-	g.table.SetDefaultComm(g.DefaultComm())
+	if g.rules.Talks != talks {
+		g.furnish()
+		g.table.SetDefaultComm(g.DefaultComm())
+	}
 	return nil
 }
 

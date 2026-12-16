@@ -17,12 +17,14 @@ import { RoomStore } from '../core/room-store';
 import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
 import { ENGINES } from '../games/registry';
+import { Contacts } from './contact/contacts';
+import { Invitations } from './contact/invitations';
 
 /** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
-  imports: [NgComponentOutlet, RouterLink],
-  providers: [RoomStore, Voice],
+  imports: [Invitations, NgComponentOutlet, RouterLink],
+  providers: [Contacts, RoomStore, Voice],
   template: `
     @if (store.status() === 'removed') {
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
@@ -38,12 +40,14 @@ import { ENGINES } from '../games/registry';
       </main>
     }
     <div
-      role="status"
-      class="pointer-events-none fixed inset-x-0 bottom-4 flex justify-center px-4"
+      class="pointer-events-none fixed inset-x-0 bottom-4 z-10 flex flex-col items-center gap-2 px-4"
     >
-      @if (notice(); as notice) {
-        <p class="bg-ink text-night rounded-lg px-4 py-2 font-medium shadow-lg">{{ notice }}</p>
-      }
+      <app-invitations />
+      <div role="status">
+        @if (notice(); as notice) {
+          <p class="bg-ink text-night rounded-lg px-4 py-2 font-medium shadow-lg">{{ notice }}</p>
+        }
+      </div>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

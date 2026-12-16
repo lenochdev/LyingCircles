@@ -3,6 +3,8 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
+import { CommSettings } from '../../room/contact/comm-settings';
+import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
 import { Lobby } from '../../room/lobby/lobby';
 import { Result, Results } from '../../room/results';
@@ -23,6 +25,8 @@ const ANCHOR = '⚓\uFE0E';
   imports: [
     Board,
     Circle,
+    CommSettings,
+    ContactPanel,
     CouncilCenter,
     DecreeBoard,
     Hand,
@@ -45,9 +49,11 @@ const ANCHOR = '⚓\uFE0E';
         <app-decree-board />
         <app-council-role />
       }
+      <app-contact-panel [(selected)]="selected" />
       @if (store.isHost()) {
         @if (store.state()?.stage === 'lobby') {
           <app-lobby />
+          <app-comm-settings />
         }
         <app-host-panel />
       }

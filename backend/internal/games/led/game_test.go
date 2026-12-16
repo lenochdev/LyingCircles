@@ -225,6 +225,24 @@ func TestHiddenRolesAreHandedOutOnce(t *testing.T) {
 	own("", "")
 }
 
+func TestOtherHouseRulesKeepTheChatSettings(t *testing.T) {
+	g := newTable(t)
+	comm := g.Comm()
+	comm.PlayerChat = table.ChatAnyone
+	g.SetDefaultComm(comm)
+	rules := g.ViewFor("L").Game.Rules
+	rules.Reveal = !rules.Reveal
+	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
+	if g.Comm() != comm {
+		t.Errorf("comm = %+v, want %+v", g.Comm(), comm)
+	}
+	rules.Talks = !rules.Talks
+	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
+	if g.Comm() == comm {
+		t.Error("without rooms for talks, the settings should follow")
+	}
+}
+
 func TestRolesStayHiddenInLobby(t *testing.T) {
 	g := newTable(t)
 	_ = g.Join("p1", "Ada")

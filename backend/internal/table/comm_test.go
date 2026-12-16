@@ -175,3 +175,122 @@ func TestCommDirectTalkAndAnyoneChat(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// talking returns a room in which everybody may write and talk to everybody.
+func talking(t *testing.T, kind int, mode TalkMode) *Table {
+	t.Helper()
+	tb, err := New([]*Kind{kinds()[kind]}, "p1", "Ada", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, name := range map[string]string{"p2": "Bela", "p3": "Cora", "p4": "Dora"} {
+		if err := tb.Join(id, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	do(t, tb, "p1", map[string]any{"type": "setComm", "comm": Comm{
+		PlayerChat: ChatAnyone, PlayerChatWhen: WhenAlways, LeaderSeesChat: true,
+		LeaderChatWhen: WhenAlways, PrivateTalk: mode, PrivateTalkWhen: WhenAlways,
+	}})
+	return tb
+}
+
+func do(t *testing.T, tb *Table, actor string, c map[string]any) {
+	t.Helper()
+	if err := applyCmd(t, tb, actor, c); err != nil {
+		t.Fatalf("%s %v: %v", actor, c, err)
+	}
+}
+
+func TestTalksEndWhenTheGameStarts(t *testing.T) {
+	tb := talking(t, 1, TalkByInvite)
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	do(t, tb, "p1", map[string]any{"type": "start"})
+	for _, id := range []string{"p2", "p3"} {
+		if space := tb.Person(id).Space; space != Hall {
+			t.Errorf("%s is stuck in %q", id, space)
+		}
+	}
+}
+
+func TestTwoPeopleWaitForTheSamePerson(t *testing.T) {
+	tb := talking(t, 1, TalkDirect)
+	do(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	if !tb.InPrivateTalk("p3") || tb.Person("p3").Space != tb.Person("p2").Space {
+		t.Fatalf("p3 is in %q, not with p2", tb.Person("p3").Space)
+	}
+	do(t, tb, "p3", map[string]any{"type": "leaveTalk"})
+	if tb.Person("p2").Space != Hall || tb.Person("p1").Space == Hall {
+		t.Fatalf("leaving ended the wrong talk: p1=%q p2=%q", tb.Person("p1").Space, tb.Person("p2").Space)
+	}
+	// Who does not want to come can say so, and the other one stops waiting.
+	do(t, tb, "p3", map[string]any{"type": "declineTalk", "target": "p1"})
+	if tb.Person("p1").Space != Hall || len(tb.ViewFor("p1").Talks) != 0 {
+		t.Fatalf("p1 still waits in %q", tb.Person("p1").Space)
+	}
+	// Nobody waits for somebody who has left the room.
+	do(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p1", map[string]any{"type": "kick", "target": "p3"})
+	if len(tb.ViewFor("p1").Talks) != 0 || tb.Person("p1").Space != Hall || tb.Person("p2").Space != Hall {
+		t.Fatal("somebody waits for a person who is gone")
+	}
+}
+
+func TestAllowedFollowsTheRulesOfTheRoom(t *testing.T) {
+	tb := talking(t, 1, TalkByInvite)
+	if a := tb.ViewFor("p2").Allowed; !a.PlayerChat || !a.PrivateTalk || !a.LeaderChat {
+		t.Errorf("allowed = %+v", a)
+	}
+	c := tb.Comm()
+	c.PlayerChat, c.PrivateTalk, c.LeaderChatWhen = ChatNone, TalkOff, WhenNever
+	do(t, tb, "p1", map[string]any{"type": "setComm", "comm": c})
+	if a := tb.ViewFor("p2").Allowed; a != (Allowed{}) {
+		t.Errorf("allowed = %+v", a)
+	}
+}
+
+// Players are told whether the leaders read along, so that must hold for what
+// they have already written, too.
+func TestLeadersNeverReadWhatWasPrivate(t *testing.T) {
+	tb := talking(t, 0, TalkOff)
+	if !tb.Leads(tb.Person("p1")) {
+		t.Fatal("p1 should lead this game")
+	}
+	see := func(on bool) {
+		c := tb.Comm()
+		c.LeaderSeesChat = on
+		do(t, tb, "p1", map[string]any{"type": "setComm", "comm": c})
+	}
+	say := func(text string) {
+		do(t, tb, "p2", map[string]any{"type": "sendChat", "target": "p3", "text": text})
+	}
+	read := func(id string) (out []string) {
+		for _, chat := range tb.ViewFor(id).Chats {
+			for _, m := range chat.Messages {
+				out = append(out, m.Text)
+			}
+		}
+		return out
+	}
+	say("offen")
+	see(false)
+	say("privat")
+	if got := read("p1"); len(got) != 0 {
+		t.Errorf("leader reads %v while this is turned off", got)
+	}
+	see(true)
+	say("wieder offen")
+	if got := read("p1"); !slices.Equal(got, []string{"offen", "wieder offen"}) {
+		t.Errorf("leader reads %v", got)
+	}
+	if got := read("p3"); len(got) != 3 {
+		t.Errorf("p3 reads %v", got)
+	}
+	if got := read("p4"); len(got) != 0 {
+		t.Errorf("p4 reads %v", got)
+	}
+}
