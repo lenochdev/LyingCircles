@@ -118,7 +118,8 @@ export class Voice implements OnDestroy {
     const room = new Room({
       adaptiveStream: true,
       dynacast: true,
-      // Faces are shown at about 70 px, so 160x90 is usually all that gets sent.
+      // Faces are at most 200 px high, so 320x180 is usually all that gets sent,
+      // and 160x90 to phones.
       publishDefaults: { videoSimulcastLayers: [VideoPresets.h90, VideoPresets.h180] },
     });
     const speakers = document.createElement('div');

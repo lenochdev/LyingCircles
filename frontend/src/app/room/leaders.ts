@@ -1,0 +1,49 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RoomStore } from '../core/room-store';
+import { Avatar } from './avatar';
+
+/**
+ * Those who lead the game, for the corner next to the circle. It relies on the
+ * container and on --circle, which circle.ts sets.
+ */
+@Component({
+  selector: 'app-leaders',
+  imports: [Avatar],
+  template: `
+    @if (store.leaders().length) {
+      <div class="w-fit text-center text-sm leading-tight">
+        <ul class="flex gap-2" aria-label="Spielleitung">
+          @for (person of store.leaders(); track person.id) {
+            <li class="flex flex-col items-center" [style.width]="width()">
+              <app-avatar class="w-full text-3xl" [person]="person" />
+              <span
+                class="bg-night relative -mt-2.5 max-w-full truncate rounded px-1 font-medium"
+                >{{ person.name }}</span
+              >
+              @if (!person.online) {
+                <span class="sr-only">, nicht verbunden</span>
+              }
+            </li>
+          }
+        </ul>
+        <p class="text-muted" aria-hidden="true">Spielleitung</p>
+      </div>
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Leaders {
+  protected readonly store = inject(RoomStore);
+
+  /** How large the pictures in the circle are, in percent of it. */
+  readonly size = input.required<number>();
+
+  /** As large as in the circle, or what fits into the corner without touching it. */
+  protected readonly width = computed(() => {
+    const corner = this.store.leaders().length === 1 ? 15 : 10.5;
+    return (
+      `min(var(--circle) * ${this.size() / 100}, ` +
+      `var(--circle) * ${corner / 100} + (100cqw - var(--circle)) / 6)`
+    );
+  });
+}

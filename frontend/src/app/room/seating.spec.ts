@@ -1,20 +1,21 @@
-import { seatPositions, seatSize } from './seating';
+import { seatDirections, seatSize } from './seating';
 
 describe('seating', () => {
   it('puts the own seat at the bottom', () => {
-    const own = seatPositions(7, 3)[3];
-    expect(own.left).toBeCloseTo(50);
-    expect(own.top).toBeCloseTo(91);
+    const own = seatDirections(7, 3)[3];
+    expect(own.x).toBeCloseTo(0);
+    expect(own.y).toBeCloseTo(1);
   });
 
   it('goes clockwise', () => {
-    const [bottom, left, top, right] = seatPositions(4, 0);
-    expect(bottom.top).toBeGreaterThan(top.top);
-    expect(left.left).toBeLessThan(right.left);
+    const [bottom, left, top, right] = seatDirections(4, 0);
+    expect(bottom.y).toBeGreaterThan(top.y);
+    expect(left.x).toBeLessThan(right.x);
   });
 
-  it.each([2, 5, 12, 15, 20])('keeps %i seats apart', (count) => {
-    const [a, b] = seatPositions(count, 0);
-    expect(Math.hypot(a.left - b.left, a.top - b.top)).toBeGreaterThan(seatSize(count));
+  it.each([2, 5, 8, 9, 10, 12, 15, 22])('keeps %i seats apart', (count) => {
+    const [a, b] = seatDirections(count, 0);
+    const radius = 48.5 - (0.75 * seatSize(count)) / 2; // the smallest one in circle.ts
+    expect(radius * Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(seatSize(count));
   });
 });

@@ -98,7 +98,7 @@ erlauben, funktioniert Sprache nicht, und ohne UDP ist sie in Firefox unzuverlä
 LiveKit zusätzlich TURN über TLS. Die Zentrale bringt das mit.
 
 Ton und Video laufen über den Server. Sind 14 Personen mit Kamera in einem Raum, braucht er rund
-35 Mbit/s Upload (gemessen, wenn alle gleichzeitig Ton senden), verteilt auf mehrere Räume deutlich weniger.
+46 Mbit/s Upload (gemessen, wenn alle gleichzeitig Ton senden), verteilt auf mehrere Räume deutlich weniger.
 
 Partien liegen nur im Arbeitsspeicher: Ein Neustart beendet sie.
 
@@ -141,7 +141,7 @@ docker compose -f compose.central.yaml up -d --build
 ```
 
 Audio und Video laufen normalerweise an der Zentrale vorbei. Nur für Leute, deren Netz den direkten Weg
-sperrt, gehen sie über den eingebauten TURN-Server, in einem vollen Raum rund 2,5 Mbit/s je Person
+sperrt, gehen sie über den eingebauten TURN-Server, in einem vollen Raum rund 3,5 Mbit/s je Person
 herein und wieder hinaus.
 
 Anmelden darf sich jeder Spielserver. Unerwünschte sperrst du mit `BLOCKED_SERVERS`: IDs (stehen im Log

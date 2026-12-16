@@ -13,7 +13,7 @@ import { CHAMBER_PREFIX, DEN_PREFIX } from './protocol';
     @if (led.state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
         <p
-          class="text-muted flex items-center gap-2 text-sm"
+          class="text-muted flex flex-wrap items-center justify-center gap-x-2 text-sm md:hidden"
           [class.max-sm:hidden]="vote() || led.poll()"
         >
           @for (leader of store.leaders(); track leader.id) {

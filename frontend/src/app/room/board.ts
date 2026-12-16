@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 @Component({
   selector: 'app-board',
   template: `
-    <main class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <main class="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div class="lg:sticky lg:top-4 lg:self-start">
         <ng-content select="app-circle" />
       </div>

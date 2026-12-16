@@ -12,7 +12,8 @@ import {
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
-import { seatPositions, seatSize } from './seating';
+import { Leaders } from './leaders';
+import { seatDirections, seatSize } from './seating';
 
 /** What a game wants to show at somebody's seat. */
 export interface SeatInfo {
@@ -30,87 +31,105 @@ export interface SeatInfo {
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [Avatar],
+  imports: [Avatar, Leaders],
   template: `
-    <div class="relative mx-auto aspect-square w-full max-w-[min(48rem,92dvh)]">
-      <svg viewBox="0 0 100 100" class="text-line absolute inset-0 size-full" aria-hidden="true">
-        <g fill="none" stroke="currentColor" stroke-width="0.2">
-          <circle cx="50" cy="50" r="41" />
-          <circle cx="50" cy="50" r="30" stroke-dasharray="0.4 1.6" />
-        </g>
-      </svg>
-      <ul #list aria-label="Kreis">
-        @for (seat of seats(); track seat.person?.id ?? $index) {
-          <li
-            class="absolute -translate-1/2 transition-all duration-700"
-            [style.left.%]="seat.left"
-            [style.top.%]="seat.top"
-            [style.width.%]="size()"
-          >
-            @if (seat.person; as person) {
-              <button
-                type="button"
-                class="flex w-full flex-col items-center rounded-xl text-xs leading-tight sm:text-sm"
-                [attr.aria-pressed]="selected() === person.id"
-                (click)="toggle(person)"
-              >
-                <span class="relative w-3/5">
-                  <app-avatar
-                    class="outline-ink w-full text-base sm:text-xl"
-                    [class.outline-2]="selected() === person.id"
-                    [class.outline-offset-4]="selected() === person.id"
-                    [person]="person"
-                    [lit]="seat.lit"
-                  />
-                  @if (seat.badge) {
+    <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
+    <div class="@container mx-auto aspect-square w-(--circle)">
+      <!-- Pictures are as far out as they fit. Small circles need the room in the middle. -->
+      <div
+        class="relative size-full [--picture:min(var(--seat)*0.6,14cqw)] [--radius:calc(48.5cqw-var(--picture)/2)] @lg:[--picture:calc(var(--seat)*0.75)]"
+        [style.--seat]="size() + 'cqw'"
+      >
+        <div
+          class="border-line absolute inset-[calc(50cqw-var(--radius))] rounded-full border"
+        ></div>
+        <svg viewBox="0 0 100 100" class="text-line absolute inset-0 size-full" aria-hidden="true">
+          <circle
+            cx="50"
+            cy="50"
+            r="27"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="0.2"
+            stroke-dasharray="0.4 1.6"
+          />
+        </svg>
+        <ul #list aria-label="Kreis">
+          @for (seat of seats(); track seat.person?.id ?? $index) {
+            <li
+              class="absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] w-(--seat) -translate-1/2 transition-all duration-700"
+              [style.--x]="seat.x"
+              [style.--y]="seat.y"
+            >
+              @if (seat.person; as person) {
+                <button
+                  type="button"
+                  class="flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
+                  [attr.aria-pressed]="selected() === person.id"
+                  (click)="toggle(person)"
+                >
+                  <span class="relative w-(--picture)">
+                    <app-avatar
+                      class="outline-ink w-full text-base @lg:text-3xl"
+                      [class.outline-2]="selected() === person.id"
+                      [class.outline-offset-4]="selected() === person.id"
+                      [person]="person"
+                      [lit]="seat.lit"
+                    />
+                    @if (seat.badge) {
+                      <span
+                        class="bg-ink text-night absolute -top-2 -right-2 rounded-full px-2 py-0.5 font-bold @lg:top-[4%] @lg:right-[4%]"
+                        aria-hidden="true"
+                        >{{ seat.badge }}</span
+                      >
+                    }
+                  </span>
+                  <span
+                    class="bg-night relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
+                    >{{ person.name }}</span><span class="sr-only">, {{ seat.status }}</span>
+                  @if (seat.label) {
                     <span
-                      class="bg-ink text-night absolute -top-2 -right-2 rounded-full px-2 py-0.5 font-bold"
-                      aria-hidden="true"
-                      >{{ seat.badge }}</span
+                      class="bg-night max-w-full truncate rounded px-1"
+                      [class.text-evil]="seat.tone === 'evil'"
+                      [class.text-good]="seat.tone === 'good'"
+                      >{{ seat.label }}</span
                     >
                   }
-                </span>
-                <span class="bg-night mt-1 max-w-full truncate rounded px-1 font-medium">{{
-                  person.name
-                }}</span><span class="sr-only">, {{ seat.status }}</span>
-                @if (seat.label) {
+                  @if (seat.note) {
+                    <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{
+                      seat.note
+                    }}</span>
+                  }
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="text-muted enabled:hover:text-ink group flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
+                  [disabled]="store.isLeader()"
+                  (click)="sit($index)"
+                >
                   <span
-                    class="bg-night max-w-full truncate rounded px-1"
-                    [class.text-evil]="seat.tone === 'evil'"
-                    [class.text-good]="seat.tone === 'good'"
-                    >{{ seat.label }}</span
-                  >
-                }
-                @if (seat.note) {
-                  <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{
-                    seat.note
-                  }}</span>
-                }
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="text-muted enabled:hover:text-ink group flex w-full flex-col items-center rounded-xl text-xs leading-tight sm:text-sm"
-                [disabled]="store.isLeader()"
-                (click)="sit($index)"
-              >
-                <span
-                  class="border-line group-enabled:group-hover:border-lamp aspect-square w-3/5 rounded-full border-2 border-dashed"
-                ></span>
-                <span class="bg-night mt-1 rounded px-1">frei</span>
-                @if (!store.isLeader()) {
-                  <span class="sr-only">, auf Platz {{ $index + 1 }} setzen</span>
-                }
-              </button>
-            }
-          </li>
-        }
-      </ul>
-      <div class="absolute inset-[24%] flex items-center justify-center">
-        <ng-content />
+                    class="border-line group-enabled:group-hover:border-lamp aspect-square w-(--picture) rounded-full border-2 border-dashed"
+                  ></span>
+                  <span class="bg-night relative -mt-1 rounded px-1 @lg:-mt-2.5">frei</span>
+                  @if (!store.isLeader()) {
+                    <span class="sr-only">, auf Platz {{ $index + 1 }} setzen</span>
+                  }
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <div class="absolute inset-[24%] flex @lg:inset-[27%] items-center justify-center">
+          <ng-content />
+        </div>
       </div>
     </div>
   `,
+  host: {
+    class: '@container relative block',
+    '[style.--circle]': "'min(100cqw, 64rem, 100dvh - 2rem)'",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Circle {
@@ -126,13 +145,13 @@ export class Circle {
   );
   protected readonly seats = computed(() => {
     const seats = this.store.seats();
-    const positions = seatPositions(seats.length, this.own());
+    const directions = seatDirections(seats.length, this.own());
     return seats.map((person, i) => {
-      if (!person) return { ...positions[i], person };
+      if (!person) return { ...directions[i], person };
       const info = this.info()(person);
       const [first, ...rest] = info.status;
       const status = [first, person.online ? '' : 'nicht verbunden', ...rest];
-      return { ...positions[i], person, ...info, status: status.filter(Boolean).join(', ') };
+      return { ...directions[i], person, ...info, status: status.filter(Boolean).join(', ') };
     });
   });
   /** The empty seat you are about to take. */
