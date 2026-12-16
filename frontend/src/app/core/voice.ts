@@ -1,0 +1,214 @@
+import { Injectable, OnDestroy, signal } from '@angular/core';
+import type { Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
+import { request, roomUrl } from './sessions';
+
+export type VoiceStatus = 'off' | 'connecting' | 'on';
+
+const RETRY_MS = 1500;
+
+/**
+ * Keeps the voice connection in the space the person is in. Each space is a
+ * separate LiveKit room, so changing spaces means leaving one and joining another.
+ */
+@Injectable()
+export class Voice implements OnDestroy {
+  readonly status = signal<VoiceStatus>('off');
+  readonly problem = signal<string | null>(null);
+  readonly micOn = signal(true);
+  readonly cameraOn = signal(false);
+  readonly speaking = signal<ReadonlySet<string>>(new Set());
+  readonly videos = signal<ReadonlyMap<string, VideoTrack>>(new Map());
+
+  private code = '';
+  private token = '';
+  private enabled = false;
+  private space?: string;
+  private room?: Room;
+  private roomSpace?: string;
+  /** Holds the audio elements of the current room and is dropped with it. */
+  private speakers?: HTMLElement;
+  private busy = false;
+  private retry?: ReturnType<typeof setTimeout>;
+
+  configure(code: string, token: string): void {
+    this.code = code;
+    this.token = token;
+  }
+
+  /** Must be called from a click, otherwise browsers block the audio. */
+  enable(): Promise<void> {
+    this.enabled = true;
+    this.problem.set(null);
+    return this.sync();
+  }
+
+  disable(): Promise<void> {
+    this.enabled = false;
+    return this.sync();
+  }
+
+  follow(space: string | undefined): void {
+    this.space = space;
+    void this.sync();
+  }
+
+  async toggleMic(): Promise<void> {
+    this.micOn.update((on) => !on);
+    await this.applyMic();
+  }
+
+  async toggleCamera(): Promise<void> {
+    this.cameraOn.update((on) => !on);
+    await this.applyCamera();
+  }
+
+  ngOnDestroy(): void {
+    void this.disable();
+  }
+
+  private goal(): string | undefined {
+    return this.enabled ? this.space : undefined;
+  }
+
+  private async sync(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    clearTimeout(this.retry);
+    try {
+      while (this.goal() !== this.roomSpace) {
+        const goal = this.goal();
+        await this.leave();
+        if (goal === undefined) continue;
+        await this.join();
+        // The server was ahead of us; the matching state is on its way.
+        if (this.roomSpace !== goal) break;
+      }
+    } catch (error) {
+      this.enabled = false;
+      await this.leave();
+      this.problem.set(
+        error instanceof Error ? error.message : 'Die Sprachverbindung ist fehlgeschlagen.',
+      );
+    } finally {
+      this.busy = false;
+      this.status.set(this.room ? 'on' : this.enabled ? 'connecting' : 'off');
+    }
+  }
+
+  private async join(): Promise<void> {
+    this.status.set('connecting');
+    const grant = await request<{ space: string; token: string }>(
+      `${roomUrl(this.code)}/voice`,
+      {},
+      this.token,
+    );
+    const { DisconnectReason, Room, RoomEvent } = await import('livekit-client');
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    const speakers = document.createElement('div');
+    speakers.hidden = true;
+    speakers.dataset['speakers'] = '';
+    document.body.append(speakers);
+    this.speakers = speakers;
+    // LiveKit detaches elements before it reports the end of a track, so
+    // track.detach() would no longer return them.
+    const elements = new Map<RemoteTrack, HTMLElement>();
+    const refreshVideos = () => this.videos.set(collectVideos(room));
+    room
+      .on(RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === 'audio') {
+          const element = track.attach();
+          elements.set(track, element);
+          speakers.append(element);
+        }
+        refreshVideos();
+      })
+      .on(RoomEvent.TrackUnsubscribed, (track) => {
+        elements.get(track)?.remove();
+        elements.delete(track);
+        refreshVideos();
+      })
+      .on(RoomEvent.LocalTrackPublished, refreshVideos)
+      .on(RoomEvent.LocalTrackUnpublished, refreshVideos)
+      .on(RoomEvent.TrackMuted, refreshVideos)
+      .on(RoomEvent.TrackUnmuted, refreshVideos)
+      .on(RoomEvent.ActiveSpeakersChanged, (speakers) =>
+        this.speaking.set(new Set(speakers.map((p) => p.identity))),
+      )
+      .on(RoomEvent.Disconnected, (reason) => {
+        if (this.room !== room) return; // we left on purpose
+        this.clear();
+        if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
+          this.enabled = false;
+          this.status.set('off');
+          this.problem.set('Die Sprache läuft jetzt in einem anderen Tab.');
+          return;
+        }
+        // Usually we were moved and the new state follows within moments.
+        this.status.set('connecting');
+        this.retry = setTimeout(() => void this.sync(), RETRY_MS);
+      });
+
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    try {
+      await room.connect(`${scheme}://${location.host}`, grant.token);
+    } catch {
+      throw new Error('Der Sprachserver ist nicht erreichbar.');
+    }
+    this.room = room;
+    this.roomSpace = grant.space;
+    await this.applyMic();
+    await this.applyCamera();
+  }
+
+  private async leave(): Promise<void> {
+    const room = this.room;
+    this.clear();
+    await room?.disconnect();
+  }
+
+  private clear(): void {
+    this.room = undefined;
+    this.roomSpace = undefined;
+    this.speakers?.remove();
+    this.speakers = undefined;
+    this.speaking.set(new Set());
+    this.videos.set(new Map());
+  }
+
+  private async applyMic(): Promise<void> {
+    try {
+      await this.room?.localParticipant.setMicrophoneEnabled(this.micOn());
+    } catch {
+      this.micOn.set(false);
+      this.problem.set(deviceProblem('das Mikrofon'));
+    }
+  }
+
+  private async applyCamera(): Promise<void> {
+    try {
+      await this.room?.localParticipant.setCameraEnabled(this.cameraOn());
+    } catch {
+      this.cameraOn.set(false);
+      this.problem.set(deviceProblem('die Kamera'));
+    }
+  }
+}
+
+function deviceProblem(device: string): string {
+  return window.isSecureContext
+    ? `Der Browser gibt ${device} nicht frei. Prüfe die Berechtigung für diese Seite.`
+    : `Browser geben ${device} nur über HTTPS frei.`;
+}
+
+function collectVideos(room: Room): ReadonlyMap<string, VideoTrack> {
+  const videos = new Map<string, VideoTrack>();
+  const people: Participant[] = [room.localParticipant, ...room.remoteParticipants.values()];
+  for (const person of people) {
+    for (const publication of person.videoTrackPublications.values()) {
+      if (publication.videoTrack && !publication.isMuted) {
+        videos.set(person.identity, publication.videoTrack);
+      }
+    }
+  }
+  return videos;
+}

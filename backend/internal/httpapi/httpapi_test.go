@@ -1,0 +1,191 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
+
+	"lyingcircles.com/internal/room"
+	"lyingcircles.com/internal/voice"
+)
+
+func newServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	v, err := voice.New("http://livekit.invalid", "key", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	static := fstest.MapFS{
+		"index.html": {Data: []byte("<app-root>")},
+		"main.js":    {Data: []byte("js")},
+	}
+	srv := httptest.NewServer(New(room.NewHub(nil), v, static))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func post(t *testing.T, url, token string, in, out any) int {
+	t.Helper()
+	body, _ := json.Marshal(in)
+	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if out != nil {
+		if err := json.NewDecoder(res.Body).Decode(out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return res.StatusCode
+}
+
+type client struct {
+	t *testing.T
+	c *websocket.Conn
+}
+
+func dial(t *testing.T, srv *httptest.Server, s session) client {
+	t.Helper()
+	c, _, err := websocket.Dial(t.Context(), srv.URL+"/api/rooms/"+s.Code+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetReadLimit(-1)
+	t.Cleanup(func() { c.CloseNow() })
+	cl := client{t, c}
+	cl.send(map[string]any{"token": s.Token})
+	return cl
+}
+
+func (c client) send(v any) {
+	c.t.Helper()
+	if err := wsjson.Write(c.t.Context(), c.c, v); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+// until reads messages until one matches.
+func (c client) until(match func(serverMessage) bool) serverMessage {
+	c.t.Helper()
+	ctx, cancel := context.WithTimeout(c.t.Context(), 5*time.Second)
+	defer cancel()
+	for {
+		var m serverMessage
+		if err := wsjson.Read(ctx, c.c, &m); err != nil {
+			c.t.Fatal(err)
+		}
+		if match(m) {
+			return m
+		}
+	}
+}
+
+func TestRoomFlow(t *testing.T) {
+	srv := newServer(t)
+	var leader, ada session
+	if code := post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader); code != http.StatusCreated {
+		t.Fatalf("create: %d", code)
+	}
+	players := srv.URL + "/api/rooms/" + leader.Code + "/players"
+	if code := post(t, players, "", nameRequest{"Ada"}, &ada); code != http.StatusCreated {
+		t.Fatalf("join: %d", code)
+	}
+	if code := post(t, players, "", nameRequest{"ada"}, nil); code != http.StatusConflict {
+		t.Errorf("duplicate name: %d", code)
+	}
+
+	l, a := dial(t, srv, leader), dial(t, srv, ada)
+	first := a.until(func(m serverMessage) bool { return m.State != nil })
+	if first.Set == nil || first.State.You.IsLeader {
+		t.Fatal("the first state must include the roleset and identify the player")
+	}
+	st := l.until(func(m serverMessage) bool { return m.State != nil && m.State.Players[0].Online })
+	adaID := st.State.Players[0].ID
+
+	a.send(map[string]any{"type": "start"})
+	if m := a.until(func(m serverMessage) bool { return m.Type == "error" }); m.Message == "" {
+		t.Error("a player must not start the game")
+	}
+
+	l.send(map[string]any{"type": "deal", "roles": []string{"chronist"}})
+	l.send(map[string]any{"type": "start"})
+	m := a.until(func(m serverMessage) bool { return m.State != nil && m.State.Phase == "night" })
+	if m.State.You.Role != "chronist" || m.Set != nil {
+		t.Error("the player must see the role, and the unchanged roleset must not be resent")
+	}
+
+	var grant struct{ Space, Token string }
+	voiceURL := srv.URL + "/api/rooms/" + leader.Code + "/voice"
+	if code := post(t, voiceURL, ada.Token, nil, &grant); code != http.StatusOK || grant.Space != "chamber-"+adaID {
+		t.Errorf("voice: %d %q", code, grant.Space)
+	}
+	claims, _ := base64.RawURLEncoding.DecodeString(strings.Split(grant.Token, ".")[1])
+	if !strings.Contains(string(claims), `"room":"`+leader.Code+`.chamber-`+adaID+`"`) {
+		t.Errorf("token is for the wrong room: %s", claims)
+	}
+	if code := post(t, voiceURL, "wrong", nil, nil); code != http.StatusUnauthorized {
+		t.Errorf("voice without a valid token: %d", code)
+	}
+}
+
+func TestKickedPlayerIsDisconnected(t *testing.T) {
+	srv := newServer(t)
+	var leader, ada session
+	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
+	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
+	l, a := dial(t, srv, leader), dial(t, srv, ada)
+	st := l.until(func(m serverMessage) bool { return m.State != nil && len(m.State.Players) == 1 })
+	l.send(map[string]any{"type": "kick", "target": st.State.Players[0].ID})
+	for {
+		var m serverMessage
+		if err := wsjson.Read(t.Context(), a.c, &m); err != nil {
+			if websocket.CloseStatus(err) != closeRemoved {
+				t.Errorf("close status: %v", err)
+			}
+			break
+		}
+	}
+	if code := post(t, srv.URL+"/api/rooms/"+leader.Code+"/voice", ada.Token, nil, nil); code != http.StatusUnauthorized {
+		t.Errorf("voice after kick: %d", code)
+	}
+}
+
+func TestInvalidTokenIsRejected(t *testing.T) {
+	srv := newServer(t)
+	var leader session
+	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
+	c := dial(t, srv, session{Code: leader.Code, Token: "wrong"})
+	var m serverMessage
+	if err := wsjson.Read(t.Context(), c.c, &m); websocket.CloseStatus(err) != closeAuth {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestStaticFallback(t *testing.T) {
+	srv := newServer(t)
+	for path, want := range map[string]string{"/": "<app-root>", "/r/abc": "<app-root>", "/main.js": "js"} {
+		res, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b bytes.Buffer
+		b.ReadFrom(res.Body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusOK || b.String() != want {
+			t.Errorf("%s: %d %q", path, res.StatusCode, b.String())
+		}
+	}
+}

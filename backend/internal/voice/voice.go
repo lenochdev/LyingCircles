@@ -1,0 +1,210 @@
+// Package voice connects spaces of a game to rooms on a LiveKit media server.
+// Every space is its own LiveKit room, so privacy does not depend on clients:
+// tokens are only issued for the space a person is in, and Enforce removes
+// everybody who stays connected to a space they have left.
+package voice
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"strings"
+	"time"
+)
+
+const (
+	tokenTTL = time.Minute
+	// grace lets clients change rooms on their own before they are removed.
+	grace = time.Second
+)
+
+type Server struct {
+	url         *url.URL
+	key, secret string
+	client      *http.Client
+	nudge       chan struct{}
+}
+
+func New(rawURL, key, secret string) (*Server, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return nil, err
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return nil, errors.New("voice: LIVEKIT_URL must be an http(s) URL")
+	}
+	if key == "" || secret == "" {
+		return nil, errors.New("voice: API key and secret are required")
+	}
+	return &Server{
+		url: u, key: key, secret: secret,
+		client: &http.Client{Timeout: 5 * time.Second},
+		nudge:  make(chan struct{}, 1),
+	}, nil
+}
+
+// RoomName is the LiveKit room of a space.
+func RoomName(code, space string) string { return code + "." + space }
+
+// SplitRoomName is the inverse of RoomName.
+func SplitRoomName(name string) (code, space string, ok bool) { return strings.Cut(name, ".") }
+
+type grant struct {
+	Room         string `json:"room,omitempty"`
+	RoomJoin     bool   `json:"roomJoin,omitempty"`
+	RoomList     bool   `json:"roomList,omitempty"`
+	RoomAdmin    bool   `json:"roomAdmin,omitempty"`
+	CanPublish   *bool  `json:"canPublish,omitempty"`
+	CanSubscribe *bool  `json:"canSubscribe,omitempty"`
+	CanData      *bool  `json:"canPublishData,omitempty"`
+}
+
+// JoinToken lets a person connect to one room. It only has to be valid while
+// connecting; LiveKit refreshes it for connected clients.
+func (s *Server) JoinToken(room, identity, name string) string {
+	yes, no := true, false
+	return s.sign(identity, name, grant{Room: room, RoomJoin: true, CanPublish: &yes, CanSubscribe: &yes, CanData: &no})
+}
+
+// sign creates a JWT (HS256).
+func (s *Server) sign(identity, name string, g grant) string {
+	now := time.Now()
+	claims, err := json.Marshal(map[string]any{
+		"iss": s.key, "sub": identity, "name": name, "video": g,
+		"nbf": now.Add(-10 * time.Second).Unix(), "exp": now.Add(tokenTTL).Unix(),
+	})
+	if err != nil {
+		panic(err) // only plain strings and bools
+	}
+	enc := base64.RawURLEncoding
+	msg := enc.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." + enc.EncodeToString(claims)
+	mac := hmac.New(sha256.New, []byte(s.secret))
+	mac.Write([]byte(msg))
+	return msg + "." + enc.EncodeToString(mac.Sum(nil))
+}
+
+// Proxy forwards the signalling connection, so clients only need one origin.
+func (s *Server) Proxy() http.Handler {
+	return &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(s.url)
+			r.SetXForwarded()
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			// The query contains a token, so only the path is logged.
+			slog.Warn("livekit proxy", "path", r.URL.Path, "err", err)
+			w.WriteHeader(http.StatusBadGateway)
+		},
+	}
+}
+
+// Nudge asks for a check soon because somebody has moved.
+func (s *Server) Nudge() {
+	select {
+	case s.nudge <- struct{}{}:
+	default:
+	}
+}
+
+// Run enforces memberships until ctx ends, on every nudge and periodically.
+func (s *Server) Run(ctx context.Context, allowed func(room, identity string) bool) {
+	tick := time.NewTicker(5 * time.Second)
+	defer tick.Stop()
+	failing := false
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		case <-s.nudge:
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(grace):
+			}
+		}
+		err := s.Enforce(ctx, allowed)
+		if err != nil && !failing && ctx.Err() == nil {
+			slog.Warn("livekit is not reachable, retrying", "err", err)
+		} else if err == nil && failing {
+			slog.Info("livekit is reachable again")
+		}
+		failing = err != nil
+	}
+}
+
+// Enforce disconnects everybody who is in a room they do not belong to.
+func (s *Server) Enforce(ctx context.Context, allowed func(room, identity string) bool) error {
+	var rooms struct {
+		Rooms []struct {
+			Name string `json:"name"`
+		} `json:"rooms"`
+	}
+	if err := s.call(ctx, "ListRooms", grant{RoomList: true}, map[string]any{}, &rooms); err != nil {
+		return err
+	}
+	var errs []error
+	for _, r := range rooms.Rooms {
+		admin := grant{RoomAdmin: true, Room: r.Name}
+		var people struct {
+			Participants []struct {
+				Identity string `json:"identity"`
+			} `json:"participants"`
+		}
+		if err := s.call(ctx, "ListParticipants", admin, map[string]any{"room": r.Name}, &people); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		for _, p := range people.Participants {
+			if allowed(r.Name, p.Identity) {
+				continue
+			}
+			err := s.call(ctx, "RemoveParticipant", admin, map[string]any{"room": r.Name, "identity": p.Identity}, nil)
+			if err != nil {
+				errs = append(errs, err)
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// call uses the JSON flavour of LiveKit's Twirp API. A 404 means that the room
+// or participant has gone in the meantime, which is fine here.
+func (s *Server) call(ctx context.Context, method string, g grant, in, out any) error {
+	body, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
+	u := s.url.JoinPath("twirp/livekit.RoomService", method)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+s.sign("", "", g))
+	res, err := s.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode == http.StatusNotFound:
+		return nil
+	case res.StatusCode != http.StatusOK:
+		msg, _ := io.ReadAll(io.LimitReader(res.Body, 300))
+		return fmt.Errorf("voice: %s: %s: %s", method, res.Status, msg)
+	case out == nil:
+		return nil
+	}
+	return json.NewDecoder(res.Body).Decode(out)
+}

@@ -1,0 +1,63 @@
+@import '@fontsource-variable/familjen-grotesk';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
+  --color-night: #0b1a22;
+  --color-panel: #132833;
+  --color-raised: #1c3643;
+  --color-line: #58788a;
+  --color-ink: #e9f1f3;
+  --color-muted: #a3bac4;
+  --color-lamp: #ffc857;
+  --color-good: #7fd6c8;
+  --color-evil: #ff9580;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-night text-ink min-h-dvh font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lamp);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply bg-raised inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 font-medium;
+    @apply hover:bg-line/60 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-lamp text-night hover:bg-lamp/85;
+  }
+  .btn-quiet {
+    @apply text-muted hover:text-ink bg-transparent px-2;
+  }
+  .field {
+    @apply border-line bg-night text-ink placeholder:text-muted min-h-10 w-full rounded-lg border px-3 py-2;
+  }
+  .panel {
+    @apply bg-panel rounded-xl p-4;
+  }
+  .panel-title {
+    @apply mb-3 text-lg font-semibold;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

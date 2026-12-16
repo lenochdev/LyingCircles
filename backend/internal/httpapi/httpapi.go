@@ -1,0 +1,281 @@
+// Package httpapi exposes rooms over HTTP and WebSocket.
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
+
+	"lyingcircles.com/internal/game"
+	"lyingcircles.com/internal/roleset"
+	"lyingcircles.com/internal/room"
+	"lyingcircles.com/internal/voice"
+)
+
+const (
+	maxBody      = 4 << 10
+	maxCommand   = 256 << 10 // a roleset has to fit
+	writeTimeout = 10 * time.Second
+	pingInterval = 25 * time.Second
+
+	// Close codes the client reacts to by not reconnecting.
+	closeAuth    websocket.StatusCode = 4001
+	closeRemoved websocket.StatusCode = 4002
+)
+
+type API struct {
+	hub   *room.Hub
+	voice *voice.Server // nil if voice is not configured
+}
+
+// New returns the handler for everything. static may be nil in development.
+func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
+	a := &API{hub: hub, voice: v}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("POST /api/rooms", a.create)
+	mux.HandleFunc("GET /api/rooms/{code}", a.info)
+	mux.HandleFunc("POST /api/rooms/{code}/players", a.join)
+	mux.HandleFunc("POST /api/rooms/{code}/voice", a.joinVoice)
+	mux.HandleFunc("GET /api/rooms/{code}/ws", a.connect)
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		fail(w, http.StatusNotFound, "Diese Adresse gibt es nicht.")
+	})
+	if v != nil {
+		mux.Handle("/rtc", v.Proxy())
+		mux.Handle("/rtc/", v.Proxy())
+	}
+	if static != nil {
+		mux.Handle("/", spa(static))
+	}
+	return mux
+}
+
+type session struct {
+	Code  string `json:"code"`
+	Token string `json:"token"`
+}
+
+type nameRequest struct {
+	Name string `json:"name"`
+}
+
+func (a *API) create(w http.ResponseWriter, r *http.Request) {
+	var in nameRequest
+	if !read(w, r, &in) {
+		return
+	}
+	rm, token, err := a.hub.Create(in.Name)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
+}
+
+func (a *API) info(w http.ResponseWriter, r *http.Request) {
+	rm, err := a.hub.Get(r.PathValue("code"))
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusOK, map[string]any{"joinable": rm.Phase() == game.Lobby})
+}
+
+func (a *API) join(w http.ResponseWriter, r *http.Request) {
+	rm, err := a.hub.Get(r.PathValue("code"))
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	var in nameRequest
+	if !read(w, r, &in) {
+		return
+	}
+	token, err := rm.Join(in.Name)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
+}
+
+// joinVoice returns a token for the voice room of the space the person is in.
+func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
+	if a.voice == nil {
+		fail(w, http.StatusServiceUnavailable, "Auf diesem Server ist Sprache nicht eingerichtet.")
+		return
+	}
+	rm, err := a.hub.Get(r.PathValue("code"))
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	id, err := rm.Auth(token)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	name, space := rm.Whereabouts(id)
+	reply(w, http.StatusOK, map[string]string{
+		"space": space,
+		"token": a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name),
+	})
+}
+
+type serverMessage struct {
+	Type    string       `json:"type"` // state, error
+	State   *game.View   `json:"state,omitempty"`
+	Set     *roleset.Set `json:"set,omitempty"`
+	Message string       `json:"message,omitempty"`
+}
+
+func (a *API) connect(w http.ResponseWriter, r *http.Request) {
+	rm, err := a.hub.Get(r.PathValue("code"))
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	c, err := websocket.Accept(w, r, nil) // also checks the origin
+	if err != nil {
+		return
+	}
+	defer c.CloseNow()
+	c.SetReadLimit(maxCommand)
+
+	// The first message carries the token, which keeps it out of URLs and logs.
+	var hello struct {
+		Token string `json:"token"`
+	}
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	helloCtx, cancelHello := context.WithTimeout(ctx, writeTimeout)
+	err = wsjson.Read(helloCtx, c, &hello)
+	cancelHello()
+	if err != nil {
+		return
+	}
+	id, err := rm.Auth(hello.Token)
+	if err != nil {
+		c.Close(closeAuth, "invalid token")
+		return
+	}
+
+	sub := rm.Subscribe(id)
+	defer rm.Unsubscribe(sub)
+
+	errs := make(chan string, 8)
+	go func() {
+		defer cancel()
+		for {
+			var cmd game.Command
+			if err := wsjson.Read(ctx, c, &cmd); err != nil {
+				return
+			}
+			if err := rm.Apply(id, cmd); err != nil {
+				msg := "Das hat nicht geklappt."
+				if game.IsRuleError(err) {
+					msg = err.Error()
+				}
+				select {
+				case errs <- msg:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}
+	}()
+
+	ping := time.NewTicker(pingInterval)
+	defer ping.Stop()
+	for {
+		var out serverMessage
+		select {
+		case <-ctx.Done():
+			return
+		case <-ping.C:
+			if err := withTimeout(ctx, c.Ping); err != nil {
+				return
+			}
+			continue
+		case msg := <-errs:
+			out = serverMessage{Type: "error", Message: msg}
+		case <-sub.Dirty:
+			view, set, ok := rm.Snapshot(sub)
+			if !ok {
+				c.Close(closeRemoved, "removed")
+				return
+			}
+			out = serverMessage{Type: "state", State: &view, Set: set}
+		}
+		if err := withTimeout(ctx, func(ctx context.Context) error { return wsjson.Write(ctx, c, out) }); err != nil {
+			return
+		}
+	}
+}
+
+func withTimeout(ctx context.Context, f func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	return f(ctx)
+}
+
+// spa serves files and falls back to index.html for client-side routes.
+func spa(static fs.FS) http.Handler {
+	files := http.FileServerFS(static)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/")
+		if info, err := fs.Stat(static, path); path == "" || err != nil || info.IsDir() {
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFileFS(w, r, static, "index.html")
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
+func read(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
+		fail(w, http.StatusBadRequest, "Die Anfrage ist ungültig.")
+		return false
+	}
+	return true
+}
+
+func reply(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Debug("write response", "err", err)
+	}
+}
+
+func fail(w http.ResponseWriter, status int, msg string) {
+	reply(w, status, map[string]string{"message": msg})
+}
+
+func failWith(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, room.ErrNotFound):
+		fail(w, http.StatusNotFound, "Diesen Raum gibt es nicht (mehr).")
+	case errors.Is(err, room.ErrAuth):
+		fail(w, http.StatusUnauthorized, "Du gehörst nicht zu diesem Raum.")
+	case errors.Is(err, room.ErrTooMany):
+		fail(w, http.StatusServiceUnavailable, "Auf diesem Server sind gerade zu viele Räume offen.")
+	case game.IsRuleError(err):
+		fail(w, http.StatusConflict, err.Error())
+	default:
+		slog.Error("request failed", "err", err)
+		fail(w, http.StatusInternalServerError, "Da ist etwas schiefgegangen.")
+	}
+}

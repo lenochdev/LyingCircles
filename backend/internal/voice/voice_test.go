@@ -1,0 +1,63 @@
+package voice
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestEnforceRemovesPeopleWhoLeft(t *testing.T) {
+	var removed []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ey") {
+			t.Error("missing token")
+		}
+		var in struct{ Room, Identity string }
+		json.NewDecoder(r.Body).Decode(&in)
+		switch path.Base(r.URL.Path) {
+		case "ListRooms":
+			w.Write([]byte(`{"rooms":[{"name":"abc.library"},{"name":"abc.hall"},{"name":"abc.gone"}]}`))
+		case "ListParticipants":
+			switch in.Room {
+			case "abc.library":
+				w.Write([]byte(`{"participants":[{"identity":"ada"},{"identity":"bob"}]}`))
+			case "abc.hall":
+				w.Write([]byte(`{"participants":[{"identity":"cem"}]}`))
+			default:
+				w.WriteHeader(http.StatusNotFound)
+			}
+		case "RemoveParticipant":
+			removed = append(removed, in.Room+"/"+in.Identity)
+			w.Write([]byte(`{}`))
+		}
+	}))
+	defer srv.Close()
+
+	s, err := New(srv.URL, "key", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	where := map[string]string{"ada": "library", "bob": "hall", "cem": "hall"}
+	err = s.Enforce(t.Context(), func(room, identity string) bool {
+		_, space, _ := SplitRoomName(room)
+		return where[identity] == space
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(removed, []string{"abc.library/bob"}) {
+		t.Errorf("removed %v", removed)
+	}
+}
+
+func TestNewRejectsIncompleteConfig(t *testing.T) {
+	for _, c := range [][3]string{{"ws://x", "k", "s"}, {"http://x", "", "s"}, {"http://x", "k", ""}} {
+		if _, err := New(c[0], c[1], c[2]); err == nil {
+			t.Errorf("%v must be rejected", c)
+		}
+	}
+}

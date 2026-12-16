@@ -1,0 +1,18 @@
+# Nur der Medienserver, für die lokale Entwicklung: docker compose -f compose.dev.yaml up
+name: lying-circles-dev
+
+services:
+  livekit:
+    image: livekit/livekit-server:v1.14.0
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    environment:
+      LIVEKIT_KEYS: "devkey: nur-fuer-die-lokale-entwicklung-0000"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          node_ip: 127.0.0.1
