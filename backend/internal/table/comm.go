@@ -149,7 +149,7 @@ func (t *Table) SetDefaultComm(c Comm) {
 }
 
 func (t *Table) setComm(c *Comm) error {
-	if t.stage != Lobby {
+	if t.stage != Lobby && !(t.stage == Running && t.kind.Led) {
 		return ErrPhase
 	}
 	if c == nil {
@@ -159,6 +159,12 @@ func (t *Table) setComm(c *Comm) error {
 		return err
 	}
 	t.comm = *c
+	if t.comm.PrivateTalk == TalkOff {
+		for _, tk := range slices.Clone(t.talks) {
+			t.endTalk(tk)
+		}
+		t.talkInvites = nil
+	}
 	return nil
 }
 

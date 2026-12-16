@@ -140,6 +140,55 @@ func TestPlayersOnlySeeTheirOwnSecrets(t *testing.T) {
 	}
 }
 
+func TestRolesAreHandedOutOnce(t *testing.T) {
+	g := newGame(t)
+	own := func(id, want string, side roleset.Side) {
+		t.Helper()
+		if v := g.ViewFor(id).Game; v.Role != want || v.Side != side {
+			t.Errorf("%s sees %q (%s), want %q (%s)", id, v.Role, v.Side, want, side)
+		}
+	}
+	noted := func(id, role, given string) {
+		t.Helper()
+		if v := g.ViewFor("L").Game.Players[id]; v.Role != role || v.Given != given {
+			t.Errorf("the leader sees %s as %q with %q given, want %q and %q", id, v.Role, v.Given, role, given)
+		}
+	}
+	own("p1", "kartografin", roleset.Good)
+	noted("p3", "doppelbelichtung", "teemeister")
+
+	// Changes of the leader do not reach the player, whatever the phase is.
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum", Shown: "souffleuse"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	own("p1", "kartografin", roleset.Good)
+	noted("p1", "vakuum", "kartografin")
+
+	// Changes of the player do not reach anybody else.
+	must(t, g, "p1", Command{Type: "setOwnRole", Role: "chronist"})
+	own("p1", "chronist", roleset.Good)
+	noted("p1", "vakuum", "kartografin")
+	for _, id := range []string{"L", "p2"} {
+		if strings.Contains(g.ViewFor(id).json(), "chronist") {
+			t.Errorf("%s learns what p1 has noted", id)
+		}
+	}
+	must(t, g, "p1", Command{Type: "setOwnRole", Role: "souffleuse"})
+	own("p1", "souffleuse", roleset.Evil)
+	must(t, g, "p1", Command{Type: "setOwnRole"})
+	own("p1", "", "")
+	fails(t, g, "p1", Command{Type: "setOwnRole", Role: "unbekannt"})
+	fails(t, g, "L", Command{Type: "setOwnRole", Role: "chronist"})
+
+	// The end reveals what the leader has noted. The next game starts afresh.
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	if role := g.ViewFor("p2").Game.Players["p1"].Role; role != "vakuum" {
+		t.Errorf("p1 is revealed as %q", role)
+	}
+	must(t, g, "L", Command{Type: "reset"})
+	own("p1", "", "")
+	fails(t, g, "p1", Command{Type: "setOwnRole", Role: "chronist"})
+}
+
 func TestRolesStayHiddenInLobby(t *testing.T) {
 	g := newTable(t)
 	_ = g.Join("p1", "Ada")
@@ -254,7 +303,9 @@ func TestSpaces(t *testing.T) {
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
 	for _, c := range []string{"kick", "promote", "demote", "setComm", "setRoleset", "swapSeats", "deal", "assign", "setSide",
-		"setBluffs", "addFabled", "removeFabled", "start", "nextPhase",
+		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setVisibility",
+		"setVotePolicy", "setPlayerVote", "setCandidate", "setTalksLocked", "wakePlayers", "sleepPlayers",
+		"start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
 		"openNominations", "startVote", "pauseVote", "stepVote", "closeVote", "cancelVote",
 		"banish", "execute", "exile", "removeTraveller",

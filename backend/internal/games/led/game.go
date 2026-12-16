@@ -27,16 +27,27 @@ const (
 )
 
 const (
-	maxPlayers     = 20
-	maxMarkerLen   = 40
-	maxMarkers     = 12
-	maxMessageLen  = 1000
-	maxMessages    = 400
-	maxBluffs      = 10
-	maxGhostVotes  = 5
-	minVoteWeight  = -5
-	maxVoteWeight  = 10
-	maxVoteSeconds = 60
+	maxPlayers      = 20
+	maxMarkerLen    = 40
+	maxMarkers      = 12
+	maxGlobalMarker = 20
+	maxMessageLen   = 1000
+	maxMessages     = 400
+	maxBluffs       = 20
+	maxGhostVotes   = 5
+	minVoteWeight   = -5
+	maxVoteWeight   = 10
+	maxVoteSeconds  = 60
+	maxNominations  = 10
+	maxPollOptions  = 20
+	maxPollTextLen  = 200
+)
+
+// denPrefix + group id is where a group wakes up together.
+// meetingSpace is a hidden night room where leaders can wake arbitrary players together.
+const (
+	denPrefix    = "den-"
+	meetingSpace = "night-meeting"
 )
 
 type Message struct {
@@ -46,10 +57,22 @@ type Message struct {
 	Round int    `json:"round"`
 }
 
-// Marker is a storyteller reminder token placed on a player.
+// Marker is a storyteller reminder token placed on a player or globally on the table.
+// Private markers are only visible to leaders; public markers are visible to everyone.
 type Marker struct {
-	Role string `json:"role,omitempty"`
-	Text string `json:"text"`
+	Role   string `json:"role,omitempty"`
+	Text   string `json:"text"`
+	Public bool   `json:"public,omitempty"`
+}
+
+// VotePolicy lets the storyteller adjust global voting mechanics without
+// hardcoding role names (e.g. Organ Grinder, Voudon, Bishop).
+type VotePolicy struct {
+	Blind           bool `json:"blind,omitempty"`
+	FreeDeadVotes   bool `json:"freeDeadVotes,omitempty"`
+	AliveCannotVote bool `json:"aliveCannotVote,omitempty"`
+	MinVotes        int  `json:"minVotes,omitempty"`
+	StorytellerOnly bool `json:"storytellerOnly,omitempty"`
 }
 
 type player struct {
@@ -57,17 +80,39 @@ type player struct {
 	role string
 	// shown is the role the player believes to have; empty means role.
 	shown string
+	// given is the role originally handed out to the player at start (or on first traveller assign).
+	given string
+	// own and ownSide are what the player privately notes as their own role & alignment.
+	own     string
+	ownSide roleset.Side
 	// side is the player's true alignment, independent of role.
 	side roleset.Side
 	// shownSide overrides the alignment the player believes to have.
-	shownSide  roleset.Side
-	traveller  bool
-	exiled     bool
-	alive      bool
-	ghostVotes int // votes left once out of the game
-	voteWeight int // weight of a raised hand in normal nominations (default 1)
-	markers    []Marker
-	messages   []Message
+	shownSide roleset.Side
+	// hideRole and hideSide hide the player's own role/alignment (Tor, Ogre).
+	hideRole bool
+	hideSide bool
+	// revealed makes the player's role publicly visible to everyone (Vizier, Banshee).
+	revealed bool
+	// grimoire gives the player a temporary Grimoire snapshot (Spy, Widow); cleared at dawn.
+	grimoire bool
+	// seesNight allows the player to see night room activity (Wraith).
+	seesNight bool
+	traveller bool
+	exiled    bool
+	alive     bool
+	// ghostVotes are vote tokens remaining (dead players by default, or alive Beggar).
+	ghostVotes int
+	// voteWeight is the weight of a raised hand in normal nominations (default 1).
+	voteWeight int
+	// maxNominations overrides daily nominations (-1 = default: alive 1, dead 0).
+	maxNominations int
+	// freeVote lets a player vote without needing/spending a vote token and bypasses AliveCannotVote.
+	freeVote bool
+	// needsVoteToken requires even an alive player to have and spend a vote token (Beggar).
+	needsVoteToken bool
+	markers        []Marker
+	messages       []Message
 	// allies are those who were in the same den.
 	allies []string
 }
@@ -77,26 +122,31 @@ type fate struct {
 	alive      bool
 	ghostVotes int
 	exiled     bool
+	revealed   bool
 }
 
 type Game struct {
 	table.Base
-	table           *table.Table
-	set             *roleset.Set
-	rules           roleset.Rules
-	phase           Phase
-	round           int
-	state           map[string]*player // person id -> player, see players
-	dusk            map[string]fate    // public state during the night, see toNight
-	bluffs          []string           // demon bluffs (role ids)
-	fabled          []string           // active global storyteller roles (fabled / loric)
-	executed        []string           // players executed today
-	nominationsOpen bool
-	nominations     []*nomination
-	polls           []*poll
-	visits          map[string][]string // space id -> person ids, today
-	winner          roleset.Side
-	now             func() time.Time
+	table             *table.Table
+	set               *roleset.Set
+	rules             roleset.Rules
+	phase             Phase
+	round             int
+	state             map[string]*player // person id -> player, see players
+	dusk              map[string]fate    // public state during the night, see toNight
+	bluffs            []string           // demon / minion bluffs (role ids)
+	fabled            []string           // active global storyteller roles (fabled / loric)
+	markers           []Marker           // global / center storyteller markers
+	votePolicy        VotePolicy         // global voting overrides
+	talksLocked       bool               // Matron: blocks side rooms & free private talks
+	candidateOverride *string            // Judge / Legion / Scapegoat block override
+	executed          []string           // players executed today
+	nominationsOpen   bool
+	nominations       []*nomination
+	polls             []*poll
+	visits            map[string][]string // space id -> person ids, today
+	winner            roleset.Side
+	now               func() time.Time
 }
 
 // Kind offers a roleset as a game of its own.
@@ -119,14 +169,15 @@ func (g *Game) clock() time.Time {
 	return time.Now()
 }
 
-// denPrefix + group id is where a group wakes up together.
-const denPrefix = "den-"
-
 // use switches to a roleset.
 func (g *Game) use(set *roleset.Set) {
 	g.set, g.rules = set, *set.Rules
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(set)
+	g.markers = nil
+	g.votePolicy = VotePolicy{}
+	g.talksLocked = false
+	g.candidateOverride = nil
 	g.furnish()
 	g.table.SetDefaultComm(g.DefaultComm())
 	g.clearRoles()
@@ -160,7 +211,7 @@ func (g *Game) CommState() table.CommState {
 	day := g.phase == Day
 	return table.CommState{
 		Day:  day,
-		Free: day && !g.nominationsOpen && !g.voting(),
+		Free: day && !g.nominationsOpen && !g.voting() && !g.talksLocked,
 	}
 }
 
@@ -187,6 +238,7 @@ func (g *Game) furnish() {
 			spaces = append(spaces, table.Space{ID: denPrefix + group.ID, Name: group.Den, Hidden: true})
 		}
 	}
+	spaces = append(spaces, table.Space{ID: meetingSpace, Name: "Nachttreffen", Hidden: true})
 	g.table.SetSpaces(spaces...)
 }
 
@@ -209,7 +261,7 @@ func (g *Game) player(id string) *player {
 
 func (g *Game) of(p *table.Person) *player {
 	if g.state[p.ID] == nil {
-		g.state[p.ID] = &player{Person: p, alive: true, voteWeight: 1}
+		g.state[p.ID] = &player{Person: p, alive: true, voteWeight: 1, maxNominations: -1}
 	}
 	return g.state[p.ID]
 }
@@ -229,6 +281,7 @@ func (g *Game) Joined(person *table.Person) {
 	p.exiled = false
 	p.ghostVotes = 0
 	p.voteWeight = 1
+	p.maxNominations = -1
 	p.side = roleset.Good
 	if g.phase == Night {
 		g.table.Put(person, table.ChamberPrefix+person.ID)
@@ -243,7 +296,8 @@ func (g *Game) Joined(person *table.Person) {
 
 func (g *Game) clearRoles() {
 	for _, p := range g.state {
-		p.role, p.shown, p.side, p.shownSide, p.traveller = "", "", "", "", false
+		p.role, p.shown, p.given, p.own, p.side, p.shownSide, p.ownSide = "", "", "", "", "", "", ""
+		p.hideRole, p.hideSide, p.traveller = false, false, false
 	}
 }
 
@@ -291,11 +345,12 @@ func (g *Game) deal(roles []string) error {
 		return table.Error("Es müssen genau so viele Rollen wie Mitspielende gewählt sein.")
 	}
 	roles = slices.Clone(roles)
+	allowDup := g.set.BotC || slices.Contains(g.fabled, "pope")
 	count := map[string]int{}
 	for _, id := range roles {
 		count[id]++
 		r := g.set.Role(id)
-		if r == nil || g.set.IsFabled(id) || count[id] > r.Limit() {
+		if r == nil || g.set.IsFabled(id) || (!allowDup && count[id] > r.Limit()) {
 			return table.Error("Die Rollenauswahl ist ungültig.")
 		}
 	}
@@ -313,7 +368,7 @@ func (g *Game) deal(roles []string) error {
 	return nil
 }
 
-func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side) error {
+func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, hideRole, hideSide *bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
@@ -345,10 +400,8 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side) 
 		shown = ""
 	}
 	p.role, p.shown = role, shown
-	if g.set.IsTraveller(role) {
-		p.traveller = true
-	} else if g.table.Stage() == table.Lobby {
-		p.traveller = false
+	if g.table.Stage() == table.Lobby {
+		p.traveller = g.set.IsTraveller(role)
 	}
 	switch {
 	case side.Valid():
@@ -359,6 +412,57 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side) 
 		p.side = roleset.Good
 	}
 	p.shownSide = shownSide
+	if hideRole != nil {
+		p.hideRole = *hideRole
+	}
+	if hideSide != nil {
+		p.hideSide = *hideSide
+	}
+	// If a player joined mid-game (e.g. Traveller) and had no role handed out yet,
+	// hand out their initial role once now.
+	if g.running() && p.given == "" {
+		g.handOut(p)
+	}
+	return nil
+}
+
+// handOut gives a player their initial believed role and alignment once.
+func (g *Game) handOut(p *player) {
+	if !p.hideRole {
+		p.given = p.believed()
+		p.own = p.given
+	} else {
+		p.given, p.own = "", ""
+	}
+	if !p.hideSide {
+		p.ownSide = g.believedSide(p)
+	} else {
+		p.ownSide = ""
+	}
+}
+
+// setOwnRole lets a player privately note a different role (and optionally alignment)
+// for themselves during a running game without notifying anybody else.
+func (g *Game) setOwnRole(p *player, role string, side roleset.Side) error {
+	if !g.running() {
+		return table.ErrPhase
+	}
+	if role == "" {
+		p.own, p.ownSide = "", ""
+		return nil
+	}
+	if g.set.Role(role) == nil || g.set.IsFabled(role) {
+		return table.Error("Diese Rolle gibt es nicht.")
+	}
+	if side != "" && !side.Valid() {
+		return table.Error("Ungültige Gesinnung.")
+	}
+	p.own = role
+	if side.Valid() {
+		p.ownSide = side
+	} else {
+		p.ownSide = g.set.RoleSide(role)
+	}
 	return nil
 }
 
@@ -419,6 +523,87 @@ func (g *Game) removeFabled(role string) error {
 	return nil
 }
 
+func (g *Game) setGrimoire(target string, on bool) error {
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
+	}
+	if !g.running() {
+		return table.ErrPhase
+	}
+	p.grimoire = on
+	return nil
+}
+
+func (g *Game) setRevealed(target string, on bool) error {
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
+	}
+	p.revealed = on
+	return nil
+}
+
+func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, traveller *bool) error {
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
+	}
+	if hideRole != nil {
+		wasHidden := p.hideRole
+		p.hideRole = *hideRole
+		if wasHidden && !p.hideRole && g.running() && p.own == "" {
+			p.given = p.believed()
+			p.own = p.given
+		}
+	}
+	if hideSide != nil {
+		wasHidden := p.hideSide
+		p.hideSide = *hideSide
+		if wasHidden && !p.hideSide && g.running() && p.ownSide == "" {
+			p.ownSide = g.believedSide(p)
+		}
+	}
+	if seesNight != nil {
+		p.seesNight = *seesNight
+	}
+	if traveller != nil {
+		p.traveller = *traveller
+		if p.traveller && g.running() && p.role != "" {
+			p.given = p.believed()
+		}
+	}
+	return nil
+}
+
+func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *bool) error {
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
+	}
+	if maxNom != nil {
+		if *maxNom < -1 || *maxNom > maxNominations {
+			return table.Error("Ungültige Nominierungsanzahl.")
+		}
+		p.maxNominations = *maxNom
+	}
+	if freeVote != nil {
+		p.freeVote = *freeVote
+	}
+	if needsToken != nil {
+		p.needsVoteToken = *needsToken
+	}
+	return nil
+}
+
+func (g *Game) setTalksLocked(locked bool) error {
+	g.talksLocked = locked
+	if locked && g.phase == Day {
+		g.table.Gather()
+	}
+	return nil
+}
+
 func (g *Game) Start() error {
 	players := g.players()
 	if len(players) == 0 {
@@ -434,6 +619,8 @@ func (g *Game) Start() error {
 	}
 	for _, p := range players {
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
+		p.revealed, p.grimoire, p.seesNight = false, false, false
+		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
 		p.markers, p.messages, p.allies = nil, nil, nil
 		if !p.side.Valid() {
 			if s := g.set.RoleSide(p.role); s.Valid() {
@@ -442,7 +629,12 @@ func (g *Game) Start() error {
 				p.side = roleset.Good
 			}
 		}
+		g.handOut(p)
 	}
+	g.markers = nil
+	g.votePolicy = VotePolicy{}
+	g.talksLocked = false
+	g.candidateOverride = nil
 	g.round, g.winner = 1, ""
 	g.resetDay()
 	g.toNight()
@@ -454,6 +646,10 @@ func (g *Game) Reset() {
 	g.state = map[string]*player{}
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(g.set)
+	g.markers = nil
+	g.votePolicy = VotePolicy{}
+	g.talksLocked = false
+	g.candidateOverride = nil
 	g.resetDay()
 }
 
@@ -461,6 +657,7 @@ func (g *Game) Reset() {
 
 func (g *Game) resetDay() {
 	g.nominations, g.nominationsOpen, g.polls, g.executed = nil, false, nil, nil
+	g.candidateOverride = nil
 	g.visits = map[string][]string{}
 }
 
@@ -471,7 +668,7 @@ func (g *Game) toNight() {
 	g.dusk = map[string]fate{}
 	for _, p := range g.players() {
 		g.table.Put(p.Person, table.ChamberPrefix+p.ID)
-		g.dusk[p.ID] = fate{alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled}
+		g.dusk[p.ID] = fate{alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled, revealed: p.revealed}
 	}
 	g.table.Freeze()
 }
@@ -520,6 +717,76 @@ func (g *Game) sleep(group string) error {
 	return nil
 }
 
+// wakePlayers brings arbitrary players together with the leader in a hidden night
+// meeting space (e.g. Minion Info, Lil' Monsta, Wraith, Legion, Evil Twin).
+func (g *Game) wakePlayers(leader *table.Person, targets []string) error {
+	if g.phase != Night {
+		return table.ErrPhase
+	}
+	if len(targets) == 0 {
+		return table.Error("Es muss mindestens eine Person gewählt sein.")
+	}
+	var chosen []*player
+	for _, id := range targets {
+		p := g.player(id)
+		if p == nil {
+			return table.ErrPerson
+		}
+		chosen = append(chosen, p)
+	}
+	for _, p := range chosen {
+		g.table.Put(p.Person, meetingSpace)
+	}
+	g.table.Put(leader, meetingSpace)
+	return nil
+}
+
+// sleepPlayers sends the named players (or everyone in the night meeting space)
+// back to their chambers and leaders back to the hall.
+func (g *Game) sleepPlayers(targets []string) error {
+	if g.phase != Night {
+		return table.ErrPhase
+	}
+	if len(targets) == 0 {
+		for _, p := range g.table.Everybody() {
+			if p.Space != meetingSpace {
+				continue
+			}
+			if g.table.Leads(p) {
+				g.table.Put(p, table.Hall)
+			} else {
+				g.table.Put(p, table.ChamberPrefix+p.ID)
+			}
+		}
+		return nil
+	}
+	for _, id := range targets {
+		p := g.player(id)
+		if p == nil {
+			return table.ErrPerson
+		}
+		if p.Space == meetingSpace {
+			g.table.Put(p.Person, table.ChamberPrefix+p.ID)
+		}
+	}
+	// If no players remain in the meeting space, return leaders to hall too.
+	anyLeft := false
+	for _, p := range g.table.Players() {
+		if p.Space == meetingSpace {
+			anyLeft = true
+			break
+		}
+	}
+	if !anyLeft {
+		for _, p := range g.table.Everybody() {
+			if g.table.Leads(p) && p.Space == meetingSpace {
+				g.table.Put(p, table.Hall)
+			}
+		}
+	}
+	return nil
+}
+
 // nextPhase ends the given phase. If it is already over, another leader was
 // faster, and ending the next one as well would skip it.
 func (g *Game) nextPhase(from Phase) error {
@@ -533,6 +800,10 @@ func (g *Game) nextPhase(from Phase) error {
 		return errVoteOpen
 	}
 	if g.phase == Night {
+		// Automatically revoke temporary night Grimoire access at dawn.
+		for _, p := range g.state {
+			p.grimoire = false
+		}
 		g.resetDay()
 		g.phase = Day
 		g.table.Unfreeze()
@@ -613,11 +884,7 @@ func (g *Game) removeTraveller(target string) error {
 	return nil
 }
 
-func (g *Game) addMarker(target, role, text string) error {
-	p := g.player(target)
-	if p == nil {
-		return table.ErrPerson
-	}
+func (g *Game) addMarker(target, role, text string, public bool) error {
 	text = strings.TrimSpace(text)
 	if text == "" || utf8.RuneCountInString(text) > maxMarkerLen {
 		return table.Error("Marker dürfen 1 bis 40 Zeichen lang sein.")
@@ -625,30 +892,46 @@ func (g *Game) addMarker(target, role, text string) error {
 	if role != "" && g.set.Role(role) == nil {
 		return table.Error("Diese Rolle gibt es nicht.")
 	}
-	if len(p.markers) >= maxMarkers {
-		return table.Error("Mehr Marker passen hier nicht hin.")
+	m := Marker{Role: role, Text: text, Public: public}
+	if target == "" {
+		if len(g.markers) >= maxGlobalMarker {
+			return table.Error("Mehr globale Marker passen hier nicht hin.")
+		}
+		g.markers = append(g.markers, m)
+		return nil
 	}
-	p.markers = append(p.markers, Marker{Role: role, Text: text})
-	return nil
-}
-
-func (g *Game) removeMarker(target, role, text string) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
 	}
-	i := slices.IndexFunc(p.markers, func(m Marker) bool {
+	if len(p.markers) >= maxMarkers {
+		return table.Error("Mehr Marker passen hier nicht hin.")
+	}
+	p.markers = append(p.markers, m)
+	return nil
+}
+
+func (g *Game) removeMarker(target, role, text string) error {
+	list := &g.markers
+	if target != "" {
+		p := g.player(target)
+		if p == nil {
+			return table.ErrPerson
+		}
+		list = &p.markers
+	}
+	i := slices.IndexFunc(*list, func(m Marker) bool {
 		return m.Role == role && m.Text == text
 	})
 	if i < 0 && role == "" {
-		i = slices.IndexFunc(p.markers, func(m Marker) bool {
+		i = slices.IndexFunc(*list, func(m Marker) bool {
 			return m.Text == text
 		})
 	}
 	if i < 0 {
 		return table.Error("Diesen Marker gibt es nicht.")
 	}
-	p.markers = slices.Delete(p.markers, i, i+1)
+	*list = slices.Delete(*list, i, i+1)
 	return nil
 }
 
@@ -664,6 +947,9 @@ func (g *Game) end(winner roleset.Side) error {
 	}
 	if g.poll() != nil {
 		g.cancelVote() // an uncounted vote stays secret
+	}
+	for _, p := range g.state {
+		p.grimoire = false
 	}
 	g.phase, g.winner, g.nominationsOpen = None, winner, false
 	g.table.End()
@@ -681,6 +967,8 @@ func (g *Game) CanEnter(_ *table.Person, space string) error {
 		return table.Error("Nachts bleiben alle für sich.")
 	case g.nominationsOpen || g.voting():
 		return table.Error("Während der Abstimmung bleiben alle zusammen.")
+	case g.talksLocked && space != table.Hall:
+		return table.Error("Nebenräume sind gerade gesperrt.")
 	}
 	return nil
 }
@@ -692,8 +980,17 @@ func (g *Game) Moved(p *table.Person) {
 	}
 }
 
-// Sees keeps secret at night who is awake or visited by a leader.
-func (g *Game) Sees(_, _ *table.Person) bool { return g.phase != Night }
+// Sees keeps secret at night who is awake or visited by a leader, unless the
+// viewer was granted night vision (e.g. Wraith).
+func (g *Game) Sees(viewer, _ *table.Person) bool {
+	if g.phase != Night {
+		return true
+	}
+	if p := g.state[viewer.ID]; p != nil && p.seesNight {
+		return true
+	}
+	return false
+}
 
 // --- messages ---
 

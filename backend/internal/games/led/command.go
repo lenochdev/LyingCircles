@@ -9,26 +9,39 @@ import (
 
 // Command is what a client sends. Which fields matter depends on Type.
 type Command struct {
-	Type      string          `json:"type"`
-	By        string          `json:"by"`
-	Target    string          `json:"target"`
-	Role      string          `json:"role"`
-	Shown     string          `json:"shown"`
-	Side      roleset.Side    `json:"side"`
-	ShownSide roleset.Side    `json:"shownSide"`
-	Roles     []string        `json:"roles"`
-	Group     string          `json:"group"`
-	Space     string          `json:"space"`
-	Text      string          `json:"text"`
-	Lang      string          `json:"lang"`
-	On        bool            `json:"on"`
-	Survives  bool            `json:"survives"`
-	Count     int             `json:"count"`
-	Weight    int             `json:"weight"`
-	Seconds   int             `json:"seconds"`
-	From      Phase           `json:"from"`
-	Set       json.RawMessage `json:"set"`
-	Rules     *roleset.Rules  `json:"rules"`
+	Type           string          `json:"type"`
+	By             string          `json:"by"`
+	Target         string          `json:"target"`
+	Targets        []string        `json:"targets"`
+	Role           string          `json:"role"`
+	Shown          string          `json:"shown"`
+	Side           roleset.Side    `json:"side"`
+	ShownSide      roleset.Side    `json:"shownSide"`
+	Roles          []string        `json:"roles"`
+	Options        []string        `json:"options"`
+	Group          string          `json:"group"`
+	Space          string          `json:"space"`
+	Text           string          `json:"text"`
+	Lang           string          `json:"lang"`
+	On             bool            `json:"on"`
+	Public         bool            `json:"public"`
+	Clear          bool            `json:"clear"`
+	AllowDead      bool            `json:"allowDead"`
+	Survives       bool            `json:"survives"`
+	HideRole       *bool           `json:"hideRole"`
+	HideSide       *bool           `json:"hideSide"`
+	SeesNight      *bool           `json:"seesNight"`
+	Traveller      *bool           `json:"traveller"`
+	FreeVote       *bool           `json:"freeVote"`
+	NeedsVoteToken *bool           `json:"needsVoteToken"`
+	MaxNominations *int            `json:"maxNominations"`
+	Count          int             `json:"count"`
+	Weight         int             `json:"weight"`
+	Seconds        int             `json:"seconds"`
+	From           Phase           `json:"from"`
+	Set            json.RawMessage `json:"set"`
+	Rules          *roleset.Rules  `json:"rules"`
+	VotePolicy     *VotePolicy     `json:"votePolicy"`
 }
 
 func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
@@ -70,6 +83,11 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 			return table.ErrPlayerOnly
 		}
 		return g.cast(g.of(actor), c.Target)
+	case "setOwnRole":
+		if leads {
+			return table.ErrPlayerOnly
+		}
+		return g.setOwnRole(g.of(actor), c.Role, c.Side)
 	}
 
 	if !leads {
@@ -83,7 +101,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	case "deal":
 		return g.deal(c.Roles)
 	case "assign":
-		return g.assign(c.Target, c.Role, c.Shown, c.Side, c.ShownSide)
+		return g.assign(c.Target, c.Role, c.Shown, c.Side, c.ShownSide, c.HideRole, c.HideSide)
 	case "setSide":
 		return g.setSide(c.Target, c.Side, c.ShownSide)
 	case "setBluffs":
@@ -92,12 +110,30 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.addFabled(c.Role)
 	case "removeFabled":
 		return g.removeFabled(c.Role)
+	case "setGrimoire":
+		return g.setGrimoire(c.Target, c.On)
+	case "setRevealed":
+		return g.setRevealed(c.Target, c.On)
+	case "setVisibility":
+		return g.setVisibility(c.Target, c.HideRole, c.HideSide, c.SeesNight, c.Traveller)
+	case "setVotePolicy":
+		return g.setVotePolicy(c.VotePolicy)
+	case "setPlayerVote":
+		return g.setPlayerVote(c.Target, c.MaxNominations, c.FreeVote, c.NeedsVoteToken)
+	case "setCandidate":
+		return g.setCandidate(c.Target, c.Clear)
+	case "setTalksLocked":
+		return g.setTalksLocked(c.On)
 	case "nextPhase":
 		return g.nextPhase(c.From)
 	case "wake":
 		return g.wake(actor, c.Group)
 	case "sleep":
 		return g.sleep(c.Group)
+	case "wakePlayers":
+		return g.wakePlayers(actor, c.Targets)
+	case "sleepPlayers":
+		return g.sleepPlayers(c.Targets)
 	case "setAlive":
 		return g.setAlive(c.Target, c.On)
 	case "setGhostVotes":
@@ -105,13 +141,13 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	case "setVoteWeight":
 		return g.setVoteWeight(c.Target, c.Weight)
 	case "addMarker":
-		return g.addMarker(c.Target, c.Role, c.Text)
+		return g.addMarker(c.Target, c.Role, c.Text, c.Public)
 	case "removeMarker":
 		return g.removeMarker(c.Target, c.Role, c.Text)
 	case "openNominations":
 		return g.openNominations(c.On)
 	case "openPoll":
-		return g.openPoll()
+		return g.openPoll(c.Text, c.Options, c.AllowDead)
 	case "startVote":
 		return g.startVote(c.Seconds)
 	case "pauseVote":
