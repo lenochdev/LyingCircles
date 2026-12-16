@@ -96,7 +96,7 @@ export class LedGame {
         badge: raised ? '✋' : voters.has(person.id) ? '✓' : undefined,
         label: role?.name,
         tone: role && (this.led.isEvil(role) ? 'evil' : 'good'),
-        note: player?.markers?.join(', '),
+        note: player?.markers?.map((marker) => marker.text).join(', '),
       };
     };
   });

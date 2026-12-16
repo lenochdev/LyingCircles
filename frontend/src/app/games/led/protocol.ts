@@ -70,13 +70,20 @@ export interface Message {
   round: number;
 }
 
+/** A reminder the leader puts on a person. */
+export interface Marker {
+  /** The role it belongs to, if any. */
+  role?: string;
+  text: string;
+}
+
 export interface Fate {
   alive: boolean;
   /** Votes left once out of the game. */
   ghostVotes: number;
   role?: string;
   shown?: string;
-  markers?: string[];
+  markers?: Marker[];
   messages?: Message[];
 }
 
@@ -127,7 +134,7 @@ export type LedCommand =
   | { type: 'deal'; roles: string[] }
   | { type: 'assign'; target: string; role: string; shown: string }
   | { type: 'setAlive'; target: string; on: boolean }
-  | { type: 'addMarker' | 'removeMarker'; target: string; text: string }
+  | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
   | { type: 'nextPhase'; from: Phase }

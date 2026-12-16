@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
-import { CHAMBER_PREFIX, Player } from './protocol';
+import { CHAMBER_PREFIX, Marker, Player } from './protocol';
 import { Thread } from './thread';
 
 /** What the leader can do with one player. */
@@ -83,10 +83,10 @@ import { Thread } from './thread';
               <button
                 type="button"
                 class="btn min-h-8 py-1 text-sm"
-                [attr.aria-label]="'Marker ' + marker + ' entfernen'"
+                [attr.aria-label]="'Marker ' + label(marker) + ' entfernen'"
                 (click)="removeMarker(marker)"
               >
-                {{ marker }} <span aria-hidden="true">×</span>
+                {{ label(marker) }} <span aria-hidden="true">×</span>
               </button>
             </li>
           }
@@ -168,8 +168,13 @@ export class PersonEditor {
     this.marker.reset();
   }
 
-  protected removeMarker(text: string): void {
-    this.led.send({ type: 'removeMarker', target: this.person().id, text });
+  protected removeMarker(marker: Marker): void {
+    this.led.send({ type: 'removeMarker', target: this.person().id, ...marker });
+  }
+
+  protected label(marker: Marker): string {
+    const role = this.led.role(marker.role);
+    return role ? `${role.name}: ${marker.text}` : marker.text;
   }
 }
 
