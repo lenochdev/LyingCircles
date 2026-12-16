@@ -1,4 +1,7 @@
 # Nur der Medienserver, für die lokale Entwicklung: docker compose -f compose.dev.yaml up
+#
+# Firefox verbindet sich bei WebRTC nicht mit 127.0.0.1 und meldet dann "ICE failed, add a TURN
+# server". Dafür NODE_IP auf die Adresse dieses Rechners im lokalen Netz setzen.
 name: lying-circles-dev
 
 services:
@@ -6,8 +9,8 @@ services:
     image: livekit/livekit-server:v1.14.0
     ports:
       - "127.0.0.1:7880:7880"
-      - "127.0.0.1:7881:7881"
-      - "127.0.0.1:7882:7882/udp"
+      - "${NODE_IP:-127.0.0.1}:7881:7881"
+      - "${NODE_IP:-127.0.0.1}:7882:7882/udp"
     environment:
       LIVEKIT_KEYS: "devkey: nur-fuer-die-lokale-entwicklung-0000"
       LIVEKIT_CONFIG: |
@@ -15,4 +18,4 @@ services:
         rtc:
           tcp_port: 7881
           udp_port: 7882
-          node_ip: 127.0.0.1
+          node_ip: ${NODE_IP:-127.0.0.1}

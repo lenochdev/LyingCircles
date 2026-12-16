@@ -44,17 +44,26 @@ npm start
 Ohne `LIVEKIT_URL` läuft alles außer Sprache. Mehrere Personen simulierst du mit verschiedenen
 Browserprofilen, denn jedes Profil merkt sich je Raum nur einen Platz.
 
+**Firefox** verbindet sich bei WebRTC nicht mit `127.0.0.1` und meldet dann „ICE failed, add a TURN
+server“. Ein TURN-Server ist dafür nicht nötig. Starte den Medienserver stattdessen mit der Adresse
+deines Rechners im lokalen Netz (siehe `ipconfig`):
+
+```powershell
+$env:NODE_IP = '192.168.0.10'
+docker compose -f compose.dev.yaml up
+```
+
 Tests: `go test ./...` in `backend`, `npm test` in `frontend`.
 
 ## Selbst hosten
 
 Du brauchst einen Server mit Docker, eine Domain, die auf ihn zeigt, und diese offenen Ports:
 
-| Port      | Wofür                                         |
-| --------- | --------------------------------------------- |
-| 80, 443   | Webseite und Verbindungsaufbau (Caddy, HTTPS) |
-| 7882/udp  | Audio und Video                               |
-| 7881/tcp  | Ausweichweg, wenn UDP blockiert ist           |
+| Port     | Wofür                                          |
+| -------- | ---------------------------------------------- |
+| 80, 443  | Webseite und Verbindungsaufbau (Caddy, HTTPS)  |
+| 7882/udp | Audio und Video                                |
+| 7881/tcp | Ausweichweg ohne UDP, in Firefox unzuverlässig |
 
 ```sh
 cp .env.example .env   # DOMAIN und LIVEKIT_API_SECRET eintragen
@@ -62,7 +71,8 @@ docker compose up -d --build
 ```
 
 HTTPS ist Pflicht, weil Browser Mikrofon und Kamera sonst nicht freigeben. In Netzen, die nur Port 443
-erlauben, funktioniert Sprache nicht. Dafür bräuchte LiveKit zusätzlich TURN über TLS.
+erlauben, funktioniert Sprache nicht, und ohne UDP ist sie in Firefox unzuverlässig. Für beides bräuchte
+LiveKit zusätzlich TURN über TLS.
 
 Partien liegen nur im Arbeitsspeicher: Ein Neustart beendet sie.
 
