@@ -128,7 +128,40 @@ func (g *Game) use(set *roleset.Set) {
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(set)
 	g.furnish()
+	g.table.SetDefaultComm(g.DefaultComm())
 	g.clearRoles()
+}
+
+// DefaultComm returns the game's default communication policy based on its rules.
+func (g *Game) DefaultComm() table.Comm {
+	c := table.Comm{
+		PlayerChat:      table.ChatNone,
+		PlayerChatWhen:  table.WhenNever,
+		BlockChatInTalk: true,
+		LeaderSeesChat:  true,
+		LeaderChatWhen:  table.WhenAlways,
+		PrivateTalk:     table.TalkOff,
+		PrivateTalkWhen: table.WhenNever,
+	}
+	if g.rules.Talks {
+		c.PlayerChat = table.ChatNeighbors
+		c.PlayerChatWhen = table.WhenAlways
+		c.PrivateTalk = table.TalkByInvite
+		c.PrivateTalkWhen = table.WhenFree
+	}
+	return c
+}
+
+// CommState reports what the current game phase allows.
+func (g *Game) CommState() table.CommState {
+	if !g.running() {
+		return table.CommState{Day: true, Free: true}
+	}
+	day := g.phase == Day
+	return table.CommState{
+		Day:  day,
+		Free: day && !g.nominationsOpen && !g.voting(),
+	}
 }
 
 func (g *Game) defaultFabled(set *roleset.Set) []string {
@@ -244,6 +277,7 @@ func (g *Game) setRules(r *roleset.Rules) error {
 	g.rules = *r
 	g.rules.Vote = vote
 	g.furnish()
+	g.table.SetDefaultComm(g.DefaultComm())
 	return nil
 }
 
@@ -639,6 +673,9 @@ func (g *Game) end(winner roleset.Side) error {
 // --- spaces ---
 
 func (g *Game) CanEnter(_ *table.Person, space string) error {
+	if strings.HasPrefix(space, table.TalkPrefix) {
+		return nil // governed by table.Comm.PrivateTalkWhen
+	}
 	switch {
 	case g.phase == Night || strings.HasPrefix(space, table.ChamberPrefix):
 		return table.Error("Nachts bleiben alle für sich.")
@@ -662,6 +699,9 @@ func (g *Game) Sees(_, _ *table.Person) bool { return g.phase != Night }
 
 // whisper adds to the private thread between one player and the leaders.
 func (g *Game) whisper(p *player, from *table.Person, text string) error {
+	if !g.table.Leads(from) && !g.table.CanLeaderChat() {
+		return table.Error("Du kannst der Spielleitung gerade nicht schreiben.")
+	}
 	text = strings.TrimSpace(text)
 	if text == "" || utf8.RuneCountInString(text) > maxMessageLen {
 		return table.Error("Nachrichten dürfen 1 bis 1000 Zeichen lang sein.")

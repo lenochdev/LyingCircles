@@ -253,7 +253,7 @@ func TestSpaces(t *testing.T) {
 
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
-	for _, c := range []string{"kick", "promote", "demote", "setRoleset", "swapSeats", "deal", "assign", "setSide",
+	for _, c := range []string{"kick", "promote", "demote", "setComm", "setRoleset", "swapSeats", "deal", "assign", "setSide",
 		"setBluffs", "addFabled", "removeFabled", "start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
 		"openNominations", "startVote", "pauseVote", "stepVote", "closeVote", "cancelVote",

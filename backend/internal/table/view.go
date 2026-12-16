@@ -1,11 +1,21 @@
 package table
 
+import (
+	"slices"
+	"strings"
+)
+
 // View is the table as one person may see it.
 type View struct {
-	You    You          `json:"you"`
-	Stage  Stage        `json:"stage"`
-	Kind   string       `json:"kind"`
-	People []PersonView `json:"people"`
+	You         You          `json:"you"`
+	Stage       Stage        `json:"stage"`
+	Kind        string       `json:"kind"`
+	Comm        Comm         `json:"comm"`
+	Neighbors   []string     `json:"neighbors,omitempty"`
+	Chats       []ChatThread `json:"chats,omitempty"`
+	TalkInvites []TalkInvite `json:"talkInvites,omitempty"`
+	Talks       []TalkView   `json:"talks,omitempty"`
+	People      []PersonView `json:"people"`
 	// Seats are the ids of the players in the order they sit. In the lobby there
 	// are also empty seats, which have an empty id.
 	Seats []string `json:"seats"`
@@ -34,10 +44,11 @@ type PersonView struct {
 }
 
 type SpaceView struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Open   bool   `json:"open,omitempty"`
-	Locked bool   `json:"locked"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Open    bool   `json:"open,omitempty"`
+	Locked  bool   `json:"locked"`
+	Private bool   `json:"private,omitempty"`
 }
 
 // ViewFor builds the view for a person who must exist. It shares memory with
@@ -46,8 +57,14 @@ func (t *Table) ViewFor(id string) View {
 	viewer := t.Person(id)
 	leads := t.Leads(viewer)
 	v := View{
-		You:   You{ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space},
-		Stage: t.stage, Kind: t.kind.ID, Seats: []string{}, SameView: t.sameView, Game: t.game.View(viewer),
+		You:       You{ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space},
+		Stage:     t.stage,
+		Kind:      t.kind.ID,
+		Comm:      t.comm,
+		Neighbors: t.Neighbors(viewer.ID),
+		Seats:     []string{},
+		SameView:  t.sameView,
+		Game:      t.game.View(viewer),
 	}
 	for _, p := range t.people {
 		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID)}
@@ -84,5 +101,51 @@ func (t *Table) ViewFor(id string) View {
 		}
 		v.Spaces = append(v.Spaces, sv)
 	}
+
+	// Visible 1-on-1 talks and their spaces.
+	for _, tk := range t.talks {
+		inTalk := tk.peers[0] == viewer.ID || tk.peers[1] == viewer.ID
+		p0 := t.Person(tk.peers[0])
+		visible := leads || inTalk || t.stage != Running || (p0 != nil && t.game.Sees(viewer, p0))
+		if !visible {
+			continue
+		}
+		v.Talks = append(v.Talks, TalkView{Space: tk.space, Peers: tk.peers})
+		v.Spaces = append(v.Spaces, SpaceView{
+			ID:      tk.space,
+			Name:    "Einzelgespräch",
+			Locked:  true,
+			Private: true,
+		})
+	}
+
+	// Pending 1-on-1 talk invites involving the viewer.
+	for _, inv := range t.talkInvites {
+		if inv.From == viewer.ID || inv.To == viewer.ID {
+			v.TalkInvites = append(v.TalkInvites, inv)
+		}
+	}
+
+	// Private text chats visible to the viewer (and to leaders if configured).
+	var pairs [][2]string
+	for pair := range t.chats {
+		participant := pair[0] == viewer.ID || pair[1] == viewer.ID
+		if participant || (leads && t.comm.LeaderSeesChat) {
+			pairs = append(pairs, pair)
+		}
+	}
+	slices.SortFunc(pairs, func(a, b [2]string) int {
+		if a[0] != b[0] {
+			return strings.Compare(a[0], b[0])
+		}
+		return strings.Compare(a[1], b[1])
+	})
+	for _, pair := range pairs {
+		v.Chats = append(v.Chats, ChatThread{
+			Peers:    pair,
+			Messages: slices.Clone(t.chats[pair]),
+		})
+	}
+
 	return v
 }

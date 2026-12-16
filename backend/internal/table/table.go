@@ -74,10 +74,14 @@ type Table struct {
 	seats []*Person
 	// sameView shows the circle to everybody in the same way. Otherwise it is
 	// turned so that people see themselves at the bottom.
-	sameView bool
-	spaces   []*space // never empty, people gather in the first one
-	frozen   *frozen
-	online   func(id string) bool
+	sameView    bool
+	spaces      []*space // never empty, people gather in the first one
+	frozen      *frozen
+	online      func(id string) bool
+	comm        Comm
+	chats       map[[2]string][]ChatMessage
+	talkInvites []TalkInvite
+	talks       []*privateTalk
 }
 
 // New opens a room with its first host and picks the first kind of game.
@@ -157,6 +161,7 @@ func (t *Table) RemovePlayer(id string) error {
 	if t.frozen != nil {
 		t.frozen.seats = slices.DeleteFunc(t.frozen.seats, func(o *Person) bool { return o == p })
 	}
+	t.cleanupPersonComm(p.ID)
 	t.unlockEmpty()
 	return nil
 }
@@ -205,9 +210,11 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		Other  string `json:"other"`
 		Space  string `json:"space"`
 		Game   string `json:"game"`
+		Text   string `json:"text"`
 		On     bool   `json:"on"`
 		Seat   int    `json:"seat"`
 		Count  int    `json:"count"`
+		Comm   *Comm  `json:"comm"`
 	}
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return ErrCommand
@@ -218,6 +225,18 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.Move(actor, c.Space, t.Leads(actor))
 	case "lock":
 		return t.lock(actor, c.Space, c.On)
+	case "sendChat":
+		return t.sendChat(actor, c.Target, c.Text)
+	case "inviteTalk":
+		return t.inviteTalk(actor, c.Target)
+	case "acceptTalk":
+		return t.acceptTalk(actor, c.Target)
+	case "declineTalk":
+		return t.declineTalk(actor, c.Target)
+	case "leaveTalk":
+		return t.leaveTalk(actor)
+	case "setComm":
+		run = func() error { return t.setComm(c.Comm) }
 	case "sit":
 		if c.Target == actor.ID {
 			return t.sit(c.Target, c.Seat)
@@ -267,6 +286,8 @@ func (t *Table) pick(id string) error {
 	}
 	t.kind = t.kinds[i]
 	t.game = t.kind.New(t)
+	t.comm = t.game.DefaultComm()
+	t.clearCommState(true)
 	t.Gather()
 	return nil
 }
@@ -281,6 +302,7 @@ func (t *Table) kick(target string) error {
 	}
 	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
 	t.seats[slices.Index(t.seats, p)] = nil
+	t.cleanupPersonComm(p.ID)
 	t.unlockEmpty()
 	return nil
 }
@@ -410,6 +432,7 @@ func (t *Table) start() error {
 	if err := t.game.Start(); err != nil {
 		return err
 	}
+	t.clearCommState(true)
 	t.stage = Running
 	return nil
 }
@@ -417,6 +440,7 @@ func (t *Table) start() error {
 // End is called by the game when it is over. Everybody meets to talk about it.
 func (t *Table) End() {
 	t.stage, t.frozen = Ended, nil
+	t.clearCommState(false)
 	t.Gather()
 }
 
@@ -427,6 +451,7 @@ func (t *Table) reset() error {
 		return ErrPhase
 	}
 	t.stage, t.frozen = Lobby, nil
+	t.clearCommState(true)
 	t.game.Reset()
 	for _, s := range t.spaces {
 		s.locked, s.sealed = false, false

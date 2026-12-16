@@ -1,0 +1,177 @@
+package table
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func applyCmd(t *testing.T, tb *Table, actor string, c any) error {
+	t.Helper()
+	raw, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tb.Apply(actor, raw)
+}
+
+func TestCommConfigurableForAllGames(t *testing.T) {
+	tb, err := New([]*Kind{kinds()[1]}, "p1", "Ada", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []struct{ id, name string }{{"p2", "Bela"}, {"p3", "Cora"}, {"p4", "Dora"}} {
+		if err := tb.Join(p.id, p.name); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Non-led game defaults to player chat and private talks disabled.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p2", "text": "Hi"}); err == nil {
+		t.Fatal("default non-led chat should be disabled")
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"}); err == nil {
+		t.Fatal("default non-led private talk should be disabled")
+	}
+
+	// Non-host cannot configure Comm; invalid values are rejected.
+	cfg := Comm{
+		PlayerChat:      ChatNeighbors,
+		PlayerChatWhen:  WhenAlways,
+		BlockChatInTalk: true,
+		LeaderSeesChat:  true,
+		LeaderChatWhen:  WhenNever,
+		PrivateTalk:     TalkByInvite,
+		PrivateTalkWhen: WhenAlways,
+	}
+	if err := applyCmd(t, tb, "p2", map[string]any{"type": "setComm", "comm": cfg}); err != ErrHostOnly {
+		t.Fatalf("non-host setComm = %v", err)
+	}
+	bad := cfg
+	bad.PlayerChat = "telepathy"
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "setComm", "comm": bad}); err == nil {
+		t.Fatal("invalid comm should be rejected")
+	}
+
+	// Host enables neighbor chat and invite-based 1-on-1 talks.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "setComm", "comm": cfg}); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "start"}); err != nil {
+		t.Fatal(err)
+	}
+	// setComm is lobby-only.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "setComm", "comm": cfg}); err != ErrPhase {
+		t.Fatalf("setComm while running = %v", err)
+	}
+
+	// Circular neighbors: p1 sits next to p4 and p2, not p3.
+	if n := tb.ViewFor("p1").Neighbors; !slices.Contains(n, "p2") || !slices.Contains(n, "p4") || slices.Contains(n, "p3") {
+		t.Fatalf("p1 neighbors = %v", n)
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p4", "text": "Hallo Nachbar"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p3", "text": "Darf nicht"}); err == nil {
+		t.Fatal("non-neighbor chat should fail in ChatNeighbors mode")
+	}
+
+	// Privacy: p2 and p3 must not see chat between p1 and p4.
+	if len(tb.ViewFor("p1").Chats) != 1 || len(tb.ViewFor("p4").Chats) != 1 {
+		t.Fatal("participants must see their neighbor chat")
+	}
+	if len(tb.ViewFor("p2").Chats) != 0 || len(tb.ViewFor("p3").Chats) != 0 {
+		t.Fatal("other players must not see neighbor chat")
+	}
+
+	// 1-on-1 talk invite between arbitrary players (p1 and non-neighbor p3).
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(tb.ViewFor("p1").TalkInvites) != 1 || len(tb.ViewFor("p3").TalkInvites) != 1 || len(tb.ViewFor("p2").TalkInvites) != 0 {
+		t.Fatal("talk invite visibility wrong")
+	}
+	// Decline and re-invite.
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "declineTalk", "target": "p1"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(tb.ViewFor("p1").TalkInvites) != 0 {
+		t.Fatal("invite not removed after decline")
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p1"}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Both are now in the same private talk- space; p2 cannot enter.
+	space := tb.Person("p1").Space
+	if !strings.HasPrefix(space, TalkPrefix) || tb.Person("p3").Space != space {
+		t.Fatalf("expected shared talk space, got p1=%q p3=%q", space, tb.Person("p3").Space)
+	}
+	if err := applyCmd(t, tb, "p2", map[string]any{"type": "move", "space": space}); err == nil {
+		t.Fatal("outsider must not enter private 1-on-1 talk")
+	}
+
+	// While in a 1-on-1 talk, neighbor chat is blocked for both participants.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p4", "text": "Geht nicht"}); err == nil {
+		t.Fatal("chat from player inside 1-on-1 talk must be blocked")
+	}
+	if err := applyCmd(t, tb, "p4", map[string]any{"type": "sendChat", "target": "p1", "text": "Auch nicht"}); err == nil {
+		t.Fatal("chat to player inside 1-on-1 talk must be blocked")
+	}
+	// p2 and p4 are NOT in a talk and can still chat with each other? Wait: p2 and p4 are not neighbors;
+	// p2 and p1? p1 is in talk. Leave talk returns both to Hall and unblocks neighbor chat!
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "leaveTalk"}); err != nil {
+		t.Fatal(err)
+	}
+	if tb.Person("p1").Space != Hall || tb.Person("p3").Space != Hall || len(tb.ViewFor("p1").Talks) != 0 {
+		t.Fatal("leaving talk must return both players to hall")
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p4", "text": "Wieder da"}); err != nil {
+		t.Fatalf("neighbor chat after leaving talk failed: %v", err)
+	}
+}
+
+func TestCommDirectTalkAndAnyoneChat(t *testing.T) {
+	tb, _ := New([]*Kind{kinds()[1]}, "p1", "Ada", func(string) bool { return true })
+	_ = tb.Join("p2", "Bela")
+	_ = tb.Join("p3", "Cora")
+	_ = tb.Join("p4", "Dora")
+
+	cfg := Comm{
+		PlayerChat:      ChatAnyone,
+		PlayerChatWhen:  WhenAlways,
+		BlockChatInTalk: false,
+		LeaderChatWhen:  WhenNever,
+		PrivateTalk:     TalkDirect,
+		PrivateTalkWhen: WhenAlways,
+	}
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "setComm", "comm": cfg}); err != nil {
+		t.Fatal(err)
+	}
+	// ChatAnyone lets non-neighbors message each other.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p3", "text": "Direkt"}); err != nil {
+		t.Fatal(err)
+	}
+	// TalkDirect immediately puts initiator in talk space and lets target join via acceptTalk.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"}); err != nil {
+		t.Fatal(err)
+	}
+	space := tb.Person("p1").Space
+	if !strings.HasPrefix(space, TalkPrefix) || tb.Person("p3").Space != Hall {
+		t.Fatalf("direct talk spaces: p1=%q p3=%q", space, tb.Person("p3").Space)
+	}
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p1"}); err != nil {
+		t.Fatal(err)
+	}
+	if tb.Person("p3").Space != space {
+		t.Fatalf("p3 did not join direct talk: %q", tb.Person("p3").Space)
+	}
+	// With BlockChatInTalk=false, chatting during talk is still allowed.
+	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p2", "text": "Trotzdem"}); err != nil {
+		t.Fatal(err)
+	}
+}

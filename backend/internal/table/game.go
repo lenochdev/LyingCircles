@@ -49,6 +49,10 @@ type Game interface {
 	CanJoin() bool
 	// Joined is called after a new player joins a running game.
 	Joined(p *Person)
+	// DefaultComm returns the game's default communication policy.
+	DefaultComm() Comm
+	// CommState describes what communication is currently allowed by the game's phase.
+	CommState() CommState
 	// Deadline is when Expire has to be called, or zero for never.
 	Deadline() time.Time
 	Expire()
@@ -68,9 +72,22 @@ func (Base) Moved(*Person)                  {}
 func (Base) Sees(_, _ *Person) bool         { return true }
 func (Base) Demoted()                       {}
 func (Base) Reset()                         {}
-func (Base) CanJoin() bool                  { return false }
-func (Base) Joined(*Person)                 {}
-func (Base) Deadline() time.Time            { return time.Time{} }
+func (Base) CanJoin() bool { return false }
+func (Base) Joined(*Person) {
+}
+func (Base) DefaultComm() Comm {
+	return Comm{
+		PlayerChat:      ChatNone,
+		PlayerChatWhen:  WhenNever,
+		BlockChatInTalk: true,
+		LeaderSeesChat:  true,
+		LeaderChatWhen:  WhenNever,
+		PrivateTalk:     TalkOff,
+		PrivateTalkWhen: WhenNever,
+	}
+}
+func (Base) CommState() CommState { return CommState{Day: true, Free: true} }
+func (Base) Deadline() time.Time  { return time.Time{} }
 func (Base) Expire()                        {}
 func (Base) Waiting() []string              { return nil }
 func (Base) Skip(*Person) error             { return ErrPhase }

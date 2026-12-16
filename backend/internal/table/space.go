@@ -62,12 +62,18 @@ func (t *Table) space(id string) *space {
 }
 
 func (t *Table) exists(id string) bool {
-	owner, isChamber := strings.CutPrefix(id, ChamberPrefix)
-	return t.space(id) != nil || isChamber && t.Player(owner) != nil
+	if owner, isChamber := strings.CutPrefix(id, ChamberPrefix); isChamber {
+		return t.Player(owner) != nil
+	}
+	if strings.HasPrefix(id, TalkPrefix) {
+		return t.talkBySpace(id) != nil
+	}
+	return t.space(id) != nil
 }
 
-// Gather brings everybody to the first space.
+// Gather brings everybody to the first space and closes any active 1-on-1 talks.
 func (t *Table) Gather() {
+	t.clearCommState(false)
 	for _, p := range t.people {
 		p.Space = t.spaces[0].ID
 	}
@@ -76,7 +82,9 @@ func (t *Table) Gather() {
 
 // Put moves somebody by the rules of the game, whatever doors there are.
 func (t *Table) Put(p *Person, space string) {
+	prev := p.Space
 	p.Space = space
+	t.cleanupTalkAfterMove(p, prev)
 	t.unlockEmpty()
 }
 
@@ -86,6 +94,14 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 		return errNoSpace
 	}
 	if !byLeader {
+		if tk := t.talkBySpace(to); tk != nil {
+			if tk.peers[0] != p.ID && tk.peers[1] != p.ID {
+				return Error("Dieses Einzelgespräch ist privat.")
+			}
+			if !t.allowedWhen(t.comm.PrivateTalkWhen) {
+				return Error("Einzelgespräche sind gerade nicht möglich.")
+			}
+		}
 		s := t.space(to)
 		if s != nil && s.Hidden {
 			return errNoSpace

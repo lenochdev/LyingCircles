@@ -139,6 +139,10 @@ func (g *Game) Reset() {
 	g.table.SetSpaces(table.Space{ID: table.Hall, Name: "Bahnsteig", Open: true})
 }
 
+func (g *Game) CommState() table.CommState {
+	return table.CommState{Day: true, Free: g.phase == "" || g.phase == Talk}
+}
+
 func (g *Game) Start() error {
 	people := g.table.Players()
 	n := len(people)
