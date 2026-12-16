@@ -169,6 +169,12 @@ func (r *Room) Stage() table.Stage {
 	return r.table.Stage()
 }
 
+func (r *Room) Joinable() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.table.Joinable()
+}
+
 // Auth resolves a token to a person who is still part of the room.
 func (r *Room) Auth(token string) (string, error) {
 	r.mu.Lock()

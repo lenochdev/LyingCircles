@@ -1,6 +1,8 @@
 package led
 
 import (
+	"slices"
+
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/table"
 )
@@ -13,17 +15,22 @@ type View struct {
 	Rules roleset.Rules `json:"rules"`
 	// Players is keyed by person id, so it says nothing about seats.
 	Players         map[string]PlayerView `json:"players"`
+	Fabled          []string              `json:"fabled,omitempty"`
+	Bluffs          []string              `json:"bluffs,omitempty"`
+	Executed        []string              `json:"executed,omitempty"`
 	NominationsOpen bool                  `json:"nominationsOpen"`
 	Nominations     []NominationView      `json:"nominations"`
 	Polls           []PollView            `json:"polls"`
 	VotesNeeded     int                   `json:"votesNeeded"`
+	ExileNeeded     int                   `json:"exileNeeded,omitempty"`
 	Candidate       string                `json:"candidate,omitempty"`
 	Winner          roleset.Side          `json:"winner,omitempty"`
 
-	// Role, Messages and Allies are those of the viewer.
-	Role     string    `json:"role,omitempty"`
-	Messages []Message `json:"messages,omitempty"`
-	Allies   []string  `json:"allies,omitempty"`
+	// Role, Side, Messages and Allies are those of the viewer.
+	Role     string       `json:"role,omitempty"`
+	Side     roleset.Side `json:"side,omitempty"`
+	Messages []Message    `json:"messages,omitempty"`
+	Allies   []string     `json:"allies,omitempty"`
 	// Visits is only sent to the leaders.
 	Visits map[string][]string `json:"visits,omitempty"`
 }
@@ -31,21 +38,32 @@ type View struct {
 type PlayerView struct {
 	Alive      bool `json:"alive"`
 	GhostVotes int  `json:"ghostVotes"`
+	Traveller  bool `json:"traveller,omitempty"`
+	Exiled     bool `json:"exiled,omitempty"`
 
-	// Leader only, except Role, which everybody sees once the game has ended, or
-	// when the person is out of the game and the rules say so.
-	Role     string    `json:"role,omitempty"`
-	Shown    string    `json:"shown,omitempty"`
-	Markers  []string  `json:"markers,omitempty"`
-	Messages []Message `json:"messages,omitempty"`
+	// Leader only, except Role (visible after End, when Reveal is set, or for
+	// active travellers) and Side (visible after End).
+	Role       string       `json:"role,omitempty"`
+	Shown      string       `json:"shown,omitempty"`
+	Side       roleset.Side `json:"side,omitempty"`
+	ShownSide  roleset.Side `json:"shownSide,omitempty"`
+	VoteWeight *int         `json:"voteWeight,omitempty"`
+	Markers    []Marker     `json:"markers,omitempty"`
+	Messages   []Message    `json:"messages,omitempty"`
 }
 
 type NominationView struct {
-	By     string   `json:"by"`
-	Target string   `json:"target"`
-	Hands  []string `json:"hands"`
-	Open   bool     `json:"open"`
-	Votes  int      `json:"votes"`
+	By       string   `json:"by"`
+	Target   string   `json:"target"`
+	Exile    bool     `json:"exile,omitempty"`
+	Needed   int      `json:"needed,omitempty"`
+	Hands    []string `json:"hands"`
+	Order    []string `json:"order,omitempty"`
+	Locked   int      `json:"locked,omitempty"`
+	Running  bool     `json:"running,omitempty"`
+	NextTick int64    `json:"nextTick,omitempty"`
+	Open     bool     `json:"open"`
+	Votes    int      `json:"votes"`
 }
 
 // PollView tells who has voted. Until it is counted, the viewer only sees the
@@ -68,32 +86,62 @@ func (g *Game) view(viewer *table.Person) View {
 		Phase:           g.phase,
 		Round:           g.round,
 		Rules:           g.rules,
+		Fabled:          slices.Clone(g.fabled),
 		Polls:           []PollView{},
 		Players:         map[string]PlayerView{},
 		NominationsOpen: g.nominationsOpen,
 		Nominations:     []NominationView{},
 		Winner:          g.winner,
 	}
+	if leads || stage == table.Ended {
+		v.Bluffs = slices.Clone(g.bluffs)
+	}
 	if !asAtDusk {
 		v.VotesNeeded, v.Candidate = g.votesNeeded(), g.candidate()
+		if g.rules.Travellers {
+			v.ExileNeeded = g.exileNeeded()
+		}
+		v.Executed = slices.Clone(g.executed)
 	}
 	players := g.players()
 	for _, p := range players {
-		pv := PlayerView{Alive: p.alive, GhostVotes: p.ghostVotes}
+		pv := PlayerView{Alive: p.alive, GhostVotes: p.ghostVotes, Exiled: p.exiled}
+		if leads || stage != table.Lobby {
+			pv.Traveller = p.traveller
+		}
 		if asAtDusk {
 			f := g.dusk[p.ID]
-			pv.Alive, pv.GhostVotes = f.alive, f.ghostVotes
+			pv.Alive, pv.GhostVotes, pv.Exiled = f.alive, f.ghostVotes, f.exiled
 		}
-		if leads || stage == table.Ended || g.rules.Reveal && !pv.Alive {
+		if leads || stage == table.Ended || (stage == table.Running && p.traveller) || g.rules.Reveal && !pv.Alive {
 			pv.Role = p.role
 		}
+		if leads || stage == table.Ended {
+			pv.Side = p.side
+		}
 		if leads {
-			pv.Shown, pv.Markers, pv.Messages = p.shown, p.markers, p.messages
+			w := p.voteWeight
+			pv.Shown, pv.ShownSide, pv.VoteWeight = p.shown, p.shownSide, &w
+			pv.Markers, pv.Messages = p.markers, p.messages
 		}
 		v.Players[p.ID] = pv
 	}
 	for _, n := range g.nominations {
-		nv := NominationView{By: n.by, Target: n.target, Hands: []string{}, Open: n.open, Votes: n.votes}
+		nv := NominationView{
+			By:      n.by,
+			Target:  n.target,
+			Exile:   n.exile,
+			Needed:  n.needed,
+			Hands:   []string{},
+			Order:   slices.Clone(n.order),
+			Locked:  n.locked,
+			Running: n.running,
+			Open:    n.open,
+			Votes:   n.votes,
+		}
+		if !n.nextTick.IsZero() {
+			nv.NextTick = n.nextTick.UnixMilli()
+		}
 		for _, p := range players {
 			if n.hands[p.ID] {
 				nv.Hands = append(nv.Hands, p.ID)
@@ -119,6 +167,7 @@ func (g *Game) view(viewer *table.Person) View {
 	v.Messages, v.Allies = me.messages, me.allies
 	if stage != table.Lobby {
 		v.Role = me.believed()
+		v.Side = g.believedSide(me)
 	}
 	return v
 }
@@ -128,4 +177,19 @@ func (p *player) believed() string {
 		return p.shown
 	}
 	return p.role
+}
+
+func (g *Game) believedSide(p *player) roleset.Side {
+	if p.shownSide.Valid() {
+		return p.shownSide
+	}
+	if p.shown != "" {
+		if s := g.set.RoleSide(p.shown); s.Valid() {
+			return s
+		}
+	}
+	if p.side.Valid() {
+		return p.side
+	}
+	return g.set.RoleSide(p.role)
 }

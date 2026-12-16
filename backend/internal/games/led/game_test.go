@@ -131,7 +131,7 @@ func TestPlayersOnlySeeTheirOwnSecrets(t *testing.T) {
 			t.Errorf("p3 should believe to be teemeister, got %q", v.Game.Role)
 		}
 	}
-	if v := g.ViewFor("L"); v.Game.Players["p3"].Role != "doppelbelichtung" || v.Game.Players["p1"].Markers[0] != "geheimer Marker" {
+	if v := g.ViewFor("L"); v.Game.Players["p3"].Role != "doppelbelichtung" || v.Game.Players["p1"].Markers[0].Text != "geheimer Marker" {
 		t.Error("leader must see roles and markers")
 	}
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
@@ -253,8 +253,11 @@ func TestSpaces(t *testing.T) {
 
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
-	for _, c := range []string{"kick", "promote", "demote", "setRoleset", "swapSeats", "deal", "assign", "start", "nextPhase",
-		"setAlive", "addMarker", "removeMarker", "openNominations", "closeVote", "cancelVote", "banish",
+	for _, c := range []string{"kick", "promote", "demote", "setRoleset", "swapSeats", "deal", "assign", "setSide",
+		"setBluffs", "addFabled", "removeFabled", "start", "nextPhase",
+		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
+		"openNominations", "startVote", "pauseVote", "stepVote", "closeVote", "cancelVote",
+		"banish", "execute", "exile", "removeTraveller",
 		"gather", "movePlayer", "end", "reset"} {
 		if err := g.Apply("p1", Command{Type: c, Target: "p1"}); err != table.ErrLeaderOnly {
 			t.Errorf("%s: got %v", c, err)

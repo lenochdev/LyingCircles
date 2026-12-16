@@ -45,6 +45,10 @@ type Game interface {
 	Demoted()
 	// Reset is called on the way back to the lobby.
 	Reset()
+	// CanJoin reports whether a new player may join while the game is running.
+	CanJoin() bool
+	// Joined is called after a new player joins a running game.
+	Joined(p *Person)
 	// Deadline is when Expire has to be called, or zero for never.
 	Deadline() time.Time
 	Expire()
@@ -64,6 +68,8 @@ func (Base) Moved(*Person)                  {}
 func (Base) Sees(_, _ *Person) bool         { return true }
 func (Base) Demoted()                       {}
 func (Base) Reset()                         {}
+func (Base) CanJoin() bool                  { return false }
+func (Base) Joined(*Person)                 {}
 func (Base) Deadline() time.Time            { return time.Time{} }
 func (Base) Expire()                        {}
 func (Base) Waiting() []string              { return nil }

@@ -21,12 +21,17 @@ import (
 
 	"lyingcircles.com/internal/httpapi"
 	"lyingcircles.com/internal/media"
+	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
 	"lyingcircles.com/internal/tunnel"
 	"lyingcircles.com/internal/voice"
 )
 
 func main() {
+	if err := loadBotCCatalog(); err != nil {
+		slog.Error("load botc catalog", "err", err)
+		os.Exit(1)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	run := runSite
@@ -146,6 +151,20 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 		}
 	}()
 	return hub
+}
+
+func loadBotCCatalog() error {
+	if dir := os.Getenv("BOTC_CATALOG_DIR"); dir != "" {
+		if err := roleset.LoadCatalogDir(dir); err != nil {
+			return fmt.Errorf("BOTC_CATALOG_DIR: %w", err)
+		}
+	}
+	if file := os.Getenv("BOTC_CATALOG_FILE"); file != "" {
+		if err := roleset.LoadCatalogFile(file); err != nil {
+			return fmt.Errorf("BOTC_CATALOG_FILE: %w", err)
+		}
+	}
+	return nil
 }
 
 // loadSecret creates the secret on the first start. Links contain an id that

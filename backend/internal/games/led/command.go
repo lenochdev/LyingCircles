@@ -9,19 +9,26 @@ import (
 
 // Command is what a client sends. Which fields matter depends on Type.
 type Command struct {
-	Type   string         `json:"type"`
-	Target string         `json:"target"`
-	Role   string         `json:"role"`
-	Shown  string         `json:"shown"`
-	Roles  []string       `json:"roles"`
-	Group  string         `json:"group"`
-	Space  string         `json:"space"`
-	Text   string         `json:"text"`
-	On     bool           `json:"on"`
-	From   Phase          `json:"from"`
-	Side   roleset.Side   `json:"side"`
-	Set    *roleset.Set   `json:"set"`
-	Rules  *roleset.Rules `json:"rules"`
+	Type      string          `json:"type"`
+	By        string          `json:"by"`
+	Target    string          `json:"target"`
+	Role      string          `json:"role"`
+	Shown     string          `json:"shown"`
+	Side      roleset.Side    `json:"side"`
+	ShownSide roleset.Side    `json:"shownSide"`
+	Roles     []string        `json:"roles"`
+	Group     string          `json:"group"`
+	Space     string          `json:"space"`
+	Text      string          `json:"text"`
+	Lang      string          `json:"lang"`
+	On        bool            `json:"on"`
+	Survives  bool            `json:"survives"`
+	Count     int             `json:"count"`
+	Weight    int             `json:"weight"`
+	Seconds   int             `json:"seconds"`
+	From      Phase           `json:"from"`
+	Set       json.RawMessage `json:"set"`
+	Rules     *roleset.Rules  `json:"rules"`
 }
 
 func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
@@ -31,7 +38,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	}
 	leads := g.table.Leads(actor)
 
-	// Commands for players.
+	// Commands available to players (some also usable by leaders).
 	switch c.Type {
 	case "whisper":
 		if !leads {
@@ -44,13 +51,15 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.whisper(p, actor, c.Text)
 	case "nominate":
 		if leads {
-			return table.ErrPlayerOnly
+			return g.leaderNominate(c.By, c.Target)
 		}
 		target := g.player(c.Target)
 		if target == nil {
 			return table.ErrPerson
 		}
 		return g.nominate(g.of(actor), target)
+	case "callExile":
+		return g.callExile(actor, c.Target, leads)
 	case "raiseHand":
 		if leads {
 			return table.ErrPlayerOnly
@@ -68,13 +77,21 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	}
 	switch c.Type {
 	case "setRoleset":
-		return g.setRoleset(c.Set)
+		return g.setRoleset(c.Set, c.Lang)
 	case "setRules":
 		return g.setRules(c.Rules)
 	case "deal":
 		return g.deal(c.Roles)
 	case "assign":
-		return g.assign(c.Target, c.Role, c.Shown)
+		return g.assign(c.Target, c.Role, c.Shown, c.Side, c.ShownSide)
+	case "setSide":
+		return g.setSide(c.Target, c.Side, c.ShownSide)
+	case "setBluffs":
+		return g.setBluffs(c.Roles)
+	case "addFabled":
+		return g.addFabled(c.Role)
+	case "removeFabled":
+		return g.removeFabled(c.Role)
 	case "nextPhase":
 		return g.nextPhase(c.From)
 	case "wake":
@@ -83,20 +100,36 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.sleep(c.Group)
 	case "setAlive":
 		return g.setAlive(c.Target, c.On)
+	case "setGhostVotes":
+		return g.setGhostVotes(c.Target, c.Count)
+	case "setVoteWeight":
+		return g.setVoteWeight(c.Target, c.Weight)
 	case "addMarker":
-		return g.addMarker(c.Target, c.Text)
+		return g.addMarker(c.Target, c.Role, c.Text)
 	case "removeMarker":
-		return g.removeMarker(c.Target, c.Text)
+		return g.removeMarker(c.Target, c.Role, c.Text)
 	case "openNominations":
 		return g.openNominations(c.On)
 	case "openPoll":
 		return g.openPoll()
+	case "startVote":
+		return g.startVote(c.Seconds)
+	case "pauseVote":
+		return g.pauseVote()
+	case "stepVote":
+		return g.stepVote()
 	case "closeVote":
 		return g.closeVote()
 	case "cancelVote":
 		return g.cancelVote()
 	case "banish":
 		return g.banish()
+	case "execute":
+		return g.execute(c.Target, c.Survives)
+	case "exile":
+		return g.exile(c.Target)
+	case "removeTraveller":
+		return g.removeTraveller(c.Target)
 	case "gather":
 		if g.phase == Night {
 			return table.ErrPhase

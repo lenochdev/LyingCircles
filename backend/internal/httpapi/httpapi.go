@@ -14,6 +14,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
 	"lyingcircles.com/internal/table"
 	"lyingcircles.com/internal/voice"
@@ -21,7 +22,7 @@ import (
 
 const (
 	maxBody      = 4 << 10
-	maxCommand   = 256 << 10 // a roleset has to fit
+	maxCommand   = 512 << 10 // a roleset or custom BotC script has to fit
 	writeTimeout = 10 * time.Second
 	pingInterval = 25 * time.Second
 
@@ -44,6 +45,7 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/servers", func(w http.ResponseWriter, _ *http.Request) {
 		Reply(w, http.StatusOK, ServerList{Servers: []Server{}}) // rooms are opened right here
 	})
+	mux.HandleFunc("GET /api/botc/catalog", a.botcCatalog)
 	mux.HandleFunc("POST /api/rooms", a.create)
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
 	mux.HandleFunc("POST /api/rooms/{code}/players", a.join)
@@ -108,13 +110,20 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 	Reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
 }
 
+func (a *API) botcCatalog(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	Reply(w, http.StatusOK, map[string]any{
+		"roles": roleset.CatalogRoles(q.Get("lang"), q.Get("team")),
+	})
+}
+
 func (a *API) info(w http.ResponseWriter, r *http.Request) {
 	rm, err := a.hub.Get(r.PathValue("code"))
 	if err != nil {
 		failWith(w, err)
 		return
 	}
-	Reply(w, http.StatusOK, map[string]any{"joinable": rm.Stage() == table.Lobby})
+	Reply(w, http.StatusOK, map[string]any{"joinable": rm.Joinable()})
 }
 
 func (a *API) join(w http.ResponseWriter, r *http.Request) {

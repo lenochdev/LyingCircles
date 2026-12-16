@@ -101,17 +101,27 @@ func (t *Table) Stage() Stage { return t.stage }
 
 func (t *Table) Game() Game { return t.game }
 
+// Joinable reports whether a new player may join the room right now.
+func (t *Table) Joinable() bool {
+	return t.stage == Lobby || t.stage == Running && t.game.CanJoin()
+}
+
 func (t *Table) Join(id, name string) error {
 	name, err := cleanName(name)
 	if err != nil {
 		return err
 	}
-	if t.stage != Lobby {
+	if t.stage != Lobby && !(t.stage == Running && t.game.CanJoin()) {
 		return ErrRunning
 	}
 	seat := slices.Index(t.seats, nil)
 	if seat < 0 {
-		return ErrFull
+		if t.stage == Running && len(t.seats) < MaxPeople {
+			t.seats = append(t.seats, nil)
+			seat = len(t.seats) - 1
+		} else {
+			return ErrFull
+		}
 	}
 	for _, p := range t.people {
 		if strings.EqualFold(p.Name, name) {
@@ -121,6 +131,30 @@ func (t *Table) Join(id, name string) error {
 	p := &Person{ID: id, Name: name, Space: t.spaces[0].ID}
 	t.people = append(t.people, p)
 	t.seats[seat] = p
+	if t.stage == Running {
+		if t.frozen != nil {
+			t.frozen.seats = append(t.frozen.seats, p)
+		}
+		t.game.Joined(p)
+	}
+	return nil
+}
+
+// RemovePlayer removes a non-host player from the room, even during a running
+// game (for example when a traveller leaves).
+func (t *Table) RemovePlayer(id string) error {
+	p := t.Person(id)
+	if p == nil || p.Host {
+		return ErrPerson
+	}
+	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
+	if i := slices.Index(t.seats, p); i >= 0 {
+		t.seats[i] = nil
+	}
+	if t.frozen != nil {
+		t.frozen.seats = slices.DeleteFunc(t.frozen.seats, func(o *Person) bool { return o == p })
+	}
+	t.unlockEmpty()
 	return nil
 }
 

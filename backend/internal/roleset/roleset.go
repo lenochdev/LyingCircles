@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -20,16 +22,53 @@ const (
 
 func (s Side) Valid() bool { return s == Good || s == Evil }
 
+type GroupKind string
+
+const (
+	GroupNormal    GroupKind = ""
+	GroupTraveller GroupKind = "traveller"
+	GroupFabled    GroupKind = "fabled"
+)
+
+func (k GroupKind) Valid() bool {
+	return k == GroupNormal || k == GroupTraveller || k == GroupFabled
+}
+
+type Jinx struct {
+	Roles  [2]string `json:"roles"`
+	Reason string    `json:"reason"`
+}
+
+// NightStep is a non-role step in the night order, such as Minion Info or Demon Info.
+type NightStep struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	FirstNight  int    `json:"firstNight,omitempty"`
+	OtherNights int    `json:"otherNights,omitempty"`
+	FirstHint   string `json:"firstHint,omitempty"`
+	OtherHint   string `json:"otherHint,omitempty"`
+	MinPlayers  int    `json:"minPlayers,omitempty"`
+}
+
 type Set struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	// Text is one sentence for the list of games.
-	Text   string          `json:"text"`
-	Intro  string          `json:"intro"`
-	Words  Words           `json:"words"`
-	Rules  *Rules          `json:"rules"`
-	Sides  map[Side]string `json:"sides"`
-	Groups []Group         `json:"groups"`
+	Text       string      `json:"text"`
+	Intro      string      `json:"intro"`
+	Author     string      `json:"author,omitempty"`
+	Logo       string      `json:"logo,omitempty"`
+	Background string      `json:"background,omitempty"`
+	Almanac    string      `json:"almanac,omitempty"`
+	Bootlegger []string    `json:"bootlegger,omitempty"`
+	Jinxes     []Jinx      `json:"jinxes,omitempty"`
+	NightInfo  []NightStep `json:"nightInfo,omitempty"`
+	BotC       bool        `json:"botc,omitempty"`
+	Lang       string      `json:"lang,omitempty"`
+	Words      Words       `json:"words"`
+	Rules      *Rules      `json:"rules"`
+	Sides      map[Side]string `json:"sides"`
+	Groups     []Group     `json:"groups"`
 	// Setup maps a player count to the suggested number of roles per group.
 	Setup map[int]map[string]int `json:"setup"`
 	Roles []Role                 `json:"roles"`
@@ -73,12 +112,19 @@ type Rules struct {
 	Reveal bool `json:"reveal"`
 	// Talks opens the rooms for private talks during the day.
 	Talks bool `json:"talks"`
+	// Travellers allows players to join a running game as travellers and be exiled.
+	Travellers bool `json:"travellers,omitempty"`
+	// Clockwise runs nominations with a clockwise clock locking seats one by one.
+	Clockwise bool `json:"clockwise,omitempty"`
+	// VoteSeconds is the time per seat in a clockwise vote (0 = manual step).
+	VoteSeconds int `json:"voteSeconds,omitempty"`
 }
 
 type Group struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Side Side   `json:"side"`
+	ID   string    `json:"id"`
+	Name string    `json:"name"`
+	Kind GroupKind `json:"kind,omitempty"`
+	Side Side      `json:"side,omitempty"`
 	// Den is the place where the whole group wakes up together, if it does.
 	Den string `json:"den,omitempty"`
 }
@@ -94,13 +140,21 @@ type Role struct {
 	FirstNight  int `json:"firstNight,omitempty"`
 	OtherNights int `json:"otherNights,omitempty"`
 	// Hint is only meant for the leader.
-	Hint string `json:"hint,omitempty"`
+	Hint               string   `json:"hint,omitempty"`
+	FirstNightReminder string   `json:"firstNightReminder,omitempty"`
+	OtherNightReminder string   `json:"otherNightReminder,omitempty"`
+	Reminders          []string `json:"reminders,omitempty"`
+	RemindersGlobal    []string `json:"remindersGlobal,omitempty"`
+	Image              []string `json:"image,omitempty"`
+	Setup              bool     `json:"setup,omitempty"`
+	Flavor             string   `json:"flavor,omitempty"`
 }
 
 const (
-	maxRoles   = 150
-	maxRooms   = 9
-	maxWordLen = 30
+	maxRoles       = 200
+	maxRooms       = 9
+	maxWordLen     = 30
+	maxVoteSeconds = 60
 )
 
 // Complete fills in what a set does not say. Sets used to be written for the
@@ -146,6 +200,9 @@ func (s *Set) Validate() error {
 	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
 		return errors.New("rules braucht für vote nominations oder ballot")
 	}
+	if s.Rules.VoteSeconds < 0 || s.Rules.VoteSeconds > maxVoteSeconds {
+		return fmt.Errorf("voteSeconds muss zwischen 0 und %d liegen", maxVoteSeconds)
+	}
 	w := s.Words
 	if len(w.Rooms) > maxRooms {
 		return fmt.Errorf("Rollenset darf höchstens %d Nebenräume haben", maxRooms)
@@ -158,18 +215,24 @@ func (s *Set) Validate() error {
 	if len(s.Roles) == 0 || len(s.Roles) > maxRoles {
 		return fmt.Errorf("Rollenset braucht 1 bis %d Rollen", maxRoles)
 	}
-	groups := map[string]bool{}
+	groups := map[string]GroupKind{}
 	for _, g := range s.Groups {
-		if g.ID == "" || g.Name == "" || !g.Side.Valid() {
+		if g.ID == "" || g.Name == "" || !g.Kind.Valid() {
 			return fmt.Errorf("Gruppe %q ist unvollständig", g.ID)
+		}
+		if g.Kind == GroupNormal && !g.Side.Valid() {
+			return fmt.Errorf("Gruppe %q ist unvollständig", g.ID)
+		}
+		if g.Kind != GroupNormal && g.Side != "" && !g.Side.Valid() {
+			return fmt.Errorf("Gruppe %q hat eine ungültige Seite", g.ID)
 		}
 		if utf8.RuneCountInString(g.Den) > maxWordLen {
 			return fmt.Errorf("Der Nachtraum der Gruppe %q hat einen zu langen Namen", g.ID)
 		}
-		if groups[g.ID] {
+		if _, dup := groups[g.ID]; dup {
 			return fmt.Errorf("Gruppe %q ist doppelt", g.ID)
 		}
-		groups[g.ID] = true
+		groups[g.ID] = g.Kind
 	}
 	roles, available := map[string]bool{}, map[string]int{}
 	for _, r := range s.Roles {
@@ -179,7 +242,7 @@ func (s *Set) Validate() error {
 		if roles[r.ID] {
 			return fmt.Errorf("Rolle %q ist doppelt", r.ID)
 		}
-		if !groups[r.Group] {
+		if _, ok := groups[r.Group]; !ok {
 			return fmt.Errorf("Rolle %q gehört zur unbekannten Gruppe %q", r.ID, r.Group)
 		}
 		roles[r.ID] = true
@@ -188,7 +251,8 @@ func (s *Set) Validate() error {
 	for n, counts := range s.Setup {
 		sum := 0
 		for id, c := range counts {
-			if !groups[id] || c < 0 || c > available[id] {
+			kind, ok := groups[id]
+			if !ok || kind != GroupNormal || c < 0 || c > available[id] {
 				return fmt.Errorf("Aufteilung für %d Personen ist ungültig", n)
 			}
 			sum += c
@@ -216,6 +280,62 @@ func (s *Set) Role(id string) *Role {
 		}
 	}
 	return nil
+}
+
+// RoleKind returns the group kind of a role, or GroupNormal if unknown.
+func (s *Set) RoleKind(id string) GroupKind {
+	if r := s.Role(id); r != nil {
+		if g := s.Group(r.Group); g != nil {
+			return g.Kind
+		}
+	}
+	return GroupNormal
+}
+
+// RoleSide returns the default side of a role, or empty for non-aligned groups.
+func (s *Set) RoleSide(id string) Side {
+	if r := s.Role(id); r != nil {
+		if g := s.Group(r.Group); g != nil {
+			return g.Side
+		}
+	}
+	return ""
+}
+
+// IsTraveller reports whether id is a traveller role in this set.
+func (s *Set) IsTraveller(id string) bool { return s.RoleKind(id) == GroupTraveller }
+
+// IsFabled reports whether id is a global storyteller role (fabled or loric).
+func (s *Set) IsFabled(id string) bool { return s.RoleKind(id) == GroupFabled }
+
+// Clone returns a deep copy of the set so room-local additions do not affect
+// other rooms or the built-in sets.
+func (s *Set) Clone() *Set {
+	c := *s
+	c.Words.Rooms = slices.Clone(s.Words.Rooms)
+	if s.Rules != nil {
+		r := *s.Rules
+		c.Rules = &r
+	}
+	c.Sides = maps.Clone(s.Sides)
+	c.Groups = slices.Clone(s.Groups)
+	c.Bootlegger = slices.Clone(s.Bootlegger)
+	c.Jinxes = slices.Clone(s.Jinxes)
+	c.NightInfo = slices.Clone(s.NightInfo)
+	if s.Setup != nil {
+		c.Setup = make(map[int]map[string]int, len(s.Setup))
+		for k, v := range s.Setup {
+			c.Setup[k] = maps.Clone(v)
+		}
+	}
+	c.Roles = make([]Role, len(s.Roles))
+	for i, r := range s.Roles {
+		r.Image = slices.Clone(r.Image)
+		r.Reminders = slices.Clone(r.Reminders)
+		r.RemindersGlobal = slices.Clone(r.RemindersGlobal)
+		c.Roles[i] = r
+	}
+	return &c
 }
 
 //go:embed *.json

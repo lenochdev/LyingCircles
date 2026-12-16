@@ -2,6 +2,7 @@ package led
 
 import (
 	"slices"
+	"time"
 
 	"lyingcircles.com/internal/ballot"
 	"lyingcircles.com/internal/roleset"
@@ -16,10 +17,17 @@ const (
 )
 
 type nomination struct {
-	by, target string
-	hands      map[string]bool
-	open       bool
-	votes      int
+	by, target  string
+	exile       bool
+	needed      int
+	hands       map[string]bool
+	order       []string  // clockwise seat order starting after target, ending on target
+	locked      int       // number of seats in order already locked
+	running     bool      // clockwise timer active
+	voteSeconds int       // seconds per seat when running (0 = manual step)
+	nextTick    time.Time // when order[locked] will lock automatically
+	open        bool
+	votes       int
 }
 
 // poll is a vote in which everybody names somebody at the same time.
@@ -92,6 +100,23 @@ func (g *Game) openNominations(open bool) error {
 	return nil
 }
 
+func (g *Game) clockwiseOrder(target string) []string {
+	players := g.players()
+	ids := make([]string, len(players))
+	targetIdx := -1
+	for i, p := range players {
+		ids[i] = p.ID
+		if p.ID == target {
+			targetIdx = i
+		}
+	}
+	if targetIdx < 0 || len(ids) == 0 {
+		return ids
+	}
+	start := (targetIdx + 1) % len(ids)
+	return append(ids[start:], ids[:start]...)
+}
+
 func (g *Game) nominate(by, target *player) error {
 	if !g.nominationsOpen {
 		return table.Error("Nominierungen sind gerade nicht offen.")
@@ -99,10 +124,13 @@ func (g *Game) nominate(by, target *player) error {
 	if g.vote() != nil {
 		return errVoteOpen
 	}
-	if !by.alive || !target.alive {
-		return table.Error("Nur wer noch im Spiel ist, kann nominieren und nominiert werden.")
+	if !by.alive {
+		return table.Error("Nur wer noch lebt, kann nominieren.")
 	}
 	for _, n := range g.nominations {
+		if n.exile {
+			continue
+		}
 		if n.by == by.ID {
 			return table.Error("Du hast heute schon nominiert.")
 		}
@@ -111,7 +139,84 @@ func (g *Game) nominate(by, target *player) error {
 		}
 	}
 	g.nominations = append(g.nominations, &nomination{
-		by: by.ID, target: target.ID, open: true, hands: map[string]bool{},
+		by:          by.ID,
+		target:      target.ID,
+		needed:      g.votesNeeded(),
+		hands:       map[string]bool{},
+		order:       g.clockwiseOrder(target.ID),
+		voteSeconds: g.rules.VoteSeconds,
+		open:        true,
+	})
+	return nil
+}
+
+// leaderNominate lets the storyteller open a nomination directly (for special
+// abilities such as Butcher or Atheist nominating the storyteller).
+func (g *Game) leaderNominate(byID, targetID string) error {
+	if g.phase != Day || g.rules.Vote != roleset.Nominations {
+		return table.ErrPhase
+	}
+	if g.vote() != nil {
+		return errVoteOpen
+	}
+	if byID != "" && g.player(byID) == nil {
+		return table.ErrPerson
+	}
+	if targetID != "" && g.player(targetID) == nil {
+		return table.ErrPerson
+	}
+	g.nominationsOpen = true
+	g.table.Gather()
+	g.nominations = append(g.nominations, &nomination{
+		by:          byID,
+		target:      targetID,
+		needed:      g.votesNeeded(),
+		hands:       map[string]bool{},
+		order:       g.clockwiseOrder(targetID),
+		voteSeconds: g.rules.VoteSeconds,
+		open:        true,
+	})
+	return nil
+}
+
+// callExile starts an exile vote against an alive traveller. Any player (alive
+// or dead) or leader may call for an exile during the day; dead players may
+// support an exile without spending their ghost vote.
+func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) error {
+	if g.phase != Day || g.rules.Vote != roleset.Nominations {
+		return table.ErrPhase
+	}
+	if g.voting() {
+		return errVoteOpen
+	}
+	target := g.player(targetID)
+	if target == nil {
+		return table.ErrPerson
+	}
+	if !target.traveller || !target.alive {
+		return table.Error("Nur lebende Reisende können ins Exil geschickt werden.")
+	}
+	if !byLeader {
+		for _, n := range g.nominations {
+			if n.exile && n.target == target.ID {
+				return table.Error("Für diese Person wurde heute schon ein Exil beantragt.")
+			}
+		}
+	}
+	g.table.Gather()
+	byID := actor.ID
+	if byLeader {
+		byID = ""
+	}
+	g.nominations = append(g.nominations, &nomination{
+		by:          byID,
+		target:      target.ID,
+		exile:       true,
+		needed:      g.exileNeeded(),
+		hands:       map[string]bool{},
+		order:       g.clockwiseOrder(target.ID),
+		voteSeconds: g.rules.VoteSeconds,
+		open:        true,
 	})
 	return nil
 }
@@ -121,7 +226,12 @@ func (g *Game) raiseHand(p *player, up bool) error {
 	if v == nil {
 		return errNoVote
 	}
-	if up && !p.alive && p.ghostVotes == 0 {
+	if v.locked > 0 {
+		if idx := slices.Index(v.order, p.ID); idx >= 0 && idx < v.locked {
+			return table.Error("Deine Stimme steht bereits fest.")
+		}
+	}
+	if !v.exile && up && !p.alive && p.ghostVotes == 0 {
 		return errNoVotesLeft
 	}
 	if up {
@@ -132,25 +242,134 @@ func (g *Game) raiseHand(p *player, up bool) error {
 	return nil
 }
 
-func (g *Game) closeVote() error {
-	var voters []string
-	if v := g.vote(); v != nil {
-		for id := range v.hands {
-			voters = append(voters, id)
-		}
-		v.open, v.votes = false, len(v.hands)
-	} else if v := g.poll(); v != nil {
-		voters = v.votes.Voters()
-		v.open = false
-	} else {
+// startVote starts or resumes the clockwise voting clock for the open nomination.
+func (g *Game) startVote(seconds int) error {
+	v := g.vote()
+	if v == nil {
 		return errNoVote
 	}
-	for _, id := range voters {
-		if p := g.player(id); p != nil && !p.alive {
-			p.ghostVotes--
-		}
+	if seconds < 0 || seconds > maxVoteSeconds {
+		return table.Error("Die Abstimmungszeit muss zwischen 0 und 60 Sekunden liegen.")
+	}
+	if seconds > 0 {
+		v.voteSeconds = seconds
+	}
+	v.running = true
+	if v.locked >= len(v.order) {
+		g.finishNomination(v)
+		return nil
+	}
+	if v.voteSeconds > 0 {
+		v.nextTick = g.clock().Add(time.Duration(v.voteSeconds) * time.Second)
+	} else {
+		v.nextTick = time.Time{}
 	}
 	return nil
+}
+
+// pauseVote pauses the clockwise voting clock.
+func (g *Game) pauseVote() error {
+	v := g.vote()
+	if v == nil {
+		return errNoVote
+	}
+	v.running = false
+	v.nextTick = time.Time{}
+	return nil
+}
+
+// stepVote immediately locks the next seat in clockwise order and advances.
+func (g *Game) stepVote() error {
+	v := g.vote()
+	if v == nil {
+		return errNoVote
+	}
+	if v.locked < len(v.order) {
+		v.locked++
+	}
+	v.votes = g.countVotes(v, true)
+	if v.locked >= len(v.order) {
+		g.finishNomination(v)
+		return nil
+	}
+	if v.running && v.voteSeconds > 0 {
+		v.nextTick = g.clock().Add(time.Duration(v.voteSeconds) * time.Second)
+	}
+	return nil
+}
+
+// Deadline returns when the next seat in a clockwise vote locks, or zero.
+func (g *Game) Deadline() time.Time {
+	if v := g.vote(); v != nil && v.running && !v.nextTick.IsZero() {
+		return v.nextTick
+	}
+	return time.Time{}
+}
+
+// Expire advances a running clockwise vote when its per-seat deadline is reached.
+func (g *Game) Expire() {
+	if v := g.vote(); v != nil && v.running && !v.nextTick.IsZero() && !g.clock().Before(v.nextTick) {
+		_ = g.stepVote()
+	}
+}
+
+func (g *Game) countVotes(v *nomination, lockedOnly bool) int {
+	total := 0
+	if lockedOnly {
+		limit := min(v.locked, len(v.order))
+		for _, id := range v.order[:limit] {
+			if !v.hands[id] {
+				continue
+			}
+			if v.exile {
+				total++
+			} else if p := g.player(id); p != nil {
+				total += p.voteWeight
+			}
+		}
+		return max(0, total)
+	}
+	for id := range v.hands {
+		if v.exile {
+			total++
+		} else if p := g.player(id); p != nil {
+			total += p.voteWeight
+		}
+	}
+	return max(0, total)
+}
+
+func (g *Game) finishNomination(v *nomination) {
+	v.locked = len(v.order)
+	v.running = false
+	v.nextTick = time.Time{}
+	v.open = false
+	v.votes = g.countVotes(v, false)
+	if !v.exile {
+		for id := range v.hands {
+			if p := g.player(id); p != nil && !p.alive && p.ghostVotes > 0 {
+				p.ghostVotes--
+			}
+		}
+	}
+}
+
+func (g *Game) closeVote() error {
+	if v := g.vote(); v != nil {
+		g.finishNomination(v)
+		return nil
+	}
+	if v := g.poll(); v != nil {
+		voters := v.votes.Voters()
+		v.open = false
+		for _, id := range voters {
+			if p := g.player(id); p != nil && !p.alive && p.ghostVotes > 0 {
+				p.ghostVotes--
+			}
+		}
+		return nil
+	}
+	return errNoVote
 }
 
 // cancelVote removes the vote. After a nomination both people count as not
@@ -164,7 +383,7 @@ func (g *Game) cancelVote() error {
 	return nil
 }
 
-// votesNeeded is half of the players still in the game, rounded up.
+// votesNeeded is half of the players still alive, rounded up.
 func (g *Game) votesNeeded() int {
 	alive := 0
 	for _, p := range g.players() {
@@ -173,6 +392,11 @@ func (g *Game) votesNeeded() int {
 		}
 	}
 	return max(1, (alive+1)/2)
+}
+
+// exileNeeded is half of all players (alive and dead), rounded up.
+func (g *Game) exileNeeded() int {
+	return max(1, (len(g.players())+1)/2)
 }
 
 // candidate is the person to be banished today; a tie at the top saves everyone.
@@ -186,7 +410,7 @@ func (g *Game) candidate() string {
 	best, id := 0, ""
 	for _, n := range g.nominations {
 		switch {
-		case n.open || n.votes < g.votesNeeded():
+		case n.exile || n.open || n.votes < g.votesNeeded():
 		case n.votes > best:
 			best, id = n.votes, n.target
 		case n.votes == best:
@@ -208,5 +432,50 @@ func (g *Game) banish() error {
 		return table.Error("Heute trifft es niemanden.")
 	}
 	g.nominationsOpen = false
+	g.executed = append(g.executed, p.ID)
+	return g.setAlive(p.ID, false)
+}
+
+// execute records an execution (defaulting to the current candidate) without
+// requiring the target to be alive (e.g. Zombuul) and optionally letting them
+// survive (e.g. Fool, Sailor, Devil's Advocate, Pacifist).
+func (g *Game) execute(target string, survives bool) error {
+	if g.phase != Day {
+		return table.ErrPhase
+	}
+	if g.voting() {
+		return errVoteOpen
+	}
+	if target == "" {
+		target = g.candidate()
+	}
+	p := g.player(target)
+	if p == nil {
+		return table.Error("Heute trifft es niemanden.")
+	}
+	g.nominationsOpen = false
+	g.executed = append(g.executed, p.ID)
+	if !survives && p.alive {
+		return g.setAlive(p.ID, false)
+	}
+	return nil
+}
+
+// exile exiles a traveller (does not count as the day's execution).
+func (g *Game) exile(target string) error {
+	if g.phase != Day {
+		return table.ErrPhase
+	}
+	if g.voting() {
+		return errVoteOpen
+	}
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
+	}
+	if !p.traveller || !p.alive {
+		return table.Error("Nur lebende Reisende können ins Exil geschickt werden.")
+	}
+	p.exiled = true
 	return g.setAlive(p.ID, false)
 }

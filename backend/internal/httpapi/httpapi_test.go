@@ -209,3 +209,71 @@ func TestStaticFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
+	srv := newServer(t)
+
+	res, err := http.Get(srv.URL + "/api/botc/catalog?lang=de&team=fabled")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("catalog status = %d", res.StatusCode)
+	}
+	var cat struct {
+		Roles []struct {
+			ID    string `json:"id"`
+			Name  string `json:"name"`
+			Group string `json:"group"`
+		} `json:"roles"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&cat); err != nil {
+		t.Fatal(err)
+	}
+	if len(cat.Roles) == 0 {
+		t.Fatal("expected fabled roles from catalog")
+	}
+	for _, r := range cat.Roles {
+		if r.Group != "fabled" {
+			t.Fatalf("unexpected group %q for %q", r.Group, r.ID)
+		}
+	}
+
+	// Open room, load a BotC script (travellers=true), start, and verify /api/rooms/{code} reports joinable: true.
+	var leader, ada session
+	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
+	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
+	lc := dial(t, srv, leader)
+	st := lc.until(func(m message) bool { return m.State != nil && len(m.State.People) == 2 })
+
+	adaID := ""
+	for _, p := range st.State.People {
+		if !p.Host {
+			adaID = p.ID
+		}
+	}
+
+	script := json.RawMessage(`["washerwoman","imp"]`)
+	lc.send(map[string]any{"type": "setRoleset", "set": script, "lang": "de"})
+	lc.until(func(m message) bool { return len(m.Content) > 0 && strings.Contains(string(m.Content), "washerwoman") })
+
+	lc.send(map[string]any{"type": "assign", "target": adaID, "role": "washerwoman"})
+	lc.send(map[string]any{"type": "start"})
+	lc.until(func(m message) bool { return m.State != nil && m.State.Stage == "running" })
+
+	infoRes, err := http.Get(srv.URL + "/api/rooms/" + leader.Code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer infoRes.Body.Close()
+	var info struct {
+		Joinable bool `json:"joinable"`
+	}
+	if err := json.NewDecoder(infoRes.Body).Decode(&info); err != nil {
+		t.Fatal(err)
+	}
+	if !info.Joinable {
+		t.Fatal("running BotC room with travellers should report joinable=true")
+	}
+}
