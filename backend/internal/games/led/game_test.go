@@ -339,3 +339,156 @@ func TestJoinAndReset(t *testing.T) {
 		t.Error("roles must be cleared after a reset")
 	}
 }
+
+// newHunt returns a started werewolf game in its first night. The pack is p1
+// and p2, p3 is the seer, p4 to p6 have no ability.
+func newHunt(t *testing.T) fixture {
+	t.Helper()
+	g := newTable(t)
+	must(t, g, "L", map[string]string{"type": "pick", "game": "werwoelfe"})
+	g.Game = g.Table.Game().(*Game)
+	for i, r := range []string{"werwolf", "werwolf", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner"} {
+		id := "p" + string(rune('1'+i))
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+		must(t, g, "L", Command{Type: "assign", Target: id, Role: r})
+	}
+	must(t, g, "L", Command{Type: "start"})
+	return g
+}
+
+func TestPackWakesUpInSecret(t *testing.T) {
+	g := newHunt(t)
+	fails(t, g, "p1", Command{Type: "wake", Group: "rudel"})
+	fails(t, g, "L", Command{Type: "wake", Group: "begabte"})
+	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	for _, id := range []string{"L", "p1", "p2"} {
+		if g.space(id) != "den-rudel" {
+			t.Errorf("%s is in %s", id, g.space(id))
+		}
+	}
+	v := g.ViewFor("p1")
+	if v.spaceOf("p2") != "den-rudel" || v.spaceOf("L") != "den-rudel" || v.spaceOf("p3") != "" || len(v.Game.Allies) != 1 {
+		t.Errorf("p1 must see the pack and nobody else: %s", v.json())
+	}
+	for _, id := range []string{"p3", "p4"} {
+		v := g.ViewFor(id)
+		if strings.Contains(v.json(), "den-") || strings.Contains(v.json(), "Höhle") || v.spaceOf("p1") != "" || v.spaceOf("L") != "" {
+			t.Errorf("%s learns about the pack: %s", id, v.json())
+		}
+		fails(t, g, id, Command{Type: "move", Space: "den-rudel"})
+	}
+
+	must(t, g, "L", Command{Type: "sleep", Group: "rudel"})
+	if g.space("p1") != table.ChamberPrefix+"p1" || g.space("L") != table.Hall {
+		t.Error("everybody must go back to sleep")
+	}
+
+	// Out of the game means out of the pack, and no den by day.
+	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
+	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	if g.space("p2") == "den-rudel" {
+		t.Error("p2 must not wake up any more")
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	fails(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	fails(t, g, "p1", Command{Type: "move", Space: "den-rudel"})
+	if g.space("p1") != table.Hall {
+		t.Error("the pack must be at the square in the morning")
+	}
+}
+
+func TestBallot(t *testing.T) {
+	g := newHunt(t)
+	fails(t, g, "L", Command{Type: "openPoll"}) // night
+	must(t, g, "L", Command{Type: "setAlive", Target: "p6", On: false})
+	if g.ViewFor("p4").Game.Players["p6"].Role != "" {
+		t.Error("nobody must learn at night who is out")
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if r := g.ViewFor("p4").Game.Players["p6"].Role; r != "dorfbewohner" {
+		t.Errorf("the role of p6 must be revealed, got %q", r)
+	}
+	fails(t, g, "L", Command{Type: "openNominations", On: true})
+	fails(t, g, "p3", Command{Type: "cast", Target: "p1"})
+	must(t, g, "L", Command{Type: "openPoll"})
+	fails(t, g, "p6", Command{Type: "cast", Target: "p1"}) // no ghost votes here
+	fails(t, g, "p3", Command{Type: "cast", Target: "p6"})
+	fails(t, g, "L", Command{Type: "cast", Target: "p1"})
+	fails(t, g, "L", Command{Type: "nextPhase", From: Day})
+
+	must(t, g, "p3", Command{Type: "cast", Target: "p1"})
+	must(t, g, "p1", Command{Type: "cast", Target: "p3"})
+	for _, id := range []string{"p3", "L"} {
+		poll := g.ViewFor(id).Game.Polls[0]
+		if len(poll.Voters) != 2 || poll.Votes["p1"] != "" || id == "L" && len(poll.Votes) != 0 {
+			t.Errorf("%s sees votes before they are counted: %+v", id, poll)
+		}
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	if g.candidate() != "" {
+		t.Error("a tie must have no winner")
+	}
+	fails(t, g, "L", Command{Type: "banish"})
+
+	must(t, g, "L", Command{Type: "openPoll"})
+	must(t, g, "p3", Command{Type: "cast", Target: "p4"})
+	must(t, g, "p3", Command{Type: "cast"}) // takes it back
+	must(t, g, "p4", Command{Type: "cast", Target: "p1"})
+	must(t, g, "p5", Command{Type: "cast", Target: "p1"})
+	must(t, g, "p2", Command{Type: "cast", Target: "p5"})
+	must(t, g, "L", Command{Type: "closeVote"})
+	if v := g.ViewFor("p5").Game; v.Candidate != "p1" || v.Polls[1].Votes["p2"] != "p5" {
+		t.Errorf("after counting everybody sees the votes: %+v", v)
+	}
+	must(t, g, "L", Command{Type: "banish"})
+	if p := g.ViewFor("p5").Game.Players["p1"]; p.Alive || p.Role != "werwolf" || p.GhostVotes != 0 {
+		t.Errorf("p1 is %+v", p)
+	}
+}
+
+func TestHouseRules(t *testing.T) {
+	g := newHunt(t)
+	fails(t, g, "L", Command{Type: "setRules", Rules: &roleset.Rules{}})
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "reset"})
+	if n := len(g.ViewFor("p1").Spaces); n != 1 {
+		t.Errorf("there are %d spaces without private talks", n)
+	}
+	fails(t, g, "p1", Command{Type: "setRules", Rules: &roleset.Rules{}})
+	must(t, g, "L", Command{Type: "setRules", Rules: &roleset.Rules{Vote: "other", GhostVote: true, Talks: true}})
+	if r := g.ViewFor("p1").Game.Rules; r.Vote != roleset.Ballot || !r.GhostVote || r.Reveal {
+		t.Errorf("rules: %+v", r)
+	}
+	if *g.set.Rules == g.rules {
+		t.Error("house rules of one room must not change the set for others")
+	}
+	must(t, g, "p1", Command{Type: "move", Space: "room-1"})
+
+	// The same role several times, but not more often than the set allows.
+	fails(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "seherin", "werwolf", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "werwolf", "werwolf", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
+	must(t, g, "L", Command{Type: "start"})
+	must(t, g, "L", Command{Type: "setAlive", Target: "p6", On: false})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if g.ViewFor("p1").Game.Players["p6"].Role != "" {
+		t.Error("the role of p6 must stay secret")
+	}
+	must(t, g, "L", Command{Type: "openPoll"})
+	must(t, g, "p6", Command{Type: "cast", Target: "p1"})
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "openPoll"})
+	fails(t, g, "p6", Command{Type: "cast", Target: "p1"}) // used up
+}
+
+func TestUncountedBallotStaysSecret(t *testing.T) {
+	g := newHunt(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "openPoll"})
+	must(t, g, "p3", Command{Type: "cast", Target: "p1"})
+	must(t, g, "L", Command{Type: "end", Side: roleset.Evil})
+	if v := g.ViewFor("p1").Game; len(v.Polls) != 0 || v.Players["p3"].Role != "seherin" {
+		t.Errorf("at the end: %+v", v)
+	}
+}

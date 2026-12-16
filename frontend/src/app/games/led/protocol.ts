@@ -10,6 +10,7 @@ export interface RoleSet {
   name: string;
   intro: string;
   words: Words;
+  rules: Rules;
   sides: Record<Side, string>;
   groups: RoleGroup[];
   setup: Record<string, Record<string, number>>;
@@ -29,10 +30,23 @@ export interface Words {
   banished: string;
 }
 
+export interface Rules {
+  /** One after another with raised hands, or everybody at the same time. */
+  vote: 'nominations' | 'ballot';
+  /** Who is out keeps one vote. */
+  ghostVote: boolean;
+  /** Everybody learns the role of those who are out. */
+  reveal: boolean;
+  /** There are rooms for private talks during the day. */
+  talks: boolean;
+}
+
 export interface RoleGroup {
   id: string;
   name: string;
   side: Side;
+  /** Where the whole group wakes up together, if it does. */
+  den?: string;
 }
 
 export interface Role {
@@ -40,6 +54,8 @@ export interface Role {
   name: string;
   group: string;
   ability: string;
+  /** How many people can have the role, 1 if missing. */
+  max?: number;
   firstNight?: number;
   otherNights?: number;
   hint?: string;
@@ -74,26 +90,40 @@ export interface Nomination {
   votes: number;
 }
 
+/** A vote in which everybody names somebody at the same time. */
+export interface Poll {
+  open: boolean;
+  voters: string[];
+  /** Who votes for whom. Only your own vote until it is counted. */
+  votes: Record<string, string>;
+}
+
 export interface LedState {
   /** Missing in the lobby and after the end. */
   phase?: Phase;
   round: number;
+  rules: Rules;
   players: Record<string, Fate>;
   nominationsOpen: boolean;
   nominations: Nomination[];
+  polls: Poll[];
   votesNeeded: number;
   candidate?: string;
   winner?: Side;
   role?: string;
   messages?: Message[];
+  /** Who you have met in your den. */
+  allies?: string[];
   visits?: Record<string, string[]>;
 }
 
 export type LedCommand =
   | { type: 'whisper'; text: string; target?: string }
-  | { type: 'nominate'; target: string }
+  | { type: 'nominate' | 'cast'; target: string }
   | { type: 'raiseHand' | 'openNominations'; on: boolean }
   | { type: 'setRoleset'; set: RoleSet }
+  | { type: 'setRules'; rules: Rules }
+  | { type: 'wake' | 'sleep'; group: string }
   | { type: 'deal'; roles: string[] }
   | { type: 'assign'; target: string; role: string; shown: string }
   | { type: 'setAlive'; target: string; on: boolean }
@@ -101,6 +131,7 @@ export type LedCommand =
   | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
   | { type: 'nextPhase'; from: Phase }
-  | { type: 'closeVote' | 'cancelVote' | 'banish' | 'gather' };
+  | { type: 'openPoll' | 'closeVote' | 'cancelVote' | 'banish' | 'gather' };
 
 export const CHAMBER_PREFIX = 'chamber-';
+export const DEN_PREFIX = 'den-';

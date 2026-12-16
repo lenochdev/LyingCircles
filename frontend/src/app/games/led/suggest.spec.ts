@@ -16,6 +16,7 @@ const set: RoleSet = {
     banish: '',
     banished: '',
   },
+  rules: { vote: 'nominations', ghostVote: true, reveal: false, talks: true },
   sides: { good: 'A', evil: 'B' },
   groups: [
     { id: 'g', name: 'G', side: 'good' },
@@ -30,6 +31,12 @@ describe('suggestRoles', () => {
     const roles = suggestRoles(set, 3);
     expect(new Set(roles).size).toBe(3);
     expect(roles.filter((id) => id.startsWith('e'))).toHaveLength(1);
+  });
+
+  it('repeats only roles that several people can have', () => {
+    const roles = set.roles.map((role) => (role.id === 'g1' ? { ...role, max: 3 } : role));
+    const suggestion = suggestRoles({ ...set, roles, setup: { 7: { g: 5, e: 2 } } }, 7);
+    expect(suggestion.sort()).toEqual(['e1', 'e2', 'g1', 'g1', 'g1', 'g2', 'g3']);
   });
 
   it('suggests nothing for an unknown number of players', () => {

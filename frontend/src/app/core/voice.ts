@@ -5,6 +5,7 @@ import { RoomRef, request, roomUrl, serverPath } from './sessions';
 export type VoiceStatus = 'off' | 'connecting' | 'on';
 
 const RETRY_MS = 1500;
+const MAX_ATTEMPTS = 4;
 
 /**
  * Keeps the voice connection in the space the person is in. Each space is a
@@ -74,12 +75,22 @@ export class Voice implements OnDestroy {
     if (this.busy) return;
     this.busy = true;
     clearTimeout(this.retry);
+    let attempts = 0;
     try {
       while (this.goal() !== this.roomSpace) {
         const goal = this.goal();
         await this.leave();
         if (goal === undefined) continue;
-        await this.join();
+        try {
+          await this.join();
+        } catch (error) {
+          // The server throws people out of a space they were sent away from,
+          // even while they are still connecting to it.
+          if (this.goal() !== goal) continue;
+          if (++attempts === MAX_ATTEMPTS) throw error;
+          await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+          continue;
+        }
         // The server was ahead of us; the matching state is on its way.
         if (this.roomSpace !== goal) break;
       }

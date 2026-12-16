@@ -63,7 +63,10 @@ func (t *Table) ViewFor(id string) View {
 		v.Seats = append(v.Seats, p.ID)
 	}
 	for _, s := range t.spaces {
-		sv := SpaceView{ID: s.ID, Name: s.Name, Open: s.Open, Locked: s.locked}
+		if s.Hidden && !leads && viewer.Space != s.ID {
+			continue
+		}
+		sv := SpaceView{ID: s.ID, Name: s.Name, Open: s.Open || s.Hidden, Locked: s.locked}
 		if past != nil {
 			sv.Locked = past.locked[s.ID]
 		}

@@ -48,6 +48,8 @@ type player struct {
 	ghostVotes int // votes left once out of the game
 	markers    []string
 	messages   []Message
+	// allies are those who were in the same den.
+	allies []string
 }
 
 // fate is what everybody knew about a player when the night began.
@@ -60,12 +62,14 @@ type Game struct {
 	table.Base
 	table           *table.Table
 	set             *roleset.Set
+	rules           roleset.Rules
 	phase           Phase
 	round           int
 	state           map[string]*player // person id -> player, see players
 	dusk            map[string]fate    // public state during the night, see toNight
 	nominationsOpen bool
 	nominations     []*nomination
+	polls           []*poll
 	visits          map[string][]string // space id -> person ids, today
 	winner          roleset.Side
 }
@@ -83,15 +87,30 @@ func Kind(set *roleset.Set) *table.Kind {
 	}
 }
 
-// use switches to a roleset, which also names the spaces.
+// denPrefix + group id is where a group wakes up together.
+const denPrefix = "den-"
+
+// use switches to a roleset.
 func (g *Game) use(set *roleset.Set) {
-	g.set = set
-	spaces := []table.Space{{ID: table.Hall, Name: set.Words.Hall, Open: true}}
-	for i, name := range set.Words.Rooms {
-		spaces = append(spaces, table.Space{ID: "room-" + strconv.Itoa(i+1), Name: name})
+	g.set, g.rules = set, *set.Rules
+	g.furnish()
+	g.clearRoles()
+}
+
+// furnish creates the spaces as the roleset and the rules want them.
+func (g *Game) furnish() {
+	spaces := []table.Space{{ID: table.Hall, Name: g.set.Words.Hall, Open: true}}
+	if g.rules.Talks {
+		for i, name := range g.set.Words.Rooms {
+			spaces = append(spaces, table.Space{ID: "room-" + strconv.Itoa(i+1), Name: name})
+		}
+	}
+	for _, group := range g.set.Groups {
+		if group.Den != "" {
+			spaces = append(spaces, table.Space{ID: denPrefix + group.ID, Name: group.Den, Hidden: true})
+		}
 	}
 	g.table.SetSpaces(spaces...)
-	g.clearRoles()
 }
 
 func (g *Game) Content() any { return g.set }
@@ -146,6 +165,21 @@ func (g *Game) setRoleset(s *roleset.Set) error {
 	return nil
 }
 
+// setRules changes everything but the way to vote.
+func (g *Game) setRules(r *roleset.Rules) error {
+	if g.table.Stage() != table.Lobby {
+		return table.ErrPhase
+	}
+	if r == nil {
+		return table.ErrCommand
+	}
+	vote := g.rules.Vote
+	g.rules = *r
+	g.rules.Vote = vote
+	g.furnish()
+	return nil
+}
+
 // deal hands out the given roles at random, one per player.
 func (g *Game) deal(roles []string) error {
 	if g.table.Stage() != table.Lobby {
@@ -156,8 +190,10 @@ func (g *Game) deal(roles []string) error {
 		return table.Error("Es müssen genau so viele Rollen wie Mitspielende gewählt sein.")
 	}
 	roles = slices.Clone(roles)
-	for i, id := range roles {
-		if g.set.Role(id) == nil || slices.Contains(roles[:i], id) {
+	count := map[string]int{}
+	for _, id := range roles {
+		count[id]++
+		if r := g.set.Role(id); r == nil || count[id] > r.Limit() {
 			return table.Error("Die Rollenauswahl ist ungültig.")
 		}
 	}
@@ -197,7 +233,7 @@ func (g *Game) Start() error {
 		}
 	}
 	for _, p := range players {
-		p.alive, p.ghostVotes, p.markers, p.messages = true, 0, nil, nil
+		p.alive, p.ghostVotes, p.markers, p.messages, p.allies = true, 0, nil, nil, nil
 	}
 	g.round, g.winner = 1, ""
 	g.resetDay()
@@ -214,7 +250,7 @@ func (g *Game) Reset() {
 // --- running the game ---
 
 func (g *Game) resetDay() {
-	g.nominations, g.nominationsOpen = nil, false
+	g.nominations, g.nominationsOpen, g.polls = nil, false, nil
 	g.visits = map[string][]string{}
 }
 
@@ -230,6 +266,50 @@ func (g *Game) toNight() {
 	g.table.Freeze()
 }
 
+// wake brings a group together in its den, along with the leader who does it.
+func (g *Game) wake(leader *table.Person, group string) error {
+	if g.phase != Night {
+		return table.ErrPhase
+	}
+	if s := g.set.Group(group); s == nil || s.Den == "" {
+		return table.Error("Diese Gruppe wacht nicht gemeinsam auf.")
+	}
+	var awake []*player
+	for _, p := range g.players() {
+		if p.alive && g.set.Role(p.role).Group == group {
+			awake = append(awake, p)
+		}
+	}
+	for _, p := range awake {
+		g.table.Put(p.Person, denPrefix+group)
+		for _, o := range awake {
+			if o != p && !slices.Contains(p.allies, o.ID) {
+				p.allies = append(p.allies, o.ID)
+			}
+		}
+	}
+	g.table.Put(leader, denPrefix+group)
+	return nil
+}
+
+// sleep sends everybody in a den back to where they were.
+func (g *Game) sleep(group string) error {
+	if g.phase != Night {
+		return table.ErrPhase
+	}
+	for _, p := range g.table.Everybody() {
+		if p.Space != denPrefix+group {
+			continue
+		}
+		if g.table.Leads(p) {
+			g.table.Put(p, table.Hall)
+		} else {
+			g.table.Put(p, table.ChamberPrefix+p.ID)
+		}
+	}
+	return nil
+}
+
 // nextPhase ends the given phase. If it is already over, another leader was
 // faster, and ending the next one as well would skip it.
 func (g *Game) nextPhase(from Phase) error {
@@ -239,7 +319,7 @@ func (g *Game) nextPhase(from Phase) error {
 	if from != g.phase {
 		return nil
 	}
-	if g.vote() != nil {
+	if g.voting() {
 		return errVoteOpen
 	}
 	if g.phase == Night {
@@ -266,7 +346,7 @@ func (g *Game) setAlive(target string, alive bool) error {
 		return nil
 	}
 	p.alive, p.ghostVotes = alive, 0
-	if !alive {
+	if !alive && g.rules.GhostVote {
 		p.ghostVotes = 1
 	}
 	return nil
@@ -311,6 +391,9 @@ func (g *Game) end(winner roleset.Side) error {
 	if v := g.vote(); v != nil {
 		v.open = false
 	}
+	if g.poll() != nil {
+		g.cancelVote() // an uncounted vote stays secret
+	}
 	g.phase, g.winner, g.nominationsOpen = None, winner, false
 	g.table.End()
 	return nil
@@ -322,8 +405,8 @@ func (g *Game) CanEnter(_ *table.Person, space string) error {
 	switch {
 	case g.phase == Night || strings.HasPrefix(space, table.ChamberPrefix):
 		return table.Error("Nachts bleiben alle für sich.")
-	case g.nominationsOpen:
-		return table.Error("Während der Nominierungen bleiben alle zusammen.")
+	case g.nominationsOpen || g.poll() != nil:
+		return table.Error("Während der Abstimmung bleiben alle zusammen.")
 	}
 	return nil
 }

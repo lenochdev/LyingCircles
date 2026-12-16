@@ -121,6 +121,9 @@ func (t *Table) Join(id, name string) error {
 // Person returns nil if there is no such person.
 func (t *Table) Person(id string) *Person { return find(t.people, id) }
 
+// Everybody is in the room, whether they play or not.
+func (t *Table) Everybody() []*Person { return slices.Clone(t.people) }
+
 // Players are the people who play, in the order they sit.
 func (t *Table) Players() []*Person { return t.playing(t.seats) }
 

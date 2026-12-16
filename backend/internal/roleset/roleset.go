@@ -27,6 +27,7 @@ type Set struct {
 	Text   string          `json:"text"`
 	Intro  string          `json:"intro"`
 	Words  Words           `json:"words"`
+	Rules  *Rules          `json:"rules"`
 	Sides  map[Side]string `json:"sides"`
 	Groups []Group         `json:"groups"`
 	// Setup maps a player count to the suggested number of roles per group.
@@ -52,10 +53,34 @@ type Words struct {
 	Banished string `json:"banished"`
 }
 
+// Vote is how people decide whom to banish.
+type Vote string
+
+const (
+	// Nominations are put to the vote one after another, with raised hands.
+	Nominations Vote = "nominations"
+	// Ballot means that everybody names somebody at the same time.
+	Ballot Vote = "ballot"
+)
+
+// Rules are what differs between games of this kind. Leaders can change all
+// but the vote.
+type Rules struct {
+	Vote Vote `json:"vote"`
+	// GhostVote leaves one vote to those who are out of the game.
+	GhostVote bool `json:"ghostVote"`
+	// Reveal shows the role of those who are out of the game.
+	Reveal bool `json:"reveal"`
+	// Talks opens the rooms for private talks during the day.
+	Talks bool `json:"talks"`
+}
+
 type Group struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Side Side   `json:"side"`
+	// Den is the place where the whole group wakes up together, if it does.
+	Den string `json:"den,omitempty"`
 }
 
 type Role struct {
@@ -63,6 +88,8 @@ type Role struct {
 	Name    string `json:"name"`
 	Group   string `json:"group"`
 	Ability string `json:"ability"`
+	// Max is how many people can have the role, 1 by default.
+	Max int `json:"max,omitempty"`
 	// FirstNight and OtherNights are positions in the night order, 0 = sleeps.
 	FirstNight  int `json:"firstNight,omitempty"`
 	OtherNights int `json:"otherNights,omitempty"`
@@ -77,7 +104,7 @@ const (
 )
 
 // Complete fills in what a set does not say. Sets used to be written for the
-// observatory only, so its words are the default.
+// observatory only, so its words and rules are the default.
 func (s *Set) Complete() {
 	w, def := &s.Words, sternwarte.Words
 	for _, f := range []struct{ word, def *string }{
@@ -89,7 +116,13 @@ func (s *Set) Complete() {
 	if w.Rooms == nil {
 		w.Rooms = def.Rooms
 	}
+	if s.Rules == nil {
+		s.Rules = sternwarte.Rules
+	}
 }
+
+// Limit is how many people can have the role.
+func (r *Role) Limit() int { return max(1, r.Max) }
 
 // Players returns the smallest and largest group the set has a suggestion for.
 func (s *Set) Players() (lo, hi int) {
@@ -110,6 +143,9 @@ func (s *Set) Validate() error {
 	if s.Sides[Good] == "" || s.Sides[Evil] == "" {
 		return errors.New("Rollenset braucht Namen für die Seiten good und evil")
 	}
+	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
+		return errors.New("rules braucht für vote nominations oder ballot")
+	}
 	w := s.Words
 	if len(w.Rooms) > maxRooms {
 		return fmt.Errorf("Rollenset darf höchstens %d Nebenräume haben", maxRooms)
@@ -127,12 +163,15 @@ func (s *Set) Validate() error {
 		if g.ID == "" || g.Name == "" || !g.Side.Valid() {
 			return fmt.Errorf("Gruppe %q ist unvollständig", g.ID)
 		}
+		if utf8.RuneCountInString(g.Den) > maxWordLen {
+			return fmt.Errorf("Der Nachtraum der Gruppe %q hat einen zu langen Namen", g.ID)
+		}
 		if groups[g.ID] {
 			return fmt.Errorf("Gruppe %q ist doppelt", g.ID)
 		}
 		groups[g.ID] = true
 	}
-	roles := map[string]bool{}
+	roles, available := map[string]bool{}, map[string]int{}
 	for _, r := range s.Roles {
 		if r.ID == "" || r.Name == "" || r.Ability == "" {
 			return fmt.Errorf("Rolle %q ist unvollständig", r.ID)
@@ -144,17 +183,27 @@ func (s *Set) Validate() error {
 			return fmt.Errorf("Rolle %q gehört zur unbekannten Gruppe %q", r.ID, r.Group)
 		}
 		roles[r.ID] = true
+		available[r.Group] += r.Limit()
 	}
 	for n, counts := range s.Setup {
 		sum := 0
 		for id, c := range counts {
-			if !groups[id] || c < 0 {
+			if !groups[id] || c < 0 || c > available[id] {
 				return fmt.Errorf("Aufteilung für %d Personen ist ungültig", n)
 			}
 			sum += c
 		}
 		if sum != n {
 			return fmt.Errorf("Aufteilung für %d Personen ergibt %d Rollen", n, sum)
+		}
+	}
+	return nil
+}
+
+func (s *Set) Group(id string) *Group {
+	for i := range s.Groups {
+		if s.Groups[i].ID == id {
+			return &s.Groups[i]
 		}
 	}
 	return nil
@@ -172,10 +221,13 @@ func (s *Set) Role(id string) *Role {
 //go:embed *.json
 var files embed.FS
 
-var sternwarte = load("sternwarte")
+var (
+	sternwarte = load("sternwarte")
+	builtin    = []*Set{sternwarte, load("werwoelfe"), load("mafia")}
+)
 
 // Builtin returns the sets that ship with the server.
-func Builtin() []*Set { return []*Set{sternwarte} }
+func Builtin() []*Set { return builtin }
 
 func load(id string) *Set {
 	b, err := files.ReadFile(id + ".json")

@@ -79,6 +79,7 @@ export class LedGame {
 
   protected readonly info = computed(() => {
     const hands = new Set(this.led.vote()?.hands);
+    const voters = new Set(this.led.poll()?.voters);
     const words = this.led.set()?.words;
     return (person: Person): SeatInfo => {
       const player = this.led.player(person.id);
@@ -87,8 +88,12 @@ export class LedGame {
       const raised = hands.has(person.id);
       return {
         lit: alive,
-        status: [(alive ? words?.alive : words?.dead) ?? '', raised ? 'Hand gehoben' : ''],
-        badge: raised ? '✋' : undefined,
+        status: [
+          (alive ? words?.alive : words?.dead) ?? '',
+          raised ? 'Hand gehoben' : '',
+          voters.has(person.id) ? 'hat gewählt' : '',
+        ],
+        badge: raised ? '✋' : voters.has(person.id) ? '✓' : undefined,
         label: role?.name,
         tone: role && (this.led.isEvil(role) ? 'evil' : 'good'),
         note: player?.markers?.join(', '),
@@ -101,8 +106,8 @@ export class LedGame {
     if (this.led.state()?.phase === 'night') {
       return 'Nachts bleibst du für dich, bis dich die Spielleitung besucht.';
     }
-    if (this.led.state()?.nominationsOpen) {
-      return 'Während der Nominierungen bleiben alle zusammen.';
+    if (this.led.state()?.nominationsOpen || this.led.poll()) {
+      return 'Während der Abstimmung bleiben alle zusammen.';
     }
     return null;
   });

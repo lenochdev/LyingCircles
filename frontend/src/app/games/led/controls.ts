@@ -26,12 +26,12 @@ import { LedCommand } from './protocol';
             <p class="text-muted text-sm text-pretty">
               Was du nachts änderst, sehen die anderen erst am Morgen.
             </p>
-          } @else if (led.vote()) {
+          } @else if (led.vote() || led.poll()) {
             <button type="button" class="btn btn-primary" (click)="send({ type: 'closeVote' })">
               Auszählen
             </button>
             <button type="button" class="btn" (click)="send({ type: 'cancelVote' })">
-              Nominierung für ungültig erklären
+              {{ led.poll() ? 'Wahl abbrechen' : 'Nominierung für ungültig erklären' }}
             </button>
           } @else {
             @if (state.candidate) {
@@ -44,13 +44,19 @@ import { LedCommand } from './protocol';
                 {{ store.name(state.candidate) }} {{ led.set()?.words?.banish }}
               </button>
             }
-            <button
-              type="button"
-              class="btn"
-              (click)="send({ type: 'openNominations', on: !state.nominationsOpen })"
-            >
-              {{ state.nominationsOpen ? 'Nominierungen schließen' : 'Nominierungen öffnen' }}
-            </button>
+            @if (state.rules.vote === 'ballot') {
+              <button type="button" class="btn" (click)="send({ type: 'openPoll' })">
+                {{ state.polls.length ? 'Noch einmal wählen lassen' : 'Wahl eröffnen' }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn"
+                (click)="send({ type: 'openNominations', on: !state.nominationsOpen })"
+              >
+                {{ state.nominationsOpen ? 'Nominierungen schließen' : 'Nominierungen öffnen' }}
+              </button>
+            }
             <button type="button" class="btn" (click)="send({ type: 'gather' })">
               Alle zusammenrufen
             </button>

@@ -8,7 +8,22 @@ import {
 } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
-import { Player } from './protocol';
+import { DEN_PREFIX, Player, Role } from './protocol';
+
+/** Somebody who wakes up alone, or a group that does so together. */
+interface Entry {
+  id: string;
+  order: number;
+  title: string;
+  who: string;
+  /** Set if the person is already out of the game. */
+  out: boolean;
+  texts: string[];
+  hints: string[];
+  player?: Player;
+  group?: string;
+  awake?: boolean;
+}
 
 /** Who wakes up tonight, in order, plus what the leader needs to know for it. */
 @Component({
@@ -17,35 +32,48 @@ import { Player } from './protocol';
     <section class="panel" aria-labelledby="night-title">
       <h2 id="night-title" class="panel-title">Ablauf der Nacht</h2>
       <ol class="space-y-3">
-        @for (entry of entries(); track entry.person.id) {
+        @for (entry of entries(); track entry.id) {
           <li class="flex items-start gap-3">
             <input
               type="checkbox"
               class="accent-lamp mt-1 size-5 shrink-0"
-              [checked]="done().has(entry.person.id)"
-              [attr.aria-label]="entry.person.name + ' erledigt'"
-              (change)="check(entry.person.id)"
+              [checked]="done().has(entry.id)"
+              [attr.aria-label]="entry.who + ' erledigt'"
+              (change)="check(entry.id)"
             />
             <div class="min-w-0 flex-1">
               <p class="font-medium">
-                {{ entry.role.name }}: {{ entry.person.name }}
-                @if (!entry.person.alive) {
+                {{ entry.title }}: {{ entry.who }}
+                @if (entry.out) {
                   <span class="text-muted font-normal">({{ led.set()?.words?.dead }})</span>
                 }
               </p>
-              <p class="text-muted text-sm text-pretty">{{ entry.role.ability }}</p>
-              @if (entry.role.hint) {
-                <p class="mt-1 text-sm text-pretty">{{ entry.role.hint }}</p>
+              @for (text of entry.texts; track $index) {
+                <p class="text-muted text-sm text-pretty">{{ text }}</p>
+              }
+              @for (hint of entry.hints; track $index) {
+                <p class="mt-1 text-sm text-pretty">{{ hint }}</p>
               }
             </div>
-            <button
-              type="button"
-              class="btn text-sm"
-              [attr.aria-label]="entry.person.name + ' besuchen'"
-              (click)="visit(entry.person)"
-            >
-              Besuchen
-            </button>
+            @if (entry.group; as group) {
+              <button
+                type="button"
+                class="btn text-sm"
+                [attr.aria-label]="entry.title + (entry.awake ? ' schlafen lassen' : ' wecken')"
+                (click)="led.send({ type: entry.awake ? 'sleep' : 'wake', group })"
+              >
+                {{ entry.awake ? 'Schlafen lassen' : 'Wecken' }}
+              </button>
+            } @else if (entry.player; as player) {
+              <button
+                type="button"
+                class="btn text-sm"
+                [attr.aria-label]="player.name + ' besuchen'"
+                (click)="visit(player)"
+              >
+                Besuchen
+              </button>
+            }
           </li>
         } @empty {
           <li class="text-muted">Heute Nacht wacht niemand auf.</li>
@@ -72,20 +100,9 @@ export class NightList {
 
   readonly picked = output<string>();
 
-  protected readonly entries = computed(() => {
-    const first = this.led.state()?.round === 1;
-    return this.led
-      .players()
-      .flatMap((person) => {
-        const role = this.led.role(person.shown ?? person.role);
-        const actual = this.led.role(person.role);
-        const order = (first ? role?.firstNight : role?.otherNights) ?? 0;
-        if (!role || !actual || order === 0) return [];
-        const name = role === actual ? role.name : `${actual.name} (glaubt: ${role.name})`;
-        return [{ person, order, role: { ...role, name } }];
-      })
-      .sort((a, b) => a.order - b.order);
-  });
+  protected readonly entries = computed<Entry[]>(() =>
+    [...this.alone(), ...this.together()].sort((a, b) => a.order - b.order),
+  );
 
   protected readonly visits = computed(() =>
     Object.entries(this.led.state()?.visits ?? {}).map(([space, people]) => ({
@@ -108,8 +125,61 @@ export class NightList {
     });
   }
 
-  protected visit(person: Player): void {
-    if (person.space) this.store.send({ type: 'move', space: person.space });
-    this.picked.emit(person.id);
+  protected visit(player: Player): void {
+    if (player.space) this.store.send({ type: 'move', space: player.space });
+    this.picked.emit(player.id);
+  }
+
+  private order(role: Role | undefined): number {
+    const first = this.led.state()?.round === 1;
+    return (first ? role?.firstNight : role?.otherNights) ?? 0;
+  }
+
+  private den(role: Role | undefined): string | undefined {
+    return this.led.set()?.groups.find((group) => group.id === role?.group)?.den;
+  }
+
+  private alone(): Entry[] {
+    return this.led.players().flatMap((player) => {
+      const role = this.led.role(player.shown ?? player.role);
+      const actual = this.led.role(player.role);
+      const order = this.order(role);
+      if (!role || !actual || order === 0 || this.den(actual)) return [];
+      return {
+        id: player.id,
+        order,
+        title: role === actual ? role.name : `${actual.name} (glaubt: ${role.name})`,
+        who: player.name,
+        out: !player.alive,
+        texts: [role.ability],
+        hints: role.hint ? [role.hint] : [],
+        player,
+      };
+    });
+  }
+
+  private together(): Entry[] {
+    const groups = this.led.set()?.groups.filter((group) => group.den) ?? [];
+    return groups.flatMap((group) => {
+      const members = this.led
+        .players()
+        .filter((player) => player.alive && this.led.role(player.role)?.group === group.id);
+      const roles = [...new Set(members.map((player) => this.led.role(player.role)))].filter(
+        (role) => role !== undefined,
+      );
+      const order = Math.min(...roles.map((role) => this.order(role)).filter(Boolean));
+      if (!Number.isFinite(order)) return [];
+      return {
+        id: DEN_PREFIX + group.id,
+        order,
+        title: group.name,
+        who: members.map((player) => player.name).join(', '),
+        out: false,
+        texts: roles.map((role) => `${role.name}: ${role.ability}`),
+        hints: roles.flatMap((role) => (role.hint ? `${role.name}: ${role.hint}` : [])),
+        group: group.id,
+        awake: members.some((player) => player.space === DEN_PREFIX + group.id),
+      };
+    });
   }
 }

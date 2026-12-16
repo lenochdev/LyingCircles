@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 
 /** The own role. It can be covered, e.g. while sharing the screen. */
@@ -22,6 +23,9 @@ import { Led } from './led';
           <p class="mt-1 text-2xl font-bold">{{ role.name }}</p>
           <p [class.text-evil]="evil()" [class.text-good]="!evil()">{{ side() }}</p>
           <p class="mt-2 text-pretty">{{ role.ability }}</p>
+          @if (allies(); as allies) {
+            <p class="mt-2 text-pretty">Außer dir gehören dazu: {{ allies }}</p>
+          }
         }
       </section>
     }
@@ -29,10 +33,17 @@ import { Led } from './led';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleCard {
+  private readonly store = inject(RoomStore);
   private readonly led = inject(Led);
 
   protected readonly open = signal(true);
   protected readonly role = computed(() => this.led.role(this.led.state()?.role));
+  protected readonly allies = computed(() =>
+    this.led
+      .state()
+      ?.allies?.map((id) => this.store.name(id))
+      .join(', '),
+  );
   protected readonly evil = computed(() => {
     const role = this.role();
     return role !== undefined && this.led.isEvil(role);

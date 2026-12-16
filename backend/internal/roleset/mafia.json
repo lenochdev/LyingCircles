@@ -1,0 +1,99 @@
+{
+  "id": "mafia",
+  "name": "Mafia",
+  "text": "Wie Werwölfe, aber in der Großstadt: Tagsüber könnt ihr euch in Hinterzimmer zurückziehen, Absprachen treffen und Deals aushandeln.",
+  "intro": "Die Mafia hat die Stadt unterwandert. Jede Nacht trifft sie sich und lässt eine Person verschwinden. Am Tag verhandelt ihr, auch unter vier Augen, und wählt jemanden, der die Stadt verlassen muss. Die Stadt gewinnt, wenn niemand von der Mafia übrig ist. Die Mafia gewinnt, sobald es mindestens so viele sind wie alle anderen.",
+  "words": {
+    "hall": "Rathaus",
+    "rooms": ["Billardsalon", "Hafenkneipe", "Friseurladen", "Tiefgarage", "Oper", "Hotelbar"],
+    "chamber": "Wohnung",
+    "alive": "in der Stadt",
+    "dead": "ausgeschieden",
+    "kill": "Ausscheiden lassen",
+    "revive": "Zurückholen",
+    "banish": "ausweisen",
+    "banished": "ausgewiesen"
+  },
+  "rules": { "vote": "ballot", "ghostVote": false, "reveal": true, "talks": true },
+  "sides": { "good": "Stadt", "evil": "Mafia" },
+  "groups": [
+    { "id": "ermittelnde", "name": "Ermittelnde", "side": "good" },
+    { "id": "buerger", "name": "Bürgerschaft", "side": "good" },
+    { "id": "mafia", "name": "Mafia", "side": "evil", "den": "Hinterzimmer" }
+  ],
+  "setup": {
+    "6": { "ermittelnde": 2, "buerger": 3, "mafia": 1 },
+    "7": { "ermittelnde": 3, "buerger": 2, "mafia": 2 },
+    "8": { "ermittelnde": 3, "buerger": 3, "mafia": 2 },
+    "9": { "ermittelnde": 3, "buerger": 4, "mafia": 2 },
+    "10": { "ermittelnde": 4, "buerger": 4, "mafia": 2 },
+    "11": { "ermittelnde": 4, "buerger": 4, "mafia": 3 },
+    "12": { "ermittelnde": 5, "buerger": 4, "mafia": 3 },
+    "13": { "ermittelnde": 5, "buerger": 5, "mafia": 3 },
+    "14": { "ermittelnde": 5, "buerger": 6, "mafia": 3 },
+    "15": { "ermittelnde": 6, "buerger": 5, "mafia": 4 },
+    "16": { "ermittelnde": 6, "buerger": 6, "mafia": 4 },
+    "17": { "ermittelnde": 6, "buerger": 7, "mafia": 4 },
+    "18": { "ermittelnde": 6, "buerger": 8, "mafia": 4 },
+    "19": { "ermittelnde": 7, "buerger": 7, "mafia": 5 },
+    "20": { "ermittelnde": 7, "buerger": 8, "mafia": 5 }
+  },
+  "roles": [
+    {
+      "id": "kommissarin", "name": "Kommissarin", "group": "ermittelnde", "firstNight": 40, "otherNights": 40,
+      "ability": "Überprüfe jede Nacht eine Person. Du erfährst, ob sie zur Mafia gehört."
+    },
+    {
+      "id": "aerztin", "name": "Ärztin", "group": "ermittelnde", "firstNight": 10, "otherNights": 10,
+      "ability": "Wache jede Nacht bei einer Person. Die Mafia kann sie in dieser Nacht nicht verschwinden lassen. Dich selbst kannst du nur einmal schützen."
+    },
+    {
+      "id": "leibwaechter", "name": "Leibwächter", "group": "ermittelnde", "firstNight": 11, "otherNights": 11,
+      "ability": "Begleite jede Nacht eine andere Person. Trifft es sie, scheidest du an ihrer Stelle aus."
+    },
+    {
+      "id": "reporterin", "name": "Reporterin", "group": "ermittelnde", "firstNight": 45, "otherNights": 45,
+      "ability": "Einmal pro Partie, nachts: Nenne eine Person. Am Morgen erfahren alle ihre Rolle.",
+      "hint": "Lies die Schlagzeile vor, bevor die Verhandlung beginnt."
+    },
+    {
+      "id": "zeugin", "name": "Zeugin", "group": "ermittelnde", "firstNight": 46,
+      "ability": "In der ersten Nacht erfährst du den Namen einer Person, die zur Stadt gehört."
+    },
+    {
+      "id": "barkeeper", "name": "Barkeeper", "group": "ermittelnde", "firstNight": 5, "otherNights": 5,
+      "ability": "Spendiere jede Nacht einer anderen Person einen Drink. Ihre Fähigkeit wirkt in dieser Nacht nicht.",
+      "hint": "Trifft er jemanden von der Mafia, arbeiten die übrigen trotzdem. Ist es die letzte Person der Mafia, passiert nichts."
+    },
+    {
+      "id": "raecherin", "name": "Rächerin", "group": "ermittelnde", "firstNight": 35, "otherNights": 35,
+      "ability": "Einmal pro Partie, nachts: Lass eine Person ausscheiden. Gehörte sie zur Stadt, scheidest du in der nächsten Nacht selbst aus."
+    },
+    {
+      "id": "buergermeister", "name": "Bürgermeister", "group": "ermittelnde",
+      "ability": "Einmal pro Partie darfst du dich vor dem Auszählen zu erkennen geben. Bei einem Gleichstand entscheidest dann du.",
+      "hint": "Stell bei einem Gleichstand selbst ein, wer ausscheidet."
+    },
+    {
+      "id": "buergerin", "name": "Bürgerin", "group": "buerger", "max": 12,
+      "ability": "Du hast keine besondere Fähigkeit, aber eine Stimme und gute Kontakte. Nutze beides."
+    },
+    {
+      "id": "mafioso", "name": "Mafioso", "group": "mafia", "max": 5, "firstNight": 20, "otherNights": 20,
+      "ability": "Du triffst dich nachts mit der Mafia. Gemeinsam wählt ihr eine Person, die verschwindet."
+    },
+    {
+      "id": "patin", "name": "Patin", "group": "mafia", "firstNight": 20, "otherNights": 20,
+      "ability": "Du triffst dich nachts mit der Mafia. Die Kommissarin erfährt über dich, dass du zur Stadt gehörst."
+    },
+    {
+      "id": "anwalt", "name": "Anwalt", "group": "mafia", "firstNight": 20, "otherNights": 20,
+      "ability": "Du triffst dich nachts mit der Mafia. Einmal pro Partie darfst du nach dem Auszählen verhindern, dass eine Person gehen muss.",
+      "hint": "Frag nach jeder Wahl, ob jemand Einspruch erhebt, ohne zu sagen, wer das könnte."
+    },
+    {
+      "id": "spitzel", "name": "Spitzel", "group": "mafia", "firstNight": 20, "otherNights": 20,
+      "ability": "Du triffst dich nachts mit der Mafia. Frag jede Nacht nach einer Person. Du erfährst, ob sie eine besondere Fähigkeit hat."
+    }
+  ]
+}

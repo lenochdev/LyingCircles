@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
-import { RoleSet } from './protocol';
+import { HouseRules } from './house-rules';
+import { Role, RoleSet } from './protocol';
 import { suggestRoles } from './suggest';
 
 /** Where the leaders pick the roles, deal them and start the game. */
 @Component({
   selector: 'app-role-setup',
+  imports: [HouseRules],
   template: `
     @if (led.set(); as set) {
       <section class="panel" aria-labelledby="roles-title">
@@ -31,6 +33,7 @@ import { suggestRoles } from './suggest';
         >
           Zufällige Auswahl
         </button>
+        <app-house-rules />
         @if (!hasSuggestion()) {
           <p class="text-muted mt-2 text-sm">
             Für {{ players().length }} Personen hat dieses Set keinen Vorschlag.
@@ -46,14 +49,40 @@ import { suggestRoles } from './suggest';
               {{ group.name }}: {{ group.count
               }}{{ group.wanted === undefined ? '' : ' von ' + group.wanted }}
             </legend>
+            @for (role of group.common; track role.id) {
+              <div class="mt-1 flex items-center gap-1">
+                <span class="min-w-0 flex-1 truncate" [title]="role.ability">{{ role.name }}</span>
+                <button
+                  type="button"
+                  class="btn btn-quiet"
+                  [disabled]="!chosen().get(role.id)"
+                  [attr.aria-label]="role.name + ' weniger'"
+                  (click)="change(role, -1)"
+                >
+                  −
+                </button>
+                <output class="w-6 text-center" [attr.aria-label]="role.name">{{
+                  chosen().get(role.id) ?? 0
+                }}</output>
+                <button
+                  type="button"
+                  class="btn btn-quiet"
+                  [disabled]="(chosen().get(role.id) ?? 0) >= (role.max ?? 1)"
+                  [attr.aria-label]="role.name + ' mehr'"
+                  (click)="change(role, 1)"
+                >
+                  +
+                </button>
+              </div>
+            }
             <div class="mt-1 grid grid-cols-2 gap-x-3">
-              @for (role of group.roles; track role.id) {
+              @for (role of group.single; track role.id) {
                 <label class="flex min-h-8 items-center gap-2" [title]="role.ability">
                   <input
                     type="checkbox"
                     class="accent-lamp size-4 shrink-0"
                     [checked]="chosen().has(role.id)"
-                    (change)="toggle(role.id)"
+                    (change)="change(role, chosen().has(role.id) ? -1 : 1)"
                   />
                   <span class="min-w-0 truncate">{{ role.name }}</span>
                 </label>
@@ -75,7 +104,7 @@ import { suggestRoles } from './suggest';
           </button>
         </div>
         <p class="text-muted mt-2 text-sm text-pretty">
-          {{ chosen().size }} Rollen für {{ players().length }} Personen gewählt. Nach dem Verteilen
+          {{ total() }} Rollen für {{ players().length }} Personen gewählt. Nach dem Verteilen
           kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst.
         </p>
       </section>
@@ -88,13 +117,16 @@ export class RoleSetup {
   protected readonly led = inject(Led);
 
   protected readonly players = this.led.players;
-  /** Starts empty with every other set. */
-  protected readonly chosen = linkedSignal<RoleSet | null, ReadonlySet<string>>({
+  /** How often each role is in the game. Starts empty with every other set. */
+  protected readonly chosen = linkedSignal<RoleSet | null, ReadonlyMap<string, number>>({
     source: this.led.set,
-    computation: () => new Set(),
+    computation: () => new Map(),
   });
+  protected readonly total = computed(() =>
+    [...this.chosen().values()].reduce((sum, n) => sum + n, 0),
+  );
   protected readonly canDeal = computed(
-    () => this.players().length > 0 && this.chosen().size === this.players().length,
+    () => this.players().length > 0 && this.total() === this.players().length,
   );
   protected readonly dealt = computed(
     () => this.players().length > 0 && this.players().every((p) => p.role),
@@ -107,27 +139,37 @@ export class RoleSetup {
       const roles = set?.roles.filter((role) => role.group === group.id) ?? [];
       return {
         ...group,
-        roles,
-        count: roles.filter((role) => this.chosen().has(role.id)).length,
+        common: roles.filter((role) => (role.max ?? 1) > 1),
+        single: roles.filter((role) => (role.max ?? 1) === 1),
+        count: roles.reduce((sum, role) => sum + (this.chosen().get(role.id) ?? 0), 0),
         wanted: this.split() && (this.split()?.[group.id] ?? 0),
       };
     });
   });
 
-  protected toggle(id: string): void {
+  protected change(role: Role, by: number): void {
     this.chosen.update((chosen) => {
-      const next = new Set(chosen);
-      if (!next.delete(id)) next.add(id);
+      const next = new Map(chosen);
+      const count = (next.get(role.id) ?? 0) + by;
+      if (count > 0) next.set(role.id, count);
+      else next.delete(role.id);
       return next;
     });
   }
 
   protected suggest(set: RoleSet): void {
-    this.chosen.set(new Set(suggestRoles(set, this.players().length)));
+    const chosen = new Map<string, number>();
+    for (const id of suggestRoles(set, this.players().length)) {
+      chosen.set(id, (chosen.get(id) ?? 0) + 1);
+    }
+    this.chosen.set(chosen);
   }
 
   protected deal(): void {
-    this.led.send({ type: 'deal', roles: [...this.chosen()] });
+    this.led.send({
+      type: 'deal',
+      roles: [...this.chosen()].flatMap(([id, count]) => Array<string>(count).fill(id)),
+    });
   }
 
   protected async load(event: Event): Promise<void> {

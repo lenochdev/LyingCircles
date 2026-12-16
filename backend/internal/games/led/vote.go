@@ -3,12 +3,16 @@ package led
 import (
 	"slices"
 
+	"lyingcircles.com/internal/ballot"
+	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/table"
 )
 
 const (
 	errVoteOpen = table.Error("Es läuft noch eine Abstimmung.")
 	errNoVote   = table.Error("Es läuft keine Abstimmung.")
+
+	errNoVotesLeft = table.Error("Du hast keine Stimme mehr.")
 )
 
 type nomination struct {
@@ -16,6 +20,52 @@ type nomination struct {
 	hands      map[string]bool
 	open       bool
 	votes      int
+}
+
+// poll is a vote in which everybody names somebody at the same time.
+type poll struct {
+	votes ballot.Ballot
+	open  bool
+}
+
+// voting reports whether any kind of vote is going on.
+func (g *Game) voting() bool { return g.vote() != nil || g.poll() != nil }
+
+func (g *Game) poll() *poll {
+	if n := len(g.polls); n > 0 && g.polls[n-1].open {
+		return g.polls[n-1]
+	}
+	return nil
+}
+
+func (g *Game) openPoll() error {
+	if g.phase != Day || g.rules.Vote != roleset.Ballot {
+		return table.ErrPhase
+	}
+	if g.poll() != nil {
+		return errVoteOpen
+	}
+	g.polls = append(g.polls, &poll{votes: ballot.Ballot{}, open: true})
+	g.table.Gather()
+	return nil
+}
+
+// cast votes for somebody, or takes the vote back if target is empty.
+func (g *Game) cast(p *player, target string) error {
+	v := g.poll()
+	if v == nil {
+		return errNoVote
+	}
+	if !p.alive && p.ghostVotes == 0 {
+		return errNoVotesLeft
+	}
+	if target != "" {
+		if t := g.player(target); t == nil || !t.alive {
+			return table.Error("Für diese Person kannst du nicht stimmen.")
+		}
+	}
+	v.votes.Cast(p.ID, target)
+	return nil
 }
 
 func (g *Game) vote() *nomination {
@@ -29,7 +79,7 @@ func (g *Game) vote() *nomination {
 
 // openNominations calls everybody together, where they stay until closed.
 func (g *Game) openNominations(open bool) error {
-	if g.phase != Day {
+	if g.phase != Day || g.rules.Vote != roleset.Nominations {
 		return table.ErrPhase
 	}
 	if g.vote() != nil {
@@ -72,7 +122,7 @@ func (g *Game) raiseHand(p *player, up bool) error {
 		return errNoVote
 	}
 	if up && !p.alive && p.ghostVotes == 0 {
-		return table.Error("Du hast keine Stimme mehr.")
+		return errNoVotesLeft
 	}
 	if up {
 		v.hands[p.ID] = true
@@ -83,12 +133,19 @@ func (g *Game) raiseHand(p *player, up bool) error {
 }
 
 func (g *Game) closeVote() error {
-	v := g.vote()
-	if v == nil {
+	var voters []string
+	if v := g.vote(); v != nil {
+		for id := range v.hands {
+			voters = append(voters, id)
+		}
+		v.open, v.votes = false, len(v.hands)
+	} else if v := g.poll(); v != nil {
+		voters = v.votes.Voters()
+		v.open = false
+	} else {
 		return errNoVote
 	}
-	v.open, v.votes = false, len(v.hands)
-	for id := range v.hands {
+	for _, id := range voters {
 		if p := g.player(id); p != nil && !p.alive {
 			p.ghostVotes--
 		}
@@ -96,11 +153,13 @@ func (g *Game) closeVote() error {
 	return nil
 }
 
-// cancelVote removes the nomination, so both people count as not nominated.
+// cancelVote removes the vote. After a nomination both people count as not
+// nominated.
 func (g *Game) cancelVote() error {
-	if g.vote() == nil {
+	if !g.voting() {
 		return errNoVote
 	}
+	g.polls = slices.DeleteFunc(g.polls, func(v *poll) bool { return v.open })
 	g.nominations = slices.DeleteFunc(g.nominations, func(n *nomination) bool { return n.open })
 	return nil
 }
@@ -118,6 +177,12 @@ func (g *Game) votesNeeded() int {
 
 // candidate is the person to be banished today; a tie at the top saves everyone.
 func (g *Game) candidate() string {
+	if g.rules.Vote == roleset.Ballot {
+		if n := len(g.polls); n > 0 && !g.polls[n-1].open {
+			return g.polls[n-1].votes.Winner()
+		}
+		return ""
+	}
 	best, id := 0, ""
 	for _, n := range g.nominations {
 		switch {
@@ -135,7 +200,7 @@ func (g *Game) banish() error {
 	if g.phase != Day {
 		return table.ErrPhase
 	}
-	if g.vote() != nil {
+	if g.voting() {
 		return errVoteOpen
 	}
 	p := g.player(g.candidate())

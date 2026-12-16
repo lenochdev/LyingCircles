@@ -13,11 +13,16 @@ const (
 	ChamberPrefix = "chamber-"
 )
 
+const errNoSpace = Error("Diesen Raum gibt es nicht.")
+
 // Space is a place where people hear each other and nobody else.
 type Space struct {
 	ID, Name string
 	// Open spaces have no door to lock.
 	Open bool
+	// Hidden spaces are only known to the leaders and to those inside. Nobody
+	// can enter them without being sent.
+	Hidden bool
 }
 
 type space struct {
@@ -78,13 +83,17 @@ func (t *Table) Put(p *Person, space string) {
 // Move is for people who go somewhere, or who are sent there by a leader.
 func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	if !t.exists(to) {
-		return Error("Diesen Raum gibt es nicht.")
+		return errNoSpace
 	}
 	if !byLeader {
+		s := t.space(to)
+		if s != nil && s.Hidden {
+			return errNoSpace
+		}
 		if err := t.game.CanEnter(p, to); err != nil {
 			return err
 		}
-		if s := t.space(to); s != nil && s.locked && p.Space != to {
+		if s != nil && s.locked && p.Space != to {
 			return Error("Die Tür ist verschlossen.")
 		}
 	}
@@ -105,7 +114,7 @@ func (t *Table) unlockEmpty() {
 
 func (t *Table) lock(p *Person, id string, locked bool) error {
 	s := t.space(id)
-	if s == nil || s.Open {
+	if s == nil || s.Open || s.Hidden {
 		return Error("Dieser Raum hat kein Schloss.")
 	}
 	byLeader := t.Leads(p)

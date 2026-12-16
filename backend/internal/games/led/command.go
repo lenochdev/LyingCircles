@@ -9,17 +9,19 @@ import (
 
 // Command is what a client sends. Which fields matter depends on Type.
 type Command struct {
-	Type   string       `json:"type"`
-	Target string       `json:"target"`
-	Role   string       `json:"role"`
-	Shown  string       `json:"shown"`
-	Roles  []string     `json:"roles"`
-	Space  string       `json:"space"`
-	Text   string       `json:"text"`
-	On     bool         `json:"on"`
-	From   Phase        `json:"from"`
-	Side   roleset.Side `json:"side"`
-	Set    *roleset.Set `json:"set"`
+	Type   string         `json:"type"`
+	Target string         `json:"target"`
+	Role   string         `json:"role"`
+	Shown  string         `json:"shown"`
+	Roles  []string       `json:"roles"`
+	Group  string         `json:"group"`
+	Space  string         `json:"space"`
+	Text   string         `json:"text"`
+	On     bool           `json:"on"`
+	From   Phase          `json:"from"`
+	Side   roleset.Side   `json:"side"`
+	Set    *roleset.Set   `json:"set"`
+	Rules  *roleset.Rules `json:"rules"`
 }
 
 func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
@@ -54,6 +56,11 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 			return table.ErrPlayerOnly
 		}
 		return g.raiseHand(g.of(actor), c.On)
+	case "cast":
+		if leads {
+			return table.ErrPlayerOnly
+		}
+		return g.cast(g.of(actor), c.Target)
 	}
 
 	if !leads {
@@ -62,12 +69,18 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	switch c.Type {
 	case "setRoleset":
 		return g.setRoleset(c.Set)
+	case "setRules":
+		return g.setRules(c.Rules)
 	case "deal":
 		return g.deal(c.Roles)
 	case "assign":
 		return g.assign(c.Target, c.Role, c.Shown)
 	case "nextPhase":
 		return g.nextPhase(c.From)
+	case "wake":
+		return g.wake(actor, c.Group)
+	case "sleep":
+		return g.sleep(c.Group)
 	case "setAlive":
 		return g.setAlive(c.Target, c.On)
 	case "addMarker":
@@ -76,6 +89,8 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.removeMarker(c.Target, c.Text)
 	case "openNominations":
 		return g.openNominations(c.On)
+	case "openPoll":
+		return g.openPoll()
 	case "closeVote":
 		return g.closeVote()
 	case "cancelVote":
