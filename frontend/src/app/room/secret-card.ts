@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { RoomStore } from '../core/room-store';
 
-/** Something only you may see. It can be covered, e.g. while sharing the screen. */
+/** Something only you may see. Covering it also hides secrets elsewhere. */
 @Component({
   selector: 'app-secret-card',
   template: `
@@ -10,13 +11,13 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
         <button
           type="button"
           class="btn btn-quiet text-sm"
-          [attr.aria-expanded]="open()"
-          (click)="toggle()"
+          [attr.aria-expanded]="!store.covered()"
+          (click)="store.covered.set(!store.covered())"
         >
-          {{ open() ? 'Verdecken' : 'Aufdecken' }}
+          {{ store.covered() ? 'Aufdecken' : 'Verdecken' }}
         </button>
       </div>
-      @if (open()) {
+      @if (!store.covered()) {
         <ng-content />
       }
     </section>
@@ -24,11 +25,7 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SecretCard {
+  protected readonly store = inject(RoomStore);
+
   readonly title = input.required<string>();
-
-  protected readonly open = signal(true);
-
-  protected toggle(): void {
-    this.open.update((open) => !open);
-  }
 }

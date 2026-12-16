@@ -18,6 +18,8 @@ export class RoomStore implements OnDestroy {
   readonly status = signal<ConnectionStatus>('connecting');
   readonly error = signal<string | null>(null);
   readonly link = signal('');
+  /** Hides everything only you may know, e.g. while you share your screen. */
+  readonly covered = signal(false);
 
   readonly kind = computed(() => this.kinds().find((k) => k.id === this.state()?.kind));
   readonly isHost = computed(() => this.state()?.you.host ?? false);

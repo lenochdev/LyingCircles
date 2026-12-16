@@ -83,9 +83,10 @@ export class CarriagesGame {
     const leaders = new Set(Object.values(state?.leaders ?? {}));
     const ready = new Set(state?.ready);
     const ended = state?.winner !== undefined;
+    const covered = !ended && this.store.covered();
     return (person: Person): SeatInfo => {
       const car = state?.cars?.[person.id];
-      const card = person.id === this.game.me() && !ended ? undefined : state?.cards?.[person.id];
+      const card = covered ? undefined : state?.cards?.[person.id];
       const leads = leaders.has(person.id);
       const compartment = car && person.space?.startsWith(`${car}-`);
       return {
