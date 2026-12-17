@@ -14,6 +14,9 @@
   --color-evil: #ff9580;
 }
 
+/* Room for the start page's logo between the intro and the form. */
+@custom-variant wide (@media (width >= 70rem) and (min-aspect-ratio: 4/3));
+
 @layer base {
   html {
     color-scheme: dark;

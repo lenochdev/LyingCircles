@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Sessions } from '../core/sessions';
+import { Entrance } from '../home/entrance';
 import { NameForm } from '../home/name-form';
 import { ServerNotice } from '../home/server-notice';
 import { Table } from './table';
@@ -16,18 +17,20 @@ import { Table } from './table';
 /** Entry point of a room link: lets people join first, then shows the table. */
 @Component({
   selector: 'app-room-page',
-  imports: [NameForm, RouterLink, ServerNotice, Table],
+  imports: [Entrance, NameForm, RouterLink, ServerNotice, Table],
   template: `
     @if (token(); as token) {
       <app-table [room]="room()" [token]="token" (rejected)="forget()" />
     } @else {
-      <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
-        <h1 class="text-3xl font-bold">Lying Circles</h1>
+      <app-entrance>
+        <h1 intro class="text-5xl font-bold tracking-tight text-balance">Lying Circles</h1>
+        @if (!blocked()) {
+          <p intro class="text-muted mt-4 text-lg text-pretty">Du bist in eine Runde eingeladen.</p>
+        }
         @if (blocked(); as reason) {
-          <p role="alert">{{ reason }}</p>
-          <a routerLink="/" class="btn">Zur Startseite</a>
+          <p role="alert" class="mb-4">{{ reason }}</p>
+          <a routerLink="/" class="btn w-full">Zur Startseite</a>
         } @else {
-          <p class="text-muted">Du bist in eine Runde eingeladen.</p>
           <app-name-form
             action="Platz nehmen"
             [busy]="busy()"
@@ -35,10 +38,10 @@ import { Table } from './table';
             (named)="join($event)"
           />
           @if (server()) {
-            <app-server-notice />
+            <app-server-notice class="mt-4 block" />
           }
         }
-      </main>
+      </app-entrance>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

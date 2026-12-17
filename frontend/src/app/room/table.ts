@@ -16,7 +16,8 @@ import { RouterLink } from '@angular/router';
 import { RoomStore } from '../core/room-store';
 import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
-import { ENGINES } from '../games/registry';
+import { ENGINES, backdropOf } from '../games/registry';
+import { Backdrop } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
 import { Invitations } from './contact/invitations';
 import { OpenMenu } from './menu';
@@ -24,9 +25,11 @@ import { OpenMenu } from './menu';
 /** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
-  imports: [Invitations, NgComponentOutlet, RouterLink],
+  imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink],
   providers: [Contacts, OpenMenu, RoomStore, Voice],
   template: `
+    <!-- Games write right on the picture, in the middle of the circle: 0.8 keeps muted text at 4.5:1. -->
+    <app-backdrop [src]="backdrop()" [dim]="0.8" />
     @if (store.status() === 'removed') {
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
         <h1 class="text-2xl font-bold">Du bist nicht mehr in diesem Raum</h1>
@@ -67,6 +70,7 @@ export class Table implements OnInit {
     const loaded = this.loaded();
     return loaded?.engine === this.store.kind()?.engine ? loaded?.view : undefined;
   });
+  protected readonly backdrop = computed(() => backdropOf(this.store.kind()));
   protected readonly notice = computed(() =>
     this.store.status() === 'lost' && this.store.state()
       ? 'Verbindung unterbrochen. Neuer Versuch läuft …'
