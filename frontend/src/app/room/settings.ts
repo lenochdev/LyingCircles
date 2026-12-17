@@ -8,20 +8,25 @@ import { Menu } from './menu';
 import { SameView } from './same-view';
 
 /**
- * Everything hosts can set up, and the buttons to start and end a game, which
- * are marked with foot. The other content is what only the current game has.
+ * The menus of the hosts. In the lobby they choose the game and the seats in menus
+ * of their own, and a game can add one that is marked with menu. The last one has
+ * everything else and the buttons to start and end a game, which are marked with
+ * foot. Its other content is what only the current game has.
  */
 @Component({
   selector: 'app-settings',
   imports: [GamePicker, Hosts, Menu, SameView, Seats],
   template: `
+    @if (inLobby()) {
+      <app-game-picker />
+    }
+    <ng-content select="[menu]" />
+    @if (inLobby()) {
+      <app-seats />
+    }
     <app-menu name="settings" label="Einstellungen zum Spiel" [icon]="icon">
-      @if (inLobby()) {
-        <app-game-picker />
-      }
       <ng-content />
       @if (inLobby()) {
-        <app-seats />
         <app-hosts />
       } @else {
         <section class="panel" aria-labelledby="view-title">
@@ -32,6 +37,7 @@ import { SameView } from './same-view';
       <ng-content select="[foot]" ngProjectAs="[foot]" />
     </app-menu>
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings {

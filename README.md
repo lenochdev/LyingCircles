@@ -52,9 +52,10 @@ schreiben darf, ob die Spielleitung mitliest und wie Einzelgespräche beginnen. 
 Spielen mit Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen. Bei den übrigen ist beides
 aus. Zwei Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
 
-Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen zwei
-Menüs: eine Übersicht aller Personen mit dem Einladungslink und, nur für die Leitung, die Einstellungen zum
-Spiel.
+Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen die
+Menüs: für alle eine Übersicht der Personen mit dem Einladungslink, für die Leitung außerdem die
+Einstellungen zum Spiel. Im Warteraum hat sie dort auch eigene Menüs für die Spielauswahl, die Plätze und, in
+Spielen mit Spielleitung, die Rollen.
 
 ## Entwickeln
 

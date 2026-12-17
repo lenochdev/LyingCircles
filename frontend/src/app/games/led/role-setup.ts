@@ -1,104 +1,120 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LucideMinus, LucidePlus } from '@lucide/angular';
+import { LucideDrama, LucideMinus, LucidePlus } from '@lucide/angular';
 import { RoomStore } from '../../core/room-store';
+import { Menu } from '../../room/menu';
 import { Led } from './led';
-import { HouseRules } from './house-rules';
 import { RoleSet } from './protocol';
 import { RoleChoice } from './role-choice';
 import { suggestRoles } from './suggest';
 
-/** Where the leaders pick the roles and the rules for the next game. */
+/** The menu where the leaders pick the roles for the next game and deal them. */
 @Component({
   selector: 'app-role-setup',
-  imports: [HouseRules, LucideMinus, LucidePlus],
+  imports: [LucideMinus, LucidePlus, Menu],
   template: `
-    @if (led.set(); as set) {
-      <section class="panel" aria-labelledby="roles-title">
-        <h2 id="roles-title" class="panel-title">Rollen</h2>
-        <p class="mb-3">
-          {{ set.name }}
-          <label class="text-lamp ml-2 cursor-pointer underline focus-within:outline-2">
-            Anderes Set laden
-            <input
-              type="file"
-              accept="application/json,.json"
-              class="sr-only"
-              (change)="load($event)"
-            />
-          </label>
+    <app-menu name="roles" label="Rollen auswählen" [icon]="icon">
+      @if (led.set(); as set) {
+        <div class="panel">
+          <p class="mb-3">
+            {{ set.name }}
+            <label class="text-lamp ml-2 cursor-pointer underline focus-within:outline-2">
+              Anderes Set laden
+              <input
+                type="file"
+                accept="application/json,.json"
+                class="sr-only"
+                (change)="load($event)"
+              />
+            </label>
+          </p>
+          <button
+            type="button"
+            class="btn w-full"
+            [disabled]="!hasSuggestion()"
+            (click)="suggest(set)"
+          >
+            Zufällige Auswahl
+          </button>
+          @if (!hasSuggestion()) {
+            <p class="text-muted mt-2 text-sm">
+              Für {{ residents() }} Personen hat dieses Set keinen Vorschlag.
+            </p>
+          }
+          @for (group of groups(); track group.id) {
+            <fieldset class="mt-4">
+              <legend
+                class="font-semibold"
+                [class.text-evil]="group.side === 'evil'"
+                [class.text-good]="group.side === 'good'"
+              >
+                {{ group.name }}: {{ group.count
+                }}{{ group.wanted === undefined ? '' : ' von ' + group.wanted }}
+              </legend>
+              @for (role of group.common; track role.id) {
+                <div class="mt-1 flex items-center gap-1">
+                  <span class="min-w-0 flex-1 truncate" [title]="role.ability">{{
+                    role.name
+                  }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-quiet"
+                    [disabled]="!chosen().get(role.id)"
+                    [attr.aria-label]="role.name + ' weniger'"
+                    (click)="roles.change(role, -1)"
+                  >
+                    <svg lucideMinus size="20"></svg>
+                  </button>
+                  <output class="w-6 text-center" [attr.aria-label]="role.name">{{
+                    chosen().get(role.id) ?? 0
+                  }}</output>
+                  <button
+                    type="button"
+                    class="btn btn-quiet"
+                    [disabled]="(chosen().get(role.id) ?? 0) >= (role.max ?? 1)"
+                    [attr.aria-label]="role.name + ' mehr'"
+                    (click)="roles.change(role, 1)"
+                  >
+                    <svg lucidePlus size="20"></svg>
+                  </button>
+                </div>
+              }
+              <div class="mt-1 grid grid-cols-2 gap-x-3">
+                @for (role of group.single; track role.id) {
+                  <label class="flex min-h-8 items-center gap-2" [title]="role.ability">
+                    <input
+                      type="checkbox"
+                      class="accent-lamp size-4 shrink-0"
+                      [checked]="chosen().has(role.id)"
+                      (change)="roles.change(role, chosen().has(role.id) ? -1 : 1)"
+                    />
+                    <span class="min-w-0 truncate">{{ role.name }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+          <p class="text-muted mt-3 text-sm text-pretty">
+            Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis
+            auswählst. Verteilt werden sie erst mit „Partie beginnen“ in den Einstellungen. Was du
+            danach änderst, bleibt bei der Spielleitung.
+          </p>
+        </div>
+      }
+      <div foot>
+        <p class="text-muted mb-2 text-sm">
+          {{ roles.total() }} Rollen für {{ players().length }} Personen gewählt.
         </p>
         <button
           type="button"
           class="btn w-full"
-          [disabled]="!hasSuggestion()"
-          (click)="suggest(set)"
+          [class.btn-primary]="!roles.dealt()"
+          [disabled]="!roles.canDeal()"
+          (click)="roles.deal()"
         >
-          Zufällige Auswahl
+          {{ roles.dealt() ? 'Neu auslosen' : 'Auslosen' }}
         </button>
-        <app-house-rules />
-        @if (!hasSuggestion()) {
-          <p class="text-muted mt-2 text-sm">
-            Für {{ residents() }} Personen hat dieses Set keinen Vorschlag.
-          </p>
-        }
-        @for (group of groups(); track group.id) {
-          <fieldset class="mt-4">
-            <legend
-              class="font-semibold"
-              [class.text-evil]="group.side === 'evil'"
-              [class.text-good]="group.side === 'good'"
-            >
-              {{ group.name }}: {{ group.count
-              }}{{ group.wanted === undefined ? '' : ' von ' + group.wanted }}
-            </legend>
-            @for (role of group.common; track role.id) {
-              <div class="mt-1 flex items-center gap-1">
-                <span class="min-w-0 flex-1 truncate" [title]="role.ability">{{ role.name }}</span>
-                <button
-                  type="button"
-                  class="btn btn-quiet"
-                  [disabled]="!chosen().get(role.id)"
-                  [attr.aria-label]="role.name + ' weniger'"
-                  (click)="roles.change(role, -1)"
-                >
-                  <svg lucideMinus size="20"></svg>
-                </button>
-                <output class="w-6 text-center" [attr.aria-label]="role.name">{{
-                  chosen().get(role.id) ?? 0
-                }}</output>
-                <button
-                  type="button"
-                  class="btn btn-quiet"
-                  [disabled]="(chosen().get(role.id) ?? 0) >= (role.max ?? 1)"
-                  [attr.aria-label]="role.name + ' mehr'"
-                  (click)="roles.change(role, 1)"
-                >
-                  <svg lucidePlus size="20"></svg>
-                </button>
-              </div>
-            }
-            <div class="mt-1 grid grid-cols-2 gap-x-3">
-              @for (role of group.single; track role.id) {
-                <label class="flex min-h-8 items-center gap-2" [title]="role.ability">
-                  <input
-                    type="checkbox"
-                    class="accent-lamp size-4 shrink-0"
-                    [checked]="chosen().has(role.id)"
-                    (change)="roles.change(role, chosen().has(role.id) ? -1 : 1)"
-                  />
-                  <span class="min-w-0 truncate">{{ role.name }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
-        }
-        <p class="text-muted mt-3 text-sm text-pretty">
-          Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst.
-          Verteilt werden sie erst mit „Partie beginnen“. Was du danach änderst, bleibt bei der
-          Spielleitung.
-        </p>
-      </section>
-    }
+      </div>
+    </app-menu>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -107,6 +123,7 @@ export class RoleSetup {
   protected readonly led = inject(Led);
   protected readonly roles = inject(RoleChoice);
 
+  protected readonly icon = LucideDrama;
   protected readonly players = this.led.players;
   protected readonly chosen = this.roles.chosen;
   /** Those on a journey come on top of what the set suggests. */

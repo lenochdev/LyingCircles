@@ -4,17 +4,30 @@ import {
   ElementRef,
   Injectable,
   afterNextRender,
+  computed,
+  effect,
   inject,
   input,
   signal,
   viewChild,
 } from '@angular/core';
 import { LucideDynamicIcon, LucideIcon, LucideX } from '@lucide/angular';
+import { RoomStore } from '../core/room-store';
 
 /** Remembers the open menu when another game replaces the whole view. */
 @Injectable()
 export class OpenMenu {
   name?: string;
+
+  constructor() {
+    const store = inject(RoomStore);
+    const stage = computed(() => store.state()?.stage);
+    // Some menus are gone when a game starts. They must not open again after it.
+    effect(() => {
+      stage();
+      this.name = undefined;
+    });
+  }
 }
 
 /**

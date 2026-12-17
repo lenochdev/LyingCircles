@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { LucideJoystick } from '@lucide/angular';
 import { Kind } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { ENGINES } from '../../games/registry';
+import { Menu } from '../menu';
 
-/** Lets the host choose what to play next. */
+/** The menu where hosts choose what to play next. */
 @Component({
   selector: 'app-game-picker',
+  imports: [Menu],
   template: `
-    <section class="panel" aria-labelledby="game-title">
-      <h2 id="game-title" class="panel-title">Spiel</h2>
-      <fieldset class="space-y-1" aria-labelledby="game-title">
+    <app-menu name="games" label="Spiel auswählen" [icon]="icon">
+      <fieldset class="panel space-y-1" aria-labelledby="games-title">
         @for (kind of kinds(); track kind.id) {
           <label
             class="hover:bg-raised flex cursor-pointer items-start gap-3 rounded-lg p-2"
@@ -33,12 +35,14 @@ import { ENGINES } from '../../games/registry';
           </label>
         }
       </fieldset>
-    </section>
+    </app-menu>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GamePicker {
   protected readonly store = inject(RoomStore);
+
+  protected readonly icon = LucideJoystick;
 
   /** A server may offer games that are newer than this page. */
   protected readonly kinds = computed(() =>

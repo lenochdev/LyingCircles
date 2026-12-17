@@ -15,6 +15,7 @@ import { Catalog } from './catalog';
 import { Center } from './center';
 import { Controls } from './controls';
 import { DayLog } from './day-log';
+import { HouseRules } from './house-rules';
 import { LeaderChat } from './leader-chat';
 import { Led } from './led';
 import { NightList } from './night-list';
@@ -42,6 +43,7 @@ import { isCounted, nextSeat } from './votes';
     ContactPanel,
     Controls,
     DayLog,
+    HouseRules,
     LeaderChat,
     NightList,
     Notes,
@@ -70,7 +72,10 @@ import { isCounted, nextSeat } from './votes';
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
-            <app-role-setup />
+            <app-role-setup menu />
+          }
+          @if (store.state()?.stage === 'lobby') {
+            <app-house-rules />
           }
           <app-comm-settings />
           @if (store.state()?.stage === 'lobby') {

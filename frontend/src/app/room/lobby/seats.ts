@@ -1,82 +1,85 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LucideArrowDown, LucideArrowUp } from '@lucide/angular';
+import { LucideArmchair, LucideArrowDown, LucideArrowUp } from '@lucide/angular';
 import { MAX_PEOPLE } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
+import { Menu } from '../menu';
 import { SameView } from '../same-view';
 
-/** How many people can sit in the circle, and in which order they do. */
+/** The menu for how many people can sit in the circle, and in which order they do. */
 @Component({
   selector: 'app-seats',
-  imports: [LucideArrowDown, LucideArrowUp, SameView],
+  imports: [LucideArrowDown, LucideArrowUp, Menu, SameView],
   template: `
-    <section class="panel" aria-labelledby="seats-title">
-      <h2 id="seats-title" class="panel-title">
-        Plätze ({{ taken() }} von {{ seats().length }} besetzt)
-      </h2>
-      <label class="flex items-center gap-3">
-        <span class="flex-1">Anzahl der Plätze</span>
-        <select class="field w-auto" (change)="resize($event)">
-          @for (count of counts(); track count) {
-            <option [value]="count" [selected]="count === seats().length">{{ count }}</option>
-          }
-        </select>
-      </label>
-      @if (taken() < seats().length) {
-        <p class="text-muted mt-2 text-sm text-pretty">
-          Wer beitritt, bekommt den ersten freien Platz und kann sich umsetzen. Plätze, die beim
-          Start leer sind, fehlen nur während der Partie.
-        </p>
-      }
-      <app-same-view class="mt-3" />
-      <ol class="mt-3 space-y-1">
-        @for (
-          person of seats();
-          track person?.id ?? $index;
-          let i = $index, first = $first, last = $last
-        ) {
-          <li class="flex min-h-10 items-center gap-1">
-            @if (person) {
-              <span class="min-w-0 flex-1 truncate">{{ person.name }}</span>
-              <button
-                type="button"
-                class="btn btn-quiet"
-                [disabled]="first"
-                [attr.aria-label]="person.name + ' nach oben'"
-                (click)="move(person.id, i - 1)"
-              >
-                <svg lucideArrowUp size="20"></svg>
-              </button>
-              <button
-                type="button"
-                class="btn btn-quiet"
-                [disabled]="last"
-                [attr.aria-label]="person.name + ' nach unten'"
-                (click)="move(person.id, i + 1)"
-              >
-                <svg lucideArrowDown size="20"></svg>
-              </button>
-              @if (!person.host) {
+    <app-menu name="seats" label="Plätze" [icon]="icon">
+      <div class="panel">
+        <p class="mb-3 font-semibold">{{ taken() }} von {{ seats().length }} Plätzen besetzt</p>
+        <label class="flex items-center gap-3">
+          <span class="flex-1">Anzahl der Plätze</span>
+          <select class="field w-auto" (change)="resize($event)">
+            @for (count of counts(); track count) {
+              <option [value]="count" [selected]="count === seats().length">{{ count }}</option>
+            }
+          </select>
+        </label>
+        @if (taken() < seats().length) {
+          <p class="text-muted mt-2 text-sm text-pretty">
+            Wer beitritt, bekommt den ersten freien Platz und kann sich umsetzen. Plätze, die beim
+            Start leer sind, fehlen nur während der Partie.
+          </p>
+        }
+        <app-same-view class="mt-3" />
+        <ol class="mt-3 space-y-1">
+          @for (
+            person of seats();
+            track person?.id ?? $index;
+            let i = $index, first = $first, last = $last
+          ) {
+            <li class="flex min-h-10 items-center gap-1">
+              @if (person) {
+                <span class="min-w-0 flex-1 truncate">{{ person.name }}</span>
                 <button
                   type="button"
-                  class="btn btn-quiet text-sm"
-                  [attr.aria-label]="person.name + ' entfernen'"
-                  (click)="store.send({ type: 'kick', target: person.id })"
+                  class="btn btn-quiet"
+                  [disabled]="first"
+                  [attr.aria-label]="person.name + ' nach oben'"
+                  (click)="move(person.id, i - 1)"
                 >
-                  Entfernen
+                  <svg lucideArrowUp size="20"></svg>
                 </button>
+                <button
+                  type="button"
+                  class="btn btn-quiet"
+                  [disabled]="last"
+                  [attr.aria-label]="person.name + ' nach unten'"
+                  (click)="move(person.id, i + 1)"
+                >
+                  <svg lucideArrowDown size="20"></svg>
+                </button>
+                @if (!person.host) {
+                  <button
+                    type="button"
+                    class="btn btn-quiet text-sm"
+                    [attr.aria-label]="person.name + ' entfernen'"
+                    (click)="store.send({ type: 'kick', target: person.id })"
+                  >
+                    Entfernen
+                  </button>
+                }
+              } @else {
+                <span class="text-muted">frei</span>
               }
-            } @else {
-              <span class="text-muted">frei</span>
-            }
-          </li>
-        }
-      </ol>
-    </section>
+            </li>
+          }
+        </ol>
+      </div>
+    </app-menu>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Seats {
   protected readonly store = inject(RoomStore);
+
+  protected readonly icon = LucideArmchair;
   protected readonly seats = this.store.seats;
   protected readonly taken = computed(() => this.store.players().length);
 

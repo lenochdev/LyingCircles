@@ -6,8 +6,8 @@ import { Rules } from './protocol';
 @Component({
   selector: 'app-house-rules',
   template: `
-    <fieldset class="mt-4">
-      <legend class="font-semibold">Hausregeln</legend>
+    <section class="panel" aria-labelledby="house-rules-title">
+      <h2 id="house-rules-title" class="panel-title">Hausregeln</h2>
       @for (rule of rules(); track rule.key) {
         <label class="flex min-h-8 items-center gap-2">
           <input
@@ -31,7 +31,7 @@ import { Rules } from './protocol';
           </select>
         </label>
       }
-    </fieldset>
+    </section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
