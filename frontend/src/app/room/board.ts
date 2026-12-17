@@ -27,7 +27,10 @@ import { Backdrop } from '../home/backdrop';
         <app-backdrop place="parent" [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
         <ng-content select="app-circle" />
       </div>
-      <div class="flex min-h-0 flex-col gap-4 max-xl:contents xl:col-start-2 xl:row-start-1">
+      <!-- The circle spans the whole width and is positioned, so this has to be as well to lie above it and get clicks. -->
+      <div
+        class="flex min-h-0 flex-col gap-4 max-xl:contents xl:relative xl:col-start-2 xl:row-start-1"
+      >
         <div class="flex flex-wrap justify-end gap-2 max-xl:order-first">
           <ng-content select="[corner]" />
         </div>
