@@ -33,6 +33,10 @@ export class RoomStore implements OnDestroy {
   /** In the order they sit. */
   readonly players = computed(() => this.seats().filter((person) => person !== undefined));
   readonly me = computed(() => this.person(this.state()?.you.id));
+  /** Whether the game is in a phase called night, whatever its engine. */
+  readonly night = computed(
+    () => (this.state()?.game as { phase?: unknown } | null | undefined)?.phase === 'night',
+  );
 
   private readonly people = computed(
     () => new Map((this.state()?.people ?? []).map((p) => [p.id, p])),

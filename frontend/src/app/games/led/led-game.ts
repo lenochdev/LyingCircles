@@ -3,6 +3,7 @@ import { LucideCheck, LucideHand, LucideHourglass } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
+import { CharacterMenu } from '../../room/character-menu';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
@@ -38,6 +39,7 @@ import { isCounted, nextSeat } from './votes';
   imports: [
     Board,
     Center,
+    CharacterMenu,
     Circle,
     CommSettings,
     ContactPanel,
@@ -70,6 +72,7 @@ import { isCounted, nextSeat } from './votes';
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
+      <app-character-menu corner />
       <app-rooms-menu corner [confined]="confined()" />
       @if (store.isHost()) {
         <app-settings corner>

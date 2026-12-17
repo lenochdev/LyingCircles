@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -51,7 +52,16 @@ const (
 	ErrName       = Error("Der Name muss 1 bis 24 Zeichen lang sein.")
 	ErrNameTaken  = Error("Diesen Namen gibt es hier schon.")
 	ErrCommand    = Error("Unbekannter Befehl.")
+	ErrCharacter  = Error("Diesen Charakter gibt es nicht.")
 )
+
+// Characters are the pictures people show of themselves when their camera is off
+// and at night. They say nothing about the role. The frontend has the same list in
+// room/characters.ts, and a picture for each in public/characters.
+var Characters = []string{
+	"analyst", "deceiver", "detective", "infiltrator", "informant",
+	"mastermind", "protector", "saboteur", "trickster", "witness",
+}
 
 // Person is somebody in the room. Games identify people by ID.
 type Person struct {
@@ -61,6 +71,8 @@ type Person struct {
 	Host bool
 	// Space is where the person is. Use Put to change it.
 	Space string
+	// Character is one of Characters, picked at random when the person came.
+	Character string
 }
 
 type Table struct {
@@ -91,9 +103,30 @@ func New(kinds []*Kind, hostID, hostName string, online func(id string) bool) (*
 		return nil, err
 	}
 	p := &Person{ID: hostID, Name: name, Host: true}
-	t := &Table{kinds: kinds, stage: Lobby, people: []*Person{p}, seats: make([]*Person, 1+startSeats), online: online}
+	t := &Table{kinds: kinds, stage: Lobby, seats: make([]*Person, 1+startSeats), online: online}
+	p.Character = t.freeCharacter()
+	t.people = []*Person{p}
 	t.seats[0] = p
 	return t, t.pick(kinds[0].ID)
+}
+
+// freeCharacter picks a character nobody in the room has, or any once all are taken.
+func (t *Table) freeCharacter() string {
+	free := slices.DeleteFunc(slices.Clone(Characters), func(c string) bool {
+		return slices.ContainsFunc(t.people, func(p *Person) bool { return p.Character == c })
+	})
+	if len(free) == 0 {
+		free = Characters
+	}
+	return free[rand.IntN(len(free))]
+}
+
+func (t *Table) setCharacter(p *Person, character string) error {
+	if !slices.Contains(Characters, character) {
+		return ErrCharacter
+	}
+	p.Character = character
+	return nil
 }
 
 func cleanName(s string) (string, error) {
@@ -135,7 +168,7 @@ func (t *Table) Join(id, name string) error {
 			return ErrNameTaken
 		}
 	}
-	p := &Person{ID: id, Name: name, Space: t.spaces[0].ID}
+	p := &Person{ID: id, Name: name, Space: t.spaces[0].ID, Character: t.freeCharacter()}
 	t.people = append(t.people, p)
 	t.seats[seat] = p
 	if t.stage == Running {
@@ -215,12 +248,16 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		Seat   int    `json:"seat"`
 		Count  int    `json:"count"`
 		Comm   *Comm  `json:"comm"`
+		// Character is the new one for setCharacter.
+		Character string `json:"character"`
 	}
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return ErrCommand
 	}
 	var run func() error
 	switch c.Type {
+	case "setCharacter":
+		return t.setCharacter(actor, c.Character)
 	case "move":
 		return t.Move(actor, c.Space, t.Leads(actor))
 	case "lock":

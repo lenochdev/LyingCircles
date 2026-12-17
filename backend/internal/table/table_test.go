@@ -242,3 +242,39 @@ func TestViewSaysWhetherTheRoomCanBeJoined(t *testing.T) {
 		t.Error("a running game is joinable although it does not allow that")
 	}
 }
+
+func TestEverybodyGetsAnotherCharacterWhileThereAreEnough(t *testing.T) {
+	tb, err := New(kinds(), "H", "Host", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	must(t, tb, "H", command{"type": "setSeats", "count": 12})
+	for i := range 12 {
+		id := string(rune('a' + i))
+		if err := tb.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := map[string]bool{}
+	for i, p := range tb.Everybody() {
+		if !slices.Contains(Characters, p.Character) {
+			t.Fatalf("%s has the unknown character %q", p.ID, p.Character)
+		}
+		if i < len(Characters) && seen[p.Character] {
+			t.Errorf("%s got %s, which somebody already has", p.ID, p.Character)
+		}
+		seen[p.Character] = true
+	}
+}
+
+func TestPeopleChooseTheirOwnCharacter(t *testing.T) {
+	tb := newTable(t)
+	must(t, tb, "a", command{"type": "setCharacter", "character": "witness"})
+	must(t, tb, "b", command{"type": "setCharacter", "character": "witness"})
+	fails(t, tb, "a", command{"type": "setCharacter", "character": "dragon"})
+	for _, p := range tb.ViewFor("H").People {
+		if p.ID != "H" && p.Character != "witness" {
+			t.Errorf("%s shows %q instead of witness", p.ID, p.Character)
+		}
+	}
+}

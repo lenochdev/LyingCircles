@@ -43,7 +43,8 @@ type PersonView struct {
 	Host   bool   `json:"host,omitempty"`
 	Online bool   `json:"online"`
 	// Space is empty if the viewer must not know where the person is.
-	Space string `json:"space,omitempty"`
+	Space     string `json:"space,omitempty"`
+	Character string `json:"character,omitempty"`
 }
 
 type SpaceView struct {
@@ -72,7 +73,7 @@ func (t *Table) ViewFor(id string) View {
 		Game:      t.game.View(viewer),
 	}
 	for _, p := range t.people {
-		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID)}
+		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character}
 		if leads || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
 			// The space of a talk tells who is in it, also if a leader has come along.
 			if tk := t.talkBySpace(p.Space); tk == nil || t.seesTalk(viewer, tk) {

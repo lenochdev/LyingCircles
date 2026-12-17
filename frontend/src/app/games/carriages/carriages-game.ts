@@ -4,6 +4,7 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { AbsentPanel } from '../../room/absent-panel';
 import { Board } from '../../room/board';
+import { CharacterMenu } from '../../room/character-menu';
 import { Circle, SeatInfo } from '../../room/circle';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
@@ -26,6 +27,7 @@ import { PersonPanel } from './person-panel';
     Board,
     CarriagesCenter,
     ChoosePanel,
+    CharacterMenu,
     Circle,
     HostPanel,
     OwnCard,
@@ -46,6 +48,7 @@ import { PersonPanel } from './person-panel';
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner />
+      <app-character-menu corner />
       <app-rooms-menu
         corner
         [spaces]="!!game.state()?.phase"

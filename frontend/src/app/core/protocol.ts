@@ -22,6 +22,8 @@ export interface Person {
   online: boolean;
   /** Missing if you must not know it. */
   space?: string;
+  /** See room/characters.ts. */
+  character?: string;
 }
 
 export interface Space {
@@ -121,6 +123,7 @@ export type TableCommand =
   | { type: 'sendChat'; target: string; text: string }
   | { type: 'inviteTalk' | 'acceptTalk' | 'declineTalk'; target: string }
   | { type: 'leaveTalk' }
+  | { type: 'setCharacter'; character: string }
   | { type: 'start' | 'reset' };
 
 export const MAX_HOSTS = 2;

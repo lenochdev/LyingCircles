@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,10 +12,15 @@ import {
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Voice } from '../core/voice';
+import { characterPicture } from './characters';
 
-/** A person as a lamp: glowing, extinguished, speaking, or as live video. */
+/**
+ * A person as a lamp: glowing, extinguished, speaking, or as live video. Without
+ * video, and for everybody at night, it shows their character.
+ */
 @Component({
   selector: 'app-avatar',
+  imports: [NgOptimizedImage],
   template: `
     @if (video()) {
       <video
@@ -25,13 +31,21 @@ import { Voice } from '../core/voice';
         class="size-full object-cover"
         [class.-scale-x-100]="isMe()"
       ></video>
+    } @else if (picture(); as picture) {
+      <img
+        [ngSrc]="picture"
+        fill
+        alt=""
+        class="object-cover transition-[filter] duration-500"
+        [class.grayscale]="!lit()"
+      />
     } @else {
       <span aria-hidden="true">{{ initials() }}</span>
     }
   `,
   host: {
     class:
-      'flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 font-semibold transition-shadow duration-500',
+      'relative flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 font-semibold transition-shadow duration-500',
     '[class]': 'look()',
     '[class.opacity-50]': '!person().online',
     '[class.ring-4]': 'speaking()',
@@ -46,7 +60,13 @@ export class Avatar {
   readonly person = input.required<Person>();
   readonly lit = input(true);
 
-  protected readonly video = computed(() => this.voice.videos().get(this.person().id));
+  protected readonly video = computed(() =>
+    this.store.night() ? undefined : this.voice.videos().get(this.person().id),
+  );
+  protected readonly picture = computed(() => {
+    const character = this.person().character;
+    return character ? characterPicture(character) : undefined;
+  });
   protected readonly speaking = computed(() => this.voice.speaking().has(this.person().id));
   protected readonly isMe = computed(() => this.person().id === this.store.state()?.you.id);
   protected readonly look = computed(() =>
