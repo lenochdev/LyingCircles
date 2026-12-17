@@ -294,3 +294,73 @@ func TestLeadersNeverReadWhatWasPrivate(t *testing.T) {
 		t.Errorf("p4 reads %v", got)
 	}
 }
+
+// Who talks with whom is only for the leaders and the two themselves, unless the
+// leaders show it to everybody.
+func TestOnlyLeadersSeeTalksUnlessTheyShowThem(t *testing.T) {
+	tb, err := New(kinds(), "L", "Leitung", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"p1", "p2", "p3", "p4", "p5"} {
+		if err := tb.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	comm := tb.Comm()
+	if comm.ShowTalks {
+		t.Error("talks are shown to everybody by default")
+	}
+	comm.PrivateTalk, comm.PrivateTalkWhen = TalkByInvite, WhenAlways
+	must(t, tb, "L", command{"type": "setComm", "comm": comm})
+
+	// knows tells whether anything that a person is sent mentions the talk.
+	knows := func(id string) bool {
+		t.Helper()
+		raw, err := json.Marshal(tb.ViewFor(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Contains(string(raw), TalkPrefix)
+	}
+	check := func(when string, others bool) {
+		t.Helper()
+		for id, want := range map[string]bool{"L": true, "p1": true, "p2": true, "p3": others, "p4": others} {
+			if knows(id) != want {
+				t.Errorf("%s: %s knows about the talk: %v, want %v", when, id, !want, want)
+			}
+		}
+	}
+	talk := func() {
+		t.Helper()
+		must(t, tb, "p1", command{"type": "inviteTalk", "target": "p2"})
+		if knows("p3") {
+			t.Error("an invitation is known to others")
+		}
+		must(t, tb, "p2", command{"type": "acceptTalk", "target": "p1"})
+	}
+
+	talk()
+	check("lobby", false)
+	must(t, tb, "L", command{"type": "start"})
+	talk() // starting has ended the first one
+	check("running", false)
+
+	// A leader who comes along does not give the two away.
+	must(t, tb, "L", command{"type": "move", "space": talkSpaceID("p1", "p2")})
+	check("with a leader", false)
+
+	comm.ShowTalks = true
+	must(t, tb, "L", command{"type": "setComm", "comm": comm})
+	check("shown", true)
+	comm.ShowTalks = false
+	must(t, tb, "L", command{"type": "setComm", "comm": comm})
+	check("hidden again", false)
+
+	must(t, tb, "p1", command{"type": "leaveTalk"})
+	for _, id := range []string{"L", "p1", "p2"} {
+		if space := tb.Person(id).Space; space != Hall {
+			t.Errorf("%s is still in %q after the talk", id, space)
+		}
+	}
+}

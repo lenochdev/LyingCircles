@@ -65,6 +65,8 @@ type Comm struct {
 	LeaderChatWhen  CommWhen  `json:"leaderChatWhen"`
 	PrivateTalk     TalkMode  `json:"privateTalk"`
 	PrivateTalkWhen CommWhen  `json:"privateTalkWhen"`
+	// ShowTalks tells everybody who talks with whom, not only the leaders.
+	ShowTalks bool `json:"showTalks"`
 }
 
 // Validate checks that all policy fields contain known values.
@@ -275,6 +277,18 @@ func (t *Table) talkBySpace(space string) *privateTalk {
 	return nil
 }
 
+// seesTalk reports whether somebody may know who is in a talk.
+func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
+	if t.Leads(viewer) || slices.Contains(tk.peers[:], viewer.ID) {
+		return true
+	}
+	if !t.comm.ShowTalks {
+		return false
+	}
+	p := t.Person(tk.peers[0])
+	return t.stage != Running || p != nil && t.game.Sees(viewer, p)
+}
+
 func (t *Table) clearCommState(clearChats bool) {
 	t.endTalks()
 	if clearChats {
@@ -482,12 +496,13 @@ func (t *Table) leaveTalk(actor *Person) error {
 	return nil
 }
 
-// endTalk closes a 1-on-1 talk and returns any participant still inside it to the hall.
+// endTalk closes a 1-on-1 talk and returns everybody still inside it to the hall,
+// also leaders who came along.
 func (t *Table) endTalk(tk *privateTalk) {
 	t.talks = slices.DeleteFunc(t.talks, func(x *privateTalk) bool { return x == tk })
 	hall := t.spaces[0].ID
-	for _, id := range tk.peers {
-		if p := t.Person(id); p != nil && p.Space == tk.space {
+	for _, p := range t.people {
+		if p.Space == tk.space {
 			p.Space = hall
 		}
 	}

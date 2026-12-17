@@ -119,6 +119,18 @@ export class CommSettings {
             },
           ]
         : []),
+      ...(this.talks()
+        ? [
+            {
+              key: 'showTalks' as const,
+              text: 'Alle sehen, wer gerade ein Einzelgespräch führt',
+              hint: this.led()
+                ? 'Sonst sieht das nur die Spielleitung.'
+                : 'Sonst wissen das nur die beiden selbst.',
+              on: comm?.showTalks,
+            },
+          ]
+        : []),
     ];
   });
 
@@ -133,7 +145,7 @@ export class CommSettings {
     this.change({ [key]: (event.target as HTMLSelectElement).value });
   }
 
-  protected toggle(key: 'leaderSeesChat' | 'blockChatInTalk'): void {
+  protected toggle(key: 'leaderSeesChat' | 'blockChatInTalk' | 'showTalks'): void {
     this.change({ [key]: !this.comm()?.[key] });
   }
 

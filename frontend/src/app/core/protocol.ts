@@ -51,6 +51,8 @@ export interface Comm {
   leaderChatWhen: CommWhen;
   privateTalk: TalkMode;
   privateTalkWhen: CommWhen;
+  /** Everybody sees who talks with whom, not only the leaders. */
+  showTalks?: boolean;
 }
 
 export interface ChatMessage {

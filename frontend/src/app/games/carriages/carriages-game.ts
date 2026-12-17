@@ -53,14 +53,16 @@ import { PersonPanel } from './person-panel';
           <app-host-panel foot />
         </app-settings>
       }
-      <app-voice-bar />
+      <app-voice-bar side />
+      @if (game.state()?.phase) {
+        <app-spaces side [relevant]="relevant()" [confined]="confined()" />
+      }
       @if (game.state()?.phase; as phase) {
         @if (phase === 'exchange' && game.leads()) {
           <app-choose-panel />
         }
         <app-person-panel [selected]="selected()" />
         <app-own-card />
-        <app-spaces [relevant]="relevant()" [confined]="confined()" />
       }
       @if (store.isHost()) {
         <app-absent-panel />

@@ -38,11 +38,14 @@ export class Leaders {
   /** How large the pictures in the circle are, in percent of it. */
   readonly size = input.required<number>();
 
-  /** As large as in the circle, or what fits into the corner without touching it. */
+  /**
+   * As large as in the circle, or what fits into the corner without touching it. No
+   * larger than the room that board.ts leaves above the panels on the left.
+   */
   protected readonly width = computed(() => {
     const corner = this.store.leaders().length === 1 ? 15 : 10.5;
     return (
-      `min(var(--circle) * ${this.size() / 100}, ` +
+      `min(8.5rem, 14dvh, var(--circle) * ${this.size() / 100}, ` +
       `var(--circle) * ${corner / 100} + (100cqw - var(--circle)) / 6)`
     );
   });

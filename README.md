@@ -46,14 +46,16 @@ kann die Raumleitung den Server für diese Person zufällig ziehen lassen.
 **Chat und Einzelgespräche:** Der Chat sitzt fest unten links und lässt sich einklappen. Darin stehen die
 Spielleitung und alle, die neben einem sitzen. Wer im Kreis jemand anderen auswählt, kann auch dieser Person
 schreiben, wenn es erlaubt ist, oder sie zu einem Einzelgespräch einladen. Dann sind beide allein in einem
-eigenen Sprachraum, und die anderen sehen nur, dass sie reden. Die Spielleitung kann jederzeit dazukommen,
-das sehen beide. Im Warteraum, mit Spielleitung auch während der Partie, lässt sich einstellen, wer wem wann
-schreiben darf, ob die Spielleitung mitliest und wie Einzelgespräche beginnen. Voreingestellt ist das bei
-Spielen mit Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen. Bei den übrigen ist beides
-aus. Zwei Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
+eigenen Sprachraum. Die Spielleitung sieht immer, wer gerade mit wem allein spricht, und kann jederzeit
+dazukommen, das sehen beide. Die übrigen sehen es nur, wenn die Leitung das einschaltet. Im Warteraum, mit
+Spielleitung auch während der Partie, lässt sich einstellen, wer wem wann schreiben darf, ob die Spielleitung
+mitliest, wie Einzelgespräche beginnen und ob alle sie sehen. Voreingestellt ist das bei Spielen mit
+Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen. Bei den übrigen ist beides aus. Zwei
+Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
 
-Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen die
-Menüs: für alle eine Übersicht der Personen mit dem Einladungslink, für die Leitung außerdem die
+Links in der Mitte stehen Sprache, laufende Einzelgespräche und Räume, auf schmalen Bildschirmen unter dem
+Kreis. Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen
+die Menüs: für alle eine Übersicht der Personen mit dem Einladungslink, für die Leitung außerdem die
 Einstellungen zum Spiel. Im Warteraum hat sie dort auch eigene Menüs für die Spielauswahl, die Plätze und, in
 Spielen mit Spielleitung, die Rollen.
 

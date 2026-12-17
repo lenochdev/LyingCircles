@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RoomStore } from '../core/room-store';
 
-/** Where everybody is, and the ways to go somewhere else. */
+/** Where everybody is, and the ways to go somewhere else. Talks have a list of their own. */
 @Component({
   selector: 'app-spaces',
   template: `
@@ -21,9 +21,7 @@ import { RoomStore } from '../core/room-store';
               [disabled]="!space.canEnter && !space.here"
               (click)="enter(space.id)"
             >
-              <span
-                >{{ space.name }}{{ space.locked && !space.private ? ' (verschlossen)' : '' }}</span
-              >
+              <span>{{ space.name }}{{ space.locked ? ' (verschlossen)' : '' }}</span>
               @if (space.people) {
                 <span class="text-muted max-w-full truncate text-sm font-normal">{{
                   space.people
@@ -59,15 +57,14 @@ export class Spaces {
     const state = this.store.state();
     if (!state) return [];
     const { you } = state;
-    const spaces = state.spaces.filter((space) => this.relevant()(space.id));
+    const spaces = state.spaces.filter(({ id, private: talk }) => !talk && this.relevant()(id));
     return spaces.map((space) => {
       const here = state.you.space === space.id;
-      const yours = state.talks?.some((t) => t.space === space.id && t.peers.includes(you.id));
       return {
         ...space,
         here,
-        canEnter: you.leads || (!this.confined() && (!space.locked || yours)),
-        canLock: !space.open && !space.private && (here || you.leads),
+        canEnter: you.leads || (!this.confined() && !space.locked),
+        canLock: !space.open && (here || you.leads),
         people: [...this.store.leaders(), ...this.store.players()]
           .filter((p) => p.space === space.id)
           .map((p) => p.name)

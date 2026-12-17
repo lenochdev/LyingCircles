@@ -74,7 +74,10 @@ func (t *Table) ViewFor(id string) View {
 	for _, p := range t.people {
 		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID)}
 		if leads || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
-			pv.Space = p.Space
+			// The space of a talk tells who is in it, also if a leader has come along.
+			if tk := t.talkBySpace(p.Space); tk == nil || t.seesTalk(viewer, tk) {
+				pv.Space = p.Space
+			}
 		}
 		v.People = append(v.People, pv)
 	}
@@ -109,10 +112,7 @@ func (t *Table) ViewFor(id string) View {
 
 	// Visible 1-on-1 talks and their spaces.
 	for _, tk := range t.talks {
-		inTalk := tk.peers[0] == viewer.ID || tk.peers[1] == viewer.ID
-		p0 := t.Person(tk.peers[0])
-		visible := leads || inTalk || t.stage != Running || (p0 != nil && t.game.Sees(viewer, p0))
-		if !visible {
+		if !t.seesTalk(viewer, tk) {
 			continue
 		}
 		v.Talks = append(v.Talks, TalkView{Space: tk.space, Peers: tk.peers})

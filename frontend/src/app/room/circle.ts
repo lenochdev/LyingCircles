@@ -55,7 +55,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
   imports: [Avatar, Leaders, LucideDynamicIcon, LucideMail, LucideMessagesSquare],
   template: `
     <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
-    <!-- In the middle, or just far enough to the right for what is in the corner. -->
+    <!-- In the middle, or just far enough to the right for what is on the left. -->
     <div
       class="@container ml-[max(min(var(--dock,0px),100cqw-var(--circle)),(100cqw-var(--circle))/2)] aspect-square w-(--circle)"
     >
@@ -183,9 +183,9 @@ export class Circle {
   readonly info = input.required<(person: Person) => SeatInfo>();
   readonly selected = model<string | null>(null);
 
-  /** As large as possible. What is in the corner only makes it smaller down to 34rem. */
+  /** As large as possible. An open chat on small screens only makes it smaller down to 34rem. */
   protected readonly circle =
-    'min(100cqw, 64rem, 100dvh - 2rem, max(100cqw - var(--dock, 0px), 34rem))';
+    'min(100cqw, 64rem, 100dvh - 2rem, max(100cqw - var(--dock, 0px), var(--least, 34rem)))';
   protected readonly size = computed(() => seatSize(this.store.seats().length));
   protected readonly own = computed(() =>
     this.store.seats().findIndex((p) => p && p.id === this.store.state()?.you.id),

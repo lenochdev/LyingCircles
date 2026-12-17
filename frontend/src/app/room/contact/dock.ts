@@ -2,15 +2,18 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
 import { LucideChevronDown, LucideMessageCircle } from '@lucide/angular';
 import { isWide } from '../wide';
 
-/** The place for the chat, always at the bottom left of the window. */
+/**
+ * The place for the chat, always at the bottom left of the window. On wide screens it
+ * shares the left side with what is above it, see board.ts.
+ */
 @Component({
   selector: 'app-dock',
   imports: [LucideChevronDown, LucideMessageCircle],
   template: `
     <section
-      class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl"
+      class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl lg:static lg:max-h-[min(34rem,max(15rem,100dvh-var(--leaders,0px)-19rem))] lg:shrink-0 lg:shadow-none"
       aria-labelledby="dock-title"
-      [class]="open() ? 'w-[min(18rem,100vw-2rem)]' : ''"
+      [class]="open() ? 'w-[min(18rem,100vw-2rem)] lg:w-full' : 'lg:self-start'"
       [attr.data-dock]="open() ? 'open' : 'closed'"
     >
       <h2 id="dock-title" class="shrink-0 text-lg font-semibold">
@@ -39,6 +42,7 @@ import { isWide } from '../wide';
       </div>
     </section>
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dock {

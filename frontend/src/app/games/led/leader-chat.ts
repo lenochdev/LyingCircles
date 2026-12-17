@@ -53,6 +53,7 @@ interface Chat extends Entry {
       <p class="text-muted text-sm text-pretty">{{ note() }}</p>
     </app-dock>
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaderChat {

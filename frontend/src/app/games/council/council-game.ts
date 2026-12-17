@@ -7,6 +7,7 @@ import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
+import { Talks } from '../../room/contact/talks';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
@@ -37,6 +38,7 @@ import { RoleCard } from './role-card';
     RoleCard,
     Rules,
     Settings,
+    Talks,
     VoiceBar,
   ],
   providers: [Council],
@@ -54,7 +56,8 @@ import { RoleCard } from './role-card';
           <app-host-panel foot />
         </app-settings>
       }
-      <app-voice-bar />
+      <app-voice-bar side />
+      <app-talks side />
       @if (store.state()?.stage !== 'lobby') {
         <app-hand />
         <app-decree-board />

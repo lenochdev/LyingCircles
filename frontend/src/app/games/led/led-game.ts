@@ -7,6 +7,7 @@ import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { TalkButton } from '../../room/contact/talk-button';
+import { Talks } from '../../room/contact/talks';
 import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
 import { Spaces } from '../../room/spaces';
@@ -58,6 +59,7 @@ import { isCounted, nextSeat } from './votes';
     StartPanel,
     TableInfo,
     TalkButton,
+    Talks,
     Thread,
     Toolbox,
     VoiceBar,
@@ -83,7 +85,9 @@ import { isCounted, nextSeat } from './votes';
           }
         </app-settings>
       }
-      <app-voice-bar [place]="led.spaceName(store.state()?.you?.space)" />
+      <app-voice-bar side [place]="led.spaceName(store.state()?.you?.space)" />
+      <app-talks side />
+      <app-spaces side [confined]="confined()" />
       @if (store.isLeader()) {
         @if (store.state()?.stage !== 'lobby') {
           <app-controls (picked)="selected.set($event)" />
@@ -104,7 +108,6 @@ import { isCounted, nextSeat } from './votes';
         <app-notes />
       }
       <app-table-info />
-      <app-spaces [confined]="confined()" />
       <app-day-log />
       <app-role-book edge />
       @if (store.isLeader()) {

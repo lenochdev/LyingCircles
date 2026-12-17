@@ -52,6 +52,7 @@ const LEADERS = 'leaders';
       </app-dock>
     }
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactPanel {
