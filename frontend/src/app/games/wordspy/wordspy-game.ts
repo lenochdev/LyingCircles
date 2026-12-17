@@ -7,14 +7,14 @@ import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
-import { Talks } from '../../room/contact/talks';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
+import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
 import { tally } from '../../room/tally';
-import { VoiceBar } from '../../room/voice-bar';
+import { VoiceMenu } from '../../room/voice-menu';
 import { WordspyCenter } from './center';
 import { WordspyState } from './protocol';
 import { TopicPicker } from './topic-picker';
@@ -31,11 +31,11 @@ import { WordCard } from './word-card';
     HostPanel,
     People,
     Results,
+    RoomsMenu,
     Rules,
     Settings,
-    Talks,
     TopicPicker,
-    VoiceBar,
+    VoiceMenu,
     WordCard,
     WordspyCenter,
   ],
@@ -45,6 +45,8 @@ import { WordCard } from './word-card';
         <app-wordspy-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
+      <app-voice-menu corner />
+      <app-rooms-menu corner [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -54,8 +56,6 @@ import { WordCard } from './word-card';
           <app-host-panel foot />
         </app-settings>
       }
-      <app-voice-bar side />
-      <app-talks side />
       <app-word-card />
       @if (store.isHost()) {
         <app-absent-panel />

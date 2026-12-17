@@ -33,7 +33,8 @@ export class OpenMenu {
 /**
  * A symbol in the corner that opens a panel below it. The content stays alive
  * while the panel is closed, unless it depends on open. What is marked with foot
- * stays in view at the bottom while the rest scrolls.
+ * stays in view at the bottom while the rest scrolls. A menu whose symbol is on the
+ * left side of wide screens opens next to it instead.
  */
 @Component({
   selector: 'app-menu',
@@ -41,19 +42,27 @@ export class OpenMenu {
   template: `
     <button
       type="button"
-      class="btn btn-icon"
+      class="btn btn-icon relative"
       aria-haspopup="dialog"
       [attr.popovertarget]="name()"
-      [attr.aria-label]="label()"
-      [title]="label()"
+      [attr.aria-label]="description()"
+      [title]="description()"
     >
       <svg [lucideIcon]="icon()"></svg>
+      @if (badge()) {
+        <span
+          class="bg-lamp text-night absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1 text-xs leading-5 font-bold"
+          aria-hidden="true"
+          >{{ badge() }}</span
+        >
+      }
     </button>
     <div
       #panel
       popover
       role="dialog"
       class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[max(100dvh-10rem,min(20rem,100dvh-5rem))] w-[min(24rem,100vw-2rem)] flex-col rounded-xl border shadow-2xl open:flex lg:max-h-[calc(100dvh-5rem)]"
+      [class]="left() ? 'lg:top-1/2 lg:right-auto lg:left-18 lg:-translate-y-1/2' : ''"
       [id]="name()"
       [attr.aria-labelledby]="name() + '-title'"
       (toggle)="toggled(panel.matches(':popover-open'))"
@@ -89,6 +98,16 @@ export class Menu {
   readonly name = input.required<string>();
   readonly label = input.required<string>();
   readonly icon = input.required<LucideIcon>();
+  /** What the symbol says in a few letters, such as how many there are. */
+  readonly badge = input<string | number>();
+  /** How things are, for the button only, such as whether the microphone is on. */
+  readonly status = input<string>();
+  /** Whether the symbol is on the left side, see rooms-menu.ts. */
+  readonly left = input(false);
+
+  protected readonly description = computed(() =>
+    [this.label(), this.status()].filter(Boolean).join(', '),
+  );
 
   readonly open = signal(false);
 

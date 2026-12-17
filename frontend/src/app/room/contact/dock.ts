@@ -3,17 +3,17 @@ import { LucideChevronDown, LucideMessageCircle } from '@lucide/angular';
 import { isWide } from '../wide';
 
 /**
- * The place for the chat, always at the bottom left of the window. On wide screens it
- * shares the left side with what is above it, see board.ts.
+ * The place for the chat, always at the bottom left of the window. On wide screens
+ * it stays below the door in the middle of the left side, see rooms-menu.ts.
  */
 @Component({
   selector: 'app-dock',
   imports: [LucideChevronDown, LucideMessageCircle],
   template: `
     <section
-      class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl lg:static lg:max-h-[min(34rem,max(15rem,100dvh-var(--leaders,0px)-19rem))] lg:shrink-0 lg:shadow-none"
+      class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl lg:max-h-[min(34rem,50dvh-3rem)]"
       aria-labelledby="dock-title"
-      [class]="open() ? 'w-[min(18rem,100vw-2rem)] lg:w-full' : 'lg:self-start'"
+      [class]="open() ? 'w-[min(18rem,100vw-2rem)]' : ''"
       [attr.data-dock]="open() ? 'open' : 'closed'"
     >
       <h2 id="dock-title" class="shrink-0 text-lg font-semibold">

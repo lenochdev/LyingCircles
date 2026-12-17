@@ -53,11 +53,12 @@ mitliest, wie Einzelgespräche beginnen und ob alle sie sehen. Voreingestellt is
 Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen. Bei den übrigen ist beides aus. Zwei
 Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
 
-Links in der Mitte stehen Sprache, laufende Einzelgespräche und Räume, auf schmalen Bildschirmen unter dem
-Kreis. Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen
-die Menüs: für alle eine Übersicht der Personen mit dem Einladungslink, für die Leitung außerdem die
+Links in der Mitte liegen hinter einem Tür-Symbol die Räume und die laufenden Einzelgespräche. Eine Zahl am
+Symbol zeigt, wie viele Gespräche man sehen kann. Am rechten Rand stehen die Regeln jedes Spiels, mit
+Spielleitung auch alle Rollen. Oben rechts liegen die Menüs: für alle eine Übersicht der Personen mit dem
+Einladungslink und die Sprache, deren Symbol zeigt, ob das Mikrofon an ist, für die Leitung außerdem die
 Einstellungen zum Spiel. Im Warteraum hat sie dort auch eigene Menüs für die Spielauswahl, die Plätze und, in
-Spielen mit Spielleitung, die Rollen.
+Spielen mit Spielleitung, die Rollen. Auf schmalen Bildschirmen steht die Tür bei den anderen Menüs.
 
 ## Entwickeln
 

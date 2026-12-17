@@ -7,13 +7,13 @@ import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
-import { Talks } from '../../room/contact/talks';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
+import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
-import { VoiceBar } from '../../room/voice-bar';
+import { VoiceMenu } from '../../room/voice-menu';
 import { CouncilCenter } from './center';
 import { Council, DECREES, FACTIONS, ROLES } from './council';
 import { DecreeBoard } from './decree-board';
@@ -36,10 +36,10 @@ import { RoleCard } from './role-card';
     People,
     Results,
     RoleCard,
+    RoomsMenu,
     Rules,
     Settings,
-    Talks,
-    VoiceBar,
+    VoiceMenu,
   ],
   providers: [Council],
   template: `
@@ -48,6 +48,8 @@ import { RoleCard } from './role-card';
         <app-council-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
+      <app-voice-menu corner />
+      <app-rooms-menu corner [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -56,8 +58,6 @@ import { RoleCard } from './role-card';
           <app-host-panel foot />
         </app-settings>
       }
-      <app-voice-bar side />
-      <app-talks side />
       @if (store.state()?.stage !== 'lobby') {
         <app-hand />
         <app-decree-board />

@@ -10,8 +10,8 @@ import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
-import { Spaces } from '../../room/spaces';
-import { VoiceBar } from '../../room/voice-bar';
+import { RoomsMenu } from '../../room/rooms-menu';
+import { VoiceMenu } from '../../room/voice-menu';
 import { Carriages } from './carriages';
 import { CarriagesCenter } from './center';
 import { ChoosePanel } from './choose-panel';
@@ -35,8 +35,8 @@ import { PersonPanel } from './person-panel';
     Results,
     Rules,
     Settings,
-    Spaces,
-    VoiceBar,
+    RoomsMenu,
+    VoiceMenu,
   ],
   providers: [Carriages],
   template: `
@@ -45,6 +45,13 @@ import { PersonPanel } from './person-panel';
         <app-carriages-center />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
+      <app-voice-menu corner />
+      <app-rooms-menu
+        corner
+        [spaces]="!!game.state()?.phase"
+        [relevant]="relevant()"
+        [confined]="confined()"
+      />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -52,10 +59,6 @@ import { PersonPanel } from './person-panel';
           }
           <app-host-panel foot />
         </app-settings>
-      }
-      <app-voice-bar side />
-      @if (game.state()?.phase) {
-        <app-spaces side [relevant]="relevant()" [confined]="confined()" />
       }
       @if (game.state()?.phase; as phase) {
         @if (phase === 'exchange' && game.leads()) {

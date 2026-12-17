@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 
+/** Whether the list of talks has something to say to you. */
+export function seesTalks(store: RoomStore): boolean {
+  const state = store.state();
+  return (
+    (store.isLeader() || (state?.comm.showTalks ?? false)) &&
+    (state?.comm.privateTalk !== 'off' || (state?.talks?.length ?? 0) > 0)
+  );
+}
+
 /**
  * Who talks alone with whom right now. Leaders always see it, the others only if
  * the leaders show it to them. The server does not tell them otherwise.
@@ -47,11 +56,7 @@ export class Talks {
   protected readonly store = inject(RoomStore);
 
   protected readonly public = computed(() => this.store.state()?.comm.showTalks ?? false);
-  protected readonly shown = computed(
-    () =>
-      (this.store.isLeader() || this.public()) &&
-      (this.store.state()?.comm.privateTalk !== 'off' || this.talks().length > 0),
-  );
+  protected readonly shown = computed(() => seesTalks(this.store));
 
   protected readonly talks = computed(() => {
     const state = this.store.state();

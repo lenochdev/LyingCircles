@@ -40,7 +40,7 @@ export class Leaders {
 
   /**
    * As large as in the circle, or what fits into the corner without touching it. No
-   * larger than the room that board.ts leaves above the panels on the left.
+   * larger than what leaves room for the door in the middle of the left side.
    */
   protected readonly width = computed(() => {
     const corner = this.store.leaders().length === 1 ? 15 : 10.5;

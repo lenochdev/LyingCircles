@@ -7,11 +7,10 @@ import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { TalkButton } from '../../room/contact/talk-button';
-import { Talks } from '../../room/contact/talks';
 import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
-import { Spaces } from '../../room/spaces';
-import { VoiceBar } from '../../room/voice-bar';
+import { RoomsMenu } from '../../room/rooms-menu';
+import { VoiceMenu } from '../../room/voice-menu';
 import { Catalog } from './catalog';
 import { Center } from './center';
 import { Controls } from './controls';
@@ -55,14 +54,13 @@ import { isCounted, nextSeat } from './votes';
     RoleCard,
     RoleSetup,
     Settings,
-    Spaces,
+    RoomsMenu,
     StartPanel,
     TableInfo,
     TalkButton,
-    Talks,
     Thread,
     Toolbox,
-    VoiceBar,
+    VoiceMenu,
   ],
   providers: [Catalog, Led, RoleChoice],
   template: `
@@ -71,6 +69,8 @@ import { isCounted, nextSeat } from './votes';
         <app-led-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
+      <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
+      <app-rooms-menu corner [confined]="confined()" />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -85,9 +85,6 @@ import { isCounted, nextSeat } from './votes';
           }
         </app-settings>
       }
-      <app-voice-bar side [place]="led.spaceName(store.state()?.you?.space)" />
-      <app-talks side />
-      <app-spaces side [confined]="confined()" />
       @if (store.isLeader()) {
         @if (store.state()?.stage !== 'lobby') {
           <app-controls (picked)="selected.set($event)" />
