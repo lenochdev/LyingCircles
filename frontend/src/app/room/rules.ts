@@ -13,7 +13,7 @@ import { isTall, isWide } from './wide';
   template: `
     <div
       class="bg-panel flex flex-col rounded-xl"
-      [class]="open() ? 'lg:min-h-2/5 lg:flex-1' : 'lg:shrink-0'"
+      [class]="open() ? 'xl:min-h-2/5 xl:flex-1' : 'xl:shrink-0'"
     >
       <h2 id="rules-title" class="text-lg font-semibold">
         <button

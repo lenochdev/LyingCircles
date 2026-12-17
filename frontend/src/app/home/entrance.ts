@@ -13,7 +13,7 @@ import { Backdrop } from './backdrop';
   host: { class: 'block' },
   template: `
     <!-- Only panels are on the picture, so it may stay bright. -->
-    <app-backdrop src="/background/lying_circles_b.webp" [dim]="0.3" />
+    <app-backdrop src="/backgrounds/lying_circles_b.webp" [dim]="0.3" />
     <main
       class="mx-auto flex min-h-dvh max-w-4xl flex-col justify-center gap-10 p-6 md:flex-row md:items-center wide:grid wide:max-w-none wide:grid-cols-[1fr_max(28vw,50vh)_1fr] wide:gap-6"
     >

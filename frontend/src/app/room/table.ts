@@ -28,9 +28,9 @@ import { OpenMenu } from './menu';
   imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink],
   providers: [Contacts, OpenMenu, RoomStore, Voice],
   template: `
-    <!-- Games write right on the picture, in the middle of the circle: 0.8 keeps muted text at 4.5:1. -->
-    <app-backdrop [src]="backdrop()" [dim]="0.8" />
+    <!-- The same picture as behind the circle, see board.ts, until a game shows it there. -->
     @if (store.status() === 'removed') {
+      <app-backdrop [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
         <h1 class="text-2xl font-bold">Du bist nicht mehr in diesem Raum</h1>
         <p class="text-muted">Die Leitung hat deinen Platz freigegeben.</p>
@@ -39,12 +39,13 @@ import { OpenMenu } from './menu';
     } @else if (view(); as view) {
       <ng-container *ngComponentOutlet="view" />
     } @else {
+      <app-backdrop [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
       <main class="flex min-h-dvh items-center justify-center p-6">
         <h1 class="text-xl">Verbindung wird aufgebaut …</h1>
       </main>
     }
     <div
-      class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center gap-2 px-4 lg:bottom-4"
+      class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center gap-2 px-4 xl:bottom-4"
     >
       <app-invitations />
       <div role="status">
@@ -70,7 +71,7 @@ export class Table implements OnInit {
     const loaded = this.loaded();
     return loaded?.engine === this.store.kind()?.engine ? loaded?.view : undefined;
   });
-  protected readonly backdrop = computed(() => backdropOf(this.store.kind()));
+  protected readonly picture = computed(() => backdropOf(this.store.kind()));
   protected readonly notice = computed(() =>
     this.store.status() === 'lost' && this.store.state()
       ? 'Verbindung unterbrochen. Neuer Versuch läuft …'

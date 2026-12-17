@@ -61,8 +61,8 @@ export class OpenMenu {
       #panel
       popover
       role="dialog"
-      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[max(100dvh-10rem,min(20rem,100dvh-5rem))] w-[min(24rem,100vw-2rem)] flex-col rounded-xl border shadow-2xl open:flex lg:max-h-[calc(100dvh-5rem)]"
-      [class]="left() ? 'lg:top-1/2 lg:right-auto lg:left-18 lg:-translate-y-1/2' : ''"
+      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[max(100dvh-10rem,min(20rem,100dvh-5rem))] w-[min(24rem,100vw-2rem)] flex-col rounded-xl border shadow-2xl open:flex xl:max-h-[calc(100dvh-5rem)]"
+      [class]="left() ? 'xl:top-1/2 xl:right-auto xl:left-18 xl:-translate-y-1/2' : ''"
       [id]="name()"
       [attr.aria-labelledby]="name() + '-title'"
       (toggle)="toggled(panel.matches(':popover-open'))"

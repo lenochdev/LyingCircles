@@ -55,10 +55,8 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
   imports: [Avatar, Leaders, LucideDynamicIcon, LucideMail, LucideMessagesSquare],
   template: `
     <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
-    <!-- In the middle, or just far enough to the right for what is on the left. -->
-    <div
-      class="@container ml-[max(min(var(--dock,0px),100cqw-var(--circle)),(100cqw-var(--circle))/2)] aspect-square w-(--circle)"
-    >
+    <!-- In the middle, unless --shift moves it aside, see board.ts. -->
+    <div class="@container mx-auto aspect-square w-(--circle) translate-x-(--shift)">
       <!-- Pictures are as far out as they fit. Small circles need the room in the middle. -->
       <div
         class="relative size-full [--picture:min(var(--seat)*0.6,14cqw)] [--radius:calc(48.5cqw-var(--picture)/2)] @lg:[--picture:calc(var(--seat)*0.75)]"
@@ -170,7 +168,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
     </div>
   `,
   host: {
-    class: '@container relative flex flex-col justify-center lg:h-full',
+    class: '@container relative flex flex-col justify-center xl:h-full',
     '[style.--circle]': 'circle',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -183,9 +181,8 @@ export class Circle {
   readonly info = input.required<(person: Person) => SeatInfo>();
   readonly selected = model<string | null>(null);
 
-  /** As large as possible. An open chat on small screens only makes it smaller down to 34rem. */
-  protected readonly circle =
-    'min(100cqw, 64rem, 100dvh - 2rem, max(100cqw - var(--dock, 0px), var(--least, 34rem)))';
+  /** As large as possible, but as far from the left as --beside from the right, see board.ts. */
+  protected readonly circle = 'min(100cqw - 2 * var(--beside, 0px), 64rem, 100dvh - 2rem)';
   protected readonly size = computed(() => seatSize(this.store.seats().length));
   protected readonly own = computed(() =>
     this.store.seats().findIndex((p) => p && p.id === this.store.state()?.you.id),

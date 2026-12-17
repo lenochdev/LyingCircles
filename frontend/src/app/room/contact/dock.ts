@@ -11,10 +11,9 @@ import { isWide } from '../wide';
   imports: [LucideChevronDown, LucideMessageCircle],
   template: `
     <section
-      class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl lg:max-h-[min(34rem,50dvh-3rem)]"
+      class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl xl:max-h-[min(34rem,50dvh-3rem)]"
       aria-labelledby="dock-title"
       [class]="open() ? 'w-[min(18rem,100vw-2rem)]' : ''"
-      [attr.data-dock]="open() ? 'open' : 'closed'"
     >
       <h2 id="dock-title" class="shrink-0 text-lg font-semibold">
         <button

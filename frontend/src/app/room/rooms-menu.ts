@@ -18,7 +18,7 @@ import { Spaces } from './spaces';
   template: `
     @if (shown()) {
       <app-menu
-        class="lg:fixed lg:top-1/2 lg:left-4 lg:z-10 lg:-translate-y-1/2"
+        class="xl:fixed xl:top-1/2 xl:left-4 xl:z-10 xl:-translate-y-1/2"
         name="rooms"
         [label]="label()"
         [icon]="icon"
