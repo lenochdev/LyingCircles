@@ -18,6 +18,10 @@
   html {
     color-scheme: dark;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
   body {
     @apply bg-night text-ink min-h-dvh font-sans antialiased;
   }
@@ -41,6 +45,9 @@
   }
   .btn-quiet {
     @apply text-muted hover:text-ink bg-transparent px-2;
+  }
+  .btn-icon {
+    @apply size-10 shrink-0 p-0;
   }
   .field {
     @apply border-line bg-night text-ink placeholder:text-muted min-h-10 w-full rounded-lg border px-3 py-2;

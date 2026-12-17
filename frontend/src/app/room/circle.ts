@@ -9,6 +9,7 @@ import {
   model,
   viewChild,
 } from '@angular/core';
+import { LucideDynamicIcon, LucideIcon, LucideMail, LucideMessagesSquare } from '@lucide/angular';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
@@ -22,8 +23,8 @@ export interface SeatInfo {
   lit: boolean;
   /** Everything that is only visible otherwise, for screen readers. */
   status: string[];
-  /** A symbol on the picture. */
-  badge?: string;
+  /** Symbols on the picture. */
+  badges?: LucideIcon[];
   label?: string;
   tone?: 'good' | 'evil';
   note?: string;
@@ -31,13 +32,33 @@ export interface SeatInfo {
   unread?: number;
 }
 
+/** What is going on with somebody in words, beginning with the state in the game. */
+export function describe(person: Person, info: SeatInfo, contacts: Contacts): string[] {
+  const [first, ...rest] = info.status;
+  const unread = unreadFrom(person, info, contacts);
+  return [
+    first,
+    person.online ? '' : 'nicht verbunden',
+    ...rest,
+    contacts.isBusy(person.id) ? 'in einem Einzelgespräch' : '',
+    unread ? `neue Nachrichten: ${unread}` : '',
+  ].filter(Boolean);
+}
+
+function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number {
+  return (info.unread ?? 0) + (contacts.unread().get(person.id) ?? 0);
+}
+
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [Avatar, Leaders],
+  imports: [Avatar, Leaders, LucideDynamicIcon, LucideMail, LucideMessagesSquare],
   template: `
     <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
-    <div class="@container mx-auto aspect-square w-(--circle)">
+    <!-- In the middle, or just far enough to the right for what is in the corner. -->
+    <div
+      class="@container ml-[max(min(var(--dock,0px),100cqw-var(--circle)),(100cqw-var(--circle))/2)] aspect-square w-(--circle)"
+    >
       <!-- Pictures are as far out as they fit. Small circles need the room in the middle. -->
       <div
         class="relative size-full [--picture:min(var(--seat)*0.6,14cqw)] [--radius:calc(48.5cqw-var(--picture)/2)] @lg:[--picture:calc(var(--seat)*0.75)]"
@@ -79,21 +100,21 @@ export interface SeatInfo {
                       [person]="person"
                       [lit]="seat.lit"
                     />
-                    @if (seat.badge) {
+                    @if (seat.badges?.length) {
                       <span
-                        class="bg-ink text-night absolute -top-2 -right-2 rounded-full px-2 py-0.5 font-bold @lg:top-[4%] @lg:right-[4%]"
-                        aria-hidden="true"
-                        >{{ seat.badge }}</span
+                        class="bg-ink text-night absolute -top-2 -right-2 flex gap-1 rounded-full p-1 text-sm @lg:top-[4%] @lg:right-[4%] @lg:p-1.5 @lg:text-base"
                       >
+                        @for (badge of seat.badges; track badge) {
+                          <svg [lucideIcon]="badge" size="1em" strokeWidth="3"></svg>
+                        }
+                      </span>
                     }
                     @if (seat.unread) {
                       <span
                         class="bg-ink text-night absolute bottom-1 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 font-bold @lg:bottom-[14%] @lg:left-0"
                         aria-hidden="true"
                       >
-                        <svg viewBox="0 0 16 12" class="h-[0.7em]" fill="currentColor">
-                          <path d="M0 0h16L8 6.5zM0 2v10h16V2L8 8.5z" />
-                        </svg>
+                        <svg lucideMail size="1.1em" strokeWidth="2.5"></svg>
                         {{ seat.unread }}
                       </span>
                     } @else if (seat.talking) {
@@ -101,10 +122,7 @@ export interface SeatInfo {
                         class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
                         aria-hidden="true"
                       >
-                        <svg viewBox="0 0 20 16" class="h-[0.9em]" fill="currentColor">
-                          <path d="M0 0h12v8H5l-3 3V8H0z" />
-                          <path d="M14 4h6v8h-2v3l-3-3H8v-2h6z" />
-                        </svg>
+                        <svg lucideMessagesSquare size="1.2em"></svg>
                       </span>
                     }
                   </span>
@@ -152,8 +170,8 @@ export interface SeatInfo {
     </div>
   `,
   host: {
-    class: '@container relative block',
-    '[style.--circle]': "'min(100cqw, 64rem, 100dvh - 2rem)'",
+    class: '@container relative flex flex-col justify-center lg:h-full',
+    '[style.--circle]': 'circle',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -165,6 +183,9 @@ export class Circle {
   readonly info = input.required<(person: Person) => SeatInfo>();
   readonly selected = model<string | null>(null);
 
+  /** As large as possible. What is in the corner only makes it smaller down to 34rem. */
+  protected readonly circle =
+    'min(100cqw, 64rem, 100dvh - 2rem, max(100cqw - var(--dock, 0px), 34rem))';
   protected readonly size = computed(() => seatSize(this.store.seats().length));
   protected readonly own = computed(() =>
     this.store.seats().findIndex((p) => p && p.id === this.store.state()?.you.id),
@@ -176,19 +197,10 @@ export class Circle {
     return seats.map((person, i) => {
       if (!person) return { ...directions[i], person };
       const info = this.info()(person);
-      const [first, ...rest] = info.status;
-      const unread = (info.unread ?? 0) + (this.contacts.unread().get(person.id) ?? 0);
+      const unread = unreadFrom(person, info, this.contacts);
       const talking = this.contacts.isBusy(person.id);
-      const status = [
-        first,
-        person.online ? '' : 'nicht verbunden',
-        ...rest,
-        talking ? 'in einem Einzelgespräch' : '',
-        unread ? `neue Nachrichten: ${unread}` : '',
-        i === this.own() ? 'du' : '',
-      ]
-        .filter(Boolean)
-        .join(', ');
+      const words = describe(person, info, this.contacts);
+      const status = [...words, ...(i === this.own() ? ['du'] : [])].join(', ');
       return { ...directions[i], person, ...info, unread, talking, status };
     });
   });

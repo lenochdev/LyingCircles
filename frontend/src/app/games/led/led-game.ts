@@ -1,19 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LucideCheck, LucideHand, LucideHourglass } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
-import { ChatReader } from '../../room/contact/chat-reader';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { TalkButton } from '../../room/contact/talk-button';
-import { Lobby } from '../../room/lobby/lobby';
+import { Invite } from '../../room/lobby/invite';
+import { People } from '../../room/people';
+import { Settings } from '../../room/settings';
 import { Spaces } from '../../room/spaces';
 import { VoiceBar } from '../../room/voice-bar';
 import { Catalog } from './catalog';
 import { Center } from './center';
 import { Controls } from './controls';
 import { DayLog } from './day-log';
+import { LeaderChat } from './leader-chat';
 import { Led } from './led';
 import { NightList } from './night-list';
 import { Notes } from './notes';
@@ -21,7 +24,9 @@ import { PersonEditor } from './person-editor';
 import { QuestionCard } from './question-card';
 import { RoleBook } from './role-book';
 import { RoleCard } from './role-card';
+import { RoleChoice } from './role-choice';
 import { RoleSetup } from './role-setup';
+import { StartPanel } from './start-panel';
 import { TableInfo } from './table-info';
 import { Thread } from './thread';
 import { Toolbox } from './toolbox';
@@ -33,39 +38,50 @@ import { isCounted, nextSeat } from './votes';
   imports: [
     Board,
     Center,
-    ChatReader,
     Circle,
     CommSettings,
     ContactPanel,
     Controls,
     DayLog,
-    Lobby,
+    Invite,
+    LeaderChat,
     NightList,
     Notes,
+    People,
     PersonEditor,
     QuestionCard,
     RoleBook,
     RoleCard,
     RoleSetup,
+    Settings,
     Spaces,
+    StartPanel,
     TableInfo,
     TalkButton,
     Thread,
     Toolbox,
     VoiceBar,
   ],
-  providers: [Catalog, Led],
+  providers: [Catalog, Led, RoleChoice],
   template: `
     <app-board>
       <app-circle [info]="info()" [(selected)]="selected">
         <app-led-center [selected]="selected()" />
       </app-circle>
+      <app-people corner [info]="info()" [(selected)]="selected" />
+      @if (store.isHost()) {
+        <app-settings corner>
+          @if (store.state()?.stage === 'lobby') {
+            <app-role-setup />
+          }
+          <app-comm-settings />
+        </app-settings>
+      }
       <app-voice-bar [place]="led.spaceName(store.state()?.you?.space)" />
       @if (store.isLeader()) {
         @if (store.state()?.stage === 'lobby') {
-          <app-lobby />
-          <app-comm-settings />
-          <app-role-setup />
+          <app-invite />
+          <app-start-panel />
         } @else {
           <app-controls (picked)="selected.set($event)" />
         }
@@ -76,37 +92,32 @@ import { isCounted, nextSeat } from './votes';
         @if (led.state()?.phase === 'night') {
           <app-night-list (picked)="selected.set($event)" />
         }
-        <app-chat-reader />
         @if (store.state()?.stage !== 'ended') {
           <app-toolbox />
-        }
-        @if (led.running()) {
-          <app-comm-settings />
         }
       } @else {
         <app-question-card />
         <app-role-card />
         <app-notes />
-        <app-contact-panel [(selected)]="selected" />
-        <section class="panel" aria-labelledby="thread-title">
-          <h2 id="thread-title" class="panel-title">
-            Spielleitung
-            @if (led.unread(store.state()?.you?.id ?? ''); as unread) {
-              <span class="bg-lamp text-night ml-1 rounded-full px-2 text-sm"
-                >{{ unread }} neu</span
-              >
-            }
-          </h2>
-          <app-thread />
-          @for (leader of store.leaders(); track leader.id) {
-            <app-talk-button class="mt-3" [person]="leader" />
-          }
-        </section>
       }
       <app-table-info />
       <app-spaces [confined]="confined()" />
       <app-day-log />
-      <app-role-book />
+      <app-role-book edge />
+      @if (store.isLeader()) {
+        <app-leader-chat dock [selected]="selected()" />
+      } @else {
+        <app-contact-panel
+          dock
+          [selected]="selected()"
+          [fromLeaders]="led.unread(store.state()?.you?.id ?? '')"
+        >
+          <app-thread />
+          @for (leader of store.leaders(); track leader.id) {
+            <app-talk-button [person]="leader" />
+          }
+        </app-contact-panel>
+      }
     </app-board>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,10 +141,6 @@ export class LedGame {
       const alive = player?.alive ?? true;
       const raised = hands.has(person.id);
       const side = player?.side ?? this.led.roleSide(role);
-      const badge = [
-        raised ? '✋' : voters.has(person.id) ? '✓' : '',
-        next === person.id ? '⏳' : '',
-      ].join('');
       return {
         lit: alive,
         status: [
@@ -144,7 +151,10 @@ export class LedGame {
           voters.has(person.id) ? 'hat gewählt' : '',
           role && side ? `gehört zu: ${this.led.sideName(side)}` : '',
         ],
-        badge: badge || undefined,
+        badges: [
+          ...(raised ? [LucideHand] : voters.has(person.id) ? [LucideCheck] : []),
+          ...(next === person.id ? [LucideHourglass] : []),
+        ],
         label: role?.name,
         tone: role && side,
         note: [

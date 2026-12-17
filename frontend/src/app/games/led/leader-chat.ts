@@ -1,0 +1,128 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
+import { RoomStore } from '../../core/room-store';
+import { Contacts } from '../../room/contact/contacts';
+import { ConversationList, Entry } from '../../room/contact/conversation-list';
+import { chatKey, clockTime } from '../../room/contact/conversations';
+import { Dock } from '../../room/contact/dock';
+import { Messages } from '../../room/contact/messages';
+import { Led } from './led';
+import { Thread } from './thread';
+
+/** A chat of the leaders: with each other, with a player, or one they only read. */
+interface Chat extends Entry {
+  /** Set for the other leader. */
+  partner?: string;
+  /** Set for players, whom all leaders write to together. */
+  player?: string;
+}
+
+/** For leaders: the chats with the players, with each other and between the players. */
+@Component({
+  selector: 'app-leader-chat',
+  imports: [ConversationList, Dock, Messages, Thread],
+  template: `
+    <app-dock title="Chat" [unread]="unread()">
+      <app-conversation-list
+        [entries]="entries()"
+        [selected]="entry()?.id ?? null"
+        (picked)="picked.set($event)"
+      />
+      @if (entry(); as entry) {
+        @if (entry.player) {
+          <app-thread [target]="entry.player" />
+        } @else {
+          <app-messages
+            [conversation]="entry.id"
+            [partner]="entry.name"
+            [lines]="lines()"
+            [readOnly]="!entry.partner"
+            (sent)="contacts.send(entry.partner!, $event)"
+            (read)="markRead()"
+          />
+        }
+      } @else {
+        <p class="text-pretty">Wähle im Kreis jemanden, um zu schreiben.</p>
+      }
+      <p class="text-muted text-sm text-pretty">{{ note() }}</p>
+    </app-dock>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LeaderChat {
+  private readonly store = inject(RoomStore);
+  private readonly led = inject(Led);
+  protected readonly contacts = inject(Contacts);
+
+  /** The id of the person you have selected in the circle. */
+  readonly selected = input.required<string | null>();
+
+  /** The last choice, here or in the circle. */
+  protected readonly picked = linkedSignal<string | null, string | null>({
+    source: this.selected,
+    computation: (id, previous) => id ?? previous?.value ?? null,
+  });
+  protected readonly entries = computed<Chat[]>(() => {
+    const you = this.store.state()?.you.id ?? '';
+    const leaders = this.store
+      .leaders()
+      .filter(({ id }) => id !== you)
+      .map(({ id, name }) => ({ id: chatKey([you, id]), partner: id, name, unread: 0 }));
+    const players = this.led
+      .players()
+      .filter(({ id }) => id === this.picked() || this.led.messages(id).length)
+      .map(({ id, name }) => ({ id, player: id, name, unread: this.led.unread(id) }));
+    const chats = this.contacts.conversations().map(({ key, peers, partner, unread }) => ({
+      id: key,
+      partner,
+      name: partner
+        ? this.store.name(partner)
+        : peers.map((peer) => this.store.name(peer)).join(' und '),
+      unread,
+    }));
+    const silent = leaders.filter(({ id }) => !chats.some((chat) => chat.id === id));
+    return [
+      ...silent,
+      ...chats.filter((chat) => chat.partner),
+      ...players,
+      ...chats.filter((chat) => !chat.partner),
+    ];
+  });
+  protected readonly entry = computed(() => this.entries().find((e) => e.id === this.picked()));
+  protected readonly unread = computed(() =>
+    this.entries().reduce((sum, entry) => sum + entry.unread, 0),
+  );
+  private readonly messages = computed(
+    () => this.contacts.conversations().find((chat) => chat.key === this.picked())?.messages ?? [],
+  );
+  protected readonly lines = computed(() => {
+    const entry = this.entry();
+    // If you only read along, the first person is on the left.
+    const left = entry?.partner ?? this.messages().at(0)?.from;
+    return this.messages().map((message) => ({
+      text: message.text,
+      own: message.from !== left,
+      caption: entry?.partner
+        ? clockTime(message.at)
+        : `${this.store.name(message.from)}, ${clockTime(message.at)}`,
+    }));
+  });
+  protected readonly note = computed(() => {
+    const comm = this.contacts.comm();
+    if ((comm?.playerChat ?? 'none') === 'none') return '';
+    return comm?.leaderSeesChat
+      ? 'Du liest mit, was sich die Mitspielenden schreiben. Das wissen sie.'
+      : 'Was sich die Mitspielenden schreiben, siehst du nicht.';
+  });
+
+  protected markRead(): void {
+    const last = this.messages().at(-1);
+    if (last) this.contacts.markRead(chatKey([last.from, last.to]), last.at);
+  }
+}

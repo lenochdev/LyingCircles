@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LucideCheck, LucideStar } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { HostPanel } from '../../room/host-panel';
-import { Lobby } from '../../room/lobby/lobby';
+import { Invite } from '../../room/lobby/invite';
+import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
+import { Settings } from '../../room/settings';
 import { Spaces } from '../../room/spaces';
 import { VoiceBar } from '../../room/voice-bar';
 import { Carriages } from './carriages';
@@ -24,12 +27,14 @@ import { PersonPanel } from './person-panel';
     ChoosePanel,
     Circle,
     HostPanel,
-    Lobby,
+    Invite,
     OwnCard,
     PacePicker,
+    People,
     PersonPanel,
     Results,
     Rules,
+    Settings,
     Spaces,
     VoiceBar,
   ],
@@ -39,6 +44,14 @@ import { PersonPanel } from './person-panel';
       <app-circle [info]="info()" [(selected)]="selected">
         <app-carriages-center />
       </app-circle>
+      <app-people corner [info]="info()" [(selected)]="selected" />
+      @if (store.isHost()) {
+        <app-settings corner>
+          @if (store.state()?.stage === 'lobby') {
+            <app-pace-picker />
+          }
+        </app-settings>
+      }
       <app-voice-bar />
       @if (game.state()?.phase; as phase) {
         @if (phase === 'exchange' && game.leads()) {
@@ -50,13 +63,12 @@ import { PersonPanel } from './person-panel';
       }
       @if (store.isHost()) {
         @if (store.state()?.stage === 'lobby') {
-          <app-lobby />
-          <app-pace-picker />
+          <app-invite />
         }
         <app-host-panel />
       }
       <app-results title="Umgestiegen" [results]="swaps()" />
-      <app-rules title="So geht Zwei Waggons" [intro]="intro" [rules]="rules" />
+      <app-rules edge title="So geht Zwei Waggons" [intro]="intro" [rules]="rules" />
     </app-board>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,7 +108,7 @@ export class CarriagesGame {
           leads ? 'leitet den Waggon' : '',
           ready.has(person.id) ? 'bereit' : '',
         ],
-        badge: leads ? '★' : ready.has(person.id) ? '✓' : undefined,
+        badges: leads ? [LucideStar] : ready.has(person.id) ? [LucideCheck] : [],
         label: card && this.game.cardName(card),
         tone: card?.team === 'sparks' ? 'evil' : card?.team === 'escort' ? 'good' : undefined,
         note: compartment ? this.store.spaceName(person.space) : undefined,

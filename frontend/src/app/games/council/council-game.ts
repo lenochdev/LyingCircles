@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LucideAnchor, LucideCheck, LucideFlag } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
@@ -6,9 +7,11 @@ import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
-import { Lobby } from '../../room/lobby/lobby';
+import { Invite } from '../../room/lobby/invite';
+import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
+import { Settings } from '../../room/settings';
 import { VoiceBar } from '../../room/voice-bar';
 import { CouncilCenter } from './center';
 import { Council, DECREES, FACTIONS, ROLES } from './council';
@@ -16,9 +19,6 @@ import { DecreeBoard } from './decree-board';
 import { Hand } from './hand';
 import { Turn } from './protocol';
 import { RoleCard } from './role-card';
-
-/** The suffix asks for a plain symbol instead of a colourful emoji. */
-const ANCHOR = '⚓\uFE0E';
 
 @Component({
   selector: 'app-council-game',
@@ -31,10 +31,12 @@ const ANCHOR = '⚓\uFE0E';
     DecreeBoard,
     Hand,
     HostPanel,
-    Lobby,
+    Invite,
+    People,
     Results,
     RoleCard,
     Rules,
+    Settings,
     VoiceBar,
   ],
   providers: [Council],
@@ -43,22 +45,29 @@ const ANCHOR = '⚓\uFE0E';
       <app-circle [info]="info()" [(selected)]="selected">
         <app-council-center [selected]="selected()" />
       </app-circle>
+      <app-people corner [info]="info()" [(selected)]="selected" />
+      @if (store.isHost()) {
+        <app-settings corner>
+          @if (store.state()?.stage === 'lobby') {
+            <app-comm-settings />
+          }
+        </app-settings>
+      }
       <app-voice-bar />
       @if (store.state()?.stage !== 'lobby') {
         <app-hand />
         <app-decree-board />
         <app-council-role />
       }
-      <app-contact-panel [(selected)]="selected" />
       @if (store.isHost()) {
         @if (store.state()?.stage === 'lobby') {
-          <app-lobby />
-          <app-comm-settings />
+          <app-invite />
         }
         <app-host-panel />
       }
       <app-results title="Protokoll" [results]="turns()" />
-      <app-rules title="So geht der Hafenrat" [intro]="intro" [rules]="rules" />
+      <app-rules edge title="So geht der Hafenrat" [intro]="intro" [rules]="rules" />
+      <app-contact-panel dock [selected]="selected()" />
     </app-board>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,9 +116,11 @@ export class CouncilGame {
           office ? (state?.phase === 'vote' ? 'fürs Hafenamt vorgeschlagen' : 'im Hafenamt') : '',
           voted ? 'hat abgestimmt' : '',
         ],
-        badge:
-          [chair ? '⚑' : '', office ? ANCHOR : '', voted ? '✓' : ''].filter(Boolean).join(' ') ||
-          undefined,
+        badges: [
+          ...(chair ? [LucideFlag] : []),
+          ...(office ? [LucideAnchor] : []),
+          ...(voted ? [LucideCheck] : []),
+        ],
         label: covered ? undefined : role ? ROLES[role] : faction && FACTIONS[faction],
         tone: evil ? 'evil' : 'good',
         note: vote,

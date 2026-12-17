@@ -1,27 +1,41 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 import { Contacts } from './contacts';
-import { ConversationList } from './conversation-list';
+import { ConversationList, Entry } from './conversation-list';
 import { clockTime } from './conversations';
+import { Dock } from './dock';
 import { Messages } from './messages';
 import { TalkButton } from './talk-button';
 
-/** How to reach the person you have selected in the circle. */
+/** The entry for those who lead the game. It cannot be mistaken for the id of a person. */
+const LEADERS = 'leaders';
+
+/**
+ * How players reach each other: those next to them, and whom they select in the
+ * circle. The content is the chat with the leaders, if the game has any.
+ */
 @Component({
   selector: 'app-contact-panel',
-  imports: [ConversationList, Messages, TalkButton],
+  imports: [ConversationList, Dock, Messages, TalkButton],
   template: `
     @if (title(); as title) {
-      <section class="panel space-y-3" aria-labelledby="contact-title">
-        <h2 id="contact-title" class="text-lg font-semibold">{{ title }}</h2>
+      <app-dock [title]="title" [unread]="unread()">
         <app-conversation-list
           [entries]="entries()"
-          [selected]="person()?.id ?? null"
-          (picked)="selected.set($event)"
+          [selected]="current()"
+          (picked)="picked.set($event)"
         />
-        @if (person(); as person) {
-          <h3 class="font-medium">{{ person.name }}</h3>
-          <app-talk-button [person]="person" />
+        @if (current() === leaders) {
+          <ng-content />
+        } @else if (person(); as person) {
           @if (chats()) {
             <app-messages
               [conversation]="person.id"
@@ -32,11 +46,10 @@ import { TalkButton } from './talk-button';
               (read)="markRead()"
             />
           }
-        } @else {
-          <p class="text-muted text-sm text-pretty">{{ hint() }}</p>
+          <app-talk-button [person]="person" />
         }
-        <p class="text-muted text-sm text-pretty empty:hidden">{{ note() }}</p>
-      </section>
+        <p class="text-muted text-sm text-pretty">{{ note() }}</p>
+      </app-dock>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,22 +59,56 @@ export class ContactPanel {
   protected readonly contacts = inject(Contacts);
 
   /** The id of the person you have selected in the circle. */
-  readonly selected = model.required<string | null>();
+  readonly selected = input.required<string | null>();
+  /** New messages from the leaders. Missing if nobody leads the game. */
+  readonly fromLeaders = input<number>();
 
-  protected readonly person = computed(() => {
-    const id = this.selected();
-    return id === this.store.state()?.you.id ? undefined : this.store.person(id ?? undefined);
+  protected readonly leaders = LEADERS;
+  private readonly scope = computed(() => this.contacts.comm()?.playerChat ?? 'none');
+  private readonly talks = computed(() => (this.contacts.comm()?.privateTalk ?? 'off') !== 'off');
+  /** Old messages can still be read when the chat has been turned off. */
+  protected readonly chats = computed(
+    () => this.scope() !== 'none' || this.contacts.conversations().length > 0,
+  );
+
+  /** The last choice, here or in the circle. There, it may be about something else. */
+  protected readonly picked = linkedSignal<string | null, string | null>({
+    source: this.selected,
+    computation: (id, previous) =>
+      id && untracked(() => this.isReachable(id)) ? id : (previous?.value ?? null),
   });
+  protected readonly entries = computed<Entry[]>(() => {
+    const unread = this.contacts.unread();
+    const partners = this.contacts.conversations().flatMap((chat) => chat.partner ?? []);
+    const others = new Set([...partners, this.picked()]);
+    const ids = new Set([
+      // The circle goes clockwise, so the second one sits on your left.
+      ...(this.scope() === 'none' ? [] : [...(this.store.state()?.neighbors ?? [])].reverse()),
+      // In the order they sit, so that a new message does not move anything.
+      ...this.store.players().flatMap(({ id }) => (others.has(id) ? id : [])),
+      ...partners,
+    ]);
+    const people = [...ids].flatMap((id) => this.store.person(id) ?? []);
+    const fromLeaders = this.fromLeaders();
+    return [
+      ...(fromLeaders === undefined
+        ? []
+        : [{ id: LEADERS, name: 'Spielleitung', unread: fromLeaders }]),
+      ...people.map(({ id, name }) => ({ id, name, unread: unread.get(id) ?? 0 })),
+    ];
+  });
+  protected readonly current = computed(() => {
+    const entries = this.entries();
+    return (entries.find((entry) => entry.id === this.picked()) ?? entries.at(0))?.id ?? null;
+  });
+  protected readonly unread = computed(() =>
+    this.entries().reduce((sum, entry) => sum + entry.unread, 0),
+  );
+  protected readonly person = computed(() => this.store.person(this.current() ?? undefined));
   private readonly conversation = computed(() => {
     const person = this.person();
     return person && this.contacts.conversation(person.id);
   });
-  protected readonly entries = computed(() =>
-    this.contacts.conversations().flatMap(({ partner, unread }) => {
-      const person = this.store.person(partner);
-      return person ? [{ id: person.id, name: person.name, unread }] : [];
-    }),
-  );
   protected readonly lines = computed(() =>
     (this.conversation()?.messages ?? []).map((message) => ({
       text: message.text,
@@ -70,41 +117,45 @@ export class ContactPanel {
     })),
   );
 
-  private readonly talks = computed(() => (this.contacts.comm()?.privateTalk ?? 'off') !== 'off');
-  /** Old messages can still be read when the chat has been turned off. */
-  protected readonly chats = computed(
-    () => (this.contacts.comm()?.playerChat ?? 'none') !== 'none' || this.entries().length > 0,
-  );
   protected readonly title = computed(() => {
-    if (this.chats()) return this.talks() ? 'Chat und Gespräche' : 'Chat';
+    if (this.chats() || this.fromLeaders() !== undefined) return 'Chat';
     return this.talks() ? 'Einzelgespräche' : '';
-  });
-
-  protected readonly hint = computed(() => {
-    const both = this.talks() && this.chats();
-    const what = both
-      ? 'zu schreiben oder allein zu sprechen'
-      : this.talks()
-        ? 'allein zu sprechen'
-        : 'zu schreiben';
-    return `Wähle im Kreis jemanden, um ${what}.`;
   });
   protected readonly note = computed(() => {
     const comm = this.contacts.comm();
-    const reads = comm?.leaderSeesChat ? 'liest den Chat mit' : 'kann den Chat nicht lesen';
-    return [
-      this.chats() && this.store.kind()?.led ? `Die Spielleitung ${reads}.` : '',
-      this.talks() && !this.contacts.allowed()?.privateTalk
-        ? 'Einzelgespräche sind gerade nicht möglich.'
-        : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+    const canTalk = this.contacts.allowed()?.privateTalk;
+    if (this.person()) {
+      const reads = comm?.leaderSeesChat ? 'liest den Chat mit' : 'kann den Chat nicht lesen';
+      return [
+        this.chats() && this.store.kind()?.led ? `Die Spielleitung ${reads}.` : '',
+        this.talks() && !canTalk ? 'Einzelgespräche sind gerade nicht möglich.' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
+    const what = [
+      this.scope() === 'anyone' ? 'zu schreiben' : '',
+      this.talks() && canTalk ? 'allein zu sprechen' : '',
+    ].filter(Boolean);
+    return what.length ? `Wähle im Kreis jemanden, um ${what.join(' oder ')}.` : '';
   });
 
   protected markRead(): void {
     const conversation = this.conversation();
     const last = conversation?.messages.at(-1);
     if (conversation && last) this.contacts.markRead(conversation.key, last.at);
+  }
+
+  /** Whether there is anything to do here with somebody. */
+  private isReachable(id: string): boolean {
+    const state = this.store.state();
+    if (!state || id === state.you.id) return false;
+    return (
+      this.contacts.allowed()?.privateTalk ||
+      this.scope() === 'anyone' ||
+      (this.scope() === 'neighbors' && (state.neighbors ?? []).includes(id)) ||
+      this.contacts.relation(id) !== undefined ||
+      this.contacts.conversation(id) !== undefined
+    );
   }
 }

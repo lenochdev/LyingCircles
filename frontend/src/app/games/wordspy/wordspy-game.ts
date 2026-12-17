@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LucideCheck, LucideEllipsis } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
@@ -6,9 +7,11 @@ import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
-import { Lobby } from '../../room/lobby/lobby';
+import { Invite } from '../../room/lobby/invite';
+import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
+import { Settings } from '../../room/settings';
 import { tally } from '../../room/tally';
 import { VoiceBar } from '../../room/voice-bar';
 import { WordspyCenter } from './center';
@@ -24,9 +27,11 @@ import { WordCard } from './word-card';
     CommSettings,
     ContactPanel,
     HostPanel,
-    Lobby,
+    Invite,
+    People,
     Results,
     Rules,
+    Settings,
     TopicPicker,
     VoiceBar,
     WordCard,
@@ -37,19 +42,26 @@ import { WordCard } from './word-card';
       <app-circle [info]="info()" [(selected)]="selected">
         <app-wordspy-center [selected]="selected()" />
       </app-circle>
+      <app-people corner [info]="info()" [(selected)]="selected" />
+      @if (store.isHost()) {
+        <app-settings corner>
+          @if (store.state()?.stage === 'lobby') {
+            <app-topic-picker />
+            <app-comm-settings />
+          }
+        </app-settings>
+      }
       <app-voice-bar />
       <app-word-card />
-      <app-contact-panel [(selected)]="selected" />
       @if (store.isHost()) {
         @if (store.state()?.stage === 'lobby') {
-          <app-lobby />
-          <app-topic-picker />
-          <app-comm-settings />
+          <app-invite />
         }
         <app-host-panel />
       }
       <app-results [results]="results()" />
-      <app-rules title="So geht Wortspion" [intro]="intro" [rules]="rules" />
+      <app-rules edge title="So geht Wortspion" [intro]="intro" [rules]="rules" />
+      <app-contact-panel dock [selected]="selected()" />
     </app-board>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,7 +95,7 @@ export class WordspyGame {
       return {
         lit: !out,
         status: [out ? 'raus' : 'dabei', turn ? 'ist dran' : '', voted ? 'hat gewählt' : ''],
-        badge: turn ? '…' : voted ? '✓' : undefined,
+        badges: turn ? [LucideEllipsis] : voted ? [LucideCheck] : [],
         label: spy ? 'Spion' : out || ended ? 'kein Spion' : undefined,
         tone: spy ? 'evil' : 'good',
       };

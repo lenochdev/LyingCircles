@@ -11,7 +11,10 @@ export interface Entry {
   selector: 'app-conversation-list',
   template: `
     @if (entries().length) {
-      <ul class="flex flex-wrap gap-2" aria-label="Unterhaltungen">
+      <ul
+        class="-m-1 flex max-h-27 flex-wrap gap-2 overflow-y-auto p-1"
+        aria-label="Unterhaltungen"
+      >
         @for (entry of entries(); track entry.id) {
           <li>
             <button
@@ -33,7 +36,7 @@ export interface Entry {
       </ul>
     }
   `,
-  host: { class: 'block empty:hidden' },
+  host: { class: 'block shrink-0 empty:hidden' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConversationList {

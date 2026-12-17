@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RoomStore } from '../core/room-store';
-import { SameView } from './same-view';
+import { SettingsButton } from './settings';
 
 /** What hosts do in games that the server leads: start, keep going and end. */
 @Component({
   selector: 'app-host-panel',
-  imports: [SameView],
+  imports: [SettingsButton],
   template: `
     <section class="panel" aria-labelledby="host-title">
       <h2 id="host-title" class="panel-title">Partie</h2>
       @switch (store.state()?.stage) {
         @case ('lobby') {
+          <p class="mb-3 text-pretty">{{ store.kind()?.name }}</p>
+          <app-settings-button class="mb-2" text="Spiel einstellen" />
           <button
             type="button"
             class="btn btn-primary w-full"
@@ -52,9 +54,6 @@ import { SameView } from './same-view';
             </button>
           </div>
         }
-      }
-      @if (store.state()?.stage !== 'lobby') {
-        <app-same-view class="mt-3" />
       }
     </section>
   `,

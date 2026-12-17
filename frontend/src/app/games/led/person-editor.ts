@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RoomStore } from '../../core/room-store';
 import { TalkButton } from '../../room/contact/talk-button';
+import { isWide } from '../../room/wide';
 import { Led } from './led';
 import { Markers } from './markers';
 import { Newcomer } from './newcomer';
@@ -8,12 +18,11 @@ import { PersonKnowledge } from './person-knowledge';
 import { PersonRole } from './person-role';
 import { PersonVotes } from './person-votes';
 import { CHAMBER_PREFIX, Player } from './protocol';
-import { Thread } from './thread';
 
 /** What the leader can do with one player. */
 @Component({
   selector: 'app-person-editor',
-  imports: [Markers, Newcomer, PersonKnowledge, PersonRole, PersonVotes, TalkButton, Thread],
+  imports: [Markers, Newcomer, PersonKnowledge, PersonRole, PersonVotes, TalkButton],
   template: `
     <section class="panel space-y-4" aria-labelledby="person-title">
       <div class="flex items-center justify-between gap-2">
@@ -111,10 +120,6 @@ import { Thread } from './thread';
       </div>
 
       @if (running()) {
-        <div>
-          <h3 class="mb-2 font-medium">Nachrichten</h3>
-          <app-thread [target]="person().id" />
-        </div>
         @if (person().traveller) {
           <details>
             <summary class="text-muted">Aus der Partie nehmen</summary>
@@ -141,6 +146,7 @@ export class PersonEditor {
 
   readonly person = input.required<Player>();
   readonly closed = output<void>();
+  private readonly id = computed(() => this.person().id);
 
   protected readonly running = this.led.running;
   protected readonly isHere = computed(() => this.person().space === this.store.state()?.you.space);
@@ -164,6 +170,14 @@ export class PersonEditor {
       return { id: chamber, name: this.led.spaceName(chamber) };
     }),
   ]);
+
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // On wide screens, the circle stays in view while the column with this scrolls.
+    afterRenderEffect(() => {
+      if (this.id() && isWide()) element.scrollIntoView({ block: 'start' });
+    });
+  }
 
   protected toggleAlive(): void {
     this.led.send({ type: 'setAlive', target: this.person().id, on: !this.person().alive });

@@ -43,15 +43,17 @@ Damit die Spielleitung auch ungewöhnliche Fähigkeiten abbilden kann, hat sie W
 startet es, spielt aber mit und erfährt nichts Geheimes. Verliert jemand die Verbindung und alle warten,
 kann die Raumleitung den Server für diese Person zufällig ziehen lassen.
 
-**Chat und Einzelgespräche:** Wer im Kreis jemanden auswählt, kann dieser Person schreiben oder sie zu einem
-Einzelgespräch einladen. Dann sind beide allein in einem eigenen Sprachraum, und die anderen sehen nur, dass
-sie reden. Die Spielleitung kann jederzeit dazukommen, das sehen beide. Im Warteraum, mit Spielleitung auch
-während der Partie, lässt sich einstellen, wer wem wann schreiben darf, ob die Spielleitung mitliest und wie
-Einzelgespräche beginnen. Voreingestellt ist das bei Spielen mit Nebenräumen: Schreiben können sich alle, die
-nebeneinander sitzen. Bei den übrigen ist beides aus. Zwei Waggons bietet es nicht an, weil sich die Waggons
-sonst absprechen könnten; dort gibt es Abteile.
+**Chat und Einzelgespräche:** Der Chat sitzt fest unten links und lässt sich einklappen. Darin stehen die
+Spielleitung und alle, die neben einem sitzen. Wer im Kreis jemand anderen auswählt, kann auch dieser Person
+schreiben, wenn es erlaubt ist, oder sie zu einem Einzelgespräch einladen. Dann sind beide allein in einem
+eigenen Sprachraum, und die anderen sehen nur, dass sie reden. Die Spielleitung kann jederzeit dazukommen,
+das sehen beide. Im Warteraum, mit Spielleitung auch während der Partie, lässt sich einstellen, wer wem wann
+schreiben darf, ob die Spielleitung mitliest und wie Einzelgespräche beginnen. Voreingestellt ist das bei
+Spielen mit Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen. Bei den übrigen ist beides
+aus. Zwei Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
 
-Jedes Spiel hat im Raum eine Kurzregel zum Aufklappen.
+Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen zwei
+Menüs: eine Übersicht aller Personen und, nur für die Leitung, die Einstellungen zum Spiel.
 
 ## Entwickeln
 
@@ -193,7 +195,7 @@ backend/
   internal/relay     TURN-Server der Zentrale
 frontend/src/app/
   core/              Protokoll, Verbindung, Sprache
-  room/              Bausteine für alle Spiele: Kreis, Räume, Sprache, Warteraum, Abstimmung, Uhr
+  room/              Bausteine für alle Spiele: Aufteilung der Seite, Kreis, Menüs, Chat, Räume, Sprache, Uhr
   games/             Ansichten je Spiel, erst bei Bedarf geladen
 ```
 
@@ -215,7 +217,8 @@ JSON-Datei (siehe unten). Für andere Regeln:
    `table.Game`. `table.Base` liefert Vorgaben für alles, was das Spiel nicht braucht. Danach ein
    Eintrag in `internal/games/games.go`.
 2. **Frontend:** eine Ansicht unter `games/` und ein Eintrag in `games/registry.ts`. Kreis, Sprache,
-   Warteraum und vieles mehr liegen fertig in `room/`.
+   Einstellungen und vieles mehr liegen fertig in `room/`. Was wohin gehört, legt `room/board.ts` fest.
+   Symbole kommen von [Lucide](https://lucide.dev) (`@lucide/angular`).
 3. **Tests:** `gametest.Play` spielt ganze Partien mit zufälligen und unsinnigen Zügen, in jeder
    Personenzahl, und ruft bei jedem Schritt deine Prüfung auf, was jede Person sieht.
 

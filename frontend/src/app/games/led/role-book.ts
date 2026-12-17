@@ -42,6 +42,7 @@ import { Led } from './led';
       </app-rules>
     }
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleBook {

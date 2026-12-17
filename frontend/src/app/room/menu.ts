@@ -1,0 +1,97 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injectable,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { LucideDynamicIcon, LucideIcon, LucideX } from '@lucide/angular';
+
+/** Remembers the open menu when another game replaces the whole view. */
+@Injectable()
+export class OpenMenu {
+  name?: string;
+}
+
+/**
+ * A symbol in the corner that opens a panel below it. The content stays alive
+ * while the panel is closed, unless it depends on open.
+ */
+@Component({
+  selector: 'app-menu',
+  imports: [LucideDynamicIcon, LucideX],
+  template: `
+    <button
+      type="button"
+      class="btn btn-icon"
+      aria-haspopup="dialog"
+      [attr.popovertarget]="name()"
+      [attr.aria-label]="label()"
+      [title]="label()"
+    >
+      <svg [lucideIcon]="icon()"></svg>
+    </button>
+    <div
+      #panel
+      popover
+      role="dialog"
+      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[calc(100dvh-10rem)] w-[min(24rem,100vw-2rem)] overflow-y-auto rounded-xl border p-3 shadow-2xl lg:max-h-[calc(100dvh-5rem)]"
+      [id]="name()"
+      [attr.aria-labelledby]="name() + '-title'"
+      (toggle)="toggled(panel.matches(':popover-open'))"
+    >
+      <div class="flex items-center justify-between gap-2 pb-2 pl-1">
+        <h2 class="text-lg font-semibold" [id]="name() + '-title'">{{ label() }}</h2>
+        <button
+          type="button"
+          class="btn btn-icon btn-quiet"
+          popovertargetaction="hide"
+          aria-label="Schließen"
+          [attr.popovertarget]="name()"
+        >
+          <svg lucideX></svg>
+        </button>
+      </div>
+      <div class="flex flex-col gap-3 *:empty:hidden">
+        <ng-content />
+      </div>
+    </div>
+  `,
+  host: { class: 'block' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Menu {
+  private readonly last = inject(OpenMenu);
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+
+  /** The id of the panel. Buttons elsewhere can open it with popovertarget. */
+  readonly name = input.required<string>();
+  readonly label = input.required<string>();
+  readonly icon = input.required<LucideIcon>();
+
+  readonly open = signal(false);
+
+  constructor() {
+    afterNextRender(() => {
+      if (this.last.name !== this.name()) return;
+      const panel = this.panel().nativeElement;
+      panel.showPopover();
+      // What had the focus is gone. This is the new game if somebody picked one.
+      (panel.querySelector<HTMLElement>('input:checked') ?? panel.querySelector('button'))?.focus();
+    });
+  }
+
+  protected toggled(open: boolean): void {
+    this.open.set(open);
+    if (open) this.last.name = this.name();
+    else if (this.last.name === this.name()) this.last.name = undefined;
+  }
+
+  close(): void {
+    this.panel().nativeElement.hidePopover();
+  }
+}

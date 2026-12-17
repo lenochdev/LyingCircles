@@ -19,6 +19,7 @@ import { Message } from './protocol';
       (read)="led.markRead(player())"
     />
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Thread {

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
-import { SameView } from '../../room/same-view';
 import { Toggle } from '../../room/toggle';
 import { Led } from './led';
 import { LedCommand } from './protocol';
@@ -10,7 +9,7 @@ import { lastBallot } from './votes';
 /** The buttons that move the game forward. */
 @Component({
   selector: 'app-controls',
-  imports: [SameView, Toggle, VoteControls],
+  imports: [Toggle, VoteControls],
   template: `
     @if (led.state(); as state) {
       <section class="panel" aria-labelledby="controls-title">
@@ -99,7 +98,6 @@ import { lastBallot } from './votes';
             (toggled)="send({ type: 'setTalksLocked', on: $event })"
           />
         }
-        <app-same-view class="mt-3" />
         @if (state.phase && led.set(); as set) {
           <details class="mt-3">
             <summary class="text-muted">Partie beenden</summary>

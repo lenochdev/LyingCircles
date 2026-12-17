@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { LucideSend } from '@lucide/angular';
 
 export interface Line {
   text: string;
@@ -24,29 +25,27 @@ export interface Line {
 /** Messages and the field to write another one. */
 @Component({
   selector: 'app-messages',
-  imports: [ReactiveFormsModule],
+  imports: [LucideSend, ReactiveFormsModule],
   template: `
     <div
       #log
       role="log"
       tabindex="0"
       [attr.aria-label]="'Nachrichten mit ' + partner()"
-      class="max-h-60 space-y-2 overflow-y-auto"
+      class="h-44 min-h-16 space-y-2 overflow-y-auto"
+      [hidden]="problem() && !lines().length"
     >
       @for (line of lines(); track $index) {
-        <div class="flex flex-col" [class.items-end]="line.own">
+        <div class="flex flex-col" [class]="line.own ? 'items-end' : 'items-start'">
           <p
             class="max-w-[90%] rounded-lg px-3 py-1.5 break-words whitespace-pre-wrap"
             [class]="line.own ? 'bg-raised' : 'bg-lamp text-night'"
-          >
-            {{ line.text }}
-          </p>
+            [textContent]="line.text"
+          ></p>
           <span class="text-muted text-xs">{{ line.caption }}</span>
         </div>
       } @empty {
-        @if (!problem()) {
-          <p class="text-muted text-sm">Noch keine Nachrichten.</p>
-        }
+        <p class="text-muted text-sm">Noch keine Nachrichten.</p>
       }
     </div>
     @if (problem(); as problem) {
@@ -61,11 +60,16 @@ export interface Line {
           [attr.aria-label]="'Nachricht an ' + partner()"
           [placeholder]="'An ' + partner()"
         />
-        <button class="btn">Senden</button>
+        <button class="btn btn-icon" aria-label="Senden" title="Senden">
+          <svg lucideSend size="20"></svg>
+        </button>
       </form>
     }
   `,
-  host: { class: 'block' },
+  host: {
+    class: 'flex flex-col',
+    '[class]': "problem() ? 'shrink-0' : 'min-h-29'",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Messages {

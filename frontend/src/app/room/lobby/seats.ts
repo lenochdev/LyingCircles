@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { LucideArrowDown, LucideArrowUp } from '@lucide/angular';
 import { MAX_PEOPLE } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { SameView } from '../same-view';
@@ -6,7 +7,7 @@ import { SameView } from '../same-view';
 /** How many people can sit in the circle, and in which order they do. */
 @Component({
   selector: 'app-seats',
-  imports: [SameView],
+  imports: [LucideArrowDown, LucideArrowUp, SameView],
   template: `
     <section class="panel" aria-labelledby="seats-title">
       <h2 id="seats-title" class="panel-title">
@@ -43,7 +44,7 @@ import { SameView } from '../same-view';
                 [attr.aria-label]="person.name + ' nach oben'"
                 (click)="move(person.id, i - 1)"
               >
-                ↑
+                <svg lucideArrowUp size="20"></svg>
               </button>
               <button
                 type="button"
@@ -52,7 +53,7 @@ import { SameView } from '../same-view';
                 [attr.aria-label]="person.name + ' nach unten'"
                 (click)="move(person.id, i + 1)"
               >
-                ↓
+                <svg lucideArrowDown size="20"></svg>
               </button>
               @if (!person.host) {
                 <button

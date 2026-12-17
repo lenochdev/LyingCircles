@@ -19,12 +19,13 @@ import { Voice } from '../core/voice';
 import { ENGINES } from '../games/registry';
 import { Contacts } from './contact/contacts';
 import { Invitations } from './contact/invitations';
+import { OpenMenu } from './menu';
 
 /** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
   imports: [Invitations, NgComponentOutlet, RouterLink],
-  providers: [Contacts, RoomStore, Voice],
+  providers: [Contacts, OpenMenu, RoomStore, Voice],
   template: `
     @if (store.status() === 'removed') {
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
@@ -40,7 +41,7 @@ import { Invitations } from './contact/invitations';
       </main>
     }
     <div
-      class="pointer-events-none fixed inset-x-0 bottom-4 z-10 flex flex-col items-center gap-2 px-4"
+      class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center gap-2 px-4 lg:bottom-4"
     >
       <app-invitations />
       <div role="status">
