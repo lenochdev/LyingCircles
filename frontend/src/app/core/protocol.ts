@@ -93,6 +93,8 @@ export interface TableState {
   seats: string[];
   /** Whether the circle looks the same for everybody, instead of having the own seat at the bottom. */
   sameView?: boolean;
+  /** Whether the invitation link works right now. */
+  joinable?: boolean;
   spaces: Space[];
   /** The players the game is waiting for. */
   waiting?: string[];

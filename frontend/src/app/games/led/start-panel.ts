@@ -1,41 +1,32 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RoomStore } from '../../core/room-store';
-import { SettingsButton } from '../../room/settings';
 import { Led } from './led';
 import { RoleChoice } from './role-choice';
 
-/** Where the leaders draw who gets which role and start the game. */
+/** Draws who gets which role and starts the game. Goes in the foot of the settings. */
 @Component({
   selector: 'app-start-panel',
-  imports: [SettingsButton],
   template: `
-    <section class="panel" aria-labelledby="start-title">
-      <h2 id="start-title" class="panel-title">Partie</h2>
-      <p class="mb-3 text-pretty">
-        {{ led.set()?.name }}: {{ roles.total() }} Rollen für {{ led.players().length }} Personen
-        gewählt.
-      </p>
-      <app-settings-button text="Spiel und Rollen wählen" />
-      <div class="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" class="btn" [disabled]="!roles.canDeal()" (click)="roles.deal()">
-          {{ roles.dealt() ? 'Neu auslosen' : 'Auslosen' }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          [disabled]="!roles.dealt()"
-          (click)="store.send({ type: 'start' })"
-        >
-          Partie beginnen
-        </button>
-      </div>
-      <p class="text-muted mt-2 text-sm text-pretty">
-        Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst.
-        Verteilt werden sie erst mit „Partie beginnen“. Was du danach änderst, bleibt bei der
-        Spielleitung.
-      </p>
-    </section>
+    <p class="text-muted mb-2 text-sm">
+      {{ roles.total() }} Rollen für {{ led.players().length }} Personen gewählt.
+    </p>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" class="btn" [disabled]="!roles.canDeal()" (click)="roles.deal()">
+        {{ roles.dealt() ? 'Neu auslosen' : 'Auslosen' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        popovertarget="settings"
+        popovertargetaction="hide"
+        [disabled]="!roles.dealt()"
+        (click)="store.send({ type: 'start' })"
+      >
+        Partie beginnen
+      </button>
+    </div>
   `,
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StartPanel {

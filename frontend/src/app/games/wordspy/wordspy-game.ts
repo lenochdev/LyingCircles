@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { LucideCheck, LucideEllipsis } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
+import { AbsentPanel } from '../../room/absent-panel';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
-import { Invite } from '../../room/lobby/invite';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
@@ -22,12 +22,12 @@ import { WordCard } from './word-card';
 @Component({
   selector: 'app-wordspy-game',
   imports: [
+    AbsentPanel,
     Board,
     Circle,
     CommSettings,
     ContactPanel,
     HostPanel,
-    Invite,
     People,
     Results,
     Rules,
@@ -49,15 +49,13 @@ import { WordCard } from './word-card';
             <app-topic-picker />
             <app-comm-settings />
           }
+          <app-host-panel foot />
         </app-settings>
       }
       <app-voice-bar />
       <app-word-card />
       @if (store.isHost()) {
-        @if (store.state()?.stage === 'lobby') {
-          <app-invite />
-        }
-        <app-host-panel />
+        <app-absent-panel />
       }
       <app-results [results]="results()" />
       <app-rules edge title="So geht Wortspion" [intro]="intro" [rules]="rules" />

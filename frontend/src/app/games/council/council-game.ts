@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { LucideAnchor, LucideCheck, LucideFlag } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
+import { AbsentPanel } from '../../room/absent-panel';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
-import { Invite } from '../../room/lobby/invite';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
@@ -23,6 +23,7 @@ import { RoleCard } from './role-card';
 @Component({
   selector: 'app-council-game',
   imports: [
+    AbsentPanel,
     Board,
     Circle,
     CommSettings,
@@ -31,7 +32,6 @@ import { RoleCard } from './role-card';
     DecreeBoard,
     Hand,
     HostPanel,
-    Invite,
     People,
     Results,
     RoleCard,
@@ -51,6 +51,7 @@ import { RoleCard } from './role-card';
           @if (store.state()?.stage === 'lobby') {
             <app-comm-settings />
           }
+          <app-host-panel foot />
         </app-settings>
       }
       <app-voice-bar />
@@ -60,10 +61,7 @@ import { RoleCard } from './role-card';
         <app-council-role />
       }
       @if (store.isHost()) {
-        @if (store.state()?.stage === 'lobby') {
-          <app-invite />
-        }
-        <app-host-panel />
+        <app-absent-panel />
       }
       <app-results title="Protokoll" [results]="turns()" />
       <app-rules edge title="So geht der Hafenrat" [intro]="intro" [rules]="rules" />

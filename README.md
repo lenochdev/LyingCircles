@@ -53,7 +53,8 @@ Spielen mit Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen.
 aus. Zwei Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
 
 Am rechten Rand stehen die Regeln jedes Spiels, mit Spielleitung auch alle Rollen. Oben rechts liegen zwei
-Menüs: eine Übersicht aller Personen und, nur für die Leitung, die Einstellungen zum Spiel.
+Menüs: eine Übersicht aller Personen mit dem Einladungslink und, nur für die Leitung, die Einstellungen zum
+Spiel.
 
 ## Entwickeln
 

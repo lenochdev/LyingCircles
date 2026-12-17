@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { LucideAsterisk, LucideDynamicIcon } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { LucideAsterisk } from '@lucide/angular';
 import { RoomStore } from '../core/room-store';
 import { GamePicker } from './lobby/game-picker';
 import { Hosts } from './lobby/hosts';
@@ -7,15 +7,15 @@ import { Seats } from './lobby/seats';
 import { Menu } from './menu';
 import { SameView } from './same-view';
 
-const ICON = LucideAsterisk;
-const NAME = 'settings';
-
-/** Everything hosts can set up. The content is what only the current game has. */
+/**
+ * Everything hosts can set up, and the buttons to start and end a game, which
+ * are marked with foot. The other content is what only the current game has.
+ */
 @Component({
   selector: 'app-settings',
   imports: [GamePicker, Hosts, Menu, SameView, Seats],
   template: `
-    <app-menu [name]="name" label="Einstellungen zum Spiel" [icon]="icon">
+    <app-menu name="settings" label="Einstellungen zum Spiel" [icon]="icon">
       @if (inLobby()) {
         <app-game-picker />
       }
@@ -29,6 +29,7 @@ const NAME = 'settings';
           <app-same-view />
         </section>
       }
+      <ng-content select="[foot]" ngProjectAs="[foot]" />
     </app-menu>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,27 +37,6 @@ const NAME = 'settings';
 export class Settings {
   private readonly store = inject(RoomStore);
 
-  protected readonly icon = ICON;
-  protected readonly name = NAME;
+  protected readonly icon = LucideAsterisk;
   protected readonly inLobby = computed(() => this.store.state()?.stage === 'lobby');
-}
-
-/** Opens the settings from somewhere else on the page. */
-@Component({
-  selector: 'app-settings-button',
-  imports: [LucideDynamicIcon],
-  template: `
-    <button type="button" class="btn w-full" aria-haspopup="dialog" [attr.popovertarget]="name">
-      <svg [lucideIcon]="icon" size="20"></svg>
-      {{ text() }}
-    </button>
-  `,
-  host: { class: 'block' },
-  changeDetection: ChangeDetectionStrategy.OnPush,
-})
-export class SettingsButton {
-  readonly text = input.required<string>();
-
-  protected readonly icon = ICON;
-  protected readonly name = NAME;
 }

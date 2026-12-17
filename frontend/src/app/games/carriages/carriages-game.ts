@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { LucideCheck, LucideStar } from '@lucide/angular';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
+import { AbsentPanel } from '../../room/absent-panel';
 import { Board } from '../../room/board';
 import { Circle, SeatInfo } from '../../room/circle';
 import { HostPanel } from '../../room/host-panel';
-import { Invite } from '../../room/lobby/invite';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
@@ -22,12 +22,12 @@ import { PersonPanel } from './person-panel';
 @Component({
   selector: 'app-carriages-game',
   imports: [
+    AbsentPanel,
     Board,
     CarriagesCenter,
     ChoosePanel,
     Circle,
     HostPanel,
-    Invite,
     OwnCard,
     PacePicker,
     People,
@@ -50,6 +50,7 @@ import { PersonPanel } from './person-panel';
           @if (store.state()?.stage === 'lobby') {
             <app-pace-picker />
           }
+          <app-host-panel foot />
         </app-settings>
       }
       <app-voice-bar />
@@ -62,10 +63,7 @@ import { PersonPanel } from './person-panel';
         <app-spaces [relevant]="relevant()" [confined]="confined()" />
       }
       @if (store.isHost()) {
-        @if (store.state()?.stage === 'lobby') {
-          <app-invite />
-        }
-        <app-host-panel />
+        <app-absent-panel />
       }
       <app-results title="Umgestiegen" [results]="swaps()" />
       <app-rules edge title="So geht Zwei Waggons" [intro]="intro" [rules]="rules" />

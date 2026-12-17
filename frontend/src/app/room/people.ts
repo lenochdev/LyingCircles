@@ -13,15 +13,26 @@ import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
 import { SeatInfo, describe } from './circle';
 import { Contacts } from './contact/contacts';
+import { InviteLink } from './invite-link';
 import { Menu } from './menu';
 
-/** Everybody at the table in a list, behind a symbol in the corner. */
+/** Everybody at the table in a list and the way to invite more, behind a symbol in the corner. */
 @Component({
   selector: 'app-people',
-  imports: [Avatar, Menu],
+  imports: [Avatar, InviteLink, Menu],
   template: `
     <app-menu name="people" label="Alle am Tisch" [icon]="icon">
       @if (menu().open()) {
+        <section class="panel" aria-labelledby="people-invite">
+          <h3 id="people-invite" class="mb-2 font-semibold">Weitere Personen einladen</h3>
+          @if (joinable()) {
+            <app-invite-link />
+          } @else {
+            <p class="text-muted text-sm text-pretty">
+              Gerade kann niemand dazukommen. Im Warteraum geht es wieder.
+            </p>
+          }
+        </section>
         @if (store.leaders().length) {
           <section class="panel" aria-labelledby="people-leaders">
             <h3 id="people-leaders" class="mb-2 font-semibold">Spielleitung</h3>
@@ -97,6 +108,11 @@ export class People {
   readonly selected = model<string | null>(null);
 
   protected readonly icon = LucideUsers;
+  /** Older servers do not say so during a game. */
+  protected readonly joinable = computed(() => {
+    const state = this.store.state();
+    return state?.stage === 'lobby' || state?.joinable;
+  });
 
   protected readonly players = computed(() => {
     const neighbors = new Set(this.store.state()?.neighbors);

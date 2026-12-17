@@ -21,7 +21,9 @@ type View struct {
 	// are also empty seats, which have an empty id.
 	Seats []string `json:"seats"`
 	// SameView means that nobody turns the circle to their own seat.
-	SameView bool        `json:"sameView,omitempty"`
+	SameView bool `json:"sameView,omitempty"`
+	// Joinable means that the invitation link works right now.
+	Joinable bool        `json:"joinable,omitempty"`
 	Spaces   []SpaceView `json:"spaces"`
 	// Waiting are the ids of the players the game is waiting for.
 	Waiting []string `json:"waiting,omitempty"`
@@ -66,6 +68,7 @@ func (t *Table) ViewFor(id string) View {
 		Neighbors: t.Neighbors(viewer.ID),
 		Seats:     []string{},
 		SameView:  t.sameView,
+		Joinable:  t.Joinable(),
 		Game:      t.game.View(viewer),
 	}
 	for _, p := range t.people {

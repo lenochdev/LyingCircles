@@ -92,8 +92,10 @@ import { suggestRoles } from './suggest';
             </div>
           </fieldset>
         }
-        <p class="text-muted mt-3 text-sm">
-          {{ roles.total() }} Rollen für {{ players().length }} Personen gewählt.
+        <p class="text-muted mt-3 text-sm text-pretty">
+          Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst.
+          Verteilt werden sie erst mit „Partie beginnen“. Was du danach änderst, bleibt bei der
+          Spielleitung.
         </p>
       </section>
     }

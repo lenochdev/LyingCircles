@@ -230,3 +230,15 @@ func TestSkipIsOnlyForPeopleWhoHaveGone(t *testing.T) {
 		t.Errorf("skipped %v", got)
 	}
 }
+
+func TestViewSaysWhetherTheRoomCanBeJoined(t *testing.T) {
+	tb := newTable(t)
+	must(t, tb, "H", command{"type": "pick", "game": "plain"})
+	if !tb.ViewFor("b").Joinable {
+		t.Error("the lobby is not joinable")
+	}
+	must(t, tb, "H", command{"type": "start"})
+	if tb.ViewFor("b").Joinable {
+		t.Error("a running game is joinable although it does not allow that")
+	}
+}

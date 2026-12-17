@@ -7,7 +7,6 @@ import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { TalkButton } from '../../room/contact/talk-button';
-import { Invite } from '../../room/lobby/invite';
 import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
 import { Spaces } from '../../room/spaces';
@@ -43,7 +42,6 @@ import { isCounted, nextSeat } from './votes';
     ContactPanel,
     Controls,
     DayLog,
-    Invite,
     LeaderChat,
     NightList,
     Notes,
@@ -75,14 +73,14 @@ import { isCounted, nextSeat } from './votes';
             <app-role-setup />
           }
           <app-comm-settings />
+          @if (store.state()?.stage === 'lobby') {
+            <app-start-panel foot />
+          }
         </app-settings>
       }
       <app-voice-bar [place]="led.spaceName(store.state()?.you?.space)" />
       @if (store.isLeader()) {
-        @if (store.state()?.stage === 'lobby') {
-          <app-invite />
-          <app-start-panel />
-        } @else {
+        @if (store.state()?.stage !== 'lobby') {
           <app-controls (picked)="selected.set($event)" />
         }
         <app-question-card />

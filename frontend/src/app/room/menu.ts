@@ -19,7 +19,8 @@ export class OpenMenu {
 
 /**
  * A symbol in the corner that opens a panel below it. The content stays alive
- * while the panel is closed, unless it depends on open.
+ * while the panel is closed, unless it depends on open. What is marked with foot
+ * stays in view at the bottom while the rest scrolls.
  */
 @Component({
   selector: 'app-menu',
@@ -39,12 +40,12 @@ export class OpenMenu {
       #panel
       popover
       role="dialog"
-      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[calc(100dvh-10rem)] w-[min(24rem,100vw-2rem)] overflow-y-auto rounded-xl border p-3 shadow-2xl lg:max-h-[calc(100dvh-5rem)]"
+      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[max(100dvh-10rem,min(20rem,100dvh-5rem))] w-[min(24rem,100vw-2rem)] flex-col rounded-xl border shadow-2xl open:flex lg:max-h-[calc(100dvh-5rem)]"
       [id]="name()"
       [attr.aria-labelledby]="name() + '-title'"
       (toggle)="toggled(panel.matches(':popover-open'))"
     >
-      <div class="flex items-center justify-between gap-2 pb-2 pl-1">
+      <div class="flex shrink-0 items-center justify-between gap-2 py-2 pr-3 pl-4">
         <h2 class="text-lg font-semibold" [id]="name() + '-title'">{{ label() }}</h2>
         <button
           type="button"
@@ -56,8 +57,11 @@ export class OpenMenu {
           <svg lucideX></svg>
         </button>
       </div>
-      <div class="flex flex-col gap-3 *:empty:hidden">
+      <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-3 pb-3 *:empty:hidden">
         <ng-content />
+      </div>
+      <div class="border-line/50 shrink-0 border-t p-3 empty:hidden">
+        <ng-content select="[foot]" />
       </div>
     </div>
   `,
