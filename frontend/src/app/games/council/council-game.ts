@@ -13,6 +13,7 @@ import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
+import { TokenChoice, tokenFor } from '../../room/role-token';
 import { Result, Results } from '../../room/results';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
@@ -51,7 +52,7 @@ import { RoleCard } from './role-card';
   providers: [Council],
   template: `
     <app-board>
-      <app-circle [info]="info()" [(selected)]="selected">
+      <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
         <app-council-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
@@ -95,6 +96,14 @@ export class CouncilGame {
   protected readonly selected = signal<string | null>(null);
   protected readonly rules = computed(() => this.i18n.list('games.council.councilGame.rules'));
 
+  protected readonly choices = computed<TokenChoice[]>(() =>
+    (['pilot', 'smuggler', 'crow'] as const).map((id) => ({
+      id,
+      name: this.game.roleName(id),
+      tone: id === 'pilot' ? 'good' : 'evil',
+    })),
+  );
+
   protected readonly info = computed(() => {
     const state = this.game.state();
     const t = {
@@ -107,28 +116,27 @@ export class CouncilGame {
       office: this.i18n.t('games.council.councilGame.office'),
       voted: this.i18n.t('games.council.councilGame.voted'),
     };
-    const roles: Record<Role, string> = {
-      pilot: this.game.roleName('pilot'),
-      smuggler: this.game.roleName('smuggler'),
-      crow: this.game.roleName('crow'),
-    };
-    const factions: Record<Faction, string> = {
-      pilots: this.game.factionName('pilots'),
-      smugglers: this.game.factionName('smugglers'),
-    };
+    const choices = this.choices();
+    const faction = (id: Faction): TokenChoice => ({
+      id,
+      name: this.game.factionName(id),
+      tone: id === 'pilots' ? 'good' : 'evil',
+    });
     const voters = new Set(state?.voters);
     // The last result stays visible until people vote again.
     const last = state?.phase === 'vote' ? undefined : state?.turns?.at(-1);
-    const covered = state?.phase !== undefined && this.store.covered();
     return (person: Person): SeatInfo => {
       const { id } = person;
       const out = state?.out?.includes(id) ?? false;
       const chair = state?.chair === id;
       const office = state?.office === id;
       const voted = voters.has(id);
-      const role = state?.known?.[id] ?? (state?.winner && id === this.game.me() && state.role);
-      const faction = state?.checked?.[id];
-      const evil = role ? role !== 'pilot' : faction === 'smugglers';
+      const role: Role | undefined =
+        state?.known?.[id] ?? (id === this.game.me() ? state?.role : undefined);
+      const checked = state?.checked?.[id];
+      const known = role
+        ? choices.find((choice) => choice.id === role)
+        : checked && faction(checked);
       const vote = last?.yes.includes(id) ? t.yes : last?.no.includes(id) ? t.no : undefined;
       return {
         lit: !out,
@@ -143,8 +151,7 @@ export class CouncilGame {
           ...(office ? [LucideAnchor] : []),
           ...(voted ? [LucideCheck] : []),
         ],
-        label: covered ? undefined : role ? roles[role] : faction && factions[faction],
-        tone: evil ? 'evil' : 'good',
+        token: tokenFor(this.store, person, known, choices),
         note: vote,
       };
     };

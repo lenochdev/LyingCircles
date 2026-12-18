@@ -13,6 +13,7 @@ import { GalleryPanel } from '../../room/gallery-panel';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
+import { TokenChoice, tokenFor } from '../../room/role-token';
 import { Result, Results } from '../../room/results';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
@@ -48,7 +49,7 @@ import { WordCard } from './word-card';
   ],
   template: `
     <app-board>
-      <app-circle [info]="info()" [(selected)]="selected">
+      <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
         <app-wordspy-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
@@ -89,6 +90,11 @@ export class WordspyGame {
   private readonly state = computed(() => this.store.game<WordspyState>('wordspy'));
   protected readonly rules = computed(() => this.i18n.list('games.wordspy.wordspyGame.rules'));
 
+  protected readonly choices = computed<TokenChoice[]>(() => [
+    { id: 'spy', name: this.i18n.t('games.wordspy.wordspyGame.spy'), tone: 'evil' },
+    { id: 'group', name: this.i18n.t('games.wordspy.wordspyGame.knowsWord'), tone: 'good' },
+  ]);
+
   protected readonly info = computed(() => {
     const state = this.state();
     const t = {
@@ -96,9 +102,10 @@ export class WordspyGame {
       in: this.i18n.t('games.wordspy.wordspyGame.in'),
       turn: this.i18n.t('games.wordspy.wordspyGame.turn'),
       voted: this.i18n.t('games.wordspy.wordspyGame.voted'),
-      spy: this.i18n.t('games.wordspy.wordspyGame.spy'),
-      noSpy: this.i18n.t('games.wordspy.wordspyGame.noSpy'),
     };
+    const [spyToken, groupToken] = this.choices();
+    const me = this.store.state()?.you.id;
+    const running = this.store.state()?.stage === 'running';
     const voters = new Set(state?.voters);
     const spies = new Set(state?.allSpies);
     return (person: Person): SeatInfo => {
@@ -107,12 +114,15 @@ export class WordspyGame {
       const turn = state?.turn === person.id;
       const voted = voters.has(person.id);
       const ended = state?.winner !== undefined;
+      // Your own role you know from the start, that of others once it is out.
+      const own = person.id === me && (state?.spy || state?.word !== undefined);
+      const group = out || ended || (running && this.store.seesAll()) || (own && !state?.spy);
+      const known = spy || (own && state?.spy) ? spyToken : group ? groupToken : undefined;
       return {
         lit: !out,
         status: [out ? t.out : t.in, turn ? t.turn : '', voted ? t.voted : ''],
         badges: turn ? [LucideEllipsis] : voted ? [LucideCheck] : [],
-        label: spy ? t.spy : out || ended ? t.noSpy : undefined,
-        tone: spy ? 'evil' : 'good',
+        token: tokenFor(this.store, person, known, this.choices()),
       };
     };
   });

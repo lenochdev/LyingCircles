@@ -1,6 +1,7 @@
 package table
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -47,6 +48,8 @@ type You struct {
 	// Listens is set if you can hear and see the first space but not send
 	// sound or pictures to it.
 	Listens bool `json:"listens,omitempty"`
+	// Notes are the tokens you have set, by person, see notes.go.
+	Notes map[string]string `json:"notes,omitempty"`
 }
 
 type PersonView struct {
@@ -84,6 +87,7 @@ func (t *Table) ViewFor(id string) View {
 		You: You{
 			ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space,
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
+			Notes: maps.Clone(t.notes[viewer.ID]),
 		},
 		Stage:     t.stage,
 		Kind:      t.kind.ID,

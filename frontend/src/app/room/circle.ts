@@ -17,7 +17,9 @@ import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
 import { Contacts } from './contact/contacts';
 import { Leaders } from './leaders';
+import { RoleToken, SeatToken, TokenChoice, visibleToken } from './role-token';
 import { seatDirections, seatSize } from './seating';
+import { TokenPicker } from './token-picker';
 
 /** What a game wants to show at somebody's seat. */
 export interface SeatInfo {
@@ -27,8 +29,8 @@ export interface SeatInfo {
   status: string[];
   /** Symbols on the picture. */
   badges?: LucideIcon[];
-  label?: string;
-  tone?: 'good' | 'evil';
+  /** The token beside the picture, in games with roles. */
+  token?: SeatToken;
   note?: string;
   /** New messages from this person, apart from those in the chat. */
   unread?: number;
@@ -40,6 +42,7 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   const unread = unreadFrom(person, info, contacts);
   return [
     first,
+    tokenWords(info.token, i18n),
     person.free
       ? i18n.t('room.circle.freeSeat')
       : person.online
@@ -51,6 +54,11 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   ].filter(Boolean);
 }
 
+function tokenWords(token: SeatToken | undefined, i18n: I18n): string {
+  if (!token?.name) return '';
+  return token.noted ? i18n.t('room.token.noted', { role: token.name }) : token.name;
+}
+
 function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number {
   return (info.unread ?? 0) + (contacts.unread().get(person.id) ?? 0);
 }
@@ -58,7 +66,16 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [Avatar, Leaders, LucideDynamicIcon, LucideMail, LucideMessagesSquare, TranslatePipe],
+  imports: [
+    Avatar,
+    Leaders,
+    LucideDynamicIcon,
+    LucideMail,
+    LucideMessagesSquare,
+    RoleToken,
+    TokenPicker,
+    TranslatePipe,
+  ],
   template: `
     <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
     <!-- In the middle, unless --shift moves it aside, see board.ts. -->
@@ -146,20 +163,38 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                   @if (seat.takeable) {
                     <span class="sr-only">{{ 'room.circle.takeOver' | translate }}</span>
                   }
-                  @if (seat.label) {
-                    <span
-                      class="bg-night max-w-full truncate rounded px-1"
-                      [class.text-evil]="seat.tone === 'evil'"
-                      [class.text-good]="seat.tone === 'good'"
-                      >{{ seat.label }}</span
-                    >
-                  }
                   @if (seat.note) {
                     <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{
                       seat.note
                     }}</span>
                   }
                 </button>
+                <!-- Beside the picture, down on the right, clear of the badges and the name. -->
+                @if (seat.token; as token) {
+                  @if (token.set) {
+                    <button
+                      type="button"
+                      class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full"
+                      [attr.aria-label]="
+                        'room.token.button'
+                          | translate
+                            : {
+                                name: person.name,
+                                role: token.name ?? ('room.token.unknown' | translate),
+                              }
+                      "
+                      (click)="picker.open(person.name, $index === own(), token)"
+                    >
+                      <app-role-token class="w-full" [token]="token" />
+                    </button>
+                  } @else {
+                    <app-role-token
+                      class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)]"
+                      aria-hidden="true"
+                      [token]="token"
+                    />
+                  }
+                }
               } @else {
                 <button
                   type="button"
@@ -188,6 +223,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
         </div>
       </div>
     </div>
+    <app-token-picker #picker [choices]="choices()" />
   `,
   host: {
     class: '@container relative flex flex-col justify-center xl:h-full',
@@ -202,6 +238,8 @@ export class Circle {
   private readonly i18n = inject(I18n);
 
   readonly info = input.required<(person: Person) => SeatInfo>();
+  /** The roles that tokens can be set to. */
+  readonly choices = input<readonly TokenChoice[]>([]);
   readonly selected = model<string | null>(null);
 
   /** As large as possible, but as far from the left as --beside from the right, see board.ts. */
@@ -223,7 +261,8 @@ export class Circle {
     const directions = seatDirections(seats.length, bottom);
     return seats.map((person, i) => {
       if (!person) return { ...directions[i], person };
-      const info = this.info()(person);
+      const shown = this.info()(person);
+      const info = { ...shown, token: visibleToken(this.store, shown.token) };
       const unread = unreadFrom(person, info, this.contacts);
       const talking = this.contacts.isBusy(person.id);
       const words = describe(person, info, this.contacts, this.i18n);

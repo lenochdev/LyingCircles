@@ -354,6 +354,18 @@
       "join": "Beitreten",
       "listenNow": "Zuhören",
       "later": "Später"
+    },
+    "token": {
+      "button": "Token von {name}: {role}",
+      "unknown": "unbekannt",
+      "noted": "notiert als {role}"
+    },
+    "tokenPicker": {
+      "title": "Token von {name}",
+      "own": "Dein Token",
+      "private": "Nur du siehst die Tokens, die du setzt. Ohne Notiz zeigt ein Token, was du sicher weißt.",
+      "clear": "Notiz entfernen",
+      "close": "Schließen"
     }
   },
   "games": {
@@ -538,9 +550,9 @@
         "turn": "ist dran",
         "voted": "hat gewählt",
         "spy": "Spion",
-        "noSpy": "kein Spion",
         "voteOut": "Runde {round}: {name} fliegt raus",
-        "tie": "Runde {round}: Gleichstand"
+        "tie": "Runde {round}: Gleichstand",
+        "knowsWord": "Kennt das Wort"
       }
     },
     "carriages": {
@@ -1144,6 +1156,7 @@
     "table": {
       "alreadyInTalk": "Du bist bereits in einem Einzelgespräch.",
       "badLeaderChatTime": "Ungültiger Zeitpunkt für Spielleitungs-Chat.",
+      "badNote": "Das ist keine Rolle.",
       "badPlayerChat": "Ungültige Einstellung für Spieler-Chat.",
       "badPlayerChatTime": "Ungültiger Zeitpunkt für Spieler-Chat.",
       "badTalks": "Ungültige Einstellung für Einzelgespräche.",

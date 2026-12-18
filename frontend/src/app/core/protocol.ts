@@ -98,6 +98,8 @@ export interface TableState {
     seesAll?: boolean;
     /** Whether you can hear the first space but nobody hears you. */
     listens?: boolean;
+    /** The tokens you have set, as role ids by person. Nobody else sees them. */
+    notes?: Record<string, string>;
   };
   stage: Stage;
   kind: string;
@@ -141,6 +143,7 @@ export type TableCommand =
   | { type: 'stand'; target?: string }
   | { type: 'takeOver'; target: string }
   | { type: 'askToSee'; on: boolean }
+  | { type: 'note'; target: string; role: string }
   | { type: 'letSee'; target: string; on: boolean }
   | { type: 'sendGallery'; text: string }
   | { type: 'setSeats'; count: number }

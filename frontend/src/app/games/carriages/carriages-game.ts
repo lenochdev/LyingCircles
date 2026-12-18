@@ -12,6 +12,8 @@ import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
+import { TokenChoice, tokenFor } from '../../room/role-token';
+import { Card } from './protocol';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
@@ -50,7 +52,7 @@ import { PersonPanel } from './person-panel';
   providers: [Carriages],
   template: `
     <app-board>
-      <app-circle [info]="info()" [(selected)]="selected">
+      <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
         <app-carriages-center />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
@@ -106,6 +108,18 @@ export class CarriagesGame {
   protected readonly selected = signal<string | null>(null);
   protected readonly rules = computed(() => this.i18n.list('games.carriages.carriagesGame.rules'));
 
+  /** The cards there are, as far as their names go. */
+  protected readonly choices = computed<TokenChoice[]>(() => {
+    const cards: Card[] = [
+      { team: 'escort', role: 'courier' },
+      { team: 'escort' },
+      { team: 'sparks', role: 'igniter' },
+      { team: 'sparks' },
+      { team: 'nobody' },
+    ];
+    return cards.map((card) => this.cardChoice(card));
+  });
+
   protected readonly info = computed(() => {
     const state = this.game.state();
     const t = {
@@ -117,10 +131,11 @@ export class CarriagesGame {
     const leaders = new Set(Object.values(state?.leaders ?? {}));
     const ready = new Set(state?.ready);
     const ended = state?.winner !== undefined;
-    const covered = !ended && this.store.covered();
+    const me = this.store.state()?.you.id;
+    const choices = this.choices();
     return (person: Person): SeatInfo => {
       const car = state?.cars?.[person.id];
-      const card = covered ? undefined : state?.cards?.[person.id];
+      const card = state?.cards?.[person.id] ?? (person.id === me ? state?.card : undefined);
       const leads = leaders.has(person.id);
       const compartment = car && person.space?.startsWith(`${car}-`);
       return {
@@ -131,12 +146,21 @@ export class CarriagesGame {
           ready.has(person.id) ? t.ready : '',
         ],
         badges: leads ? [LucideStar] : ready.has(person.id) ? [LucideCheck] : [],
-        label: card && this.game.cardName(card),
-        tone: card?.team === 'sparks' ? 'evil' : card?.team === 'escort' ? 'good' : undefined,
+        token: tokenFor(this.store, person, card && this.cardChoice(card), choices),
         note: compartment ? this.store.spaceName(person.space) : undefined,
       };
     };
   });
+
+  /** A card as a token: courier and igniter by name, the others by team. */
+  private cardChoice(card: Card): TokenChoice {
+    const named = card.role === 'courier' || card.role === 'igniter';
+    return {
+      id: named ? `${card.team}.${card.role}` : card.team,
+      name: this.game.cardName(card),
+      tone: card.team === 'escort' ? 'good' : card.team === 'sparks' ? 'evil' : undefined,
+    };
+  }
 
   protected readonly relevant = computed(() => {
     const car = this.game.car() ?? '';

@@ -354,6 +354,18 @@
       "join": "Join",
       "listenNow": "Listen",
       "later": "Not now"
+    },
+    "token": {
+      "button": "Token of {name}: {role}",
+      "unknown": "unknown",
+      "noted": "noted as {role}"
+    },
+    "tokenPicker": {
+      "title": "Token of {name}",
+      "own": "Your token",
+      "private": "Only you see the tokens you set. Without a note, a token shows what you know for sure.",
+      "clear": "Remove note",
+      "close": "Close"
     }
   },
   "games": {
@@ -538,9 +550,9 @@
         "turn": "is giving a hint",
         "voted": "has voted",
         "spy": "Spy",
-        "noSpy": "not a spy",
         "voteOut": "Round {round}: {name} is voted out",
-        "tie": "Round {round}: tie"
+        "tie": "Round {round}: tie",
+        "knowsWord": "Knows the word"
       }
     },
     "carriages": {
@@ -1144,6 +1156,7 @@
     "table": {
       "alreadyInTalk": "You are already in a private talk.",
       "badLeaderChatTime": "Invalid time for the game master chat.",
+      "badNote": "That is not a role.",
       "badPlayerChat": "Invalid setting for the player chat.",
       "badPlayerChatTime": "Invalid time for the player chat.",
       "badTalks": "Invalid setting for private talks.",

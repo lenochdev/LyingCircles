@@ -135,6 +135,8 @@ type Table struct {
 	talkInvites []TalkInvite
 	talks       []*privateTalk
 	handovers   []Handover
+	// notes are the tokens each player has set, by player and then by person.
+	notes map[string]map[string]string
 }
 
 // New opens a room with its first host and picks the first kind of game.
@@ -316,6 +318,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		Comm   *Comm  `json:"comm"`
 		// Character is the new one for setCharacter.
 		Character string `json:"character"`
+		// Role is what a note takes somebody for.
+		Role string `json:"role"`
 	}
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return ErrCommand
@@ -365,6 +369,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.takeOver(actor, c.Target)
 	case "askToSee":
 		return t.askToSee(actor, c.On)
+	case "note":
+		return t.note(actor, c.Target, c.Role)
 	case "letSee":
 		run = func() error { return t.letSee(c.Target, c.On) }
 	case "setSeats":
@@ -719,6 +725,7 @@ func (t *Table) start() error {
 		return err
 	}
 	t.clearCommState(true)
+	t.notes = nil
 	t.stage = Running
 	return nil
 }
@@ -737,6 +744,7 @@ func (t *Table) reset() error {
 		return ErrPhase
 	}
 	t.stage, t.frozen = Lobby, nil
+	t.notes = nil
 	t.clearFree()
 	t.clearCommState(true)
 	t.game.Reset()

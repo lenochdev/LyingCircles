@@ -46,6 +46,13 @@ So that the game master can handle unusual abilities too, there are tools for it
 starts it, but plays along and learns nothing secret. If somebody loses the connection and everybody is
 waiting, the host can let the server make a random move for that person.
 
+**Role tokens:** Beside every picture in the circle sits a round token with the role, or the sign of
+Lying Circles while it is unknown. During a game players set each token to the role they suspect,
+their own included. Only they see these notes, which have a dashed border and stay with the seat.
+With a game master, your own token is the role on your role card, and the game masters see the real
+roles, which they change for each person. Covering your secrets blanks all tokens. At the end every
+token shows the truth.
+
 **Gallery:** Whoever follows the invitation link watches from the gallery first. Voice connects right
 away, or asks for a click if the browser wants one or a permission. Visitors and spectators hear and see
 everybody, but send neither sound nor pictures. From the gallery people sit down on a free seat. Players

@@ -16,6 +16,7 @@ import { Avatar } from './avatar';
 import { SeatInfo, describe } from './circle';
 import { Contacts } from './contact/contacts';
 import { InviteLink } from './invite-link';
+import { visibleToken } from './role-token';
 import { Menu } from './menu';
 
 /** Everybody at the table in a list and the way to invite more, behind a symbol in the corner. */
@@ -91,12 +92,14 @@ import { Menu } from './menu';
                   <span class="min-w-0 flex-1">
                     <span class="flex items-baseline justify-between gap-3">
                       <span class="truncate font-medium">{{ person.name }}</span>
-                      @if (person.info.label) {
+                      @if (person.info.token?.name; as role) {
                         <span
                           class="shrink-0 text-sm"
-                          [class.text-evil]="person.info.tone === 'evil'"
-                          [class.text-good]="person.info.tone === 'good'"
-                          >{{ person.info.label }}</span
+                          [class.text-evil]="person.info.token?.tone === 'evil'"
+                          [class.text-good]="person.info.token?.tone === 'good'"
+                          [class.italic]="person.info.token?.noted"
+                          aria-hidden="true"
+                          >{{ role }}</span
                         >
                       }
                     </span>
@@ -208,7 +211,8 @@ export class People {
   protected readonly players = computed(() => {
     const neighbors = new Set(this.store.state()?.neighbors);
     return this.store.players().map((person) => {
-      const info = this.info()(person);
+      const shown = this.info()(person);
+      const info = { ...shown, token: visibleToken(this.store, shown.token) };
       const you = person.id === this.store.state()?.you.id;
       const status = [
         ...describe(person, info, this.contacts, this.i18n),
