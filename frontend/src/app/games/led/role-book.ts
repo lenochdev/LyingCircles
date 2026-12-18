@@ -91,6 +91,9 @@ export class RoleBook {
       t(rules?.ghostVote ? 'ghostVote' : 'noGhostVote'),
       ...(rules?.vote === 'nominations' && rules.clockwise ? [t('clockwise')] : []),
       ...(rules?.travellers ? [t('travellers')] : []),
+      ...(rules?.hideRoles || rules?.hideSides
+        ? [t(rules.hideRoles ? (rules.hideSides ? 'unknownBoth' : 'unknownRole') : 'unknownSide')]
+        : []),
       ...(this.led.set()?.bootlegger ?? []),
     ];
   });

@@ -900,7 +900,9 @@
         "reveal": "Reveal the role when somebody is out",
         "ghostVote": "One last vote after being out",
         "travellers": "Joining during the game",
-        "clockwise": "Count hands around the circle instead of all at once"
+        "clockwise": "Count hands around the circle instead of all at once",
+        "hideRoles": "Nobody knows their own role",
+        "hideSides": "Nobody knows their own side"
       },
       "bluffs": {
         "title": "Not in the game",
@@ -909,19 +911,6 @@
         "note": "Note a role",
         "pick": "Note a role …",
         "draw": "Draw three at random"
-      },
-      "personKnowledge": {
-        "title": "What {name} knows",
-        "grimoire": "Sees the notes of the game master",
-        "grimoireHint": "All roles, sides and reminder tokens, until the next morning. Messages and visits are not part of it.",
-        "seesNight": "Sees at night who is awake",
-        "revealed": "Role is known to everybody",
-        "traveller": "Travelling",
-        "travellerHint": "Everybody knows the role given out, and the group can send the person into exile.",
-        "later": "The others learn it in the morning.",
-        "untick": "If you untick it, {name} learns it at once.",
-        "hideRole": "Does not know their own role",
-        "hideSide": "Does not know their own side"
       },
       "personRole": {
         "shown": "Thinks they are",
@@ -955,7 +944,10 @@
         "ghostVote": "Whoever is out keeps talking and has exactly one vote left.",
         "noGhostVote": "Whoever is out no longer votes.",
         "clockwise": "Hands are counted around the circle, the nominated person last. Until it is your turn, you can raise or lower your hand.",
-        "travellers": "Whoever comes later can still join and is then usually travelling: everybody knows the role, but not the side. Travellers are not nominated but sent into exile. That takes half of everybody, including those who are out."
+        "travellers": "Whoever comes later can still join and is then usually travelling: everybody knows the role, but not the side. Travellers are not nominated but sent into exile. That takes half of everybody, including those who are out.",
+        "unknownRole": "Nobody knows their own role. The game master tells you when it is time, and you note it on your token.",
+        "unknownSide": "Nobody knows their own side. The game master tells you when it is time, and you note it on your token.",
+        "unknownBoth": "Nobody knows their own role or side. The game master tells you when it is time, and you note it on your token."
       },
       "personVotes": {
         "title": "Voting rights of {name}",

@@ -900,7 +900,9 @@
         "reveal": "Rolle beim Ausscheiden aufdecken",
         "ghostVote": "Eine letzte Stimme nach dem Aus",
         "travellers": "Einstieg während der Partie",
-        "clockwise": "Hände reihum zählen statt auf einmal"
+        "clockwise": "Hände reihum zählen statt auf einmal",
+        "hideRoles": "Niemand kennt die eigene Rolle",
+        "hideSides": "Niemand kennt die eigene Seite"
       },
       "bluffs": {
         "title": "Nicht im Spiel",
@@ -909,19 +911,6 @@
         "note": "Rolle merken",
         "pick": "Rolle merken …",
         "draw": "Drei zufällig ziehen"
-      },
-      "personKnowledge": {
-        "title": "Was {name} weiß",
-        "grimoire": "Sieht die Notizen der Spielleitung",
-        "grimoireHint": "Alle Rollen, Seiten und Marker, bis zum nächsten Morgen. Nachrichten und Besuche gehören nicht dazu.",
-        "seesNight": "Sieht nachts, wer wach ist",
-        "revealed": "Rolle ist allen bekannt",
-        "traveller": "Auf Reisen",
-        "travellerHint": "Alle kennen die zugeteilte Rolle, und die Runde kann die Person ins Exil schicken.",
-        "later": "Die anderen erfahren es am Morgen.",
-        "untick": "Nimmst du den Haken heraus, erfährt {name} es sofort.",
-        "hideRole": "Kennt die eigene Rolle nicht",
-        "hideSide": "Kennt die eigene Seite nicht"
       },
       "personRole": {
         "shown": "Hält sich für",
@@ -955,7 +944,10 @@
         "ghostVote": "Wer ausgeschieden ist, redet weiter mit und hat noch genau eine Stimme.",
         "noGhostVote": "Wer ausgeschieden ist, stimmt nicht mehr ab.",
         "clockwise": "Gezählt wird reihum, zuletzt die nominierte Person. Bis du dran bist, kannst du die Hand heben oder senken.",
-        "travellers": "Wer später kommt, kann noch einsteigen und ist dann meist auf Reisen: Alle kennen die Rolle, aber nicht die Seite. Wer auf Reisen ist, wird nicht nominiert, sondern ins Exil geschickt. Dafür braucht es die Hälfte aller, auch der Ausgeschiedenen."
+        "travellers": "Wer später kommt, kann noch einsteigen und ist dann meist auf Reisen: Alle kennen die Rolle, aber nicht die Seite. Wer auf Reisen ist, wird nicht nominiert, sondern ins Exil geschickt. Dafür braucht es die Hälfte aller, auch der Ausgeschiedenen.",
+        "unknownRole": "Niemand kennt die eigene Rolle. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
+        "unknownSide": "Niemand kennt die eigene Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
+        "unknownBoth": "Niemand kennt die eigene Rolle oder Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein."
       },
       "personVotes": {
         "title": "Stimmrecht von {name}",

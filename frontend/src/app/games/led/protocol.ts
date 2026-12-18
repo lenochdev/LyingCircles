@@ -63,6 +63,9 @@ export interface Rules {
   travellers?: boolean;
   /** Hands are counted one seat after another. */
   clockwise?: boolean;
+  /** Nobody learns their own role, or side, as with the Tor. They note it themselves when told. */
+  hideRoles?: boolean;
+  hideSides?: boolean;
   /** Time per seat for that, or 0 if the leaders go on by hand. */
   voteSeconds?: number;
 }

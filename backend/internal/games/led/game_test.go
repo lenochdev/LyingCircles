@@ -663,3 +663,31 @@ func TestTheGallerySeesWhatIsPublicOrWhatTheLeadersSee(t *testing.T) {
 		t.Error("at night only the spectator knows where everybody is")
 	}
 }
+
+// With the house rules of the Tor, nobody learns their own role or side. They
+// note it themselves once the game master has told them.
+func TestNobodyKnowsTheirOwnRole(t *testing.T) {
+	g := newTable(t)
+	rules := g.ViewFor("L").Game.Rules
+	rules.HideRoles, rules.HideSides = true, true
+	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
+	roles := []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}
+	for i, r := range roles {
+		id := "p" + string(rune('1'+i))
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+		must(t, g, "L", Command{Type: "assign", Target: id, Role: r})
+	}
+	must(t, g, "L", Command{Type: "start"})
+	if v := g.ViewFor("p1").Game; v.Role != "" || v.Side != "" {
+		t.Fatalf("p1 knows role %q and side %q", v.Role, v.Side)
+	}
+	if v := g.ViewFor("L").Game.Players["p1"]; v.Role != "kartografin" {
+		t.Error("the game master must still know the role")
+	}
+	must(t, g, "p1", Command{Type: "setOwnRole", Role: "kartografin", Side: "good"})
+	if v := g.ViewFor("p1").Game; v.Role != "kartografin" {
+		t.Errorf("p1 must keep the role noted for themselves, not %q", v.Role)
+	}
+}

@@ -444,8 +444,11 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	return nil
 }
 
-// handOut gives a player their initial believed role and alignment once.
+// handOut gives a player their initial believed role and alignment once,
+// unless the house rules keep them from everybody.
 func (g *Game) handOut(p *player) {
+	p.hideRole = p.hideRole || g.rules.HideRoles
+	p.hideSide = p.hideSide || g.rules.HideSides
 	p.handed, p.sideGiven = true, !p.hideSide
 	if !p.hideRole {
 		p.given = p.believed()

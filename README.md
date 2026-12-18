@@ -35,9 +35,10 @@ So that the game master can handle unusual abilities too, there are tools for it
 
 - **Per person:** on the role token in the circle the role, the role the person thinks they have, and a
   side independent of the role; beside it reminder tokens, which everybody may see if the game master
-  likes. Selecting the person in the circle gives voting rights of their own, and the game master can keep
-  somebody's own role or side from them, show a role to everybody, or let a person look at the game
-  master's notes until the morning.
+  likes. Selecting the person in the circle gives voting rights of their own.
+- **House rules:** besides votes, side rooms and travellers, whether anybody knows their own role or
+  side. As with the Tor, the game master then tells people when it is time, and they note it on their
+  token themselves.
 - **Votes:** count around the circle, also with a clock, vote in secret, nominate on somebody's behalf,
   overrule the result or put any question to the vote.
 - **At night:** wake any people together in one room.

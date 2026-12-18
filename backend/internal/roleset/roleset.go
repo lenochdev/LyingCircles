@@ -115,6 +115,11 @@ type Rules struct {
 	Clockwise bool `json:"clockwise,omitempty"`
 	// VoteSeconds is the time per seat in a clockwise vote (0 = manual step).
 	VoteSeconds int `json:"voteSeconds,omitempty"`
+	// HideRoles and HideSides keep from everybody their own role and side, as
+	// the Tor does. The game master tells them when it is time, and they note
+	// it on their token.
+	HideRoles bool `json:"hideRoles,omitempty"`
+	HideSides bool `json:"hideSides,omitempty"`
 }
 
 type Group struct {

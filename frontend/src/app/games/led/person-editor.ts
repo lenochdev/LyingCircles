@@ -15,14 +15,13 @@ import { TalkButton } from '../../room/contact/talk-button';
 import { isWide } from '../../room/wide';
 import { Led, upperFirst } from './led';
 import { Newcomer } from './newcomer';
-import { PersonKnowledge } from './person-knowledge';
 import { PersonVotes } from './person-votes';
 import { CHAMBER_PREFIX, Player } from './protocol';
 
 /** What the leader can do with one player. */
 @Component({
   selector: 'app-person-editor',
-  imports: [Newcomer, PersonKnowledge, PersonVotes, TalkButton, TranslatePipe],
+  imports: [Newcomer, PersonVotes, TalkButton, TranslatePipe],
   template: `
     <section class="panel space-y-4" aria-labelledby="person-title">
       <div class="flex items-center justify-between gap-2">
@@ -104,14 +103,8 @@ import { CHAMBER_PREFIX, Player } from './protocol';
         </p>
       }
 
-      <div class="flex flex-col gap-3">
-        <app-person-knowledge [person]="person()" />
-        @if (running()) {
-          <app-person-votes [person]="person()" />
-        }
-      </div>
-
       @if (running()) {
+        <app-person-votes [person]="person()" />
         @if (person().traveller) {
           <details>
             <summary class="text-muted">{{ 'games.led.personEditor.remove' | translate }}</summary>
