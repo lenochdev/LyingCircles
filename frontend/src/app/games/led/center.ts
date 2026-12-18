@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
@@ -24,7 +26,7 @@ const TARGET = '\uE002';
 /** The middle of the circle: phase, running vote and what you can do about it. */
 @Component({
   selector: 'app-led-center',
-  imports: [Avatar, BallotBox, Clock, TranslatePipe],
+  imports: [Avatar, BallotBox, Clock, ReactiveFormsModule, TranslatePipe],
   template: `
     @if (led.state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
@@ -107,9 +109,21 @@ const TARGET = '\uE002';
             {{ 'games.led.center.callExile' | translate: { name: person.name } }}
           </button>
         } @else if (nominee(); as nominee) {
-          <button type="button" class="btn btn-primary" (click)="nominate(nominee.id)">
-            {{ 'games.led.center.nominate' | translate: { name: nominee.name } }}
-          </button>
+          <form class="flex flex-col items-center gap-2" (submit)="nominate($event, nominee.id)">
+            <select
+              class="field w-auto"
+              [formControl]="by"
+              [attr.aria-label]="'games.led.center.nominator' | translate: { name: nominee.name }"
+            >
+              <option value="" disabled>{{ 'games.led.center.whoNominates' | translate }}</option>
+              @for (person of nominators(); track person.id) {
+                <option [value]="person.id">{{ person.name }}</option>
+              }
+            </select>
+            <button class="btn btn-primary" [disabled]="!nominator()">
+              {{ 'games.led.center.nominate' | translate: { name: nominee.name } }}
+            </button>
+          </form>
         } @else {
           <p class="text-muted text-sm text-pretty sm:text-base">{{ hint() }}</p>
         }
@@ -181,16 +195,29 @@ export class Center {
 
   private readonly target = computed(() => this.led.player(this.selected() ?? undefined));
 
-  /** The selected person, if you could nominate them right now. */
+  /**
+   * The selected person, if a game master could nominate them right now. Only
+   * game masters nominate, on behalf of the player who tells them whom.
+   */
   protected readonly nominee = computed(() => {
     const state = this.led.state();
-    const person = this.target();
-    if (!state?.mayNominate || !person || person.traveller) return undefined;
+    const person = this.led.nominee(this.selected() ?? undefined);
+    if (!this.store.isLeader() || state?.phase !== 'day' || !this.led.byNomination()) {
+      return undefined;
+    }
+    if (!person || person.traveller) return undefined;
     // In scripts, those who are out can still be the right ones.
     if (!person.alive && !this.led.set()?.botc) return undefined;
     const used = state.nominations.some((n) => !n.exile && n.target === person.id);
     return used ? undefined : person;
   });
+
+  /** Those on whose behalf a nomination can be opened today. */
+  protected readonly nominators = computed(() =>
+    (this.led.state()?.nominators ?? []).flatMap((id) => this.led.player(id) ?? []),
+  );
+  protected readonly by = new FormControl('', { nonNullable: true });
+  protected readonly nominator = toSignal(this.by.valueChanges, { initialValue: '' });
 
   /** The selected person, if you could ask for their exile right now. */
   protected readonly exile = computed(() => {
@@ -247,8 +274,10 @@ export class Center {
     this.led.send({ type: 'callExile', target });
   }
 
-  protected nominate(target: string): void {
-    this.led.send({ type: 'nominate', target });
+  protected nominate(event: Event, target: string): void {
+    event.preventDefault();
+    this.led.send({ type: 'nominate', by: this.by.value, target });
+    this.by.reset();
   }
 
   /** Who is visited: players only learn about where they are themselves. */
@@ -279,7 +308,7 @@ export class Center {
 
   private dayHint(): string {
     const state = this.led.state();
-    const banished = this.led.player(state?.executed?.at(-1));
+    const banished = this.led.nominee(state?.executed?.at(-1));
     if (banished) {
       return this.i18n.t('games.led.center.banished', {
         name: banished.name,
@@ -287,7 +316,7 @@ export class Center {
         stays: banished.alive ? 'yes' : 'no',
       });
     }
-    const candidate = this.led.player(state?.candidate);
+    const candidate = this.led.nominee(state?.candidate);
     if (candidate) return this.i18n.t('games.led.center.candidate', { name: candidate.name });
     if (state?.candidateSet) return this.i18n.t('games.led.center.noCandidate');
     const nomination = state?.nominations.at(-1);
@@ -301,8 +330,9 @@ export class Center {
         state?.talksLocked ? 'games.led.center.stayTogether' : 'games.led.center.talk',
       );
     }
-    if (state.votePolicy?.storytellerOnly) return this.i18n.t('games.led.center.leaderNominates');
-    return this.i18n.t(state.mayNominate ? 'games.led.center.openPick' : 'games.led.center.open');
+    return this.i18n.t(
+      this.store.isLeader() ? 'games.led.center.openPick' : 'games.led.center.open',
+    );
   }
 }
 

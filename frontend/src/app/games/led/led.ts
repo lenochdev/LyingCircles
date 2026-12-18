@@ -7,6 +7,7 @@ import {
   LedState,
   Marker,
   Message,
+  Nominee,
   Player,
   Role,
   RoleGroup,
@@ -136,6 +137,14 @@ export class Led {
 
   player(id: string | undefined): Player | undefined {
     return this.players().find((p) => p.id === id);
+  }
+
+  /** A player, or a game master who can be nominated. Game masters do not die. */
+  nominee(id: string | undefined): Nominee | undefined {
+    const player = this.player(id);
+    if (player || !this.state()?.leadersNominable) return player;
+    const leader = this.store.leaders().find((person) => person.id === id);
+    return leader && { ...leader, alive: true };
   }
 
   role(id: string | undefined): Role | undefined {

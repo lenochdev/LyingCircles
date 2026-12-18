@@ -62,14 +62,10 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		}
 		return g.whisper(p, actor, c.Text)
 	case "nominate":
-		if leads {
-			return g.leaderNominate(c.By, c.Target)
+		if !leads {
+			return errLeadersNominate
 		}
-		target := g.player(c.Target)
-		if target == nil {
-			return table.ErrPerson
-		}
-		return g.nominate(g.of(actor), target)
+		return g.nominate(c.By, c.Target)
 	case "callExile":
 		return g.callExile(actor, c.Target, leads)
 	case "raiseHand":

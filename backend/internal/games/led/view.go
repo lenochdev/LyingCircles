@@ -22,6 +22,8 @@ type View struct {
 	VotePolicy  VotePolicy            `json:"votePolicy,omitempty"`
 	TalksLocked bool                  `json:"talksLocked,omitempty"`
 	Executed    []string              `json:"executed,omitempty"`
+	// LeadersNominable is set if the game masters can be nominated, as with the Atheist.
+	LeadersNominable bool `json:"leadersNominable,omitempty"`
 	// Left has the names of those who left today, as the votes still mention them.
 	Left            map[string]string `json:"left,omitempty"`
 	NominationsOpen bool              `json:"nominationsOpen"`
@@ -35,15 +37,17 @@ type View struct {
 	Winner       roleset.Side `json:"winner,omitempty"`
 
 	// Everything from here on is about the viewer.
-	MayVote     bool          `json:"mayVote,omitempty"`
-	MayNominate bool          `json:"mayNominate,omitempty"`
-	Role        string        `json:"role,omitempty"`
-	Side        roleset.Side  `json:"side,omitempty"`
-	Grimoire    *GrimoireView `json:"grimoire,omitempty"`
-	Messages    []Message     `json:"messages,omitempty"`
-	Allies      []string      `json:"allies,omitempty"`
+	MayVote  bool          `json:"mayVote,omitempty"`
+	Role     string        `json:"role,omitempty"`
+	Side     roleset.Side  `json:"side,omitempty"`
+	Grimoire *GrimoireView `json:"grimoire,omitempty"`
+	Messages []Message     `json:"messages,omitempty"`
+	Allies   []string      `json:"allies,omitempty"`
 	// Visits is only sent to the leaders.
 	Visits map[string][]string `json:"visits,omitempty"`
+	// Nominators are the players on whose behalf the leaders may still open a
+	// nomination today, in the order they sit. Only sent to the leaders.
+	Nominators []string `json:"nominators,omitempty"`
 }
 
 // GrimoireView is shown to a player granted temporary Grimoire access (e.g. Spy, Widow).
@@ -136,18 +140,19 @@ func (g *Game) view(viewer *table.Person) View {
 	asAtDusk := g.phase == Night && !leads
 
 	v := View{
-		Phase:           g.phase,
-		Round:           g.round,
-		Rules:           g.rules,
-		Fabled:          slices.Clone(g.fabled),
-		VotePolicy:      g.votePolicy,
-		TalksLocked:     g.talksLocked,
-		Left:            maps.Clone(g.left),
-		Polls:           []PollView{},
-		Players:         map[string]PlayerView{},
-		NominationsOpen: g.nominationsOpen,
-		Nominations:     []NominationView{},
-		Winner:          g.winner,
+		Phase:            g.phase,
+		Round:            g.round,
+		Rules:            g.rules,
+		Fabled:           slices.Clone(g.fabled),
+		VotePolicy:       g.votePolicy,
+		TalksLocked:      g.talksLocked,
+		LeadersNominable: g.leadersNominable(),
+		Left:             maps.Clone(g.left),
+		Polls:            []PollView{},
+		Players:          map[string]PlayerView{},
+		NominationsOpen:  g.nominationsOpen,
+		Nominations:      []NominationView{},
+		Winner:           g.winner,
 	}
 	if leads {
 		v.Markers = slices.Clone(g.markers)
@@ -253,13 +258,20 @@ func (g *Game) view(viewer *table.Person) View {
 	if leads {
 		v.CandidateSet = g.candidateOverride != nil
 		v.Visits = g.visits
+		if g.phase == Day && g.rules.Vote == roleset.Nominations {
+			for _, p := range g.players() {
+				if g.nominatorError(p) == nil {
+					v.Nominators = append(v.Nominators, p.ID)
+				}
+			}
+		}
 		return v
 	}
 	if g.table.Player(viewer.ID) == nil {
 		return v // a visitor in the gallery
 	}
 	me := g.of(viewer)
-	v.MayVote, v.MayNominate = g.mayVote(me), g.nominateError(me) == nil
+	v.MayVote = g.mayVote(me)
 	v.Messages, v.Allies = me.messages, me.allies
 	if stage != table.Lobby {
 		// What is hidden was never handed out, so this is all the player's own.

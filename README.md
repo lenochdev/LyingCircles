@@ -39,7 +39,11 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **House rules:** besides votes, side rooms and travellers, whether anybody knows their own role or
   side. As with the Tor, the game master then tells people when it is time, and they note it on their
   token themselves.
-- **Votes:** count around the circle, also with a clock, vote in secret, nominate on somebody's behalf,
+- **Nominations:** players do not nominate themselves; they tell the game master, who selects the
+  nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
+  the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
+  unless the game master changes that for a player.
+- **Votes:** count around the circle, also with a clock, vote in secret,
   overrule the result or put any question to the vote.
 - **At night:** wake any people together in one room.
 - **Joining during a game:** whoever comes later sits down from the gallery, gets a role from the game
@@ -54,10 +58,13 @@ Lying Circles while it is unknown. During a game players set each token to the r
 their own included. Pointing at a seat shows empty places towards the middle of the circle, where they
 put reminder tokens, from the roles or in their own words. Only they see these notes, which have a
 dashed border and stay with the seat. Players note the game masters in the corner the same way, because
-some roles, like the Atheist, make them part of the game; their reminders go down from there. With a game master, your own token is the role on your role card,
-and the game masters set the real roles on the tokens. Their reminder tokens are seen by the game
-masters and spectators, and by everybody if they say so. Covering your secrets blanks all tokens and
-hides the reminders. At the end every token shows the truth.
+some roles, like the Atheist, make them part of the game; their reminders go down from there. With the
+Atheist on the script, a game master can also be nominated and executed like a player. Nobody dies
+of it, and the game master decides what follows, as good winning when the Atheist is in play. With a
+game master, your own token is the role on your role card, and the game masters set the real roles on
+the tokens. Their reminder tokens are seen by the game masters and spectators, and by everybody if
+they say so. Covering your secrets blanks all tokens and hides the reminders. At the end every token
+shows the truth.
 
 **Gallery:** Whoever follows the invitation link watches from the gallery first. Voice connects right
 away, or asks for a click if the browser wants one or a permission. Visitors and spectators hear and see

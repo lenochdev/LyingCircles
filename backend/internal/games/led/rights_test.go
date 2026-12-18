@@ -1,6 +1,7 @@
 package led
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -29,7 +30,7 @@ func TestMayVoteAgreesWithTheRules(t *testing.T) {
 	if g.ViewFor("p1").Game.MayVote {
 		t.Error("p1 may vote although there is no vote")
 	}
-	must(t, g, "L", Command{Type: "nominate", Target: "p2"})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	check("default", map[string]bool{"p1": true, "p4": true, "p5": false})
 	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p5", FreeVote: ptrBool(true)})
 	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p1", NeedsVoteToken: ptrBool(true)})
@@ -46,36 +47,43 @@ func TestMayVoteAgreesWithTheRules(t *testing.T) {
 	}
 }
 
-func TestMayNominate(t *testing.T) {
+// Only game masters nominate, on behalf of the players who still may today.
+func TestNominators(t *testing.T) {
 	g, _ := newBotCGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	if n := g.ViewFor("L").Game.Nominators; n != nil {
+		t.Errorf("at night nominators = %v", n)
+	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
-	check := func(what string, want map[string]bool) {
+	check := func(what string, want ...string) {
 		t.Helper()
-		for id, may := range want {
-			if got := g.ViewFor(id).Game.MayNominate; got != may {
-				t.Errorf("%s: %s may nominate = %v, want %v", what, id, got, may)
-			}
+		if got := g.ViewFor("L").Game.Nominators; !slices.Equal(got, want) {
+			t.Errorf("%s: nominators = %v, want %v", what, got, want)
 		}
 	}
-	check("closed", map[string]bool{"p1": false})
-	must(t, g, "L", Command{Type: "openNominations", On: true})
-	check("open", map[string]bool{"p1": true, "p5": false})
+	check("day", "p1", "p2", "p3", "p4")
+	if g.ViewFor("p1").Game.Nominators != nil {
+		t.Error("players learn who may nominate")
+	}
+	fails(t, g, "p1", Command{Type: "nominate", Target: "p2"})
+	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p5", MaxNominations: ptrInt(1)})
-	check("exception", map[string]bool{"p5": true})
-	must(t, g, "p1", Command{Type: "nominate", Target: "p2"})
-	check("during the vote", map[string]bool{"p3": false})
+	check("exception", "p1", "p2", "p3", "p4", "p5")
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	if !g.ViewFor("p3").Game.NominationsOpen {
+		t.Error("a nomination opens the nominations")
+	}
 	must(t, g, "L", Command{Type: "closeVote"})
-	check("after the vote", map[string]bool{"p1": false, "p3": true})
-	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{StorytellerOnly: true}})
-	check("only leaders", map[string]bool{"p3": false})
+	check("after the vote", "p2", "p3", "p4", "p5")
+	fails(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p3"})
+	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p2"})
 }
 
 // Clocks of different computers differ, so the page gets the time left.
 func TestClockTellsTheTimeLeft(t *testing.T) {
 	g, now := newBotCGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
-	must(t, g, "L", Command{Type: "nominate", Target: "p2"})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	must(t, g, "L", Command{Type: "startVote", Seconds: 4})
 	*now = now.Add(time.Second)
 	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 3000 {

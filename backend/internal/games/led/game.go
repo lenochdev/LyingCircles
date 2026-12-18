@@ -73,7 +73,6 @@ type VotePolicy struct {
 	FreeDeadVotes   bool `json:"freeDeadVotes,omitempty"`
 	AliveCannotVote bool `json:"aliveCannotVote,omitempty"`
 	MinVotes        int  `json:"minVotes,omitempty"`
-	StorytellerOnly bool `json:"storytellerOnly,omitempty"`
 }
 
 type player struct {

@@ -67,7 +67,8 @@ import { lastBallot } from './votes';
                   })
                 }}
               </button>
-              @if (person.alive) {
+              <!-- Game masters stay anyway. -->
+              @if (person.alive && led.player(person.id)) {
                 <button
                   type="button"
                   class="btn"
@@ -155,7 +156,7 @@ export class Controls {
   protected readonly condemned = computed(() => {
     const state = this.led.state();
     const done = state?.executed?.includes(state.candidate ?? '');
-    return done ? undefined : this.led.player(state?.candidate);
+    return done ? undefined : this.led.nominee(state?.candidate);
   });
   /** Whose exile was just decided. */
   protected readonly exile = computed(() => {

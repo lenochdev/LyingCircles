@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { RoomStore } from '../../core/room-store';
 import { Toggle } from '../../room/toggle';
 import { Led } from './led';
 import { VotePolicy } from './protocol';
@@ -10,7 +10,7 @@ const AS_VOTED = 'as-voted';
 /** Exceptions from the rules of a vote, for roles that need them. */
 @Component({
   selector: 'app-vote-settings',
-  imports: [ReactiveFormsModule, Toggle, TranslatePipe],
+  imports: [Toggle, TranslatePipe],
   template: `
     @if (led.byNomination() || quiet()) {
       <details>
@@ -29,11 +29,6 @@ const AS_VOTED = 'as-voted';
               [hint]="'games.led.voteSettings.blindHint' | translate"
               [on]="policy().blind"
               (toggled)="change({ blind: $event })"
-            />
-            <app-toggle
-              [text]="'games.led.voteSettings.leaderOnly' | translate"
-              [on]="policy().storytellerOnly"
-              (toggled)="change({ storytellerOnly: $event })"
             />
             <app-toggle
               [text]="'games.led.voteSettings.freeDead' | translate"
@@ -72,38 +67,13 @@ const AS_VOTED = 'as-voted';
                 <option value="" [selected]="overruled() === ''">
                   {{ 'games.led.voteSettings.nobody' | translate }}
                 </option>
-                @for (person of led.players(); track person.id) {
+                @for (person of nominees(); track person.id) {
                   <option [value]="person.id" [selected]="overruled() === person.id">
                     {{ person.name }}
                   </option>
                 }
               </select>
             </label>
-            @if (led.byNomination()) {
-              <form class="grid grid-cols-2 gap-2" [formGroup]="form" (submit)="nominate($event)">
-                <label class="block text-sm">
-                  <span class="mb-1 block">{{ 'games.led.voteSettings.by' | translate }}</span>
-                  <select class="field" formControlName="by">
-                    <option value="">{{ 'games.led.voteSettings.leader' | translate }}</option>
-                    @for (person of led.players(); track person.id) {
-                      <option [value]="person.id">{{ person.name }}</option>
-                    }
-                  </select>
-                </label>
-                <label class="block text-sm">
-                  <span class="mb-1 block">{{ 'games.led.voteSettings.target' | translate }}</span>
-                  <select class="field" formControlName="target">
-                    <option value="">{{ 'games.led.voteSettings.leader' | translate }}</option>
-                    @for (person of led.players(); track person.id) {
-                      <option [value]="person.id">{{ person.name }}</option>
-                    }
-                  </select>
-                </label>
-                <button class="btn col-span-2">
-                  {{ 'games.led.voteSettings.add' | translate }}
-                </button>
-              </form>
-            }
           }
         </div>
       </details>
@@ -113,13 +83,15 @@ const AS_VOTED = 'as-voted';
 })
 export class VoteSettings {
   protected readonly led = inject(Led);
+  private readonly store = inject(RoomStore);
 
   protected readonly asVoted = AS_VOTED;
-  protected readonly form = new FormGroup({
-    by: new FormControl('', { nonNullable: true }),
-    target: new FormControl('', { nonNullable: true }),
-  });
 
+  /** Whom the votes can hit: the players, and with the Atheist the game masters. */
+  protected readonly nominees = computed(() => [
+    ...this.led.players(),
+    ...(this.led.state()?.leadersNominable ? this.store.leaders() : []),
+  ]);
   /** Changed right away, so that the next change does not undo one that is on its way. */
   protected readonly policy = linkedSignal<VotePolicy>(() => this.led.state()?.votePolicy ?? {});
   /** Whom the leaders have chosen instead of the votes, '' for nobody. */
@@ -149,11 +121,5 @@ export class VoteSettings {
     const target = (event.target as HTMLSelectElement).value;
     const clear = target === AS_VOTED;
     this.led.send({ type: 'setCandidate', target: clear ? '' : target, clear });
-  }
-
-  protected nominate(event: Event): void {
-    event.preventDefault();
-    this.led.send({ type: 'nominate', ...this.form.getRawValue() });
-    this.form.reset();
   }
 }

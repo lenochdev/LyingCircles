@@ -17,6 +17,9 @@ var (
 	errNoVote   = text.Err("server.led.noVote")
 
 	errNoVotesLeft = text.Err("server.led.noVotesLeft")
+
+	errLeadersNominate = text.Err("server.led.leadersNominate")
+	errOnBehalf        = text.Err("server.led.onBehalf")
 )
 
 type nomination struct {
@@ -181,20 +184,12 @@ func (g *Game) effectiveMaxNominations(p *player) int {
 	return 0
 }
 
-// nominateError tells why a player cannot nominate anybody right now, or nil.
-func (g *Game) nominateError(by *player) error {
-	if !g.nominationsOpen {
-		return text.Err("server.led.nominationsClosed")
-	}
-	if g.voting() {
-		return errVoteOpen
-	}
-	if g.votePolicy.StorytellerOnly {
-		return text.Err("server.led.leaderNominates")
-	}
+// nominatorError tells why a player cannot nominate anybody today, or nil.
+func (g *Game) nominatorError(by *player) error {
+	name := g.table.Person(by.ID).Name
 	limit := g.effectiveMaxNominations(by)
 	if limit == 0 {
-		return text.Err("server.led.mayNotNominate")
+		return text.Err("server.led.mayNotNominate").With("name", name)
 	}
 	used := 0
 	for _, n := range g.nominations {
@@ -203,47 +198,64 @@ func (g *Game) nominateError(by *player) error {
 		}
 	}
 	if used >= limit {
-		return text.Err("server.led.nominatedToday")
+		return text.Err("server.led.nominatedToday").With("name", name)
 	}
 	return nil
 }
 
-func (g *Game) nominate(by, target *player) error {
-	if err := g.nominateError(by); err != nil {
-		return err
+// leadersNominable reports whether the game masters can be nominated: with the
+// Atheist on the script, whether in play or not, as nobody may learn that from
+// whether it is possible.
+func (g *Game) leadersNominable() bool {
+	return g.set != nil && g.set.Role("atheist") != nil
+}
+
+// leader returns the game master with the id, or nil.
+func (g *Game) leader(id string) *table.Person {
+	if p := g.table.Person(id); p != nil && g.table.Leads(p) {
+		return p
 	}
-	for _, n := range g.nominations {
-		if !n.exile && n.target == target.ID {
-			return text.Err("server.led.alreadyNominated")
-		}
-	}
-	g.nominations = append(g.nominations, &nomination{
-		by:          by.ID,
-		target:      target.ID,
-		blind:       g.votePolicy.Blind,
-		needed:      g.effectiveVotesNeeded(),
-		hands:       map[string]bool{},
-		order:       g.clockwiseOrder(target.ID),
-		voteSeconds: g.rules.VoteSeconds,
-		open:        true,
-	})
 	return nil
 }
 
-// leaderNominate lets the storyteller open a nomination directly (for special
-// abilities such as Bishop, Butcher, Riot, or Atheist nominating the storyteller).
-func (g *Game) leaderNominate(byID, targetID string) error {
+// nominable checks that somebody can be nominated: a player, or a game master
+// if the script allows it. A game master does not die, see banish.
+func (g *Game) nominable(id string) error {
+	switch {
+	case g.player(id) != nil:
+		return nil
+	case g.leader(id) == nil:
+		return table.ErrPerson
+	case g.leadersNominable():
+		return nil
+	}
+	return text.Err("server.led.leadersNotNominable")
+}
+
+// nominate opens a nomination on behalf of a player. Only the game masters do,
+// as the players tell them whom they nominate; the nominations open with it.
+// Abilities that change who may nominate how often are set per player.
+func (g *Game) nominate(byID, targetID string) error {
 	if g.phase != Day || g.rules.Vote != roleset.Nominations {
 		return table.ErrPhase
 	}
 	if g.voting() {
 		return errVoteOpen
 	}
-	if byID != "" && g.player(byID) == nil {
-		return table.ErrPerson
+	by := g.player(byID)
+	if by == nil {
+		return errOnBehalf
 	}
-	if targetID != "" && g.player(targetID) == nil {
-		return table.ErrPerson
+	if err := g.nominatorError(by); err != nil {
+		return err
+	}
+	if err := g.nominable(targetID); err != nil {
+		return err
+	}
+	for _, n := range g.nominations {
+		if !n.exile && n.target == targetID {
+			return text.Err("server.led.alreadyNominated")
+		}
 	}
 	g.nominationsOpen = true
 	g.table.Gather()
@@ -542,8 +554,10 @@ func (g *Game) setCandidate(target string, clear bool) error {
 		g.candidateOverride = nil
 		return nil
 	}
-	if target != "" && g.player(target) == nil {
-		return table.ErrPerson
+	if target != "" {
+		if err := g.nominable(target); err != nil {
+			return err
+		}
 	}
 	val := target
 	g.candidateOverride = &val
@@ -595,6 +609,9 @@ func (g *Game) banish() error {
 	if g.voting() {
 		return errVoteOpen
 	}
+	if g.executeLeader(g.candidate()) {
+		return nil
+	}
 	p := g.player(g.candidate())
 	if p == nil || !p.alive {
 		return text.Err("server.led.nobodyHit")
@@ -602,6 +619,17 @@ func (g *Game) banish() error {
 	g.nominationsOpen = false
 	g.executed = append(g.executed, p.ID)
 	return g.setAlive(p.ID, false)
+}
+
+// executeLeader records the execution of a game master, if it hits one. Nobody
+// dies; what follows, as good winning with the Atheist, the game master decides.
+func (g *Game) executeLeader(id string) bool {
+	if g.leader(id) == nil {
+		return false
+	}
+	g.nominationsOpen = false
+	g.executed = append(g.executed, id)
+	return true
 }
 
 // execute records an execution (defaulting to the current candidate) without
@@ -616,6 +644,9 @@ func (g *Game) execute(target string, survives bool) error {
 	}
 	if target == "" {
 		target = g.candidate()
+	}
+	if g.executeLeader(target) {
+		return nil
 	}
 	p := g.player(target)
 	if p == nil {

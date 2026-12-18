@@ -281,13 +281,13 @@ func TestVoteAndBanish(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
-	fails(t, g, "p1", Command{Type: "nominate", Target: "p2"})
+	fails(t, g, "p1", Command{Type: "nominate", Target: "p2"}) // only game masters nominate
 	must(t, g, "L", Command{Type: "openNominations", On: true})
-	fails(t, g, "p5", Command{Type: "nominate", Target: "p2"})
+	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 
 	// 4 glow, so 2 votes are enough; p5 spends the afterglow.
-	must(t, g, "p1", Command{Type: "nominate", Target: "p2"})
-	fails(t, g, "p3", Command{Type: "nominate", Target: "p4"})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
 	fails(t, g, "L", Command{Type: "nextPhase", From: Day})
 	must(t, g, "p1", Command{Type: "raiseHand", On: true})
 	must(t, g, "p5", Command{Type: "raiseHand", On: true})
@@ -295,11 +295,11 @@ func TestVoteAndBanish(t *testing.T) {
 	if g.candidate() != "p2" {
 		t.Fatalf("candidate = %q", g.candidate())
 	}
-	fails(t, g, "p1", Command{Type: "nominate", Target: "p3"})
-	fails(t, g, "p3", Command{Type: "nominate", Target: "p2"})
+	fails(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p3"})
+	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p2"})
 
 	// A tie saves everybody, more votes decide.
-	must(t, g, "p3", Command{Type: "nominate", Target: "p4"})
+	must(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
 	fails(t, g, "p5", Command{Type: "raiseHand", On: true})
 	must(t, g, "p1", Command{Type: "raiseHand", On: true})
 	must(t, g, "p3", Command{Type: "raiseHand", On: true})
@@ -308,7 +308,7 @@ func TestVoteAndBanish(t *testing.T) {
 		t.Fatal("a tie must save everybody")
 	}
 	fails(t, g, "L", Command{Type: "banish"})
-	must(t, g, "p2", Command{Type: "nominate", Target: "p1"})
+	must(t, g, "L", Command{Type: "nominate", By: "p2", Target: "p1"})
 	for _, p := range []string{"p2", "p3", "p4"} {
 		must(t, g, p, Command{Type: "raiseHand", On: true})
 	}
@@ -323,9 +323,9 @@ func TestCancelledVoteDoesNotCount(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
 	must(t, g, "L", Command{Type: "openNominations", On: true})
-	must(t, g, "p1", Command{Type: "nominate", Target: "p2"})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	must(t, g, "L", Command{Type: "cancelVote"})
-	must(t, g, "p1", Command{Type: "nominate", Target: "p2"})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 }
 
 func TestSpaces(t *testing.T) {

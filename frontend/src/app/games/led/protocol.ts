@@ -78,8 +78,6 @@ export interface VotePolicy {
   aliveCannotVote?: boolean;
   /** Replaces half of those who are alive if it is not 0. */
   minVotes?: number;
-  /** Nobody but the leaders can nominate. */
-  storytellerOnly?: boolean;
 }
 
 export interface RoleGroup {
@@ -171,6 +169,9 @@ export interface Notes {
 
 export type Player = Person & Fate;
 
+/** Whom you can nominate: a player, or a game master with the Atheist on the script. */
+export type Nominee = Person & Pick<Fate, 'alive' | 'traveller'>;
+
 export interface Nomination {
   /** Empty for the leaders, and so is the target. */
   by: string;
@@ -219,6 +220,10 @@ export interface LedState {
   candidateSet?: boolean;
   /** Who was banished today, even if they stay in the game. */
   executed?: string[];
+  /** Whether the game masters can be nominated, as with the Atheist. */
+  leadersNominable?: boolean;
+  /** Leaders only: on whose behalf they may still open a nomination today. */
+  nominators?: string[];
   /** The names of those who left today, by their id. */
   left?: Record<string, string>;
   /** Active roles that belong to nobody. */
@@ -233,7 +238,6 @@ export interface LedState {
 
   // What follows is about you.
   mayVote?: boolean;
-  mayNominate?: boolean;
   /** Your own role and side, as they were given to you or as you have changed them. */
   role?: string;
   side?: Side;
@@ -246,7 +250,7 @@ export interface LedState {
 
 export type LedCommand =
   | { type: 'whisper'; text: string; target?: string }
-  | { type: 'nominate'; target: string; by?: string }
+  | { type: 'nominate'; target: string; by: string }
   | { type: 'cast' | 'callExile' | 'exile' | 'removeTraveller'; target: string }
   | { type: 'raiseHand' | 'openNominations'; on: boolean }
   | { type: 'setRoleset'; set: RoleSet }
