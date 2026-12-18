@@ -94,6 +94,28 @@
   animation: speak 0.6s ease-in-out infinite alternate;
 }
 
+/*
+ * Whoever is not where you are, in another room or a talk, as if in fog: pale and
+ * blurred, behind a veil of mist. Names stay readable beside it.
+ */
+.fog {
+  filter: blur(1.5px) grayscale(0.8) brightness(0.7);
+  opacity: 0.55;
+}
+
+.mist::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgb(233 241 243 / 0.08) 20%,
+    rgb(233 241 243 / 0.45) 100%
+  );
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .speaking {
     --speak: 0.2em;

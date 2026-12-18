@@ -59,7 +59,11 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
         ? ''
         : i18n.t('room.circle.offline'),
     ...rest,
-    contacts.isBusy(person.id) ? i18n.t('room.circle.talking') : '',
+    contacts.isBusy(person.id)
+      ? i18n.t('room.circle.talking')
+      : person.away
+        ? i18n.t('room.circle.away')
+        : '',
     unread ? i18n.t('room.circle.unread', { count: unread }) : '',
   ].filter(Boolean);
 }
@@ -121,6 +125,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
           @for (seat of seats(); track seat.person?.id ?? $index) {
             <li
               class="group/seat absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] z-10 w-(--seat) -translate-1/2 transition-all duration-700"
+              [class.scale-85]="seat.person?.away"
               [style.--x]="seat.x"
               [style.--y]="seat.y"
             >
@@ -170,6 +175,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                   </span>
                   <span
                     [class]="$index === own() ? 'bg-ink text-night' : 'bg-night'"
+                    [class.text-muted]="person.away"
                     class="relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
                     >{{ person.name }}</span><span class="sr-only">, {{ seat.status }}</span>
                   @if (person.free) {
@@ -193,7 +199,8 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                   @if (token.set) {
                     <button
                       type="button"
-                      class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full"
+                      class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
+                      [class.fog]="person.away"
                       [attr.aria-label]="
                         'room.token.button'
                           | translate
@@ -208,7 +215,8 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                     </button>
                   } @else {
                     <app-role-token
-                      class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)]"
+                      class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
+                      [class.fog]="person.away"
                       aria-hidden="true"
                       [token]="token"
                     />
@@ -217,6 +225,8 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                 @if (seat.markers; as markers) {
                   @if (markers.list.length || markers.add) {
                     <app-seat-markers
+                      class="transition-[filter,opacity] duration-700"
+                      [class.fog]="person.away"
                       [markers]="markers"
                       [name]="person.name"
                       [x]="seat.x"

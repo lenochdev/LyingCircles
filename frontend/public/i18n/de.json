@@ -181,6 +181,7 @@
       "circle": "Kreis",
       "offline": "nicht verbunden",
       "talking": "in einem Privatgespräch",
+      "away": "nicht da",
       "unread": "neue Nachrichten: {count}",
       "you": "du",
       "free": "frei",

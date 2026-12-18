@@ -117,6 +117,21 @@ func (t *Table) gather(move, ask, again bool) {
 	t.unlockEmpty()
 }
 
+// apart tells whether two people are each where people meet, but not in the
+// same place: one in a room or a talk, the other elsewhere. Chambers and the
+// other hidden places of the night do not count, nobody meets there.
+func (t *Table) apart(viewer, p *Person) bool {
+	return p.Space != viewer.Space && t.meets(p.Space) && t.meets(viewer.Space)
+}
+
+func (t *Table) meets(id string) bool {
+	if t.talkBySpace(id) != nil {
+		return true
+	}
+	s := t.space(id)
+	return s != nil && !s.Hidden
+}
+
 // Called tells whether somebody has been asked back to the first space and has
 // not gone anywhere since.
 func (t *Table) Called(id string) bool { return t.called[id] }

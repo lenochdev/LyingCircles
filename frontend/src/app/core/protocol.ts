@@ -24,6 +24,8 @@ export interface Person {
   online: boolean;
   /** Missing if you must not know it. */
   space?: string;
+  /** In another room or a talk than you, even one you must not know of. */
+  away?: boolean;
   /** See room/characters.ts. */
   character?: string;
   /** A seat that somebody left during the game, for somebody from the gallery to take over. */

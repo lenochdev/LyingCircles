@@ -19,6 +19,7 @@ import { Avatar } from './avatar';
               <app-avatar class="w-full text-3xl" [person]="person" [priority]="true" />
               <span
                 class="bg-night relative -mt-2.5 max-w-full truncate rounded px-1 font-medium"
+                [class.text-muted]="person.away"
                 >{{ person.name }}</span
               >
               @if (!person.online) {

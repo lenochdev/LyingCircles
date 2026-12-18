@@ -49,9 +49,12 @@ import { characterPicture } from './characters';
   `,
   host: {
     class:
-      'relative flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 font-semibold transition-shadow duration-500',
+      'relative flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 font-semibold transition-[box-shadow,filter,opacity,scale] duration-700',
     '[class]': 'look()',
     '[class.opacity-50]': '!person().online',
+    // Whoever is not where you are fades into the mist, see styles.css.
+    '[class.fog]': 'person().away',
+    '[class.mist]': 'person().away',
     '[class.speaking]': 'speaking()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,

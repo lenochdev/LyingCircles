@@ -181,6 +181,7 @@
       "circle": "Circle",
       "offline": "not connected",
       "talking": "in a private talk",
+      "away": "not here",
       "unread": "new messages: {count}",
       "you": "you",
       "free": "free",

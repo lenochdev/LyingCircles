@@ -79,6 +79,10 @@ them. Games with side rooms come with this set
 up: everybody can write to the people next to them. In the other games both are off. Two Carriages does
 not offer it, because the carriages could otherwise make arrangements; it has compartments instead.
 
+Whoever is not where you are, in another room or a private talk, fades into fog in the circle, so
+that you see at once who is with you. That also holds for talks nobody tells you about: that somebody
+is away, everybody hears anyway. At night, alone in the chambers, there is no fog.
+
 When everybody is called together, for a vote, at the start or the end, or because the game master
 asks for it, nobody is pulled out of a side room or a private talk. A gong sounds, and whoever is
 elsewhere is asked to come back to the main place; only those who cannot stay where they are, such as

@@ -63,7 +63,11 @@ type PersonView struct {
 	Host   bool   `json:"host,omitempty"`
 	Online bool   `json:"online"`
 	// Space is empty if the viewer must not know where the person is.
-	Space     string `json:"space,omitempty"`
+	Space string `json:"space,omitempty"`
+	// Away is set if the person is in another room or in a talk than the
+	// viewer, also a talk the viewer must not know of: that somebody is not
+	// there, everybody hears anyway.
+	Away      bool   `json:"away,omitempty"`
 	Character string `json:"character,omitempty"`
 	// Free seats wait for somebody from the gallery to take them over.
 	Free bool `json:"free,omitempty"`
@@ -109,7 +113,7 @@ func (t *Table) ViewFor(id string) View {
 		pv := PersonView{
 			ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character,
 			Free: p.Free, Spectator: p.Spectator && t.InGallery(p),
-			Asking: p.Asking && (viewer.Host || viewer == p),
+			Asking: p.Asking && (viewer.Host || viewer == p), Away: t.apart(viewer, p),
 		}
 		if sees || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
 			// The space of a talk tells who is in it, also if a leader has come along.

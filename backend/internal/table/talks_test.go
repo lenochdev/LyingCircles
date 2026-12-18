@@ -131,3 +131,35 @@ func TestTheGongAsksPeopleBack(t *testing.T) {
 		t.Error("with everybody there, there is nobody to call")
 	}
 }
+
+// Who is not where you are is away, also in a talk you must not know of, but
+// nobody is away from you in the chambers of the night.
+func TestWhoIsAway(t *testing.T) {
+	tb := talking(t, 1, TalkByInvite)
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	away := func(viewer string) map[string]bool {
+		out := map[string]bool{}
+		for _, p := range tb.ViewFor(viewer).People {
+			if p.Away {
+				out[p.ID] = true
+			}
+		}
+		return out
+	}
+	if a := away("p4"); !a["p2"] || !a["p3"] || a["p1"] || a["p4"] {
+		t.Errorf("p4 sees away: %v", a)
+	}
+	if a := away("p2"); a["p3"] || !a["p1"] || !a["p4"] {
+		t.Errorf("p2 sees away: %v", a)
+	}
+	for _, p := range tb.ViewFor("p4").People {
+		if p.ID == "p2" && p.Space != "" {
+			t.Error("the talk itself stays hidden")
+		}
+	}
+	tb.Put(tb.Person("p4"), ChamberPrefix+"p4")
+	if a := away("p4"); len(a) != 0 {
+		t.Errorf("from a chamber, nobody is away: %v", a)
+	}
+}
