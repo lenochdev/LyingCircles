@@ -55,15 +55,19 @@ export class Invitations {
   private readonly contacts = inject(Contacts);
   private readonly i18n = inject(I18n);
 
-  protected readonly invitations = computed(() =>
-    this.contacts.invitations().map(({ person, others }) => ({
+  /** While you are in a talk, whoever you accept comes into it. */
+  protected readonly invitations = computed(() => {
+    const talking = !!this.contacts.talk();
+    return this.contacts.invitations().map(({ person, others }) => ({
       person,
-      text: others.length
-        ? this.i18n.t('room.contact.invitations.join', {
-            name: person.name,
-            others: nameList(others, this.i18n.lang()),
-          })
-        : this.i18n.t('room.contact.invitations.wants', { name: person.name }),
-    })),
-  );
+      text: talking
+        ? this.i18n.t('room.contact.invitations.comesIn', { name: person.name })
+        : others.length
+          ? this.i18n.t('room.contact.invitations.join', {
+              name: person.name,
+              others: nameList(others, this.i18n.lang()),
+            })
+          : this.i18n.t('room.contact.invitations.wants', { name: person.name }),
+    }));
+  });
 }

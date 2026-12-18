@@ -97,7 +97,8 @@ export class SeatActions {
         return { label: t('withdraw'), on: true, run: send('declineTalk') };
     }
     if (this.contacts.mayTalkWith(person)) {
-      if (this.contacts.isBusy(person.id)) return { label: t('busy') };
+      // They can bring you into their talk.
+      if (this.contacts.isBusy(person.id)) return { label: t('askBusy'), run: send('inviteTalk') };
       return { label: t(this.contacts.talk() ? 'bring' : 'invite'), run: send('inviteTalk') };
     }
     // Talks there are, only not now.

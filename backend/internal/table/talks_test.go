@@ -104,6 +104,54 @@ func TestTalksInGroups(t *testing.T) {
 	}
 }
 
+// Whoever is in a talk can be asked all the same. If they accept there, the
+// one who asked comes into their talk, also out of a talk of their own.
+func TestAskingSomebodyInATalk(t *testing.T) {
+	for _, mode := range []TalkMode{TalkByInvite, TalkDirect} {
+		tb := talking(t, 1, mode)
+		start := func(from, to string) {
+			t.Helper()
+			do(t, tb, from, map[string]any{"type": "inviteTalk", "target": to})
+			do(t, tb, to, map[string]any{"type": "acceptTalk", "target": from})
+		}
+		start("p1", "p2")
+		first := tb.Person("p1").Space
+
+		do(t, tb, "p3", map[string]any{"type": "inviteTalk", "target": "p2"})
+		if tb.Person("p3").Space != Hall {
+			t.Fatalf("%s: p3 must wait in the hall for the answer", mode)
+		}
+		if inv := tb.ViewFor("p2").TalkInvites; len(inv) != 1 || inv[0].From != "p3" {
+			t.Fatalf("%s: p2 must be asked: %+v", mode, inv)
+		}
+		if err := applyCmd(t, tb, "p2", map[string]any{"type": "acceptTalk", "target": "p4"}); err == nil {
+			t.Fatalf("%s: p2 accepted an invitation nobody made", mode)
+		}
+		do(t, tb, "p2", map[string]any{"type": "acceptTalk", "target": "p3"})
+		if tb.Person("p3").Space != first || len(tb.talkOf("p1").peers) != 3 {
+			t.Fatalf("%s: p3 must come into the talk of p1 and p2", mode)
+		}
+
+		// From a talk of their own, which ends as only one is left in it.
+		do(t, tb, "p3", map[string]any{"type": "leaveTalk"})
+		start("p3", "p4")
+		do(t, tb, "p3", map[string]any{"type": "inviteTalk", "target": "p1"})
+		do(t, tb, "p1", map[string]any{"type": "acceptTalk", "target": "p3"})
+		if tb.Person("p3").Space != first || tb.Person("p4").Space != Hall || len(tb.talks) != 1 {
+			t.Fatalf("%s: p3 must leave p4 for the talk of p1: p3=%q p4=%q talks=%d", mode,
+				tb.Person("p3").Space, tb.Person("p4").Space, len(tb.talks))
+		}
+
+		// Whoever leaves their talk first starts a new one by accepting.
+		do(t, tb, "p4", map[string]any{"type": "inviteTalk", "target": "p1"})
+		do(t, tb, "p1", map[string]any{"type": "leaveTalk"})
+		do(t, tb, "p1", map[string]any{"type": "acceptTalk", "target": "p4"})
+		if s := tb.Person("p1").Space; s == first || s == Hall || tb.Person("p4").Space != s {
+			t.Fatalf("%s: p1 and p4 must talk in a new talk", mode)
+		}
+	}
+}
+
 // Calling everybody together pulls nobody out of a talk or a side room. A gong
 // asks them to come, once, unless a leader calls again.
 func TestTheGongAsksPeopleBack(t *testing.T) {

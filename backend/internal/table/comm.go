@@ -425,7 +425,9 @@ func (t *Table) talkMode() TalkMode {
 }
 
 // inviteTalk asks somebody to talk: into the talk the actor is in, or else
-// into a new one. Several invitations can be open at a time.
+// into a new one. Several invitations can be open at a time. Whoever is in a
+// talk already is asked all the same; if they accept there, the actor comes
+// into their talk, see bringIn.
 func (t *Table) inviteTalk(actor *Person, targetID string) error {
 	target := t.Person(targetID)
 	if target == nil || target.ID == actor.ID || target.Free {
@@ -438,18 +440,19 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 	if own != nil && own.has(target.ID) {
 		return nil
 	}
+	busy := t.InPrivateTalk(target.ID)
 	group := []string{actor.ID, target.ID}
-	if own != nil {
+	if busy {
+		group = append(slices.Clone(t.talkOf(target.ID).peers), actor.ID)
+	} else if own != nil {
 		group = append(slices.Clone(own.peers), target.ID)
 	}
 	if err := t.talkAllowed(group); err != nil {
 		return err
 	}
-	if t.InPrivateTalk(target.ID) {
-		return text.Err("server.table.peerInTalk")
-	}
 
-	if t.talkMode() == TalkDirect {
+	// Those in a talk decide themselves when somebody comes in.
+	if t.talkMode() == TalkDirect && !busy {
 		// The talk waits for the target, who comes with acceptTalk.
 		if own != nil {
 			own.peers = append(own.peers, target.ID)
@@ -460,7 +463,7 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 
 	// If the target has already asked the actor, they agree.
 	if own == nil && slices.Contains(t.talkInvites, TalkInvite{From: target.ID, To: actor.ID}) {
-		return t.openTalk(target, actor, true)
+		return t.acceptTalk(actor, target.ID)
 	}
 	if !slices.Contains(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID}) {
 		t.talkInvites = append(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID})
@@ -475,7 +478,7 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 		return text.Err("server.table.galleryNoTalks")
 	}
 	if t.InPrivateTalk(actor.ID) {
-		return text.Err("server.table.alreadyInTalk")
+		return t.bringIn(actor, fromID)
 	}
 
 	for _, tk := range t.talks {
@@ -525,6 +528,46 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 		return err
 	}
 	return t.openTalk(from, actor, true)
+}
+
+// bringIn takes up an invitation while the actor is in a talk: whoever asked
+// comes into it, out of a talk of their own, which goes on without them. A
+// talk that waits for the actor counts as an invitation from those in it.
+func (t *Table) bringIn(actor *Person, fromID string) error {
+	if fromID == "" {
+		return text.Err("server.table.alreadyInTalk")
+	}
+	own := t.talkOf(actor.ID)
+	from := t.Person(fromID)
+	asked := slices.Contains(t.talkInvites, TalkInvite{From: fromID, To: actor.ID})
+	var waiting *privateTalk
+	for _, tk := range t.talks {
+		if tk != own && tk.has(actor.ID) && from != nil && from.Space == tk.space {
+			waiting = tk
+		}
+	}
+	if from == nil || !asked && waiting == nil {
+		return text.Err("server.table.noInvitation")
+	}
+	if err := t.talkAllowed(append(slices.Clone(own.peers), from.ID)); err != nil {
+		return err
+	}
+	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
+		return inv == TalkInvite{From: from.ID, To: actor.ID} || inv == TalkInvite{From: actor.ID, To: from.ID}
+	})
+	t.dropInvitesTo(from.ID)
+	if waiting != nil {
+		t.leave(waiting, actor.ID)
+	}
+	if old := t.talkOf(from.ID); old != nil && old != own && from.Space == old.space {
+		t.leave(old, from.ID)
+	}
+	if !own.has(from.ID) {
+		own.peers = append(own.peers, from.ID)
+	}
+	t.Put(from, own.space)
+	t.game.Moved(from)
+	return nil
 }
 
 // openTalk starts a talk of two. Whoever is in it cannot be asked into

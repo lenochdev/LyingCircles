@@ -104,7 +104,8 @@
         "declineWith": "Gespräch mit {name} ablehnen",
         "accept": "Annehmen",
         "decline": "Ablehnen",
-        "join": "{name} bittet dich ins Gespräch mit {others}."
+        "join": "{name} bittet dich ins Gespräch mit {others}.",
+        "comesIn": "{name} möchte mit dir sprechen. Nimmst du an, kommt {name} in dein Gespräch."
       },
       "messages": {
         "log": "Nachrichten mit {partner}",
@@ -118,7 +119,9 @@
         "accept": "Einladung von {name} annehmen",
         "withdraw": "Einladung an {name} zurückziehen",
         "invite": "Mit {name} allein sprechen",
-        "busy": "{name} ist gerade in einem Privatgespräch.",
+        "busy": "{name} ist gerade in einem Privatgespräch. Nimmt {name} an, kommst du dazu.",
+        "ask": "{name} um ein Gespräch bitten",
+        "askBusy": "{name} um ein Gespräch bitten. {name} ist in einem Privatgespräch und kann dich dazuholen.",
         "leave": "Gespräch verlassen",
         "bring": "{name} ins Gespräch holen",
         "notNow": "Privatgespräche sind gerade nicht möglich."
@@ -1215,7 +1218,6 @@
       "notAwaited": "Auf diese Person wartet gerade niemand.",
       "notInTalk": "Du bist in keinem Privatgespräch.",
       "notNow": "Das geht gerade nicht.",
-      "peerInTalk": "Diese Person ist bereits in einem Privatgespräch.",
       "peerTalking": "Diese Person ist gerade in einem Privatgespräch.",
       "playerChatClosed": "Ihr könnt euch gerade nicht schreiben.",
       "playerChatOff": "Nachrichten zwischen Mitspielenden sind deaktiviert.",

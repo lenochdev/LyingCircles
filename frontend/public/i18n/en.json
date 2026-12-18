@@ -104,7 +104,8 @@
         "declineWith": "Decline the talk with {name}",
         "accept": "Accept",
         "decline": "Decline",
-        "join": "{name} asks you into the talk with {others}."
+        "join": "{name} asks you into the talk with {others}.",
+        "comesIn": "{name} wants to talk to you. If you accept, {name} comes into your talk."
       },
       "messages": {
         "log": "Messages with {partner}",
@@ -118,7 +119,9 @@
         "accept": "Accept the invitation from {name}",
         "withdraw": "Take back the invitation to {name}",
         "invite": "Talk to {name} alone",
-        "busy": "{name} is in a private talk right now.",
+        "busy": "{name} is in a private talk right now. If they accept, you come into it.",
+        "ask": "Ask {name} for a talk",
+        "askBusy": "Ask {name} for a talk. {name} is in a private talk and can bring you in.",
         "leave": "Leave the talk",
         "bring": "Ask {name} into the talk",
         "notNow": "Private talks are not possible right now."
@@ -1215,7 +1218,6 @@
       "notAwaited": "Nobody is waiting for this person right now.",
       "notInTalk": "You are not in a private talk.",
       "notNow": "That is not possible right now.",
-      "peerInTalk": "This person is already in a private talk.",
       "peerTalking": "This person is in a private talk right now.",
       "playerChatClosed": "You cannot write to each other right now.",
       "playerChatOff": "Messages between players are turned off.",
