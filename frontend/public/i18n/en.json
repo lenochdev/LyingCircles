@@ -703,6 +703,7 @@
         "belongsTo": "belongs to: {side}",
         "exiled": "in exile",
         "travelling": "travelling",
+        "menu": "Options for {name}",
         "night": "At night you stay on your own until the game master visits you.",
         "vote": "During the vote everybody stays together.",
         "locked": "The game master is keeping everybody together right now."

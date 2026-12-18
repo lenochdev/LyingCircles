@@ -10,6 +10,7 @@ import {
   inject,
   input,
   model,
+  output,
   viewChild,
 } from '@angular/core';
 import { LucideIcon } from '@lucide/angular';
@@ -41,6 +42,8 @@ export interface SeatInfo {
   note?: string;
   /** New messages from this person, apart from those in the chat. */
   unread?: number;
+  /** A menu of the game about the person, by a button at the picture while selected. */
+  menu?: { label: string; open: boolean };
 }
 
 /** What is going on with somebody in words, beginning with the state in the game. */
@@ -200,6 +203,7 @@ function point({ x, y }: Point): string {
                   [selected]="selected() === view.person.id"
                   (pressed)="press(view)"
                   (picked)="picking.set({ id: view.person.id, what: $event })"
+                  (menuToggled)="menuToggled.emit(view.person.id)"
                 />
               } @else {
                 <button
@@ -254,6 +258,8 @@ export class Circle {
   /** The roles that tokens can be set to. */
   readonly choices = input<readonly TokenChoice[]>([]);
   readonly selected = model<string | null>(null);
+  /** The menu of the game about somebody is to be opened or closed. */
+  readonly menuToggled = output<string>();
 
   /** As large as possible, but as far from the left as --beside from the right, see board.ts. */
   protected readonly circle = 'min(100cqw - 2 * var(--beside, 0px), 64rem, 100dvh - 2rem)';

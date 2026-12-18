@@ -29,7 +29,8 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
 
 /**
  * The picture of somebody at the table, with the name, the role token, the
- * reminders and, while selected, the buttons to talk and write. Your own has
+ * reminders and, while selected, the buttons to talk, to write and to open the
+ * menu of the game about the person. Your own has
  * the way out of your talk while you are in one. It needs a positioned parent
  * and --picture, the width of the picture.
  */
@@ -126,11 +127,13 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       />
     }
     <!-- In a row with the role token, to its left, on the picture. -->
-    @if (selected() && seat.reachable) {
+    @if (selected() && (seat.reachable || seat.menu)) {
       <app-seat-actions
         class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
         [person]="person"
         [unread]="seat.unread"
+        [menu]="seat.menu"
+        (menuToggled)="menuToggled.emit()"
       />
     }
     <!-- Beside the picture, down on the right, clear of the badges and the name. -->
@@ -187,4 +190,6 @@ export class Seat {
   readonly pressed = output<void>();
   /** The role token or the reminders are to be changed. */
   readonly picked = output<'token' | 'markers'>();
+  /** The menu of the game about the person is to be opened or closed. */
+  readonly menuToggled = output<void>();
 }

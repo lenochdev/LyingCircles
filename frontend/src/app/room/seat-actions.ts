@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { LucideMail, LucideMessagesSquare } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { LucideEllipsis, LucideMail, LucideMessagesSquare } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
@@ -18,11 +18,12 @@ interface TalkAction {
 
 /**
  * The buttons by the picture of the person you have selected in the circle:
- * to talk alone with them, or to ask them into your talk, and to write to them.
+ * to talk alone with them, or to ask them into your talk, to write to them and,
+ * if the game has one, to open its menu about them.
  */
 @Component({
   selector: 'app-seat-actions',
-  imports: [LucideMail, LucideMessagesSquare, TranslatePipe],
+  imports: [LucideEllipsis, LucideMail, LucideMessagesSquare, TranslatePipe],
   template: `
     @if (talk(); as talk) {
       <button
@@ -61,6 +62,23 @@ interface TalkAction {
         }
       </button>
     }
+    @if (menu(); as menu) {
+      <button
+        type="button"
+        class="flex aspect-square w-(--act) items-center justify-center rounded-full border-2 shadow-lg transition-colors"
+        [class]="
+          menu.open
+            ? 'bg-lamp text-night border-lamp'
+            : 'bg-night text-ink border-line hover:border-lamp'
+        "
+        [attr.aria-label]="menu.label"
+        [attr.aria-expanded]="menu.open"
+        [title]="menu.label"
+        (click)="menuToggled.emit()"
+      >
+        <svg lucideEllipsis size="1em"></svg>
+      </button>
+    }
   `,
   // A third of a picture, but no smaller than a finger needs.
   host: {
@@ -77,6 +95,9 @@ export class SeatActions {
   readonly person = input.required<Person>();
   /** New messages from the person. */
   readonly unread = input(0);
+  /** The menu of the game about the person, if it has one. */
+  readonly menu = input<{ label: string; open: boolean }>();
+  readonly menuToggled = output<void>();
 
   protected readonly writable = computed(() => !!this.contacts.dock()?.reaches(this.person()));
   protected readonly talk = computed((): TalkAction | null => {

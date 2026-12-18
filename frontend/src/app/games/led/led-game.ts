@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { LucideCheck, LucideHand, LucideHourglass } from '@lucide/angular';
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
@@ -76,6 +83,7 @@ import { isCounted, nextSeat } from './votes';
         [leaderInfo]="leaderInfo()"
         [choices]="tokens.choices()"
         [(selected)]="selected"
+        (menuToggled)="toggleMenu()"
       >
         <app-led-center [selected]="selected()" />
       </app-circle>
@@ -104,14 +112,14 @@ import { isCounted, nextSeat } from './votes';
       <app-gallery-panel />
       @if (store.isLeader()) {
         @if (store.state()?.stage !== 'lobby') {
-          <app-controls (picked)="selected.set($event)" />
+          <app-controls (picked)="open($event)" />
         }
         <app-question-card />
-        @if (selectedPlayer(); as person) {
-          <app-person-editor [person]="person" (closed)="selected.set(null)" />
+        @if (editedPlayer(); as person) {
+          <app-person-editor [person]="person" (closed)="editing.set(false)" />
         }
         @if (led.state()?.phase === 'night') {
-          <app-night-list (picked)="selected.set($event)" />
+          <app-night-list (picked)="open($event)" />
         }
       } @else if (!store.inGallery()) {
         <app-question-card />
@@ -145,6 +153,17 @@ export class LedGame {
 
   protected readonly selected = signal<string | null>(null);
   protected readonly selectedPlayer = computed(() => this.led.player(this.selected() ?? undefined));
+  /**
+   * Whether the leaders have opened the menu about the selected player, by the button at
+   * the picture. It goes along when they select somebody else, until they select nobody.
+   */
+  protected readonly editing = linkedSignal<string | null, boolean>({
+    source: this.selected,
+    computation: (selected, previous) => !!selected && !!previous?.value,
+  });
+  protected readonly editedPlayer = computed(() =>
+    this.editing() ? this.selectedPlayer() : undefined,
+  );
 
   protected readonly tokens = inject(LedTokens);
 
@@ -163,6 +182,8 @@ export class LedGame {
       travelling: this.i18n.t('games.led.ledGame.travelling'),
     };
     const seat = this.tokens.seat();
+    const editing = this.editing();
+    const selected = this.selected();
     return (person: Person): SeatInfo => {
       const player = this.led.player(person.id);
       const role = this.led.role(player?.role);
@@ -188,6 +209,13 @@ export class LedGame {
         ...seat(person),
         note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
+        menu:
+          this.store.isLeader() && player
+            ? {
+                label: this.i18n.t('games.led.ledGame.menu', { name: person.name }),
+                open: editing && selected === person.id,
+              }
+            : undefined,
       };
     };
   });
@@ -206,4 +234,14 @@ export class LedGame {
     if (this.led.state()?.talksLocked) return this.i18n.t('games.led.ledGame.locked');
     return null;
   });
+
+  protected toggleMenu(): void {
+    this.editing.update((open) => !open);
+  }
+
+  /** Selects a player with the menu about them open, where the leaders are needed. */
+  protected open(id: string): void {
+    this.selected.set(id);
+    this.editing.set(true);
+  }
 }

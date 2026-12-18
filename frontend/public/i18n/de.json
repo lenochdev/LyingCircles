@@ -703,6 +703,7 @@
         "belongsTo": "gehört zu: {side}",
         "exiled": "im Exil",
         "travelling": "auf Reisen",
+        "menu": "Optionen für {name}",
         "night": "Nachts bleibst du für dich, bis dich die Spielleitung besucht.",
         "vote": "Während der Abstimmung bleiben alle zusammen.",
         "locked": "Die Spielleitung hält gerade alle zusammen."
