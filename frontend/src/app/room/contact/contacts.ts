@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
@@ -10,11 +10,30 @@ export const GALLERY = 'gallery';
 /** How you and somebody else are about to talk alone. */
 export type Relation = 'talking' | 'invited' | 'invites you' | undefined;
 
+/** The chat at the bottom left, as far as you start a conversation from the circle. */
+export interface ChatDock {
+  /** Whether you can write to somebody there. */
+  reaches(person: Person): boolean;
+  /** Opens the conversation with somebody, ready to write. */
+  open(id: string): void;
+}
+
+/** Makes a chat the one that the circle opens, as long as it is on the screen. */
+export function dockFor(dock: ChatDock): void {
+  const contacts = inject(Contacts);
+  contacts.dock.set(dock);
+  inject(DestroyRef).onDestroy(() => {
+    if (contacts.dock() === dock) contacts.dock.set(null);
+  });
+}
+
 /** Messages between two people and talks alone, from your point of view. */
 @Injectable()
 export class Contacts {
   private readonly store = inject(RoomStore);
   private readonly i18n = inject(I18n);
+  /** The chat that is on the screen, if any. */
+  readonly dock = signal<ChatDock | null>(null);
   /** When the newest message on the screen was sent, by the key of the chat. */
   private readonly seen = signal<ReadonlyMap<string, number>>(new Map());
 

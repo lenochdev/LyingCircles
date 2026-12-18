@@ -68,9 +68,10 @@ to see everything asks the host or game master, who can also take that back. Spe
 everything cannot sit down while a game is running.
 
 **Chat and private talks:** The chat sits at the bottom left and can be folded away. It lists the game
-master and everybody who sits next to you. If you select somebody else in the circle, you can also write
-to them, if that is allowed, or invite them to a private talk. Then you are alone in a voice room of
-your own. Whoever is in a talk can ask more people into it; it goes on until only one is left. Before
+master and everybody who sits next to you. If you select somebody in the circle, two buttons appear
+beside their role token: one invites them to a private talk, or answers their invitation, and one opens
+the chat with them, ready to write, if that is allowed. In a talk you are alone in a voice room of your
+own. Whoever is in a talk can ask more people into it; it goes on until only one is left. Before
 and after a game everybody at the table can talk privately, and game masters can always talk with each
 other: they find each other in their chat. The game master always sees who is talking with whom and can
 join at any time, which those in the talk see. The others only see it if the host turns that on. In the

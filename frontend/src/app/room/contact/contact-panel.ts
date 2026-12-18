@@ -6,28 +6,30 @@ import {
   input,
   linkedSignal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { I18n } from '../../core/i18n';
+import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
-import { Contacts, GALLERY } from './contacts';
+import { ChatDock, Contacts, GALLERY, dockFor } from './contacts';
 import { ConversationList, Entry } from './conversation-list';
 import { clockTime } from './conversations';
 import { Dock } from './dock';
 import { GalleryChat } from './gallery-chat';
 import { Messages } from './messages';
-import { TalkButton } from './talk-button';
 
 /** The entry for those who lead the game. It cannot be mistaken for the id of a person. */
 const LEADERS = 'leaders';
 
 /**
- * How players reach each other: those next to them, and whom they select in the
- * circle. The content is the chat with the leaders, if the game has any. From
- * the gallery, people write to each other and to the hosts.
+ * How players write to each other: to those next to them, and to whom they select
+ * in the circle. The content is the chat with the leaders, if the game has any.
+ * From the gallery, people write to each other and to the hosts. Talks alone
+ * begin by the picture in the circle, see seat-actions.ts.
  */
 @Component({
   selector: 'app-contact-panel',
-  imports: [ConversationList, Dock, GalleryChat, Messages, TalkButton],
+  imports: [ConversationList, Dock, GalleryChat, Messages],
   template: `
     @if (title(); as title) {
       <app-dock [title]="title" [unread]="unread()">
@@ -41,19 +43,14 @@ const LEADERS = 'leaders';
         } @else if (current() === gallery) {
           <app-gallery-chat />
         } @else if (person(); as person) {
-          @if (chats() || inGallery()) {
-            <app-messages
-              [conversation]="person.id"
-              [partner]="person.name"
-              [lines]="lines()"
-              [problem]="contacts.chatProblem(person)"
-              (sent)="contacts.send(person.id, $event)"
-              (read)="markRead()"
-            />
-          }
-          @if (!inGallery()) {
-            <app-talk-button [person]="person" />
-          }
+          <app-messages
+            [conversation]="person.id"
+            [partner]="person.name"
+            [lines]="lines()"
+            [problem]="contacts.chatProblem(person)"
+            (sent)="contacts.send(person.id, $event)"
+            (read)="markRead()"
+          />
         }
         <p class="text-muted text-sm text-pretty">{{ note() }}</p>
       </app-dock>
@@ -62,7 +59,7 @@ const LEADERS = 'leaders';
   host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContactPanel {
+export class ContactPanel implements ChatDock {
   private readonly store = inject(RoomStore);
   protected readonly contacts = inject(Contacts);
   private readonly i18n = inject(I18n);
@@ -71,6 +68,8 @@ export class ContactPanel {
   readonly selected = input.required<string | null>();
   /** New messages from the leaders. Missing if nobody leads the game. */
   readonly fromLeaders = input<number>();
+
+  private readonly dock = viewChild(Dock);
 
   protected readonly leaders = LEADERS;
   protected readonly gallery = GALLERY;
@@ -152,29 +151,23 @@ export class ContactPanel {
     })),
   );
 
-  protected readonly title = computed(() => {
-    if (this.chats() || this.fromLeaders() !== undefined || this.inGallery()) {
-      return this.i18n.t('room.contact.contactPanel.chat');
-    }
-    return this.talks() ? this.i18n.t('room.contact.contactPanel.talks') : '';
-  });
+  protected readonly title = computed(() =>
+    this.chats() || this.fromLeaders() !== undefined || this.inGallery()
+      ? this.i18n.t('room.contact.contactPanel.chat')
+      : '',
+  );
   protected readonly note = computed(() => {
     const t = (key: string) => this.i18n.t(key);
     const comm = this.contacts.comm();
     const canTalk = this.contacts.canTalk();
     if (this.inGallery()) return '';
     if (this.person()) {
-      const reads = t(
+      if (!this.chats() || !this.store.kind()?.led) return '';
+      return t(
         comm?.leaderSeesChat
           ? 'room.contact.contactPanel.reads'
           : 'room.contact.contactPanel.cannotRead',
       );
-      return [
-        this.chats() && this.store.kind()?.led ? reads : '',
-        this.talks() && !canTalk ? t('room.contact.contactPanel.noTalks') : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
     }
     const write = this.scope() === 'anyone';
     const talk = !!(this.talks() && canTalk);
@@ -184,25 +177,39 @@ export class ContactPanel {
     });
   });
 
+  constructor() {
+    dockFor(this);
+  }
+
+  reaches(person: Person): boolean {
+    return (
+      !!this.title() &&
+      (this.contacts.chatProblem(person) === null ||
+        this.contacts.conversation(person.id) !== undefined)
+    );
+  }
+
+  open(id: string): void {
+    this.picked.set(id);
+    this.dock()?.show();
+  }
+
   protected markRead(): void {
     const conversation = this.conversation();
     const last = conversation?.messages.at(-1);
     if (conversation && last) this.contacts.markRead(conversation.key, last.at);
   }
 
-  /** Whether there is anything to do here with somebody. */
+  /** Whether you can write to somebody here, or read what you wrote. */
   private isReachable(id: string): boolean {
     const state = this.store.state();
     if (!state || id === state.you.id) return false;
     if (this.inGallery()) {
       return !!this.store.person(id)?.host || this.contacts.conversation(id) !== undefined;
     }
-    const person = this.store.person(id);
     return (
-      (person !== undefined && this.contacts.mayTalkWith(person)) ||
       this.scope() === 'anyone' ||
       (this.scope() === 'neighbors' && (state.neighbors ?? []).includes(id)) ||
-      this.contacts.relation(id) !== undefined ||
       this.contacts.conversation(id) !== undefined
     );
   }

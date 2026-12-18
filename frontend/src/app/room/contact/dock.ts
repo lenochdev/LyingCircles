@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { LucideChevronDown, LucideMessageCircle } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { isWide } from '../wide';
@@ -36,6 +46,7 @@ import { isWide } from '../wide';
         </button>
       </h2>
       <div
+        #content
         id="dock-content"
         class="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4 *:empty:hidden"
         [hidden]="!open()"
@@ -51,5 +62,20 @@ export class Dock {
   readonly title = input.required<string>();
   readonly unread = input(0);
 
+  private readonly injector = inject(Injector);
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
+
   protected readonly open = signal(isWide());
+
+  /** Opens the chat with the cursor where you write. */
+  show(): void {
+    this.open.set(true);
+    afterNextRender(
+      () =>
+        this.content()
+          .nativeElement.querySelector<HTMLElement>('input:not(:disabled), textarea:not(:disabled)')
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
 }

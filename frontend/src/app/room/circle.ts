@@ -20,6 +20,7 @@ import { Contacts } from './contact/contacts';
 import { Leaders } from './leaders';
 import { MarkerPicker, MarkerTarget } from './marker-picker';
 import { RoleToken, SeatToken, TokenChoice } from './role-token';
+import { SeatActions } from './seat-actions';
 import { SeatMarkers, SeatMarks } from './seat-markers';
 import { seatDirections, seatSize } from './seating';
 import { TokenPicker, TokenTarget } from './token-picker';
@@ -94,6 +95,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
     LucideMessagesSquare,
     MarkerPicker,
     RoleToken,
+    SeatActions,
     SeatMarks,
     TokenPicker,
     TranslatePipe,
@@ -156,21 +158,24 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                         }
                       </span>
                     }
-                    @if (seat.unread) {
-                      <span
-                        class="bg-ink text-night absolute bottom-1 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 font-bold @lg:bottom-[14%] @lg:left-0"
-                        aria-hidden="true"
-                      >
-                        <svg lucideMail size="1.1em" strokeWidth="2.5"></svg>
-                        {{ seat.unread }}
-                      </span>
-                    } @else if (seat.talking) {
-                      <span
-                        class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
-                        aria-hidden="true"
-                      >
-                        <svg lucideMessagesSquare size="1.2em"></svg>
-                      </span>
+                    <!-- While selected, the buttons beside the token say the same. -->
+                    @if (selected() !== person.id || !seat.reachable) {
+                      @if (seat.unread) {
+                        <span
+                          class="bg-ink text-night absolute bottom-1 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 font-bold @lg:bottom-[14%] @lg:left-0"
+                          aria-hidden="true"
+                        >
+                          <svg lucideMail size="1.1em" strokeWidth="2.5"></svg>
+                          {{ seat.unread }}
+                        </span>
+                      } @else if (seat.talking) {
+                        <span
+                          class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
+                          aria-hidden="true"
+                        >
+                          <svg lucideMessagesSquare size="1.2em"></svg>
+                        </span>
+                      }
                     }
                   </span>
                   <span
@@ -194,6 +199,14 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                     }}</span>
                   }
                 </button>
+                <!-- In a row with the role token, to its left, on the picture. -->
+                @if (selected() === person.id && seat.reachable) {
+                  <app-seat-actions
+                    class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
+                    [person]="person"
+                    [unread]="seat.unread"
+                  />
+                }
                 <!-- Beside the picture, down on the right, clear of the badges and the name. -->
                 @if (seat.token; as token) {
                   @if (token.set) {
@@ -312,7 +325,19 @@ export class Circle {
       const status = [...words, ...you].join(', ');
       const takeable = !!person.free && this.canTakeOver();
       const own = i === this.own();
-      return { ...directions[i], person, ...info, unread, talking, status, takeable, own };
+      // Whom you could talk with or write to, by buttons at the picture.
+      const reachable = !own && !takeable && !person.free;
+      return {
+        ...directions[i],
+        person,
+        ...info,
+        unread,
+        talking,
+        status,
+        takeable,
+        own,
+        reachable,
+      };
     });
   });
   /** Whose token or reminders are open in a dialog. */

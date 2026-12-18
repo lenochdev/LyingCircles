@@ -73,10 +73,8 @@
       "contactPanel": {
         "leaders": "Spielleitung",
         "chat": "Chat",
-        "talks": "Privatgespräche",
         "reads": "Die Spielleitung liest den Chat mit.",
         "cannotRead": "Die Spielleitung kann den Chat nicht lesen.",
-        "noTalks": "Privatgespräche sind gerade nicht möglich.",
         "pick": "{what, select, both {Wähle im Kreis jemanden, um zu schreiben oder allein zu sprechen.} write {Wähle im Kreis jemanden, um zu schreiben.} other {Wähle im Kreis jemanden, um allein zu sprechen.}}"
       },
       "contacts": {
@@ -122,7 +120,8 @@
         "invite": "Mit {name} allein sprechen",
         "busy": "{name} ist gerade in einem Privatgespräch.",
         "leave": "Gespräch verlassen",
-        "bring": "{name} ins Gespräch holen"
+        "bring": "{name} ins Gespräch holen",
+        "notNow": "Privatgespräche sind gerade nicht möglich."
       },
       "talkStatus": {
         "end": "Gespräch beenden",
@@ -394,6 +393,9 @@
     "seatMarkers": {
       "marker": "Marker bei {name}: {marker}",
       "put": "Marker zu {name} legen"
+    },
+    "seatActions": {
+      "write": "An {name} schreiben"
     },
     "callBack": {
       "text": "Der Gong ruft alle zurück auf den Hauptplatz.",

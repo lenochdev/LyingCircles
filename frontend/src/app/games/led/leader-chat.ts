@@ -5,11 +5,13 @@ import {
   inject,
   input,
   linkedSignal,
+  viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
+import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
-import { Contacts, GALLERY } from '../../room/contact/contacts';
+import { ChatDock, Contacts, GALLERY, dockFor } from '../../room/contact/contacts';
 import { ConversationList, Entry } from '../../room/contact/conversation-list';
 import { chatKey, clockTime } from '../../room/contact/conversations';
 import { Dock } from '../../room/contact/dock';
@@ -65,7 +67,7 @@ interface Chat extends Entry {
   host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LeaderChat {
+export class LeaderChat implements ChatDock {
   private readonly store = inject(RoomStore);
   private readonly led = inject(Led);
   private readonly i18n = inject(I18n);
@@ -73,6 +75,8 @@ export class LeaderChat {
 
   /** The id of the person you have selected in the circle. */
   readonly selected = input.required<string | null>();
+
+  private readonly dock = viewChild.required(Dock);
 
   protected readonly gallery = GALLERY;
 
@@ -148,6 +152,20 @@ export class LeaderChat {
       comm?.leaderSeesChat ? 'games.led.leaderChat.readAlong' : 'games.led.leaderChat.hidden',
     );
   });
+
+  constructor() {
+    dockFor(this);
+  }
+
+  /** Leaders write to every player, all of them together. */
+  reaches(person: Person): boolean {
+    return this.led.player(person.id) !== undefined;
+  }
+
+  open(id: string): void {
+    this.picked.set(id);
+    this.dock().show();
+  }
 
   protected markRead(): void {
     const last = this.messages().at(-1);
