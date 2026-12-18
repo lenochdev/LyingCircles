@@ -65,6 +65,11 @@ export class Contacts {
     const talk = state?.talks?.find((t) => t.space === state.you.space);
     return talk?.peers.includes(this.you()) ? talk : undefined;
   });
+  /** The talk you are in the room of, also as a game master who has come along. */
+  readonly room = computed(() => {
+    const state = this.store.state();
+    return state?.talks?.find((t) => t.space === state.you.space);
+  });
   /** Who else belongs to your talk, whether they have come yet or not. */
   readonly company = computed(() =>
     (this.talk()?.peers ?? [])

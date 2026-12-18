@@ -75,6 +75,6 @@ export class Board {
   private readonly contacts = inject(Contacts);
 
   protected readonly picture = computed(() => backdropOf(this.store.kind()));
-  /** Whether you are in a talk alone with somebody. */
-  protected readonly apart = computed(() => !!this.contacts.talk());
+  /** Whether you are in a talk alone with somebody, or have come along to one. */
+  protected readonly apart = computed(() => !!this.contacts.room());
 }

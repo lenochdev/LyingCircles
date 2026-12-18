@@ -3,6 +3,7 @@ import { LucideDynamicIcon, LucideMail, LucideMessagesSquare } from '@lucide/ang
 import { TranslatePipe } from '@ngx-translate/core';
 import { Person } from '../core/protocol';
 import { Avatar } from './avatar';
+import { LeaveTalk } from './leave-talk';
 import type { SeatInfo } from './circle';
 import { RoleToken } from './role-token';
 import { SeatActions } from './seat-actions';
@@ -28,13 +29,15 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
 
 /**
  * The picture of somebody at the table, with the name, the role token, the
- * reminders and, while selected, the buttons to talk and write. It needs a
- * positioned parent and --picture, the width of the picture.
+ * reminders and, while selected, the buttons to talk and write. Your own has
+ * the way out of your talk while you are in one. It needs a positioned parent
+ * and --picture, the width of the picture.
  */
 @Component({
   selector: 'app-seat',
   imports: [
     Avatar,
+    LeaveTalk,
     LucideDynamicIcon,
     LucideMail,
     LucideMessagesSquare,
@@ -83,7 +86,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
               <svg lucideMail size="1.1em" strokeWidth="2.5"></svg>
               {{ seat.unread }}
             </span>
-          } @else if (seat.talking) {
+          } @else if (seat.talking && !seat.own) {
             <span
               class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
               aria-hidden="true"
@@ -116,6 +119,12 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
         <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{ seat.note }}</span>
       }
     </button>
+    <!-- While you are in a talk, down on the left of your picture, across from the role token. -->
+    @if (seat.own) {
+      <app-leave-talk
+        class="absolute top-[calc(var(--picture)*0.85-var(--act)/2)] left-[calc(50%-var(--picture)*0.35-var(--act)/2)]"
+      />
+    }
     <!-- In a row with the role token, to its left, on the picture. -->
     @if (selected() && seat.reachable) {
       <app-seat-actions

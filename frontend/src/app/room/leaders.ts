@@ -26,7 +26,10 @@ import { Seat, SeatView } from './seat';
             </li>
           }
         </ul>
-        <p class="text-muted" aria-hidden="true">{{ 'room.leaders.leaders' | translate }}</p>
+        <!-- On the page color, like the names, so that the lines of talks pass under it. -->
+        <p class="text-muted bg-night mx-auto w-fit rounded px-1" aria-hidden="true">
+          {{ 'room.leaders.leaders' | translate }}
+        </p>
       </div>
     }
   `,

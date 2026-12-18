@@ -79,16 +79,17 @@ everything cannot sit down while a game is running.
 master and everybody who sits next to you. If you select somebody in the circle, two buttons appear
 beside their role token: one invites them to a private talk, or answers their invitation, and one opens
 the chat with them, ready to write, if that is allowed. In a talk you are alone in a voice room of your
-own. Whoever is in a talk can ask more people into it; it goes on until only one is left. Those in a
-talk can be asked too: if they accept while still in it, whoever asked comes into their talk. Before
-and after a game everybody at the table can talk privately, and game masters can always talk with each
-other: they find each other in their chat. The game master always sees who is talking with whom and can
-join at any time, which those in the talk see. The others only see it if the host turns that on. In the
-lobby, and with a game master also during the game, the host decides who may write to whom and when,
-whether the game master reads along, how private talks begin during the game and whether everybody sees
-them. Games with side rooms come with this set
-up: everybody can write to the people next to them. In the other games both are off. Two Carriages does
-not offer it, because the carriages could otherwise make arrangements; it has compartments instead.
+own, and a button with a door at your own picture leads out of it, also for a game master who has
+come along. Whoever is in a talk can ask more people into it; it goes on until only one is left.
+Those in a talk can be asked too: if they accept while still in it, whoever asked comes into their
+talk. Before and after a game everybody at the table can talk privately, and game masters can always
+talk with each other: they find each other in their chat. The game master always sees who is talking
+with whom and can join at any time, which those in the talk see. The others only see it if the host
+turns that on. In the lobby, and with a game master also during the game, the host decides who may
+write to whom and when, whether the game master reads along, how private talks begin during the game
+and whether everybody sees them. Games with side rooms come with this set up: everybody can write to
+the people next to them. In the other games both are off. Two Carriages does not offer it, because the
+carriages could otherwise make arrangements; it has compartments instead.
 
 Whoever is not where you are, in another room or a private talk, fades into fog in the circle, so
 that you see at once who is with you. That also holds for talks nobody tells you about: that somebody

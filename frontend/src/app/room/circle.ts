@@ -353,8 +353,9 @@ export class Circle {
 
   /**
    * Draws a line between those who talk alone, from where their pictures are now; three
-   * or more get a ring of their own, in their order around the circle. Those not shown,
-   * like the leaders on small screens, are left out.
+   * or more in the circle get a ring of their own, in their order around it. Leaders in
+   * the corner join the nearest of them. Those not shown, like the leaders on small
+   * screens, are left out.
    */
   private draw(): void {
     const host = this.element.nativeElement;
@@ -374,10 +375,21 @@ export class Circle {
       return [{ id, x, y, r: box.width / 2 }];
     };
     const angle = (s: Spot) => Math.atan2(s.y - middle.y, s.x - middle.x);
+    const distance = (a: Spot, b: Spot) => Math.hypot(b.x - a.x, b.y - a.y);
+    const leaders = new Set(this.store.leaders().map((person) => person.id));
     const lines = this.talks().flatMap((talk) => {
-      const spots = talk.ids.flatMap(spot).sort((a, b) => angle(a) - angle(b));
-      const pairs =
-        spots.length > 2 ? spots.map((s, i) => [s, spots[(i + 1) % spots.length]]) : [spots];
+      const spots = talk.ids.flatMap(spot);
+      const seated = spots.filter((s) => !leaders.has(s.id)).sort((a, b) => angle(a) - angle(b));
+      const corner = spots.filter((s) => leaders.has(s.id));
+      const ring =
+        seated.length > 2 ? seated.map((s, i) => [s, seated[(i + 1) % seated.length]]) : [seated];
+      // From the corner only to the nearest in the circle, or else to each other.
+      const nearest = (s: Spot) =>
+        seated.reduce<Spot | undefined>(
+          (best, o) => (!best || distance(s, o) < distance(s, best) ? o : best),
+          undefined,
+        );
+      const pairs = [...ring, ...corner.map((s, i) => [s, nearest(s) ?? corner[i + 1]])];
       return pairs.flatMap(([a, b]) => {
         const d = a && b ? curve(a, b, middle, inner) : '';
         return d ? [{ key: `${talk.space} ${a.id} ${b.id}`, d, own: talk.own }] : [];
