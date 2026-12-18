@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideAsterisk } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 import { GamePicker } from './lobby/game-picker';
 import { Hosts } from './lobby/hosts';
@@ -15,7 +16,7 @@ import { SameView } from './same-view';
  */
 @Component({
   selector: 'app-settings',
-  imports: [GamePicker, Hosts, Menu, SameView, Seats],
+  imports: [GamePicker, Hosts, Menu, SameView, Seats, TranslatePipe],
   template: `
     @if (inLobby()) {
       <app-game-picker />
@@ -24,13 +25,13 @@ import { SameView } from './same-view';
     @if (inLobby()) {
       <app-seats />
     }
-    <app-menu name="settings" label="Einstellungen zum Spiel" [icon]="icon">
+    <app-menu name="settings" [label]="'room.settings.label' | translate" [icon]="icon">
       <ng-content />
       @if (inLobby()) {
         <app-hosts />
       } @else {
         <section class="panel" aria-labelledby="view-title">
-          <h2 id="view-title" class="panel-title">Ansicht</h2>
+          <h2 id="view-title" class="panel-title">{{ 'room.settings.view' | translate }}</h2>
           <app-same-view />
         </section>
       }

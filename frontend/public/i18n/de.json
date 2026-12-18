@@ -1,0 +1,1155 @@
+{
+  "common": {
+    "close": "Schließen",
+    "unknown": "Unbekannt",
+    "talkWith": "{space} mit {name}",
+    "unreachable": "Der Server ist gerade nicht erreichbar.",
+    "disconnected": "Die Verbindung ist gerade unterbrochen.",
+    "failed": "Das hat nicht geklappt."
+  },
+  "core": {
+    "pageTitle": {
+      "home": "Lying Circles",
+      "room": "Raum – Lying Circles"
+    },
+    "voice": {
+      "failed": "Die Sprachverbindung ist fehlgeschlagen.",
+      "unreachable": "Der Sprachserver ist nicht erreichbar.",
+      "otherTab": "Die Sprache läuft jetzt in einem anderen Tab.",
+      "blocked": "Der Browser gibt {device, select, mic {das Mikrofon} other {die Kamera}} nicht frei. Prüfe die Berechtigung für diese Seite.",
+      "https": "Browser geben {device, select, mic {das Mikrofon} other {die Kamera}} nur über HTTPS frei."
+    }
+  },
+  "home": {
+    "intro": "Ihr sitzt im Kreis, und einige von euch lügen. Redet miteinander und findet heraus, wem ihr glauben könnt. Es gibt mehrere Spiele für 3 bis 20 Personen, mit und ohne Spielleitung. Wechseln könnt ihr nach jeder Partie, im selben Raum.",
+    "create": "Neuen Raum öffnen",
+    "next": "Danach bekommst du einen Link zum Einladen und wählst, was ihr spielt.",
+    "open": "Raum öffnen",
+    "pickServer": "Wähle zuerst einen freien Spielserver.",
+    "languagePicker": {
+      "legend": "Sprache der Seite"
+    },
+    "nameForm": {
+      "name": "Dein Name"
+    },
+    "serverNotice": {
+      "notice": "Spielserver werden privat betrieben. Wer den Server betreibt, kann technisch mithören und sieht eure IP-Adressen."
+    },
+    "serverPicker": {
+      "legend": "Spielserver",
+      "full": "Belegt",
+      "free": "{free} von {all, plural, one {# Raum} other {# Räumen}} frei",
+      "none": "Gerade ist kein Spielserver angemeldet.",
+      "refresh": "Liste aktualisieren"
+    }
+  },
+  "room": {
+    "contact": {
+      "commSettings": {
+        "scopes": {
+          "none": "Aus",
+          "neighbors": "Nur wer nebeneinander sitzt",
+          "anyone": "Alle mit allen"
+        },
+        "modes": {
+          "off": "Aus",
+          "invite": "Auf Einladung",
+          "direct": "Ohne Einladung"
+        },
+        "when": {
+          "always": "Jederzeit",
+          "day": "Nur am Tag",
+          "free": "Nur in freier Zeit",
+          "never": "Nie"
+        },
+        "title": "Chat und Gespräche einstellen",
+        "summary": "Chat: {chat}. Einzelgespräche: {talks}.",
+        "free": "Freie Zeit ist am Tag, solange ihr weder nominiert noch abstimmt.",
+        "playerChat": "Chat untereinander",
+        "playerChatWhen": "Chat möglich",
+        "privateTalk": "Einzelgespräche",
+        "privateTalkWhen": "Gespräche möglich",
+        "leaderChatWhen": "Nachrichten an die Spielleitung",
+        "leaderSeesChat": "Spielleitung liest mit",
+        "leaderSeesChatHint": "Alle sehen, ob das an ist. Was vorher privat war, bleibt privat.",
+        "blockChatInTalk": "Kein Chat während eines Einzelgesprächs",
+        "showTalks": "Alle sehen, wer gerade ein Einzelgespräch führt",
+        "showTalksLed": "Sonst sieht das nur die Spielleitung.",
+        "showTalksFree": "Sonst wissen das nur die beiden selbst.",
+        "invite": "Sobald die andere Person zustimmt, seid ihr zusammen in einem eigenen Raum.",
+        "direct": "Wer jemanden anspricht, geht schon vor und wartet dort."
+      },
+      "contactPanel": {
+        "leaders": "Spielleitung",
+        "chat": "Chat",
+        "talks": "Einzelgespräche",
+        "reads": "Die Spielleitung liest den Chat mit.",
+        "cannotRead": "Die Spielleitung kann den Chat nicht lesen.",
+        "noTalks": "Einzelgespräche sind gerade nicht möglich.",
+        "pick": "{what, select, both {Wähle im Kreis jemanden, um zu schreiben oder allein zu sprechen.} write {Wähle im Kreis jemanden, um zu schreiben.} other {Wähle im Kreis jemanden, um allein zu sprechen.}}"
+      },
+      "contacts": {
+        "off": "Der Chat ist ausgeschaltet.",
+        "neighbors": "Schreiben kannst du nur denen, die neben dir sitzen: {names}.",
+        "notNow": "Gerade könnt ihr euch nicht schreiben.",
+        "inTalk": "Während eines Einzelgesprächs kannst du nicht schreiben.",
+        "busy": "{name} ist in einem Einzelgespräch und bekommt keine Nachrichten."
+      },
+      "conversationList": {
+        "list": "Unterhaltungen",
+        "new": "neu"
+      },
+      "dock": {
+        "unread": "{count} neu"
+      },
+      "invitations": {
+        "list": "Einladungen",
+        "wants": "{name} möchte allein mit dir sprechen.",
+        "acceptWith": "Gespräch mit {name} annehmen",
+        "declineWith": "Gespräch mit {name} ablehnen",
+        "accept": "Annehmen",
+        "decline": "Ablehnen"
+      },
+      "messages": {
+        "log": "Nachrichten mit {partner}",
+        "none": "Noch keine Nachrichten.",
+        "message": "Nachricht an {partner}",
+        "to": "An {partner}",
+        "send": "Senden"
+      },
+      "talkButton": {
+        "end": "Gespräch mit {name} beenden",
+        "accept": "Einladung von {name} annehmen",
+        "withdraw": "Einladung an {name} zurückziehen",
+        "invite": "Mit {name} allein sprechen",
+        "busy": "{name} ist gerade in einem Einzelgespräch."
+      },
+      "talkStatus": {
+        "end": "Gespräch beenden",
+        "wants": "Du möchtest mit {name} allein sprechen.",
+        "withdraw": "Einladung zurückziehen",
+        "notYet": "{name} ist noch nicht da.",
+        "alsoHere": "{name} ist auch hier."
+      },
+      "talks": {
+        "title": "Laufende Einzelgespräche",
+        "joinOne": "Zu {names} dazukommen",
+        "join": "Dazukommen",
+        "none": "Gerade spricht niemand allein.",
+        "everybody": "Das sehen alle.",
+        "leadersOnly": "Das sieht nur die Spielleitung.",
+        "you": "Du",
+        "youNotYet": "Du bist noch nicht da.",
+        "notYet": "{name} ist noch nicht da.",
+        "youIn": "Du bist dabei.",
+        "isIn": "{name} ist dabei."
+      }
+    },
+    "absentPanel": {
+      "title": "Alle warten",
+      "offline": "{name} ist nicht verbunden.",
+      "skip": "Zufällig für {name} weitermachen"
+    },
+    "ballotBox": {
+      "voted": "{voted} von {total} haben gewählt",
+      "voteFor": "Für {name} stimmen",
+      "yours": "Du stimmst für {name}.",
+      "withdraw": "Stimme zurückziehen",
+      "pick": "Wähle jemanden im Kreis."
+    },
+    "characterMenu": {
+      "label": "Charakter",
+      "legend": "Dein Charakter",
+      "about": "Dein Bild im Kreis, wenn deine Kamera aus ist und in der Nacht. Mit deiner Rolle hat es nichts zu tun."
+    },
+    "characters": {
+      "analyst": "Analytiker",
+      "deceiver": "Blender",
+      "detective": "Detektiv",
+      "infiltrator": "Schatten",
+      "informant": "Informantin",
+      "mastermind": "Drahtzieher",
+      "protector": "Beschützerin",
+      "saboteur": "Saboteur",
+      "trickster": "Gauner",
+      "witness": "Zeugin"
+    },
+    "circle": {
+      "circle": "Kreis",
+      "offline": "nicht verbunden",
+      "talking": "in einem Einzelgespräch",
+      "unread": "neue Nachrichten: {count}",
+      "you": "du",
+      "free": "frei",
+      "sit": ", auf Platz {seat} setzen"
+    },
+    "hostPanel": {
+      "start": "Partie beginnen",
+      "abort": "Partie abbrechen",
+      "abortHint": "Alle kommen zurück in den Warteraum, niemand gewinnt.",
+      "abortNow": "Jetzt abbrechen",
+      "again": "Noch eine Partie",
+      "back": "Zurück in den Warteraum",
+      "tooFew": "Ihr seid {players}, nötig sind mindestens {min}.",
+      "tooMany": "Ihr seid {players}, möglich sind höchstens {max}."
+    },
+    "inviteLink": {
+      "link": "Einladungslink",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "failed": "Kopieren hat nicht geklappt. Markiere den Link von Hand."
+    },
+    "languageMenu": {
+      "label": "Sprache"
+    },
+    "leaders": {
+      "leaders": "Spielleitung",
+      "offline": ", nicht verbunden"
+    },
+    "people": {
+      "label": "Alle am Tisch",
+      "invite": "Weitere Personen einladen",
+      "closed": "Gerade kann niemand dazukommen. Im Warteraum geht es wieder.",
+      "leaders": "Spielleitung",
+      "players": "Mitspielende ({count})",
+      "nobody": "Noch ist niemand da.",
+      "neighbor": "sitzt neben dir"
+    },
+    "results": {
+      "votes": "Abstimmungen"
+    },
+    "roomPage": {
+      "invited": "Du bist in eine Runde eingeladen.",
+      "home": "Zur Startseite",
+      "join": "Platz nehmen",
+      "running": "In diesem Raum läuft bereits eine Partie."
+    },
+    "roomsMenu": {
+      "rooms": "Räume",
+      "both": "Räume und Einzelgespräche",
+      "talks": "Einzelgespräche",
+      "running": "{count, plural, one {ein laufendes Einzelgespräch} other {# laufende Einzelgespräche}}"
+    },
+    "sameView": {
+      "text": "Gleiche Ansicht für alle",
+      "hint": "Der Kreis steht bei allen gleich und dreht sich nie. Sonst sieht jede Person sich selbst unten."
+    },
+    "secretCard": {
+      "show": "Aufdecken",
+      "hide": "Verdecken"
+    },
+    "settings": {
+      "label": "Einstellungen zum Spiel",
+      "view": "Ansicht"
+    },
+    "spaces": {
+      "title": "Räume",
+      "locked": " (verschlossen)",
+      "lockOne": "{space} abschließen",
+      "unlockOne": "{space} aufschließen",
+      "lock": "Abschließen",
+      "unlock": "Aufschließen"
+    },
+    "table": {
+      "removed": "Du bist nicht mehr in diesem Raum",
+      "freed": "Die Leitung hat deinen Platz freigegeben.",
+      "home": "Zur Startseite",
+      "connecting": "Verbindung wird aufgebaut …",
+      "lost": "Verbindung unterbrochen. Neuer Versuch läuft …",
+      "broken": "Dieses Spiel lässt sich nicht anzeigen. Lade die Seite neu."
+    },
+    "tally": {
+      "nobody": "Niemand hat gewählt.",
+      "votes": "{votes, plural, one {# Stimme} other {# Stimmen}}"
+    },
+    "voiceMenu": {
+      "label": "Sprachchat",
+      "here": "Du bist hier:",
+      "enable": "Sprachchat einschalten",
+      "connecting": "Sprachchat wird verbunden …",
+      "mute": "Stummschalten",
+      "unmute": "Mikrofon einschalten",
+      "cameraOff": "Kamera ausschalten",
+      "cameraOn": "Kamera einschalten",
+      "leave": "Trennen",
+      "problem": "es gibt ein Problem",
+      "off": "aus",
+      "connectingStatus": "wird verbunden",
+      "micOn": "Mikrofon an",
+      "muted": "stummgeschaltet"
+    },
+    "lobby": {
+      "gamePicker": {
+        "label": "Spiel auswählen",
+        "led": "{min} bis {max} Personen und eine Spielleitung",
+        "free": "{min} bis {max} Personen, ohne Spielleitung"
+      },
+      "hosts": {
+        "leaders": "Spielleitung",
+        "hosts": "Raumleitung",
+        "second": "{kind, select, led {Zweite Spielleitung} other {Zweite Raumleitung}}",
+        "letPlayOne": "{name} mitspielen lassen",
+        "replaceOne": "{name} ablösen",
+        "letPlay": "Mitspielen lassen",
+        "replace": "Ablösen",
+        "choose": "Zweite Person wählen …",
+        "add": "Dazuholen",
+        "join": "Die Person muss vorher über den Link beitreten. Sie darf dann dasselbe wie du.",
+        "redeal": "Wer wieder mitspielt, kennt die ausgelosten Rollen. Deshalb müsst ihr sie danach neu auslosen.",
+        "plays": "Die Raumleitung spielt mit und erfährt nichts Geheimes."
+      },
+      "seats": {
+        "label": "Plätze",
+        "taken": "{taken} von {all, plural, one {# Platz} other {# Plätzen}} besetzt",
+        "count": "Anzahl der Plätze",
+        "free": "Wer beitritt, bekommt den ersten freien Platz und kann sich umsetzen. Plätze, die beim Start leer sind, fehlen nur während der Partie.",
+        "up": "{name} nach oben",
+        "down": "{name} nach unten",
+        "removeOne": "{name} entfernen",
+        "remove": "Entfernen",
+        "empty": "frei"
+      }
+    }
+  },
+  "games": {
+    "council": {
+      "council": {
+        "roles": {
+          "pilot": "Lotsen",
+          "smuggler": "Schmuggler",
+          "crow": "Nebelkrähe"
+        },
+        "factions": {
+          "pilots": "Lotsen",
+          "smugglers": "Schmuggler"
+        },
+        "decrees": {
+          "light": "Licht",
+          "fog": "Nebel"
+        }
+      },
+      "center": {
+        "voted": "{voted} von {all} haben abgestimmt",
+        "yes": "Ja",
+        "no": "Nein",
+        "yourChair": "Du hast den Vorsitz",
+        "proposal": "Vorschlag",
+        "vote": "Abstimmung",
+        "silence": "Bitte schweigen",
+        "veto": "Veto?",
+        "power": "Sonderrecht",
+        "pilotsWin": "Die Lotsen gewinnen",
+        "smugglersWin": "Die Schmuggler gewinnen",
+        "waiting": "Warteraum",
+        "pickOffice": "Wähle im Kreis jemanden fürs Hafenamt.",
+        "seeksOffice": "{chair} sucht jemanden fürs Hafenamt.",
+        "proposes": "{chair} schlägt {office} fürs Hafenamt vor.",
+        "discard": "Lege einen Erlass weg.",
+        "sifts": "{chair} sichtet drei Erlasse.",
+        "enact": "Wähle, was in Kraft tritt.",
+        "chooses": "{office} wählt aus zwei Erlassen.",
+        "wantsVeto": "{office} möchte beide Erlasse verwerfen.",
+        "asksVeto": "{office} bittet {chair} um ein Veto.",
+        "light": "Fünf Licht-Erlasse sind in Kraft.",
+        "fog": "Sechs Nebel-Erlasse sind in Kraft.",
+        "crow": "Die Nebelkrähe sitzt im Hafenamt.",
+        "expelled": "Die Nebelkrähe wurde ausgeschlossen.",
+        "soon": "Gleich geht es los: Der Hafenrat",
+        "propose": "{name} vorschlagen",
+        "check": "{name} überprüfen",
+        "appoint": "Vorsitz an {name}",
+        "expel": "{name} ausschließen",
+        "checkMine": "Wähle im Kreis, wessen Zugehörigkeit du erfahren willst.",
+        "checkOther": "{chair} darf eine Person überprüfen.",
+        "peekMine": "Du siehst die nächsten drei Erlasse.",
+        "peekOther": "{chair} sieht die nächsten drei Erlasse.",
+        "appointMine": "Wähle im Kreis, wer als Nächstes den Vorsitz hat.",
+        "appointOther": "{chair} bestimmt den nächsten Vorsitz.",
+        "expelMine": "Wähle im Kreis, wen du aus dem Rat ausschließt.",
+        "expelOther": "{chair} schließt jemanden aus dem Rat aus."
+      },
+      "councilGame": {
+        "log": "Protokoll",
+        "rulesTitle": "So geht der Hafenrat",
+        "intro": "Der Rat der Hafenstadt beschließt Erlasse. Die Lotsen wollen Licht an der Küste, die Schmuggler wollen Nebel. Die Schmuggler sind in der Minderheit, aber sie kennen einander. Angeführt werden sie von der Nebelkrähe.",
+        "rules": {
+          "1": "Der Vorsitz wandert reihum. Wer ihn hat, schlägt jemanden fürs Hafenamt vor, und alle stimmen gleichzeitig ab. Es braucht mehr Ja als Nein.",
+          "2": "Nach der Wahl zieht der Vorsitz drei Erlasse und legt einen verdeckt weg. Das Hafenamt wählt aus den übrigen zwei. Solange schweigen beide. Danach dürft ihr erzählen, was ihr wollt, auch Falsches.",
+          "3": "Wer zuletzt gewählt wurde, kann nicht gleich wieder ins Hafenamt. Sind nur noch fünf im Rat, gilt das bloß für das letzte Hafenamt.",
+          "4": "Scheitern drei Vorschläge nacheinander, tritt der oberste Erlass vom Stapel in Kraft. Er bringt kein Sonderrecht, und danach sind alle wieder wählbar.",
+          "5": "Im Stapel liegen 6 Erlasse für Licht und 11 für Nebel. Manche Nebel-Erlasse bringen dem Vorsitz ein Sonderrecht.",
+          "6": "Nach fünf Nebel-Erlassen kann das Hafenamt ein Veto vorschlagen. Stimmt der Vorsitz zu, fallen beide Erlasse weg, und der Vorschlag gilt als gescheitert.",
+          "7": "Die Lotsen gewinnen mit fünf Licht-Erlassen oder wenn die Nebelkrähe aus dem Rat ausgeschlossen wird.",
+          "8": "Die Schmuggler gewinnen mit sechs Nebel-Erlassen oder wenn die Nebelkrähe nach drei Nebel-Erlassen ins Hafenamt gewählt wird.",
+          "9": "Zu fünft und sechst kennt die Nebelkrähe ihre Leute. In größeren Runden kennen nur die anderen Schmuggler sie."
+        },
+        "yes": "Ja",
+        "no": "Nein",
+        "expelled": "ausgeschlossen",
+        "inCouncil": "im Rat",
+        "chair": "hat den Vorsitz",
+        "proposed": "fürs Hafenamt vorgeschlagen",
+        "office": "im Hafenamt",
+        "voted": "hat abgestimmt",
+        "officers": "Vorsitz: {chair}, Hafenamt: {office}",
+        "yesVotes": "Ja: {names}",
+        "noVotes": "Nein: {names}",
+        "forced": "Gescheitert, der Stapel bringt {decree}",
+        "vetoed": "Veto, kein Erlass",
+        "refused": "Abgelehnt",
+        "decree": "Erlass: {decree}",
+        "elected": "Gewählt",
+        "peeked": "Der Vorsitz hat die nächsten drei Erlasse gesehen.",
+        "checked": "Der Vorsitz hat {name} überprüft.",
+        "appointed": "Der nächste Vorsitz ging an {name}.",
+        "expelledName": "{name} wurde ausgeschlossen.",
+        "nobody": "niemand"
+      },
+      "decreeBoard": {
+        "title": "Erlasse",
+        "light": "Licht: {done} von {all}",
+        "fog": "Nebel: {done} von {all}",
+        "status": "Gescheiterte Vorschläge: {failed} von {max}. Im Stapel: {pile}",
+        "powers": {
+          "check": "Überprüfen",
+          "peek": "Vorausschau",
+          "appoint": "Vorsitz vergeben",
+          "expel": "Ausschließen"
+        },
+        "at": "beim {n}. {power}",
+        "upcoming": "Sonderrechte bei Nebel: {parts}"
+      },
+      "hand": {
+        "discardTitle": "Welcher Erlass fällt weg?",
+        "proposeVeto": "Veto vorschlagen",
+        "next": "Die nächsten drei Erlasse",
+        "noted": "Gemerkt",
+        "agree": "Stimmst du dem Veto zu?",
+        "dropBoth": "Beide verwerfen",
+        "refuse": "Ablehnen",
+        "chairDecides": "Der Vorsitz entscheidet über das Veto",
+        "enactTitle": "Welcher Erlass tritt in Kraft?",
+        "label": "{n}. Erlass, {decree}, {phase, select, discard {weglegen} other {in Kraft setzen}}"
+      },
+      "roleCard": {
+        "title": "Deine Rolle",
+        "pilot": "Du gehörst zu den Lotsen",
+        "pilotGoal": "Bring fünf Licht-Erlasse durch oder sorge dafür, dass die Nebelkrähe ausgeschlossen wird.",
+        "smuggler": "Du gehörst zu den Schmugglern",
+        "smugglerGoal": "Bring Nebel-Erlasse durch. Nach dem dritten gewinnt ihr auch, wenn die Nebelkrähe ins Hafenamt gewählt wird.",
+        "crow": "Du bist die Nebelkrähe",
+        "crowGoal": "Gewinne Vertrauen und bleib unerkannt. Nach drei Nebel-Erlassen gewinnen die Schmuggler, sobald du ins Hafenamt gewählt wirst.",
+        "crowIs": "Die Nebelkrähe ist {names}.",
+        "alsoSmugglers": "Auch Schmuggler: {names}",
+        "unknown": "Deine Leute kennen dich, aber du kennst sie nicht.",
+        "checked": "Überprüft: {name} gehört zu den {faction, select, pilots {Lotsen} other {Schmugglern}}."
+      }
+    },
+    "wordspy": {
+      "center": {
+        "round": "Runde {round}, Thema {theme}",
+        "sayWord": "Sag ein Wort, das passt.",
+        "said": "Gesagt",
+        "givesHint": "gibt einen Hinweis.",
+        "guessYou": "Errate das Wort, dann gewinnt ihr Spione doch noch.",
+        "guessOther": "und darf jetzt noch das Wort erraten.",
+        "yourTurn": "Du bist dran",
+        "whoIsSpy": "Wer ist Spion?",
+        "caughtYou": "Du bist aufgeflogen",
+        "caught": "{name} ist aufgeflogen",
+        "groupWins": "Die Gruppe gewinnt",
+        "spyWins": "Der Spion gewinnt",
+        "spiesWin": "Die Spione gewinnen",
+        "waiting": "Warteraum",
+        "soon": "Gleich geht es los: Wortspion",
+        "word": "Das Wort war „{word}“.",
+        "guessed": "Es wurde erraten.",
+        "lastGuess": "Geraten wurde zuletzt „{guess}“."
+      },
+      "topicPicker": {
+        "topic": "Thema",
+        "any": "Überraschung"
+      },
+      "wordCard": {
+        "which": "Welches Wort war es?",
+        "role": "Deine Rolle",
+        "secret": "Das geheime Wort",
+        "spy": "Du bist Spion",
+        "spyHint": "Alle anderen kennen ein Wort zum Thema {theme}. Hör gut zu und lass dir nichts anmerken.",
+        "others": "{spies, plural, one {Eine Person kennt dieses Wort nicht. Finde heraus, wer.} other {# Personen kennen dieses Wort nicht. Finde heraus, wer.}}"
+      },
+      "wordspyGame": {
+        "rulesTitle": "So geht Wortspion",
+        "intro": "Alle bekommen dasselbe geheime Wort, nur die Spione nicht. Sie kennen bloß das Thema und wissen auch nicht, wer sonst noch Spion ist.",
+        "rules": {
+          "1": "Reihum sagt jede Person ein einzelnes Wort, das zum geheimen Wort passt. Zu deutlich hilft den Spionen, zu vage macht verdächtig.",
+          "2": "Danach beratet ihr und wählt, wer gehen muss. Sobald alle gewählt haben, wird ausgezählt. Bei Gleichstand geht niemand, und es folgt eine neue Runde.",
+          "3": "Trifft es einen Spion, darf er aus acht Wörtern raten. Rät er richtig, gewinnen die Spione sofort.",
+          "4": "Die Gruppe gewinnt, wenn alle Spione aufgeflogen sind. Die Spione gewinnen, sobald sie mindestens so viele sind wie alle anderen.",
+          "5": "Bis 6 Personen gibt es einen Spion, bis 12 zwei, darüber drei."
+        },
+        "out": "raus",
+        "in": "dabei",
+        "turn": "ist dran",
+        "voted": "hat gewählt",
+        "spy": "Spion",
+        "noSpy": "kein Spion",
+        "voteOut": "Runde {round}: {name} fliegt raus",
+        "tie": "Runde {round}: Gleichstand"
+      }
+    },
+    "carriages": {
+      "carriages": {
+        "teams": {
+          "escort": "Geleit",
+          "sparks": "Funken",
+          "nobody": "Blinder Passagier"
+        },
+        "courier": "Kurierin",
+        "igniter": "Zündler",
+        "cars": {
+          "front": "Vorderer Waggon",
+          "rear": "Hinterer Waggon"
+        }
+      },
+      "carriagesGame": {
+        "swapped": "Umgestiegen",
+        "rulesTitle": "So geht Zwei Waggons",
+        "intro": "Im Nachtzug reist eine Kurierin, und ein Zündler ist ihr auf der Spur. Das Geleit gewinnt, wenn die beiden am Ende in verschiedenen Waggons sitzen. Die Funken gewinnen, wenn sie im selben sitzen.",
+        "rules": {
+          "1": "Ihr hört nur, wer in eurem Waggon ist. Für Gespräche zu zweit gibt es Abteile mit Schloss.",
+          "2": "Eine Karte zeigt ihr euch, indem ihr jemanden im Kreis auswählt. Gezeigte Karten sind immer echt. Was ihr nur sagt, muss nicht stimmen.",
+          "3": "Jeder Waggon wählt eine Leitung. Es führt, wer gerade die meisten Stimmen hat, und das kann sich jederzeit ändern.",
+          "4": "Läuft die Uhr ab oder sind alle bereit, bestimmt jede Waggonleitung, wer umsteigt. Sie selbst bleibt.",
+          "5": "Bei ungerader Zahl fährt ein Blinder Passagier mit. Er gewinnt zusätzlich, wenn er am Ende bei der Kurierin sitzt.",
+          "6": "Bis 10 Personen spielt ihr drei Runden, darüber vier. Die Runden werden immer kürzer."
+        },
+        "front": "vorderer Waggon",
+        "rear": "hinterer Waggon",
+        "leads": "leitet den Waggon",
+        "ready": "bereit",
+        "confined": "Beim Umsteigen bleiben alle zusammen.",
+        "after": "Nach Runde {round}",
+        "toRear": "Nach hinten: {names}",
+        "toFront": "Nach vorn: {names}"
+      },
+      "center": {
+        "round": "Runde {round} von {rounds}",
+        "notReady": "Doch nicht bereit",
+        "ready": "Bereit zum Umsteigen",
+        "exchange": "Umsteigen",
+        "escortWins": "Das Geleit gewinnt",
+        "sparksWin": "Die Funken gewinnen",
+        "waiting": "Warteraum",
+        "leader": "Leitung: {name}.",
+        "noLeader": "Noch ohne Leitung.",
+        "readyCount": "{who} Bereit: {ready} von {all}",
+        "youChoose": "Du bestimmst, wer geht.",
+        "choosing": "Es wird gewählt: {names}",
+        "and": "und",
+        "soon": "Gleich geht es los: Zwei Waggons",
+        "together": "Kurierin und Zündler saßen im selben Waggon.",
+        "apart": "Kurierin und Zündler saßen getrennt.",
+        "stowaway": "Auch der Blinde Passagier gewinnt."
+      },
+      "choosePanel": {
+        "send": "Umsteigen lassen",
+        "one": "Wer steigt um?",
+        "many": "Welche {count} steigen um?"
+      },
+      "ownCard": {
+        "title": "Deine Karte",
+        "seenBy": "Gesehen von: {names}",
+        "teamOnly": "{name} (nur Team)",
+        "courier": "Sitz am Ende nicht im selben Waggon wie der Zündler.",
+        "igniter": "Sitz am Ende im selben Waggon wie die Kurierin.",
+        "stowaway": "Du gehörst zu niemandem. Du gewinnst, wenn du am Ende bei der Kurierin sitzt.",
+        "escort": "Sorge dafür, dass Kurierin und Zündler am Ende getrennt sitzen.",
+        "sparks": "Sorge dafür, dass Kurierin und Zündler am Ende zusammensitzen."
+      },
+      "pacePicker": {
+        "legend": "Gesprächszeit",
+        "paces": {
+          "short": "Kurz, für eine schnelle Partie",
+          "normal": "Normal, erste Runde 4 bis 5 Minuten",
+          "long": "Lang, für ausführliche Gespräche"
+        }
+      },
+      "personPanel": {
+        "offers": "Angebote",
+        "wants": "{name} möchte {trade, select, cards {Karten} other {Teams}} tauschen.",
+        "acceptLabel": "Tausch mit {name} annehmen",
+        "accept": "Annehmen",
+        "unvote": "Stimme zurückziehen",
+        "vote": "Als Waggonleitung wählen",
+        "showTeam": "Team zeigen",
+        "showCard": "Karte zeigen",
+        "tradeTeams": "Teams tauschen",
+        "tradeCards": "Karten tauschen",
+        "withdraw": "Angebot zurückziehen",
+        "howShowing": "Zeigen wirkt sofort. Beim Tauschen seht ihr die Karten erst, wenn beide zustimmen.",
+        "sameRoom": "Um Karten zu zeigen, müsst ihr im selben Raum sein.",
+        "fellows": "Mitreisende",
+        "pick": "Wähle im Kreis jemanden aus deinem Waggon, um Karten zu zeigen oder die Leitung zu wählen.",
+        "you": "Du",
+        "supporters": "Dafür: {names}",
+        "nobody": "Bisher hat niemand dafür gestimmt."
+      }
+    },
+    "led": {
+      "led": {
+        "yourChamber": "Deine {chamber}",
+        "chamberOf": "{chamber} von {name}"
+      },
+      "ledGame": {
+        "handUp": "Hand gehoben",
+        "nextCounted": "wird als Nächstes gezählt",
+        "counted": "schon gezählt",
+        "voted": "hat gewählt",
+        "belongsTo": "gehört zu: {side}",
+        "exiled": "im Exil",
+        "travelling": "auf Reisen",
+        "night": "Nachts bleibst du für dich, bis dich die Spielleitung besucht.",
+        "vote": "Während der Abstimmung bleiben alle zusammen.",
+        "locked": "Die Spielleitung hält gerade alle zusammen."
+      },
+      "center": {
+        "leaders": "Spielleitung: {names}",
+        "and": " und ",
+        "leader": "Die Spielleitung",
+        "leaderObject": "die Spielleitung",
+        "proposal": "{by} will {target} {exile, select, yes {ins Exil schicken.} other {{banish}.}}",
+        "counting": "Jetzt zählt:",
+        "lower": "Hand senken",
+        "raise": "Hand heben",
+        "final": "Deine Stimme steht fest.",
+        "notVoting": "Du stimmst diesmal nicht mit ab.",
+        "whom": "Wen wollt ihr {banish}?",
+        "haveVoted": "{voted} von {all} haben gewählt",
+        "answers": "Die Antworten stehen bei der Frage.",
+        "callExile": "Exil für {name} beantragen",
+        "nominate": "{name} nominieren",
+        "blind": "Verdeckte Abstimmung: Nur die Spielleitung sieht die Hände.",
+        "votesSoFar": "Bisher {votes} von {needed} nötigen Stimmen",
+        "hands": "{hands} von {needed} nötigen Händen",
+        "worth": "{hands}, sie zählen {votes}",
+        "night": "Nacht {round}",
+        "day": "Tag {round}",
+        "wins": "{side} gewinnt",
+        "lobby": "Warteraum",
+        "asleep": "Alle schlafen, jede Person für sich.",
+        "revealed": "Alle Rollen sind aufgedeckt.",
+        "nobody": "Noch ist niemand da.",
+        "soon": "Gleich geht es los: {name}",
+        "together": "Ihr seid wach und unter euch: {space}",
+        "awake": "Wach sind {names}.",
+        "visit": "{byYou, select, yes {Du bist} other {{leader} ist}} bei {atYou, select, yes {dir} other {{host}}}.",
+        "banished": "{name} wurde {banished}{stays, select, yes {, bleibt aber im Spiel} other {}}.",
+        "candidate": "Bisher trifft es {name}.",
+        "noCandidate": "Es trifft niemanden.",
+        "secret": "Wie es ausging, weiß nur die Spielleitung.",
+        "tie": "Gleichstand: Es trifft niemanden.",
+        "noVotes": "Niemand hat gewählt.",
+        "stayTogether": "Alle bleiben zusammen.",
+        "talk": "Zeit für Gespräche.",
+        "leaderNominates": "Heute nominiert nur die Spielleitung.",
+        "openPick": "Nominierungen sind offen. Wähle jemanden im Kreis.",
+        "open": "Nominierungen sind offen."
+      },
+      "controls": {
+        "title": "Leitstand",
+        "noRole": "{name} hat noch keine Rolle.",
+        "pickRole": "Rolle wählen",
+        "lobby": "Zurück in den Warteraum",
+        "morning": "Morgen anbrechen lassen",
+        "nightNote": "Wen du nachts ausscheiden lässt, sehen die anderen erst am Morgen.",
+        "exile": "{name} ins Exil schicken",
+        "banish": "{name} {banish}",
+        "banishStay": "{name} {banish}, aber im Spiel lassen",
+        "again": "Noch einmal wählen lassen",
+        "openPoll": "Wahl eröffnen",
+        "closeNominations": "Nominierungen schließen",
+        "openNominations": "Nominierungen öffnen",
+        "gather": "Alle zusammenrufen",
+        "night": "Nacht beginnen",
+        "together": "Alle bleiben zusammen",
+        "togetherHint": "Niemand kann in einen Nebenraum gehen oder ein Einzelgespräch beginnen.",
+        "end": "Partie beenden",
+        "wins": "{side} gewinnt"
+      },
+      "nightList": {
+        "title": "Ablauf der Nacht",
+        "done": "{what} erledigt",
+        "sleepFor": "{what} schlafen lassen",
+        "wakeFor": "{what} wecken",
+        "sleep": "Schlafen lassen",
+        "wake": "Wecken",
+        "visitFor": "{name} besuchen",
+        "visit": "Besuchen",
+        "nobody": "Heute Nacht wacht niemand auf.",
+        "rooms": "Heute in den Räumen",
+        "believes": "{actual} (glaubt: {shown})"
+      },
+      "markers": {
+        "remove": "Marker {marker} entfernen",
+        "public": "für alle",
+        "example": "z. B. Fähigkeit benutzt",
+        "put": "Setzen",
+        "suggestions": "Vorschläge: {label}",
+        "fromRoles": "Vorschläge aus den Rollen …",
+        "forAll": "Neue Marker sind für alle sichtbar",
+        "label": "Neuer Marker"
+      },
+      "nightMeeting": {
+        "title": "Gemeinsam wecken",
+        "awake": "wach: {names}",
+        "legend": "Alle Gewählten treffen sich mit dir in einem eigenen Raum. Die anderen merken nichts.",
+        "wake": "Auswahl wecken",
+        "end": "Treffen beenden"
+      },
+      "dayLog": {
+        "exileOf": "Exil für {name}",
+        "leader": "Spielleitung",
+        "byLeader": "der Spielleitung",
+        "secret": "verdeckt",
+        "called": "Beantragt von {by}.",
+        "nominated": "Nominiert von {by}.",
+        "hands": "Hände: {names}",
+        "none": "keine",
+        "ballot": "{n}. Wahl"
+      },
+      "thread": {
+        "leaders": "die Spielleitung",
+        "closed": "Gerade kannst du der Spielleitung nicht schreiben.",
+        "night": "Nacht {round}",
+        "day": "Tag {round}"
+      },
+      "leaderChat": {
+        "pick": "Wähle im Kreis jemanden, um zu schreiben.",
+        "and": " und ",
+        "readAlong": "Du liest mit, was sich die Mitspielenden schreiben. Das wissen sie.",
+        "hidden": "Was sich die Mitspielenden schreiben, siehst du nicht."
+      },
+      "notes": {
+        "title": "Notizen der Spielleitung",
+        "covered": "Verdeckt, solange auch deine Rolle verdeckt ist.",
+        "until": "Du siehst sie bis zum nächsten Morgen.",
+        "bluffs": "Nicht im Spiel: {names}",
+        "noRole": "noch keine Rolle",
+        "believes": "hält sich für: {role}"
+      },
+      "toolbox": {
+        "title": "Werkzeuge",
+        "markers": "Marker für den Tisch",
+        "newMarker": "Neuer Marker für den Tisch"
+      },
+      "tableInfo": {
+        "title": "Für alle",
+        "bluffs": "Nicht im Spiel waren:"
+      },
+      "startPanel": {
+        "missing": "Noch haben nicht alle eine Rolle. Lose sie im Menü „Rollen auswählen“ aus.",
+        "start": "Partie beginnen"
+      },
+      "questionCard": {
+        "secret": "Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück."
+      },
+      "questionForm": {
+        "title": "Eine Frage zur Wahl stellen",
+        "question": "Frage",
+        "example": "z. B. Wer soll uns anführen?",
+        "answers": "Antworten",
+        "alive": "Alle, die noch im Spiel sind",
+        "people": "Bestimmte Personen",
+        "own": "Eigene Antworten",
+        "candidates": "Wer zur Wahl steht",
+        "perLine": "Eine Antwort je Zeile",
+        "allowDead": "Ausgeschiedene stimmen mit, ohne eine Stimme zu verbrauchen",
+        "ask": "Zur Wahl stellen",
+        "noQuestion": "Schreib zuerst eine Frage.",
+        "twoAnswers": "Es braucht mindestens zwei Antworten."
+      },
+      "roleOptions": {
+        "more": "Nicht im Skript"
+      },
+      "fabled": {
+        "title": "Fabelwesen",
+        "active": "{n} aktiv",
+        "about": "Sie gehören niemandem und ändern die Regeln. Alle sehen, welche aktiv sind.",
+        "remove": "Entfernen",
+        "removeRole": "{name} entfernen",
+        "add": "Fabelwesen dazuholen",
+        "pick": "Dazuholen …"
+      },
+      "newcomer": {
+        "joined": "{name} ist während der Partie dazugekommen und hat noch keine Rolle.",
+        "role": "Rolle",
+        "pick": "Wählen …",
+        "side": "Seite",
+        "traveller": "Auf Reisen: Alle kennen die Rolle, und die Runde kann die Person ins Exil schicken. Die Seite bleibt geheim.",
+        "give": "Rolle geben"
+      },
+      "voteControls": {
+        "pause": "Anhalten",
+        "goOn": "Weiterzählen",
+        "start": "Reihum zählen",
+        "countNow": "{name} jetzt zählen",
+        "next": "Nächste Stimme",
+        "all": "Alle auf einmal zählen",
+        "count": "Auszählen",
+        "cancelPoll": "Wahl abbrechen",
+        "cancelExile": "Abstimmung abbrechen",
+        "cancelNomination": "Nominierung für ungültig erklären"
+      },
+      "houseRules": {
+        "title": "Hausregeln",
+        "seconds": "Zeit je Platz",
+        "secondsValue": "{n} Sekunden",
+        "noClock": "Ohne Uhr",
+        "talks": "Nebenräume für private Gespräche",
+        "reveal": "Rolle beim Ausscheiden aufdecken",
+        "ghostVote": "Eine letzte Stimme nach dem Aus",
+        "travellers": "Einstieg während der Partie",
+        "clockwise": "Hände reihum zählen statt auf einmal"
+      },
+      "bluffs": {
+        "title": "Nicht im Spiel",
+        "about": "Rollen, die niemand hat. Nenne sie einer Person, die sich dafür ausgeben soll. Die anderen erfahren sie erst am Ende.",
+        "strike": "{name} streichen",
+        "note": "Rolle merken",
+        "pick": "Rolle merken …",
+        "draw": "Drei zufällig ziehen"
+      },
+      "personKnowledge": {
+        "title": "Was {name} weiß",
+        "grimoire": "Sieht die Notizen der Spielleitung",
+        "grimoireHint": "Alle Rollen, Seiten und Marker, bis zum nächsten Morgen. Nachrichten und Besuche gehören nicht dazu.",
+        "seesNight": "Sieht nachts, wer wach ist",
+        "revealed": "Rolle ist allen bekannt",
+        "traveller": "Auf Reisen",
+        "travellerHint": "Alle kennen die zugeteilte Rolle, und die Runde kann die Person ins Exil schicken.",
+        "later": "Die anderen erfahren es am Morgen.",
+        "untick": "Nimmst du den Haken heraus, erfährt {name} es sofort.",
+        "hideRole": "Kennt die eigene Rolle nicht",
+        "hideSide": "Kennt die eigene Seite nicht"
+      },
+      "personRole": {
+        "role": "Rolle",
+        "none": "Keine",
+        "shown": "Hält sich für",
+        "asLeft": "Wie links",
+        "side": "Seite",
+        "shownSide": "Glaubt zu gehören zu",
+        "as": "Wie {role}"
+      },
+      "roleCard": {
+        "title": "Deine Rolle",
+        "unknownSide": "Seite unbekannt",
+        "sideOnly": "Du gehörst zu: {side}. Deine Rolle kennst du nicht.",
+        "none": "Keine Rolle eingetragen.",
+        "allies": "Außer dir gehören dazu: {names}",
+        "change": "Rolle ändern",
+        "role": "Deine Rolle",
+        "noRole": "Keine",
+        "side": "Deine Seite",
+        "private": "Das ist nur deine Notiz. Die Spielleitung und die anderen sehen sie nicht."
+      },
+      "roleBook": {
+        "title": "Regeln und Rollen: {name}",
+        "several": "(mehrfach möglich)",
+        "jinxes": "Wenn zwei Rollen zusammentreffen",
+        "night": "Nachts sind alle für sich. Die Spielleitung weckt, wer etwas tun darf.",
+        "ballot": "Am Tag wählen alle gleichzeitig. Wer die meisten Stimmen bekommt, muss gehen. Bei Gleichstand trifft es niemanden.",
+        "nominations": "Am Tag nominiert ihr reihum und hebt die Hand. Es trifft, wer die meisten Hände bekommt, mindestens aber von der Hälfte derer, die noch im Spiel sind.",
+        "talks": "Tagsüber könnt ihr euch in Nebenräume zurückziehen und die Tür abschließen.",
+        "noTalks": "Tagsüber bleiben alle zusammen.",
+        "reveal": "Wer ausscheidet, zeigt die eigene Rolle.",
+        "hide": "Wer ausscheidet, behält die eigene Rolle für sich.",
+        "ghostVote": "Wer ausgeschieden ist, redet weiter mit und hat noch genau eine Stimme.",
+        "noGhostVote": "Wer ausgeschieden ist, stimmt nicht mehr ab.",
+        "clockwise": "Gezählt wird reihum, zuletzt die nominierte Person. Bis du dran bist, kannst du die Hand heben oder senken.",
+        "travellers": "Wer später kommt, kann noch einsteigen und ist dann meist auf Reisen: Alle kennen die Rolle, aber nicht die Seite. Wer auf Reisen ist, wird nicht nominiert, sondern ins Exil geschickt. Dafür braucht es die Hälfte aller, auch der Ausgeschiedenen."
+      },
+      "personVotes": {
+        "title": "Stimmrecht von {name}",
+        "usual": "Wie üblich",
+        "freeVote": "Darf immer abstimmen",
+        "freeVoteHint": "Auch nach dem Aus, ohne eine Stimme zu verbrauchen.",
+        "needsToken": "Braucht auch im Spiel eine Stimme",
+        "needsTokenHint": "Nur wer Stimmen übrig hat, kann dann die Hand heben.",
+        "left": "Stimmen übrig",
+        "weight": "Die Hand zählt",
+        "nominations": "Nominierungen am Tag"
+      },
+      "voteSettings": {
+        "title": "Abstimmungen anpassen",
+        "changed": "geändert",
+        "blind": "Verdeckt abstimmen",
+        "blindHint": "Nur du siehst, wer die Hand hebt und wie es ausgeht.",
+        "leaderOnly": "Nur die Spielleitung nominiert",
+        "freeDead": "Ausgeschiedene stimmen unbegrenzt mit",
+        "aliveCannot": "Wer noch im Spiel ist, stimmt nicht ab",
+        "needed": "Nötige Stimmen",
+        "half": "Die Hälfte",
+        "later": "Verdeckt und „Nötige Stimmen“ gelten ab der nächsten Nominierung.",
+        "today": "Wen es heute trifft",
+        "asVoted": "Wie abgestimmt",
+        "nobody": "Niemanden",
+        "by": "Nominiert von",
+        "target": "Nominiert wird",
+        "leader": "Spielleitung",
+        "add": "Nominierung eintragen"
+      },
+      "roleSetup": {
+        "label": "Rollen auswählen",
+        "load": "Anderes Set laden",
+        "random": "Zufällige Auswahl",
+        "noSuggestion": "Für {n} Personen hat dieses Set keinen Vorschlag.",
+        "of": "{count} von {wanted}",
+        "fewer": "{role} weniger",
+        "more": "{role} mehr",
+        "after": "Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst. Verteilt werden sie erst mit „Partie beginnen“ in den Einstellungen. Was du danach änderst, bleibt bei der Spielleitung.",
+        "chosen": "{roles} Rollen für {people} Personen gewählt.",
+        "again": "Neu auslosen",
+        "draw": "Auslosen",
+        "tooLarge": "Die Datei ist zu groß.",
+        "noJson": "Die Datei enthält kein gültiges JSON."
+      },
+      "personEditor": {
+        "visit": "Besuchen",
+        "banish": "Ohne Abstimmung {banish}",
+        "callExile": "Über Exil abstimmen",
+        "exile": "Ins Exil schicken",
+        "room": "Raum",
+        "swap": "Platz tauschen",
+        "with": "Mit …",
+        "given": "{name} hat „{role}“ bekommen. Was du hier änderst, bleibt bei der Spielleitung.",
+        "markers": "Marker",
+        "remove": "Aus der Partie nehmen",
+        "leaves": "{name} verlässt den Raum, und der Platz verschwindet.",
+        "removeName": "{name} entfernen"
+      }
+    }
+  },
+  "server": {
+    "council": {
+      "cannotBeHarbormaster": "Diese Person kann das Hafenamt jetzt nicht übernehmen.",
+      "chamber": "Ratssaal",
+      "name": "Der Hafenrat",
+      "noDecree": "Diesen Erlass gibt es nicht.",
+      "notWithPerson": "Bei dieser Person geht das nicht.",
+      "notYourCall": "Das entscheidest gerade nicht du.",
+      "offCouncil": "Du gehörst nicht mehr zum Rat.",
+      "text": "Im Rat sitzen Schmuggler, und nur sie wissen, wer dazugehört. Wem gebt ihr das Hafenamt, und wer lügt über die Erlasse auf dem Tisch?",
+      "vetoRefused": "Das Veto wurde schon abgelehnt.",
+      "vetoTooEarly": "Ein Veto geht erst nach fünf Nebel-Erlassen."
+    },
+    "wordspy": {
+      "cannotVoteFor": "Für diese Person kannst du nicht stimmen.",
+      "name": "Wortspion",
+      "noGuessNow": "Du darfst gerade nicht raten.",
+      "noTopic": "Dieses Thema gibt es nicht.",
+      "notAChoice": "Dieses Wort steht nicht zur Wahl.",
+      "notYourTurn": "Du bist gerade nicht dran.",
+      "out": "Du bist nicht mehr dabei.",
+      "table": "Tisch",
+      "text": "Alle kennen das geheime Wort, nur die Spione nicht. Ein Hinweis pro Person, dann wird gewählt. Schnell erklärt und schnell vorbei."
+    },
+    "carriages": {
+      "alreadyChosen": "Du hast schon gewählt.",
+      "badChoice": "Diese Auswahl geht nicht.",
+      "chooseExactly": "Wähle genau {count}.",
+      "compartment": "Abteil {number}",
+      "front": "Vorderer Waggon",
+      "leaderDecides": "Das entscheidet die Waggonleitung.",
+      "leaderStays": "Wer den Waggon leitet, bleibt.",
+      "name": "Zwei Waggons",
+      "notInYourCarriage": "Diese Person ist nicht in deinem Waggon.",
+      "otherCarriageOnlyWhenChanging": "In den anderen Waggon kommst du nur beim Umsteigen.",
+      "platform": "Bahnsteig",
+      "rear": "Hinterer Waggon",
+      "sameRoomOnly": "Dafür müsst ihr im selben Raum sein.",
+      "text": "Zwei Waggons, die sich nicht hören, und eine Uhr, die läuft. Nach jeder Runde steigen einige um. Am Ende zählt nur, wer bei wem sitzt.",
+      "togetherWhileChanging": "Beim Umsteigen bleiben alle zusammen."
+    },
+    "http": {
+      "notFound": "Diese Adresse gibt es nicht.",
+      "noVoice": "Auf diesem Server ist Sprache nicht eingerichtet.",
+      "badRequest": "Die Anfrage ist ungültig.",
+      "noRoom": "Diesen Raum gibt es nicht (mehr).",
+      "notInRoom": "Du gehörst nicht zu diesem Raum.",
+      "tooManyRooms": "Auf diesem Server sind gerade zu viele Räume offen.",
+      "broken": "Da ist etwas schiefgegangen."
+    },
+    "central": {
+      "notConnected": "Dieser Spielserver ist gerade nicht verbunden.",
+      "needIPv4": "Spielserver brauchen eine öffentliche IPv4-Adresse.",
+      "notAnswering": "Der Spielserver antwortet gerade nicht."
+    },
+    "led": {
+      "alreadyExiled": "Für diese Person wurde heute schon ein Exil beantragt.",
+      "alreadyNominated": "Diese Person war heute schon nominiert.",
+      "badAlignment": "Ungültige Gesinnung.",
+      "badMinVotes": "Ungültige Mindeststimmenzahl.",
+      "badNominationCount": "Ungültige Nominierungsanzahl.",
+      "badOption": "Ungültige Auswahlmöglichkeit.",
+      "badRoleChoice": "Die Rollenauswahl ist ungültig.",
+      "badSet": "Das Rollenset ist ungültig.",
+      "badVoteWeight": "Ungültiges Stimmgewicht.",
+      "cannotVoteFor": "Für diese Person kannst du nicht stimmen.",
+      "chooseSomebody": "Es muss mindestens eine Person gewählt sein.",
+      "exileTravellers": "Nur lebende Reisende können ins Exil geschickt werden.",
+      "fabledInactive": "Dieses Fabelwesen ist nicht aktiv.",
+      "fabledNotDealt": "Fabelwesen werden nicht an Personen vergeben.",
+      "ghostVotes": "Geisterstimmen müssen zwischen 0 und {max} liegen.",
+      "globalMarkersFull": "Mehr globale Marker passen hier nicht hin.",
+      "groupNotTogether": "Diese Gruppe wacht nicht gemeinsam auf.",
+      "leaderNominates": "Nur die Spielleitung darf nominieren.",
+      "livingMayNotVote": "Lebende dürfen gerade nicht abstimmen.",
+      "markerLength": "Marker dürfen 1 bis {max} Zeichen lang sein.",
+      "markersFull": "Mehr Marker passen hier nicht hin.",
+      "mayNotNominate": "Du darfst heute nicht nominieren.",
+      "needWinner": "Es muss eine Seite gewinnen.",
+      "nightAlone": "Nachts bleiben alle für sich.",
+      "nightMeeting": "Nachttreffen",
+      "noMarker": "Diesen Marker gibt es nicht.",
+      "noOption": "Diese Auswahl gibt es nicht.",
+      "noRole": "Diese Rolle gibt es nicht.",
+      "noVote": "Es läuft keine Abstimmung.",
+      "noVotesLeft": "Du hast keine Stimme mehr.",
+      "nobodyHere": "Es ist noch niemand da.",
+      "nobodyHit": "Heute trifft es niemanden.",
+      "nominatedToday": "Du hast heute schon nominiert.",
+      "nominationsClosed": "Nominierungen sind gerade nicht offen.",
+      "onlyTravellersLeave": "Nur Reisende können die laufende Partie verlassen.",
+      "questionTooLong": "Die Frage ist zu lang.",
+      "rolesMissing": "Es haben noch nicht alle eine Rolle.",
+      "rolesPerPlayer": "Es müssen genau so viele Rollen wie Mitspielende gewählt sein.",
+      "sideRoomsClosed": "Nebenräume sind gerade gesperrt.",
+      "tooManyBluffs": "Zu viele Bluffs.",
+      "tooManyOptions": "Zu viele Auswahlmöglichkeiten.",
+      "tooManyPlayers": "Mehr als {max} Mitspielende passen nicht in den Kreis.",
+      "voteFixed": "Deine Stimme steht bereits fest.",
+      "voteOpen": "Es läuft noch eine Abstimmung.",
+      "voteSeconds": "Die Abstimmungszeit muss zwischen 0 und {max} Sekunden liegen.",
+      "voteTogether": "Während der Abstimmung bleiben alle zusammen."
+    },
+    "roleset": {
+      "needIdAndName": "Rollenset braucht id und name.",
+      "needSides": "Rollenset braucht Namen für die Seiten good und evil.",
+      "voteRule": "rules braucht für vote nominations oder ballot.",
+      "voteSeconds": "voteSeconds muss zwischen 0 und {max} liegen.",
+      "tooManyRooms": "Rollenset darf höchstens {max} Nebenräume haben.",
+      "wordLength": "Wörter unter words müssen 1 bis {max} Zeichen lang sein.",
+      "roleCount": "Rollenset braucht 1 bis {max} Rollen.",
+      "groupIncomplete": "Gruppe „{id}“ ist unvollständig.",
+      "groupSide": "Gruppe „{id}“ hat eine ungültige Seite.",
+      "denTooLong": "Der Nachtraum der Gruppe „{id}“ hat einen zu langen Namen.",
+      "groupTwice": "Gruppe „{id}“ ist doppelt.",
+      "roleIncomplete": "Rolle „{id}“ ist unvollständig.",
+      "roleTwice": "Rolle „{id}“ ist doppelt.",
+      "unknownGroup": "Rolle „{id}“ gehört zur unbekannten Gruppe „{group}“.",
+      "badSplit": "Aufteilung für {count} Personen ist ungültig.",
+      "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen."
+    },
+    "botc": {
+      "noFit": "Rolle „{id}“ passt hier nicht.",
+      "setMissing": "Es fehlt ein Rollenset.",
+      "badSetJSON": "Ungültiges Rollenset-JSON: {detail}",
+      "badShape": "Rollenset muss ein JSON-Objekt oder ein BotC-Skript-Array sein.",
+      "badScriptJSON": "Ungültiges BotC-Skript-JSON: {detail}",
+      "emptyScript": "Das BotC-Skript ist leer.",
+      "badEntry": "Ungültiger Skript-Eintrag: {detail}",
+      "badScriptEntry": "Ungültiger Eintrag im BotC-Skript.",
+      "badObject": "Ungültiges Objekt im BotC-Skript: {detail}",
+      "badMeta": "Ungültige _meta-Daten im BotC-Skript: {detail}",
+      "badRole": "Ungültige Rolle im BotC-Skript: {detail}",
+      "roleWithoutId": "Eine Rolle im BotC-Skript hat keine ID.",
+      "badTeam": "Rolle „{id}“ hat kein gültiges Team.",
+      "noRoles": "Das BotC-Skript enthält keine Rollen.",
+      "unknownRole": "Unbekannte BotC-Rolle „{id}“.",
+      "scriptBy": "Blood-on-the-Clocktower-Skript von {author}.",
+      "script": "Blood-on-the-Clocktower-Skript.",
+      "intro": "Ein Dämon wandelt unter den Bürgern. Gut gewinnt, wenn der Dämon hingerichtet wird. Böse gewinnt, sobald nur noch zwei Personen leben.",
+      "groups": {
+        "townsfolk": "Bürger",
+        "outsider": "Außenseiter",
+        "minion": "Schergen",
+        "demon": "Dämonen",
+        "traveller": "Reisende",
+        "fabled": "Fabelwesen",
+        "loric": "Legenden"
+      },
+      "words": {
+        "hall": "Dorfplatz",
+        "tavern": "Taverne",
+        "library": "Bibliothek",
+        "clocktower": "Glockenturm",
+        "graveyard": "Friedhof",
+        "mill": "Mühle",
+        "garden": "Garten",
+        "chamber": "Kammer",
+        "alive": "lebendig",
+        "dead": "tot",
+        "kill": "Töten",
+        "revive": "Wiederbeleben",
+        "banish": "hinrichten",
+        "banished": "hingerichtet"
+      },
+      "sides": {
+        "good": "Gut",
+        "evil": "Böse"
+      }
+    },
+    "table": {
+      "alreadyInTalk": "Du bist bereits in einem Einzelgespräch.",
+      "badLeaderChatTime": "Ungültiger Zeitpunkt für Spielleitungs-Chat.",
+      "badPlayerChat": "Ungültige Einstellung für Spieler-Chat.",
+      "badPlayerChatTime": "Ungültiger Zeitpunkt für Spieler-Chat.",
+      "badTalks": "Ungültige Einstellung für Einzelgespräche.",
+      "badTalksTime": "Ungültiger Zeitpunkt für Einzelgespräche.",
+      "chooseInvitation": "Bitte wähle aus, welche Einladung du annehmen möchtest.",
+      "connected": "Diese Person ist verbunden und kann selbst spielen.",
+      "doorLocked": "Die Tür ist verschlossen.",
+      "full": "Alle Plätze sind besetzt. Die Leitung kann weitere dazustellen.",
+      "hostOnly": "Das darf nur die Raumleitung.",
+      "leaderChatClosed": "Du kannst der Spielleitung gerade nicht schreiben.",
+      "leaderOnly": "Das darf nur die Spielleitung.",
+      "lockInside": "Das Schloss lässt sich nur von innen bedienen.",
+      "lockedByLeader": "Dieses Schloss hat die Spielleitung verriegelt.",
+      "messageLength": "Nachrichten dürfen 1 bis {max} Zeichen lang sein.",
+      "name": "Der Name muss 1 bis {max} Zeichen lang sein.",
+      "nameTaken": "Diesen Namen gibt es hier schon.",
+      "needLeader": "Jemand muss die Partie leiten.",
+      "neighborsOnly": "Du kannst nur deinen direkten Nachbarn schreiben.",
+      "noCharacter": "Diesen Charakter gibt es nicht.",
+      "noGame": "Dieses Spiel gibt es hier nicht.",
+      "noInvitation": "Es gibt keine offene Einladung.",
+      "noLock": "Dieser Raum hat kein Schloss.",
+      "noMatchingInvitation": "Es gibt keine passende Einladung.",
+      "noPerson": "Diese Person gibt es nicht.",
+      "noSeat": "Diesen Platz gibt es nicht.",
+      "noSpace": "Diesen Raum gibt es nicht.",
+      "noWritingInTalk": "Während eines Einzelgesprächs kannst du niemandem schreiben.",
+      "notAwaited": "Auf diese Person wartet gerade niemand.",
+      "notInTalk": "Du bist in keinem Einzelgespräch.",
+      "notNow": "Das geht gerade nicht.",
+      "peerInTalk": "Diese Person ist bereits in einem Einzelgespräch.",
+      "peerTalking": "Diese Person ist gerade in einem Einzelgespräch.",
+      "playerChatClosed": "Ihr könnt euch gerade nicht schreiben.",
+      "playerChatOff": "Nachrichten zwischen Mitspielenden sind deaktiviert.",
+      "playerOnly": "Das dürfen nur Mitspielende.",
+      "privateTalk": "Einzelgespräch",
+      "running": "Die Partie läuft bereits.",
+      "seatTaken": "Dieser Platz ist schon besetzt.",
+      "talkPrivate": "Dieses Einzelgespräch ist privat.",
+      "talksNotNow": "Einzelgespräche sind gerade nicht möglich.",
+      "talksOff": "Einzelgespräche sind in diesem Spiel deaktiviert.",
+      "tooFewSeats": "So viele Personen sitzen schon.",
+      "tooManyLeaders": "Mehr als zwei Personen können nicht leiten.",
+      "tooManySeats": "Mehr als {most} Plätze passen nicht in den Kreis.",
+      "unknownCommand": "Unbekannter Befehl.",
+      "wrongCount": "Dieses Spiel geht mit {min} bis {max} Personen, ihr seid {count}."
+    }
+  }
+}

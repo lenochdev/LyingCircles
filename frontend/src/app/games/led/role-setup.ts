@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideDrama, LucideMinus, LucidePlus } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n, LocalPipe } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Menu } from '../../room/menu';
 import { Led } from './led';
@@ -10,15 +12,15 @@ import { suggestRoles } from './suggest';
 /** The menu where the leaders pick the roles for the next game and deal them. */
 @Component({
   selector: 'app-role-setup',
-  imports: [LucideMinus, LucidePlus, Menu],
+  imports: [LocalPipe, LucideMinus, LucidePlus, Menu, TranslatePipe],
   template: `
-    <app-menu name="roles" label="Rollen auswählen" [icon]="icon">
+    <app-menu name="roles" [label]="'games.led.roleSetup.label' | translate" [icon]="icon">
       @if (led.set(); as set) {
         <div class="panel">
           <p class="mb-3">
-            {{ set.name }}
+            {{ set.name | local }}
             <label class="text-lamp ml-2 cursor-pointer underline focus-within:outline-2">
-              Anderes Set laden
+              {{ 'games.led.roleSetup.load' | translate }}
               <input
                 type="file"
                 accept="application/json,.json"
@@ -33,11 +35,11 @@ import { suggestRoles } from './suggest';
             [disabled]="!hasSuggestion()"
             (click)="suggest(set)"
           >
-            Zufällige Auswahl
+            {{ 'games.led.roleSetup.random' | translate }}
           </button>
           @if (!hasSuggestion()) {
             <p class="text-muted mt-2 text-sm">
-              Für {{ residents() }} Personen hat dieses Set keinen Vorschlag.
+              {{ 'games.led.roleSetup.noSuggestion' | translate: { n: residents() } }}
             </p>
           }
           @for (group of groups(); track group.id) {
@@ -47,31 +49,40 @@ import { suggestRoles } from './suggest';
                 [class.text-evil]="group.side === 'evil'"
                 [class.text-good]="group.side === 'good'"
               >
-                {{ group.name }}: {{ group.count
-                }}{{ group.wanted === undefined ? '' : ' von ' + group.wanted }}
+                {{ group.name | local }}:
+                {{
+                  group.wanted === undefined
+                    ? group.count
+                    : ('games.led.roleSetup.of'
+                      | translate: { count: group.count, wanted: group.wanted })
+                }}
               </legend>
               @for (role of group.common; track role.id) {
                 <div class="mt-1 flex items-center gap-1">
-                  <span class="min-w-0 flex-1 truncate" [title]="role.ability">{{
-                    role.name
+                  <span class="min-w-0 flex-1 truncate" [title]="role.ability | local">{{
+                    role.name | local
                   }}</span>
                   <button
                     type="button"
                     class="btn btn-quiet"
                     [disabled]="!chosen().get(role.id)"
-                    [attr.aria-label]="role.name + ' weniger'"
+                    [attr.aria-label]="
+                      'games.led.roleSetup.fewer' | translate: { role: i18n.local(role.name) }
+                    "
                     (click)="roles.change(role, -1)"
                   >
                     <svg lucideMinus size="20"></svg>
                   </button>
-                  <output class="w-6 text-center" [attr.aria-label]="role.name">{{
+                  <output class="w-6 text-center" [attr.aria-label]="role.name | local">{{
                     chosen().get(role.id) ?? 0
                   }}</output>
                   <button
                     type="button"
                     class="btn btn-quiet"
                     [disabled]="(chosen().get(role.id) ?? 0) >= (role.max ?? 1)"
-                    [attr.aria-label]="role.name + ' mehr'"
+                    [attr.aria-label]="
+                      'games.led.roleSetup.more' | translate: { role: i18n.local(role.name) }
+                    "
                     (click)="roles.change(role, 1)"
                   >
                     <svg lucidePlus size="20"></svg>
@@ -80,29 +91,30 @@ import { suggestRoles } from './suggest';
               }
               <div class="mt-1 grid grid-cols-2 gap-x-3">
                 @for (role of group.single; track role.id) {
-                  <label class="flex min-h-8 items-center gap-2" [title]="role.ability">
+                  <label class="flex min-h-8 items-center gap-2" [title]="role.ability | local">
                     <input
                       type="checkbox"
                       class="accent-lamp size-4 shrink-0"
                       [checked]="chosen().has(role.id)"
                       (change)="roles.change(role, chosen().has(role.id) ? -1 : 1)"
                     />
-                    <span class="min-w-0 truncate">{{ role.name }}</span>
+                    <span class="min-w-0 truncate">{{ role.name | local }}</span>
                   </label>
                 }
               </div>
             </fieldset>
           }
           <p class="text-muted mt-3 text-sm text-pretty">
-            Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis
-            auswählst. Verteilt werden sie erst mit „Partie beginnen“ in den Einstellungen. Was du
-            danach änderst, bleibt bei der Spielleitung.
+            {{ 'games.led.roleSetup.after' | translate }}
           </p>
         </div>
       }
       <div foot>
         <p class="text-muted mb-2 text-sm">
-          {{ roles.total() }} Rollen für {{ players().length }} Personen gewählt.
+          {{
+            'games.led.roleSetup.chosen'
+              | translate: { roles: roles.total(), people: players().length }
+          }}
         </p>
         <button
           type="button"
@@ -111,7 +123,9 @@ import { suggestRoles } from './suggest';
           [disabled]="!roles.canDeal()"
           (click)="roles.deal()"
         >
-          {{ roles.dealt() ? 'Neu auslosen' : 'Auslosen' }}
+          {{
+            (roles.dealt() ? 'games.led.roleSetup.again' : 'games.led.roleSetup.draw') | translate
+          }}
         </button>
       </div>
     </app-menu>
@@ -122,6 +136,7 @@ export class RoleSetup {
   private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
   protected readonly roles = inject(RoleChoice);
+  protected readonly i18n = inject(I18n);
 
   protected readonly icon = LucideDrama;
   protected readonly players = this.led.players;
@@ -158,13 +173,13 @@ export class RoleSetup {
     const file = field.files?.[0];
     field.value = '';
     if (!file) return;
-    if (file.size > 200_000) return this.store.showError('Die Datei ist zu groß.');
+    if (file.size > 200_000) return this.store.showError({ key: 'games.led.roleSetup.tooLarge' });
     try {
       // The server validates the content and reports what is wrong with it.
       const set = JSON.parse(await file.text()) as RoleSet;
       this.led.send({ type: 'setRoleset', set });
     } catch {
-      this.store.showError('Die Datei enthält kein gültiges JSON.');
+      this.store.showError({ key: 'games.led.roleSetup.noJson' });
     }
   }
 }

@@ -13,6 +13,8 @@ import {
 } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
 import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
@@ -25,23 +27,23 @@ import { OpenMenu } from './menu';
 /** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
-  imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink],
+  imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink, TranslatePipe],
   providers: [Contacts, OpenMenu, RoomStore, Voice],
   template: `
     <!-- The same picture as behind the circle, see board.ts, until a game shows it there. -->
     @if (store.status() === 'removed') {
       <app-backdrop [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
       <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
-        <h1 class="text-2xl font-bold">Du bist nicht mehr in diesem Raum</h1>
-        <p class="text-muted">Die Leitung hat deinen Platz freigegeben.</p>
-        <a routerLink="/" class="btn">Zur Startseite</a>
+        <h1 class="text-2xl font-bold">{{ 'room.table.removed' | translate }}</h1>
+        <p class="text-muted">{{ 'room.table.freed' | translate }}</p>
+        <a routerLink="/" class="btn">{{ 'room.table.home' | translate }}</a>
       </main>
     } @else if (view(); as view) {
       <ng-container *ngComponentOutlet="view" />
     } @else {
       <app-backdrop [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
       <main class="flex min-h-dvh items-center justify-center p-6">
-        <h1 class="text-xl">Verbindung wird aufgebaut …</h1>
+        <h1 class="text-xl">{{ 'room.table.connecting' | translate }}</h1>
       </main>
     }
     <div
@@ -60,6 +62,7 @@ import { OpenMenu } from './menu';
 export class Table implements OnInit {
   protected readonly store = inject(RoomStore);
   private readonly voice = inject(Voice);
+  private readonly i18n = inject(I18n);
 
   readonly room = input.required<RoomRef>();
   readonly token = input.required<string>();
@@ -74,8 +77,8 @@ export class Table implements OnInit {
   protected readonly picture = computed(() => backdropOf(this.store.kind()));
   protected readonly notice = computed(() =>
     this.store.status() === 'lost' && this.store.state()
-      ? 'Verbindung unterbrochen. Neuer Versuch läuft …'
-      : this.store.error(),
+      ? this.i18n.t('room.table.lost')
+      : this.i18n.local(this.store.error()),
   );
 
   constructor() {
@@ -101,7 +104,7 @@ export class Table implements OnInit {
       const view = await ENGINES[engine]();
       if (this.store.kind()?.engine === engine) this.loaded.set({ engine, view });
     } catch {
-      this.store.showError('Dieses Spiel lässt sich nicht anzeigen. Lade die Seite neu.');
+      this.store.showError({ key: 'room.table.broken' });
     }
   }
 }

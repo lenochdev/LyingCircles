@@ -1,13 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { Led } from './led';
 import { Rules } from './protocol';
 
 /** What leaders can change about a game before it starts. */
 @Component({
   selector: 'app-house-rules',
+  imports: [TranslatePipe],
   template: `
     <section class="panel" aria-labelledby="house-rules-title">
-      <h2 id="house-rules-title" class="panel-title">Hausregeln</h2>
+      <h2 id="house-rules-title" class="panel-title">
+        {{ 'games.led.houseRules.title' | translate }}
+      </h2>
       @for (rule of rules(); track rule.key) {
         <label class="flex min-h-8 items-center gap-2">
           <input
@@ -21,11 +26,15 @@ import { Rules } from './protocol';
       }
       @if (led.byNomination() && led.state()?.rules?.clockwise) {
         <label class="mt-1 flex items-center gap-3">
-          <span class="flex-1">Zeit je Platz</span>
+          <span class="flex-1">{{ 'games.led.houseRules.seconds' | translate }}</span>
           <select class="field w-auto" (change)="setSeconds($event)">
             @for (seconds of times; track seconds) {
               <option [value]="seconds" [selected]="seconds === led.state()?.rules?.voteSeconds">
-                {{ seconds ? seconds + ' Sekunden' : 'Ohne Uhr' }}
+                {{
+                  seconds
+                    ? ('games.led.houseRules.secondsValue' | translate: { n: seconds })
+                    : ('games.led.houseRules.noClock' | translate)
+                }}
               </option>
             }
           </select>
@@ -37,24 +46,20 @@ import { Rules } from './protocol';
 })
 export class HouseRules {
   protected readonly led = inject(Led);
+  private readonly i18n = inject(I18n);
 
   protected readonly times = [0, 2, 3, 4, 5, 7, 10, 15, 20];
 
   protected readonly rules = computed(() => {
     const rules = this.led.state()?.rules;
+    const t = (key: string) => this.i18n.t(`games.led.houseRules.${key}`);
     return [
-      { key: 'talks' as const, text: 'Nebenräume für private Gespräche', on: rules?.talks },
-      { key: 'reveal' as const, text: 'Rolle beim Ausscheiden aufdecken', on: rules?.reveal },
-      { key: 'ghostVote' as const, text: 'Eine letzte Stimme nach dem Aus', on: rules?.ghostVote },
-      { key: 'travellers' as const, text: 'Einstieg während der Partie', on: rules?.travellers },
+      { key: 'talks' as const, text: t('talks'), on: rules?.talks },
+      { key: 'reveal' as const, text: t('reveal'), on: rules?.reveal },
+      { key: 'ghostVote' as const, text: t('ghostVote'), on: rules?.ghostVote },
+      { key: 'travellers' as const, text: t('travellers'), on: rules?.travellers },
       ...(this.led.byNomination()
-        ? [
-            {
-              key: 'clockwise' as const,
-              text: 'Hände reihum zählen statt auf einmal',
-              on: rules?.clockwise,
-            },
-          ]
+        ? [{ key: 'clockwise' as const, text: t('clockwise'), on: rules?.clockwise }]
         : []),
     ];
   });

@@ -601,3 +601,26 @@ func TestUncountedBallotStaysSecret(t *testing.T) {
 		t.Errorf("at the end: %+v", v)
 	}
 }
+
+// Everybody reads the names of the spaces and the errors in their own language.
+func TestBilingual(t *testing.T) {
+	g := newTable(t)
+	v := g.ViewFor("L")
+	if len(v.Spaces) < 2 {
+		t.Fatalf("spaces: %+v", v.Spaces)
+	}
+	for _, s := range v.Spaces {
+		// A message of the catalog, or a word of the set in English and German.
+		if s.Name.Key == "" && (s.Name.En == "" || s.Name.De == "") {
+			t.Errorf("space %s is called %#v", s.ID, s.Name)
+		}
+	}
+	err := g.Apply("L", Command{Type: "setRoleset", Set: json.RawMessage(`{"id": "x"}`)})
+	if msg, ok := table.RuleText(err); !ok || msg.Key != "server.roleset.needIdAndName" {
+		t.Errorf("a broken set gives %v", err)
+	}
+	err = newGame(t).Apply("L", Command{Type: "setGhostVotes", Target: "p1", Count: 9})
+	if msg, ok := table.RuleText(err); !ok || msg.Key != "server.led.ghostVotes" || msg.Args()["max"] != float64(maxGhostVotes) {
+		t.Errorf("got %v", err)
+	}
+}

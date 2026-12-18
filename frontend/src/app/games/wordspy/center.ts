@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { BallotBox } from '../../room/ballot-box';
 import { WordspyCommand, WordspyState } from './protocol';
@@ -6,12 +8,17 @@ import { WordspyCommand, WordspyState } from './protocol';
 /** The middle of the circle: whose turn it is, the vote and the result. */
 @Component({
   selector: 'app-wordspy-center',
-  imports: [BallotBox],
+  imports: [BallotBox, TranslatePipe],
   template: `
     @if (state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
         @if (state.phase) {
-          <p class="text-muted text-sm">Runde {{ state.round }}, Thema {{ state.theme }}</p>
+          <p class="text-muted text-sm">
+            {{
+              'games.wordspy.center.round'
+                | translate: { round: state.round, theme: i18n.local(state.theme) }
+            }}
+          </p>
         }
         <h1 class="text-2xl font-bold text-balance sm:text-4xl" aria-live="polite">
           {{ title() }}
@@ -19,12 +26,14 @@ import { WordspyCommand, WordspyState } from './protocol';
         @switch (state.phase) {
           @case ('hints') {
             @if (state.turn === me()) {
-              <p class="text-pretty">Sag ein Wort, das passt.</p>
+              <p class="text-pretty">{{ 'games.wordspy.center.sayWord' | translate }}</p>
               <button type="button" class="btn btn-primary" (click)="send({ type: 'done' })">
-                Gesagt
+                {{ 'games.wordspy.center.said' | translate }}
               </button>
             } @else {
-              <p class="text-muted text-pretty">gibt einen Hinweis.</p>
+              <p class="text-muted text-pretty">
+                {{ 'games.wordspy.center.givesHint' | translate }}
+              </p>
             }
           }
           @case ('vote') {
@@ -41,9 +50,10 @@ import { WordspyCommand, WordspyState } from './protocol';
           @case ('guess') {
             <p class="text-muted text-pretty">
               {{
-                state.options
-                  ? 'Errate das Wort, dann gewinnt ihr Spione doch noch.'
-                  : 'und darf jetzt noch das Wort erraten.'
+                (state.options
+                  ? 'games.wordspy.center.guessYou'
+                  : 'games.wordspy.center.guessOther'
+                ) | translate
               }}
             </p>
           }
@@ -58,6 +68,7 @@ import { WordspyCommand, WordspyState } from './protocol';
 })
 export class WordspyCenter {
   private readonly store = inject(RoomStore);
+  protected readonly i18n = inject(I18n);
 
   readonly selected = input.required<string | null>();
 
@@ -77,31 +88,37 @@ export class WordspyCenter {
     const state = this.state();
     switch (state?.phase) {
       case 'hints':
-        return state.turn === this.me() ? 'Du bist dran' : this.store.name(state.turn);
+        return state.turn === this.me()
+          ? this.i18n.t('games.wordspy.center.yourTurn')
+          : this.store.name(state.turn);
       case 'vote':
-        return 'Wer ist Spion?';
+        return this.i18n.t('games.wordspy.center.whoIsSpy');
       case 'guess':
         return state.options
-          ? 'Du bist aufgeflogen'
-          : `${this.store.name(state.caught)} ist aufgeflogen`;
+          ? this.i18n.t('games.wordspy.center.caughtYou')
+          : this.i18n.t('games.wordspy.center.caught', { name: this.store.name(state.caught) });
     }
     switch (state?.winner) {
       case 'group':
-        return 'Die Gruppe gewinnt';
+        return this.i18n.t('games.wordspy.center.groupWins');
       case 'spies':
-        return state.spies === 1 ? 'Der Spion gewinnt' : 'Die Spione gewinnen';
+        return this.i18n.t(
+          state.spies === 1 ? 'games.wordspy.center.spyWins' : 'games.wordspy.center.spiesWin',
+        );
     }
-    return 'Warteraum';
+    return this.i18n.t('games.wordspy.center.waiting');
   });
 
   protected readonly summary = computed(() => {
     const state = this.state();
-    if (!state?.winner) return 'Gleich geht es los: Wortspion';
-    const word = `Das Wort war „${state.word}“.`;
+    if (!state?.winner) return this.i18n.t('games.wordspy.center.soon');
+    const word = this.i18n.t('games.wordspy.center.word', { word: this.i18n.local(state.word) });
     if (!state.guess) return word;
-    return state.guess === state.word
-      ? `${word} Es wurde erraten.`
-      : `${word} Geraten wurde zuletzt „${state.guess}“.`;
+    if (state.guess.en === state.word?.en) {
+      return `${word} ${this.i18n.t('games.wordspy.center.guessed')}`;
+    }
+    const guess = this.i18n.local(state.guess);
+    return `${word} ${this.i18n.t('games.wordspy.center.lastGuess', { guess })}`;
   });
 
   protected send(command: WordspyCommand): void {

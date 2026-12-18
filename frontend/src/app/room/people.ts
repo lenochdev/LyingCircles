@@ -8,6 +8,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideUsers } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
@@ -19,23 +21,25 @@ import { Menu } from './menu';
 /** Everybody at the table in a list and the way to invite more, behind a symbol in the corner. */
 @Component({
   selector: 'app-people',
-  imports: [Avatar, InviteLink, Menu],
+  imports: [Avatar, InviteLink, Menu, TranslatePipe],
   template: `
-    <app-menu name="people" label="Alle am Tisch" [icon]="icon">
+    <app-menu name="people" [label]="'room.people.label' | translate" [icon]="icon">
       @if (menu().open()) {
         <section class="panel" aria-labelledby="people-invite">
-          <h3 id="people-invite" class="mb-2 font-semibold">Weitere Personen einladen</h3>
+          <h3 id="people-invite" class="mb-2 font-semibold">
+            {{ 'room.people.invite' | translate }}
+          </h3>
           @if (joinable()) {
             <app-invite-link />
           } @else {
-            <p class="text-muted text-sm text-pretty">
-              Gerade kann niemand dazukommen. Im Warteraum geht es wieder.
-            </p>
+            <p class="text-muted text-sm text-pretty">{{ 'room.people.closed' | translate }}</p>
           }
         </section>
         @if (store.leaders().length) {
           <section class="panel" aria-labelledby="people-leaders">
-            <h3 id="people-leaders" class="mb-2 font-semibold">Spielleitung</h3>
+            <h3 id="people-leaders" class="mb-2 font-semibold">
+              {{ 'room.people.leaders' | translate }}
+            </h3>
             <ul class="space-y-2">
               @for (person of store.leaders(); track person.id) {
                 <li class="flex items-center gap-3">
@@ -51,7 +55,7 @@ import { Menu } from './menu';
         }
         <section class="panel" aria-labelledby="people-players">
           <h3 id="people-players" class="mb-2 font-semibold">
-            Mitspielende ({{ players().length }})
+            {{ 'room.people.players' | translate: { count: players().length } }}
           </h3>
           <ul class="-mx-2">
             @for (person of players(); track person.id) {
@@ -89,7 +93,7 @@ import { Menu } from './menu';
                 </button>
               </li>
             } @empty {
-              <li class="text-muted px-2">Noch ist niemand da.</li>
+              <li class="text-muted px-2">{{ 'room.people.nobody' | translate }}</li>
             }
           </ul>
         </section>
@@ -108,6 +112,7 @@ export class People {
   readonly selected = model<string | null>(null);
 
   protected readonly icon = LucideUsers;
+  private readonly i18n = inject(I18n);
   /** Older servers do not say so during a game. */
   protected readonly joinable = computed(() => {
     const state = this.store.state();
@@ -120,9 +125,9 @@ export class People {
       const info = this.info()(person);
       const you = person.id === this.store.state()?.you.id;
       const status = [
-        ...describe(person, info, this.contacts),
-        neighbors.has(person.id) ? 'sitzt neben dir' : '',
-        you ? 'du' : '',
+        ...describe(person, info, this.contacts, this.i18n),
+        neighbors.has(person.id) ? this.i18n.t('room.people.neighbor') : '',
+        you ? this.i18n.t('room.circle.you') : '',
       ];
       const text = status.filter(Boolean).join(', ');
       return { id: person.id, name: person.name, person, info, status: text };
@@ -131,8 +136,8 @@ export class People {
 
   protected facts(person: Person): string {
     return [
-      person.online ? '' : 'nicht verbunden',
-      person.id === this.store.state()?.you.id ? 'du' : '',
+      person.online ? '' : this.i18n.t('room.circle.offline'),
+      person.id === this.store.state()?.you.id ? this.i18n.t('room.circle.you') : '',
     ]
       .filter(Boolean)
       .join(', ');

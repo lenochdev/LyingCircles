@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideDynamicIcon, LucideIcon, LucideX } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 
 /** Remembers the open menu when another game replaces the whole view. */
@@ -38,7 +39,7 @@ export class OpenMenu {
  */
 @Component({
   selector: 'app-menu',
-  imports: [LucideDynamicIcon, LucideX],
+  imports: [LucideDynamicIcon, LucideX, TranslatePipe],
   template: `
     <button
       type="button"
@@ -73,7 +74,7 @@ export class OpenMenu {
           type="button"
           class="btn btn-icon btn-quiet"
           popovertargetaction="hide"
-          aria-label="Schließen"
+          [attr.aria-label]="'common.close' | translate"
           [attr.popovertarget]="name()"
         >
           <svg lucideX></svg>

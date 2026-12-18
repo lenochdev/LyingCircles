@@ -1,7 +1,7 @@
-# Nur der Medienserver, für die lokale Entwicklung: docker compose -f compose.dev.yaml up
+# Only the media server, for local development: docker compose -f compose.dev.yaml up
 #
-# Firefox verbindet sich bei WebRTC nicht mit 127.0.0.1 und meldet dann "ICE failed, add a TURN
-# server". Dafür NODE_IP auf die Adresse dieses Rechners im lokalen Netz setzen.
+# Firefox does not connect to 127.0.0.1 over WebRTC and then reports "ICE failed, add a TURN
+# server". For that, set NODE_IP to the address of this computer in the local network.
 name: lying-circles-dev
 
 services:

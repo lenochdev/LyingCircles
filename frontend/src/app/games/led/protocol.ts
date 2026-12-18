@@ -1,3 +1,4 @@
+import { Text } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 
 /** Mirrors the JSON types of internal/games/led and internal/roleset. */
@@ -7,46 +8,46 @@ export type Phase = 'night' | 'day';
 
 export interface RoleSet {
   id: string;
-  name: string;
-  intro: string;
+  name: Text;
+  intro: Text;
   words: Words;
   rules: Rules;
-  sides: Record<Side, string>;
+  sides: Record<Side, Text>;
   groups: RoleGroup[];
   setup: Record<string, Record<string, number>>;
   roles: Role[];
   /** A script whose roles come from the catalog of the server. */
   botc?: boolean;
-  lang?: string;
   /** Rules that only apply with this script. */
   bootlegger?: string[];
   /** What changes if two roles are in the same game. */
-  jinxes?: { roles: [string, string]; reason: string }[];
+  jinxes?: { roles: [string, string]; reason: Text }[];
   nightInfo?: NightStep[];
 }
 
 /** Something to do at night that belongs to no role. */
 export interface NightStep {
   id: string;
-  name: string;
+  name: Text;
   firstNight?: number;
   otherNights?: number;
-  firstHint?: string;
-  otherHint?: string;
+  firstHint?: Text;
+  otherHint?: Text;
   minPlayers?: number;
 }
 
 /** What things are called in the world of the set. */
 export interface Words {
-  hall: string;
-  rooms: string[];
-  chamber: string;
-  alive: string;
-  dead: string;
-  kill: string;
-  revive: string;
-  banish: string;
-  banished: string;
+  hall: Text;
+  rooms: Text[];
+  /** A feminine noun in German. */
+  chamber: Text;
+  alive: Text;
+  dead: Text;
+  kill: Text;
+  revive: Text;
+  banish: Text;
+  banished: Text;
 }
 
 export interface Rules {
@@ -80,31 +81,31 @@ export interface VotePolicy {
 
 export interface RoleGroup {
   id: string;
-  name: string;
+  name: Text;
   /** Fabled roles belong to nobody, they apply to the whole game. */
   kind?: 'traveller' | 'fabled';
   /** Missing if the leader decides it for each person. */
   side?: Side;
   /** Where the whole group wakes up together, if it does. */
-  den?: string;
+  den?: Text;
 }
 
 export interface Role {
   id: string;
-  name: string;
+  name: Text;
   group: string;
-  ability: string;
+  ability: Text;
   /** How many people can have the role, 1 if missing. */
   max?: number;
   firstNight?: number;
   otherNights?: number;
-  hint?: string;
-  firstNightReminder?: string;
-  otherNightReminder?: string;
+  hint?: Text;
+  firstNightReminder?: Text;
+  otherNightReminder?: Text;
   /** Markers for when the role is in the game. */
-  reminders?: string[];
+  reminders?: Text[];
   /** Markers that make sense even if nobody has the role. */
-  remindersGlobal?: string[];
+  remindersGlobal?: Text[];
 }
 
 export interface Message {

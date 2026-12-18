@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LucideAnchor, LucideCheck, LucideFlag } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { AbsentPanel } from '../../room/absent-panel';
@@ -16,10 +18,10 @@ import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
 import { VoiceMenu } from '../../room/voice-menu';
 import { CouncilCenter } from './center';
-import { Council, DECREES, FACTIONS, ROLES } from './council';
+import { Council } from './council';
 import { DecreeBoard } from './decree-board';
 import { Hand } from './hand';
-import { Turn } from './protocol';
+import { Faction, Role, Turn } from './protocol';
 import { RoleCard } from './role-card';
 
 @Component({
@@ -41,6 +43,7 @@ import { RoleCard } from './role-card';
     RoomsMenu,
     Rules,
     Settings,
+    TranslatePipe,
     VoiceMenu,
   ],
   providers: [Council],
@@ -69,8 +72,13 @@ import { RoleCard } from './role-card';
       @if (store.isHost()) {
         <app-absent-panel />
       }
-      <app-results title="Protokoll" [results]="turns()" />
-      <app-rules edge title="So geht der Hafenrat" [intro]="intro" [rules]="rules" />
+      <app-results [title]="'games.council.councilGame.log' | translate" [results]="turns()" />
+      <app-rules
+        edge
+        [title]="'games.council.councilGame.rulesTitle' | translate"
+        [intro]="'games.council.councilGame.intro' | translate"
+        [rules]="rules()"
+      />
       <app-contact-panel dock [selected]="selected()" />
     </app-board>
   `,
@@ -80,24 +88,31 @@ export class CouncilGame {
   protected readonly store = inject(RoomStore);
   private readonly game = inject(Council);
 
+  private readonly i18n = inject(I18n);
   protected readonly selected = signal<string | null>(null);
-
-  protected readonly intro =
-    'Der Rat der Hafenstadt beschließt Erlasse. Die Lotsen wollen Licht an der Küste, die Schmuggler wollen Nebel. Die Schmuggler sind in der Minderheit, aber sie kennen einander. Angeführt werden sie von der Nebelkrähe.';
-  protected readonly rules = [
-    'Der Vorsitz wandert reihum. Wer ihn hat, schlägt jemanden fürs Hafenamt vor, und alle stimmen gleichzeitig ab. Es braucht mehr Ja als Nein.',
-    'Nach der Wahl zieht der Vorsitz drei Erlasse und legt einen verdeckt weg. Das Hafenamt wählt aus den übrigen zwei. Solange schweigen beide. Danach dürft ihr erzählen, was ihr wollt, auch Falsches.',
-    'Wer zuletzt gewählt wurde, kann nicht gleich wieder ins Hafenamt. Sind nur noch fünf im Rat, gilt das bloß für das letzte Hafenamt.',
-    'Scheitern drei Vorschläge nacheinander, tritt der oberste Erlass vom Stapel in Kraft. Er bringt kein Sonderrecht, und danach sind alle wieder wählbar.',
-    'Im Stapel liegen 6 Erlasse für Licht und 11 für Nebel. Manche Nebel-Erlasse bringen dem Vorsitz ein Sonderrecht.',
-    'Nach fünf Nebel-Erlassen kann das Hafenamt ein Veto vorschlagen. Stimmt der Vorsitz zu, fallen beide Erlasse weg, und der Vorschlag gilt als gescheitert.',
-    'Die Lotsen gewinnen mit fünf Licht-Erlassen oder wenn die Nebelkrähe aus dem Rat ausgeschlossen wird.',
-    'Die Schmuggler gewinnen mit sechs Nebel-Erlassen oder wenn die Nebelkrähe nach drei Nebel-Erlassen ins Hafenamt gewählt wird.',
-    'Zu fünft und sechst kennt die Nebelkrähe ihre Leute. In größeren Runden kennen nur die anderen Schmuggler sie.',
-  ];
+  protected readonly rules = computed(() => this.i18n.list('games.council.councilGame.rules'));
 
   protected readonly info = computed(() => {
     const state = this.game.state();
+    const t = {
+      yes: this.i18n.t('games.council.councilGame.yes'),
+      no: this.i18n.t('games.council.councilGame.no'),
+      expelled: this.i18n.t('games.council.councilGame.expelled'),
+      inCouncil: this.i18n.t('games.council.councilGame.inCouncil'),
+      chair: this.i18n.t('games.council.councilGame.chair'),
+      proposed: this.i18n.t('games.council.councilGame.proposed'),
+      office: this.i18n.t('games.council.councilGame.office'),
+      voted: this.i18n.t('games.council.councilGame.voted'),
+    };
+    const roles: Record<Role, string> = {
+      pilot: this.game.roleName('pilot'),
+      smuggler: this.game.roleName('smuggler'),
+      crow: this.game.roleName('crow'),
+    };
+    const factions: Record<Faction, string> = {
+      pilots: this.game.factionName('pilots'),
+      smugglers: this.game.factionName('smugglers'),
+    };
     const voters = new Set(state?.voters);
     // The last result stays visible until people vote again.
     const last = state?.phase === 'vote' ? undefined : state?.turns?.at(-1);
@@ -111,21 +126,21 @@ export class CouncilGame {
       const role = state?.known?.[id] ?? (state?.winner && id === this.game.me() && state.role);
       const faction = state?.checked?.[id];
       const evil = role ? role !== 'pilot' : faction === 'smugglers';
-      const vote = last?.yes.includes(id) ? 'Ja' : last?.no.includes(id) ? 'Nein' : undefined;
+      const vote = last?.yes.includes(id) ? t.yes : last?.no.includes(id) ? t.no : undefined;
       return {
         lit: !out,
         status: [
-          out ? 'ausgeschlossen' : 'im Rat',
-          chair ? 'hat den Vorsitz' : '',
-          office ? (state?.phase === 'vote' ? 'fürs Hafenamt vorgeschlagen' : 'im Hafenamt') : '',
-          voted ? 'hat abgestimmt' : '',
+          out ? t.expelled : t.inCouncil,
+          chair ? t.chair : '',
+          office ? (state?.phase === 'vote' ? t.proposed : t.office) : '',
+          voted ? t.voted : '',
         ],
         badges: [
           ...(chair ? [LucideFlag] : []),
           ...(office ? [LucideAnchor] : []),
           ...(voted ? [LucideCheck] : []),
         ],
-        label: covered ? undefined : role ? ROLES[role] : faction && FACTIONS[faction],
+        label: covered ? undefined : role ? roles[role] : faction && factions[faction],
         tone: evil ? 'evil' : 'good',
         note: vote,
       };
@@ -138,9 +153,12 @@ export class CouncilGame {
       .map((turn, i) => ({
         title: `${i + 1}. ${this.outcome(turn)}`,
         lines: [
-          `Vorsitz: ${this.store.name(turn.chair)}, Hafenamt: ${this.store.name(turn.office)}`,
-          `Ja: ${this.names(turn.yes)}`,
-          `Nein: ${this.names(turn.no)}`,
+          this.i18n.t('games.council.councilGame.officers', {
+            chair: this.store.name(turn.chair),
+            office: this.store.name(turn.office),
+          }),
+          this.i18n.t('games.council.councilGame.yesVotes', { names: this.list(turn.yes) }),
+          this.i18n.t('games.council.councilGame.noVotes', { names: this.list(turn.no) }),
           ...this.power(turn),
         ],
       }))
@@ -148,29 +166,35 @@ export class CouncilGame {
   );
 
   private outcome(turn: Turn): string {
-    const decree = turn.decree && DECREES[turn.decree];
-    if (turn.forced) return `Gescheitert, der Stapel bringt ${decree}`;
-    if (turn.vetoed) return 'Veto, kein Erlass';
-    if (!turn.passed) return 'Abgelehnt';
-    return decree ? `Erlass: ${decree}` : 'Gewählt';
+    const decree = turn.decree && this.game.decreeName(turn.decree);
+    if (turn.forced)
+      return this.i18n.t('games.council.councilGame.forced', { decree: decree ?? '' });
+    if (turn.vetoed) return this.i18n.t('games.council.councilGame.vetoed');
+    if (!turn.passed) return this.i18n.t('games.council.councilGame.refused');
+    return decree
+      ? this.i18n.t('games.council.councilGame.decree', { decree })
+      : this.i18n.t('games.council.councilGame.elected');
   }
 
   private power(turn: Turn): string[] {
     const name = turn.target && this.store.name(turn.target);
     switch (turn.power) {
       case 'peek':
-        return ['Der Vorsitz hat die nächsten drei Erlasse gesehen.'];
+        return [this.i18n.t('games.council.councilGame.peeked')];
       case 'check':
-        return name ? [`Der Vorsitz hat ${name} überprüft.`] : [];
+        return name ? [this.i18n.t('games.council.councilGame.checked', { name })] : [];
       case 'appoint':
-        return name ? [`Der nächste Vorsitz ging an ${name}.`] : [];
+        return name ? [this.i18n.t('games.council.councilGame.appointed', { name })] : [];
       case 'expel':
-        return name ? [`${name} wurde ausgeschlossen.`] : [];
+        return name ? [this.i18n.t('games.council.councilGame.expelledName', { name })] : [];
     }
     return [];
   }
 
-  private names(ids: string[]): string {
-    return ids.map((id) => this.store.name(id)).join(', ') || 'niemand';
+  private list(ids: string[]): string {
+    return (
+      ids.map((id) => this.store.name(id)).join(', ') ||
+      this.i18n.t('games.council.councilGame.nobody')
+    );
   }
 }

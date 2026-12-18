@@ -10,6 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideDynamicIcon, LucideIcon, LucideMail, LucideMessagesSquare } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
@@ -33,15 +35,15 @@ export interface SeatInfo {
 }
 
 /** What is going on with somebody in words, beginning with the state in the game. */
-export function describe(person: Person, info: SeatInfo, contacts: Contacts): string[] {
+export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18n: I18n): string[] {
   const [first, ...rest] = info.status;
   const unread = unreadFrom(person, info, contacts);
   return [
     first,
-    person.online ? '' : 'nicht verbunden',
+    person.online ? '' : i18n.t('room.circle.offline'),
     ...rest,
-    contacts.isBusy(person.id) ? 'in einem Einzelgespräch' : '',
-    unread ? `neue Nachrichten: ${unread}` : '',
+    contacts.isBusy(person.id) ? i18n.t('room.circle.talking') : '',
+    unread ? i18n.t('room.circle.unread', { count: unread }) : '',
   ].filter(Boolean);
 }
 
@@ -52,7 +54,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [Avatar, Leaders, LucideDynamicIcon, LucideMail, LucideMessagesSquare],
+  imports: [Avatar, Leaders, LucideDynamicIcon, LucideMail, LucideMessagesSquare, TranslatePipe],
   template: `
     <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
     <!-- In the middle, unless --shift moves it aside, see board.ts. -->
@@ -76,7 +78,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
             stroke-dasharray="0.4 1.6"
           />
         </svg>
-        <ul #list aria-label="Kreis">
+        <ul #list [attr.aria-label]="'room.circle.circle' | translate">
           @for (seat of seats(); track seat.person?.id ?? $index) {
             <li
               class="absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] w-(--seat) -translate-1/2 transition-all duration-700"
@@ -152,9 +154,13 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                   <span
                     class="border-line group-enabled:group-hover:border-lamp aspect-square w-(--picture) rounded-full border-2 border-dashed"
                   ></span>
-                  <span class="bg-night relative -mt-1 rounded px-1 @lg:-mt-2.5">frei</span>
+                  <span class="bg-night relative -mt-1 rounded px-1 @lg:-mt-2.5">{{
+                    'room.circle.free' | translate
+                  }}</span>
                   @if (!store.isLeader()) {
-                    <span class="sr-only">, auf Platz {{ $index + 1 }} setzen</span>
+                    <span class="sr-only">{{
+                      'room.circle.sit' | translate: { seat: $index + 1 }
+                    }}</span>
                   }
                 </button>
               }
@@ -177,6 +183,7 @@ export class Circle {
   protected readonly store = inject(RoomStore);
   private readonly contacts = inject(Contacts);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  private readonly i18n = inject(I18n);
 
   readonly info = input.required<(person: Person) => SeatInfo>();
   readonly selected = model<string | null>(null);
@@ -196,8 +203,9 @@ export class Circle {
       const info = this.info()(person);
       const unread = unreadFrom(person, info, this.contacts);
       const talking = this.contacts.isBusy(person.id);
-      const words = describe(person, info, this.contacts);
-      const status = [...words, ...(i === this.own() ? ['du'] : [])].join(', ');
+      const words = describe(person, info, this.contacts, this.i18n);
+      const you = i === this.own() ? [this.i18n.t('room.circle.you')] : [];
+      const status = [...words, ...you].join(', ');
       return { ...directions[i], person, ...info, unread, talking, status };
     });
   });

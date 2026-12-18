@@ -17,6 +17,7 @@ import (
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 	"lyingcircles.com/internal/voice"
 )
 
@@ -52,7 +53,7 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/rooms/{code}/voice", a.joinVoice)
 	mux.HandleFunc("GET /api/rooms/{code}/ws", a.connect)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		Fail(w, http.StatusNotFound, "Diese Adresse gibt es nicht.")
+		Fail(w, http.StatusNotFound, text.Key("server.http.notFound"))
 	})
 	if v != nil {
 		mux.Handle("/rtc", v.Proxy())
@@ -113,7 +114,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 func (a *API) botcCatalog(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	Reply(w, http.StatusOK, map[string]any{
-		"roles": roleset.CatalogRoles(q.Get("lang"), q.Get("team")),
+		"roles": roleset.CatalogRoles(q.Get("team")),
 	})
 }
 
@@ -147,7 +148,7 @@ func (a *API) join(w http.ResponseWriter, r *http.Request) {
 // joinVoice returns a token for the voice room of the space the person is in.
 func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 	if a.voice == nil {
-		Fail(w, http.StatusServiceUnavailable, "Auf diesem Server ist Sprache nicht eingerichtet.")
+		Fail(w, http.StatusServiceUnavailable, text.Key("server.http.noVoice"))
 		return
 	}
 	rm, err := a.hub.Get(r.PathValue("code"))
@@ -173,7 +174,7 @@ type serverMessage struct {
 	State   json.RawMessage `json:"state,omitempty"`
 	Kinds   []*table.Kind   `json:"kinds,omitempty"`
 	Content any             `json:"content,omitempty"`
-	Message string          `json:"message,omitempty"`
+	Message *text.Text      `json:"message,omitempty"`
 }
 
 func (a *API) connect(w http.ResponseWriter, r *http.Request) {
@@ -210,7 +211,7 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 	sub := rm.Subscribe(id)
 	defer rm.Unsubscribe(sub)
 
-	errs := make(chan string, 8)
+	errs := make(chan text.Text, 8)
 	go func() {
 		defer cancel()
 		for {
@@ -219,9 +220,9 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if err := rm.Apply(id, cmd); err != nil {
-				msg := "Das hat nicht geklappt."
-				if table.IsRuleError(err) {
-					msg = err.Error()
+				msg, ok := table.RuleText(err)
+				if !ok {
+					msg = text.Key("common.failed")
 				}
 				select {
 				case errs <- msg:
@@ -245,7 +246,7 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 			}
 			continue
 		case msg := <-errs:
-			out = serverMessage{Type: "error", Message: msg}
+			out = serverMessage{Type: "error", Message: &msg}
 		case <-sub.Dirty:
 			u, ok, err := rm.Snapshot(sub)
 			if !ok {
@@ -280,13 +281,18 @@ func SPA(static fs.FS) http.Handler {
 			http.ServeFileFS(w, r, static, "index.html")
 			return
 		}
+		if strings.HasPrefix(path, "i18n/") {
+			// The texts have no hash in their names, so browsers must ask
+			// whether they changed.
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		files.ServeHTTP(w, r)
 	})
 }
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
-		Fail(w, http.StatusBadRequest, "Die Anfrage ist ungültig.")
+		Fail(w, http.StatusBadRequest, text.Key("server.http.badRequest"))
 		return false
 	}
 	return true
@@ -303,22 +309,23 @@ func Reply(w http.ResponseWriter, status int, v any) {
 }
 
 // Fail reports an error whose text is shown to the person.
-func Fail(w http.ResponseWriter, status int, msg string) {
-	Reply(w, status, map[string]string{"message": msg})
+func Fail(w http.ResponseWriter, status int, msg text.Text) {
+	Reply(w, status, map[string]text.Text{"message": msg})
 }
 
 func failWith(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, room.ErrNotFound):
-		Fail(w, http.StatusNotFound, "Diesen Raum gibt es nicht (mehr).")
+		Fail(w, http.StatusNotFound, text.Key("server.http.noRoom"))
 	case errors.Is(err, room.ErrAuth):
-		Fail(w, http.StatusUnauthorized, "Du gehörst nicht zu diesem Raum.")
+		Fail(w, http.StatusUnauthorized, text.Key("server.http.notInRoom"))
 	case errors.Is(err, room.ErrTooMany):
-		Fail(w, http.StatusServiceUnavailable, "Auf diesem Server sind gerade zu viele Räume offen.")
+		Fail(w, http.StatusServiceUnavailable, text.Key("server.http.tooManyRooms"))
 	case table.IsRuleError(err):
-		Fail(w, http.StatusConflict, err.Error())
+		msg, _ := table.RuleText(err)
+		Fail(w, http.StatusConflict, msg)
 	default:
 		slog.Error("request failed", "err", err)
-		Fail(w, http.StatusInternalServerError, "Da ist etwas schiefgegangen.")
+		Fail(w, http.StatusInternalServerError, text.Key("server.http.broken"))
 	}
 }

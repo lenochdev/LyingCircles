@@ -1,21 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 
 /** Votes for somebody who is selected in the circle. */
 @Component({
   selector: 'app-ballot-box',
+  imports: [TranslatePipe],
   template: `
-    <p class="text-lamp font-semibold">{{ voted() }} von {{ total() }} haben gewählt</p>
+    <p class="text-lamp font-semibold">
+      {{ 'room.ballotBox.voted' | translate: { voted: voted(), total: total() } }}
+    </p>
     @if (canVote()) {
       @if (choice(); as choice) {
         <button type="button" class="btn btn-primary" (click)="cast.emit(choice)">
-          Für {{ store.name(choice) }} stimmen
+          {{ 'room.ballotBox.voteFor' | translate: { name: store.name(choice) } }}
         </button>
       } @else if (own(); as own) {
-        <p>Du stimmst für {{ store.name(own) }}.</p>
-        <button type="button" class="btn" (click)="cast.emit('')">Stimme zurückziehen</button>
+        <p>{{ 'room.ballotBox.yours' | translate: { name: store.name(own) } }}</p>
+        <button type="button" class="btn" (click)="cast.emit('')">
+          {{ 'room.ballotBox.withdraw' | translate }}
+        </button>
       } @else {
-        <p class="text-muted text-sm">Wähle jemanden im Kreis.</p>
+        <p class="text-muted text-sm">{{ 'room.ballotBox.pick' | translate }}</p>
       }
     }
   `,

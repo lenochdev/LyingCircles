@@ -1,5 +1,7 @@
 /** Mirrors the JSON types of internal/games/wordspy in the Go backend. */
 
+import { Text } from '../../core/i18n';
+
 export interface WordspyResult {
   round: number;
   votes: Record<string, string>;
@@ -7,17 +9,22 @@ export interface WordspyResult {
   out?: string;
 }
 
+export interface WordspyTopic {
+  id: string;
+  name: Text;
+}
+
 export interface WordspyState {
   /** Only in the lobby. */
-  topics?: string[];
-  /** Empty for any topic. */
+  topics?: WordspyTopic[];
+  /** The id of the topic, empty for any. */
   topic: string;
   /** Missing before and after the game. */
   phase?: 'hints' | 'vote' | 'guess';
   round: number;
-  theme?: string;
-  /** Missing for spies until the end. */
-  word?: string;
+  theme?: Text;
+  /** Missing for spies until the end. Everybody reads it in their own language. */
+  word?: Text;
   spy: boolean;
   /** How many there were at the start. */
   spies: number;
@@ -28,9 +35,9 @@ export interface WordspyState {
   vote?: string;
   results?: WordspyResult[];
   caught?: string;
-  /** The words to choose from, if you were caught. */
-  options?: string[];
-  guess?: string;
+  /** The words to choose from, if you were caught. The guess is the index of one. */
+  options?: Text[];
+  guess?: Text;
   winner?: 'group' | 'spies';
   allSpies?: string[];
 }

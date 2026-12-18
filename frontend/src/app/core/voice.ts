@@ -1,6 +1,10 @@
 import { Injectable, OnDestroy, WritableSignal, signal } from '@angular/core';
 import type { LocalParticipant, Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
+import { TextError } from './core-text';
+import { Text } from './i18n';
 import { RoomRef, request, roomUrl, serverPath } from './sessions';
+
+type Device = 'mic' | 'camera';
 
 export type VoiceStatus = 'off' | 'connecting' | 'on';
 
@@ -14,7 +18,7 @@ const MAX_ATTEMPTS = 4;
 @Injectable()
 export class Voice implements OnDestroy {
   readonly status = signal<VoiceStatus>('off');
-  readonly problem = signal<string | null>(null);
+  readonly problem = signal<Text | null>(null);
   readonly micOn = signal(true);
   readonly cameraOn = signal(false);
   readonly speaking = signal<ReadonlySet<string>>(new Set());
@@ -97,9 +101,7 @@ export class Voice implements OnDestroy {
     } catch (error) {
       this.enabled = false;
       await this.leave();
-      this.problem.set(
-        error instanceof Error ? error.message : 'Die Sprachverbindung ist fehlgeschlagen.',
-      );
+      this.problem.set(error instanceof TextError ? error.text : { key: 'core.voice.failed' });
     } finally {
       this.busy = false;
       this.status.set(this.room ? 'on' : this.enabled ? 'connecting' : 'off');
@@ -162,7 +164,7 @@ export class Voice implements OnDestroy {
         if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
           this.enabled = false;
           this.status.set('off');
-          this.problem.set('Die Sprache läuft jetzt in einem anderen Tab.');
+          this.problem.set({ key: 'core.voice.otherTab' });
           return;
         }
         // Usually we were moved and the new state follows within moments.
@@ -178,7 +180,7 @@ export class Voice implements OnDestroy {
         iceServers && { rtcConfig: { iceServers } },
       );
     } catch {
-      throw new Error('Der Sprachserver ist nicht erreichbar.');
+      throw new TextError({ key: 'core.voice.unreachable' });
     }
     this.room = room;
     this.roomSpace = grant.space;
@@ -204,16 +206,16 @@ export class Voice implements OnDestroy {
   }
 
   private applyMic(): Promise<void> {
-    return this.apply(this.micOn, 'das Mikrofon', (local, on) => local.setMicrophoneEnabled(on));
+    return this.apply(this.micOn, 'mic', (local, on) => local.setMicrophoneEnabled(on));
   }
 
   private applyCamera(): Promise<void> {
-    return this.apply(this.cameraOn, 'die Kamera', (local, on) => local.setCameraEnabled(on));
+    return this.apply(this.cameraOn, 'camera', (local, on) => local.setCameraEnabled(on));
   }
 
   private async apply(
     wanted: WritableSignal<boolean>,
-    device: string,
+    device: Device,
     enable: (local: LocalParticipant, on: boolean) => Promise<unknown>,
   ): Promise<void> {
     const room = this.room;
@@ -243,10 +245,11 @@ async function relays(): Promise<RTCIceServer[] | undefined> {
   }
 }
 
-function deviceProblem(device: string): string {
-  return window.isSecureContext
-    ? `Der Browser gibt ${device} nicht frei. Prüfe die Berechtigung für diese Seite.`
-    : `Browser geben ${device} nur über HTTPS frei.`;
+function deviceProblem(device: Device): Text {
+  return {
+    key: window.isSecureContext ? 'core.voice.blocked' : 'core.voice.https',
+    args: { device },
+  };
 }
 
 function collectVideos(room: Room): ReadonlyMap<string, VideoTrack> {

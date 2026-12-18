@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Council } from './council';
 
 /** The middle of the circle: whose turn it is and what you can do now. */
 @Component({
   selector: 'app-council-center',
+  imports: [TranslatePipe],
   template: `
     @if (game.state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
@@ -14,11 +17,14 @@ import { Council } from './council';
         <p class="text-sm text-pretty sm:text-base">{{ text() }}</p>
         @if (state.phase === 'vote') {
           <p class="text-lamp text-sm font-semibold sm:text-base">
-            {{ state.voters?.length ?? 0 }} von {{ game.inCouncil().length }} haben abgestimmt
+            {{
+              'games.council.center.voted'
+                | translate: { voted: state.voters?.length ?? 0, all: game.inCouncil().length }
+            }}
           </p>
           @if (votes()) {
             <div class="flex gap-2">
-              @for (choice of choices; track choice.text) {
+              @for (choice of choices(); track choice.on) {
                 <button
                   type="button"
                   class="btn"
@@ -48,31 +54,38 @@ export class CouncilCenter {
 
   readonly selected = input.required<string | null>();
 
-  protected readonly choices = [
-    { text: 'Ja', on: true },
-    { text: 'Nein', on: false },
-  ];
+  private readonly i18n = inject(I18n);
+  protected readonly choices = computed(() => [
+    { text: this.i18n.t('games.council.center.yes'), on: true },
+    { text: this.i18n.t('games.council.center.no'), on: false },
+  ]);
   protected readonly votes = computed(() => this.game.inCouncil().includes(this.game.me()));
 
   protected readonly title = computed(() => {
     const state = this.game.state();
     switch (state?.phase) {
       case 'nominate':
-        return this.game.isChair() ? 'Du hast den Vorsitz' : 'Vorschlag';
+        return this.i18n.t(
+          this.game.isChair() ? 'games.council.center.yourChair' : 'games.council.center.proposal',
+        );
       case 'vote':
-        return 'Abstimmung';
+        return this.i18n.t('games.council.center.vote');
       case 'discard':
       case 'enact':
-        return 'Bitte schweigen';
+        return this.i18n.t('games.council.center.silence');
       case 'veto':
-        return 'Veto?';
+        return this.i18n.t('games.council.center.veto');
       case 'use':
-        return 'Sonderrecht';
+        return this.i18n.t('games.council.center.power');
     }
     if (state?.winner) {
-      return state.winner === 'pilots' ? 'Die Lotsen gewinnen' : 'Die Schmuggler gewinnen';
+      return this.i18n.t(
+        state.winner === 'pilots'
+          ? 'games.council.center.pilotsWin'
+          : 'games.council.center.smugglersWin',
+      );
     }
-    return 'Warteraum';
+    return this.i18n.t('games.council.center.waiting');
   });
 
   protected readonly text = computed(() => {
@@ -83,34 +96,36 @@ export class CouncilCenter {
     switch (state?.phase) {
       case 'nominate':
         return mine
-          ? 'Wähle im Kreis jemanden fürs Hafenamt.'
-          : `${chair} sucht jemanden fürs Hafenamt.`;
+          ? this.i18n.t('games.council.center.pickOffice')
+          : this.i18n.t('games.council.center.seeksOffice', { chair });
       case 'vote':
-        return `${chair} schlägt ${office} fürs Hafenamt vor.`;
+        return this.i18n.t('games.council.center.proposes', { chair, office });
       case 'discard':
-        return mine ? 'Lege einen Erlass weg.' : `${chair} sichtet drei Erlasse.`;
+        return mine
+          ? this.i18n.t('games.council.center.discard')
+          : this.i18n.t('games.council.center.sifts', { chair });
       case 'enact':
         return this.game.isOffice()
-          ? 'Wähle, was in Kraft tritt.'
-          : `${office} wählt aus zwei Erlassen.`;
+          ? this.i18n.t('games.council.center.enact')
+          : this.i18n.t('games.council.center.chooses', { office });
       case 'veto':
         return mine
-          ? `${office} möchte beide Erlasse verwerfen.`
-          : `${office} bittet ${chair} um ein Veto.`;
+          ? this.i18n.t('games.council.center.wantsVeto', { office })
+          : this.i18n.t('games.council.center.asksVeto', { office, chair });
       case 'use':
         return this.powerText(mine, chair);
     }
     switch (state?.reason) {
       case 'light':
-        return 'Fünf Licht-Erlasse sind in Kraft.';
+        return this.i18n.t('games.council.center.light');
       case 'fog':
-        return 'Sechs Nebel-Erlasse sind in Kraft.';
+        return this.i18n.t('games.council.center.fog');
       case 'crow':
-        return 'Die Nebelkrähe sitzt im Hafenamt.';
+        return this.i18n.t('games.council.center.crow');
       case 'expelled':
-        return 'Die Nebelkrähe wurde ausgeschlossen.';
+        return this.i18n.t('games.council.center.expelled');
     }
-    return 'Gleich geht es los: Der Hafenrat';
+    return this.i18n.t('games.council.center.soon');
   });
 
   /** What you can do with the person who is selected in the circle. */
@@ -120,16 +135,18 @@ export class CouncilCenter {
     if (!state || !id || !this.game.isChair()) return undefined;
     const name = this.store.name(id);
     if (state.phase === 'nominate') {
-      return state.barred?.includes(id) ? undefined : { id, text: `${name} vorschlagen` };
+      return state.barred?.includes(id)
+        ? undefined
+        : { id, text: this.i18n.t('games.council.center.propose', { name }) };
     }
     if (state.phase !== 'use' || !state.targets?.includes(id)) return undefined;
     switch (state.power) {
       case 'check':
-        return { id, text: `${name} überprüfen` };
+        return { id, text: this.i18n.t('games.council.center.check', { name }) };
       case 'appoint':
-        return { id, text: `Vorsitz an ${name}` };
+        return { id, text: this.i18n.t('games.council.center.appoint', { name }) };
       case 'expel':
-        return { id, text: `${name} ausschließen` };
+        return { id, text: this.i18n.t('games.council.center.expel', { name }) };
     }
     return undefined;
   });
@@ -143,19 +160,19 @@ export class CouncilCenter {
     switch (this.game.state()?.power) {
       case 'check':
         return mine
-          ? 'Wähle im Kreis, wessen Zugehörigkeit du erfahren willst.'
-          : `${chair} darf eine Person überprüfen.`;
+          ? this.i18n.t('games.council.center.checkMine')
+          : this.i18n.t('games.council.center.checkOther', { chair });
       case 'peek':
         return mine
-          ? 'Du siehst die nächsten drei Erlasse.'
-          : `${chair} sieht die nächsten drei Erlasse.`;
+          ? this.i18n.t('games.council.center.peekMine')
+          : this.i18n.t('games.council.center.peekOther', { chair });
       case 'appoint':
         return mine
-          ? 'Wähle im Kreis, wer als Nächstes den Vorsitz hat.'
-          : `${chair} bestimmt den nächsten Vorsitz.`;
+          ? this.i18n.t('games.council.center.appointMine')
+          : this.i18n.t('games.council.center.appointOther', { chair });
     }
     return mine
-      ? 'Wähle im Kreis, wen du aus dem Rat ausschließt.'
-      : `${chair} schließt jemanden aus dem Rat aus.`;
+      ? this.i18n.t('games.council.center.expelMine')
+      : this.i18n.t('games.council.center.expelOther', { chair });
   }
 }

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideJoystick } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n, LocalPipe } from '../../core/i18n';
 import { Kind } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { ENGINES } from '../../games/registry';
@@ -8,9 +10,9 @@ import { Menu } from '../menu';
 /** The menu where hosts choose what to play next. */
 @Component({
   selector: 'app-game-picker',
-  imports: [Menu],
+  imports: [LocalPipe, Menu, TranslatePipe],
   template: `
-    <app-menu name="games" label="Spiel auswählen" [icon]="icon">
+    <app-menu name="games" [label]="'room.lobby.gamePicker.label' | translate" [icon]="icon">
       <fieldset class="panel space-y-1" aria-labelledby="games-title">
         @for (kind of kinds(); track kind.id) {
           <label
@@ -26,10 +28,10 @@ import { Menu } from '../menu';
               (change)="pick(kind)"
             />
             <span class="min-w-0">
-              <span class="font-medium">{{ kind.name }}</span>
+              <span class="font-medium">{{ kind.name | local }}</span>
               <span class="text-muted block text-sm">{{ facts(kind) }}</span>
               @if (kind.id === store.kind()?.id) {
-                <span class="mt-1 block text-sm text-pretty">{{ kind.text }}</span>
+                <span class="mt-1 block text-sm text-pretty">{{ kind.text | local }}</span>
               }
             </span>
           </label>
@@ -43,6 +45,7 @@ export class GamePicker {
   protected readonly store = inject(RoomStore);
 
   protected readonly icon = LucideJoystick;
+  private readonly i18n = inject(I18n);
 
   /** A server may offer games that are newer than this page. */
   protected readonly kinds = computed(() =>
@@ -50,8 +53,8 @@ export class GamePicker {
   );
 
   protected facts(kind: Kind): string {
-    const people = `${kind.min} bis ${kind.max} Personen`;
-    return kind.led ? `${people} und eine Spielleitung` : `${people}, ohne Spielleitung`;
+    const key = kind.led ? 'room.lobby.gamePicker.led' : 'room.lobby.gamePicker.free';
+    return this.i18n.t(key, { min: kind.min, max: kind.max });
   }
 
   protected pick(kind: Kind): void {

@@ -1,4 +1,5 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { I18n, Text } from './i18n';
 import { Kind, Person, ServerMessage, TableCommand, TableState } from './protocol';
 import { RoomRef, roomPath, roomUrl } from './sessions';
 
@@ -11,12 +12,14 @@ const MAX_RETRY_MS = 10_000;
 /** The live state of one room. Provided by the room page, so it ends with it. */
 @Injectable()
 export class RoomStore implements OnDestroy {
+  private readonly i18n = inject(I18n);
+
   readonly state = signal<TableState | null>(null);
   readonly kinds = signal<Kind[]>([]);
   /** Large things a game sends only once, e.g. all roles. */
   readonly content = signal<unknown>(null);
   readonly status = signal<ConnectionStatus>('connecting');
-  readonly error = signal<string | null>(null);
+  readonly error = signal<Text | null>(null);
   readonly link = signal('');
   readonly room = signal<RoomRef | undefined>(undefined);
   /** Hides everything only you may know, e.g. while you share your screen. */
@@ -82,7 +85,7 @@ export class RoomStore implements OnDestroy {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(command));
     } else {
-      this.showError('Die Verbindung ist gerade unterbrochen.');
+      this.showError({ key: 'common.disconnected' });
     }
   }
 
@@ -94,7 +97,7 @@ export class RoomStore implements OnDestroy {
     return this.kind()?.engine === engine ? (this.state()?.game as T) : undefined;
   }
 
-  showError(message: string): void {
+  showError(message: Text): void {
     this.error.set(message);
     clearTimeout(this.errorTimer);
     this.errorTimer = setTimeout(() => this.error.set(null), 6000);
@@ -105,15 +108,18 @@ export class RoomStore implements OnDestroy {
   }
 
   name(id: string | undefined): string {
-    return this.person(id)?.name ?? 'Unbekannt';
+    return this.person(id)?.name ?? this.i18n.t('common.unknown');
   }
 
+  /** The name of a space in the language of the page. */
   spaceName(id: string | undefined): string {
     const state = this.state();
-    const name = state?.spaces.find((s) => s.id === id)?.name ?? '';
+    const name = this.i18n.local(state?.spaces.find((s) => s.id === id)?.name);
     const talk = state?.talks?.find((t) => t.space === id);
     const other = talk?.peers.find((peer) => peer !== state?.you.id);
-    return talk?.peers.includes(state?.you.id ?? '') ? `${name} mit ${this.name(other)}` : name;
+    return talk?.peers.includes(state?.you.id ?? '')
+      ? this.i18n.t('common.talkWith', { space: name, name: this.name(other) })
+      : name;
   }
 
   ngOnDestroy(): void {

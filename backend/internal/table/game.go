@@ -3,15 +3,17 @@ package table
 import (
 	"encoding/json"
 	"time"
+
+	"lyingcircles.com/internal/text"
 )
 
 // Kind is a game people can pick.
 type Kind struct {
 	ID string `json:"id"`
 	// Engine tells the page which view to load. Several kinds can share one.
-	Engine string `json:"engine"`
-	Name   string `json:"name"`
-	Text   string `json:"text"`
+	Engine string    `json:"engine"`
+	Name   text.Text `json:"name"`
+	Text   text.Text `json:"text"`
 	// Min and Max are the number of players. In a led game they are advice.
 	Min int `json:"min"`
 	Max int `json:"max"`
@@ -72,7 +74,7 @@ func (Base) Moved(*Person)                  {}
 func (Base) Sees(_, _ *Person) bool         { return true }
 func (Base) Demoted()                       {}
 func (Base) Reset()                         {}
-func (Base) CanJoin() bool { return false }
+func (Base) CanJoin() bool                  { return false }
 func (Base) Joined(*Person) {
 }
 func (Base) DefaultComm() Comm {
@@ -88,6 +90,6 @@ func (Base) DefaultComm() Comm {
 }
 func (Base) CommState() CommState { return CommState{Day: true, Free: true} }
 func (Base) Deadline() time.Time  { return time.Time{} }
-func (Base) Expire()                        {}
-func (Base) Waiting() []string              { return nil }
-func (Base) Skip(*Person) error             { return ErrPhase }
+func (Base) Expire()              {}
+func (Base) Waiting() []string    { return nil }
+func (Base) Skip(*Person) error   { return ErrPhase }

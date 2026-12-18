@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface Result {
   title: string;
@@ -8,10 +9,13 @@ export interface Result {
 /** What has happened so far, e.g. how the votes went. */
 @Component({
   selector: 'app-results',
+  imports: [TranslatePipe],
   template: `
     @if (results().length) {
       <section class="panel" aria-labelledby="results-title">
-        <h2 id="results-title" class="panel-title">{{ title() }}</h2>
+        <h2 id="results-title" class="panel-title">
+          {{ title() ?? ('room.results.votes' | translate) }}
+        </h2>
         <ul class="space-y-2">
           @for (result of results(); track $index) {
             <li>
@@ -28,6 +32,7 @@ export interface Result {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Results {
-  readonly title = input('Abstimmungen');
+  /** Votes by default. */
+  readonly title = input<string>();
   readonly results = input.required<Result[]>();
 }

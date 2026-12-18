@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
 
 /** Where everybody is, and the ways to go somewhere else. Talks have a list of their own. */
 @Component({
   selector: 'app-spaces',
+  imports: [TranslatePipe],
   template: `
     <section class="panel" aria-labelledby="spaces-title">
-      <h2 id="spaces-title" class="panel-title">Räume</h2>
+      <h2 id="spaces-title" class="panel-title">{{ 'room.spaces.title' | translate }}</h2>
       @if (confined(); as reason) {
         <p class="text-muted mb-3 text-sm text-pretty">{{ reason }}</p>
       }
@@ -21,7 +24,9 @@ import { RoomStore } from '../core/room-store';
               [disabled]="!space.canEnter && !space.here"
               (click)="enter(space.id)"
             >
-              <span>{{ space.name }}{{ space.locked ? ' (verschlossen)' : '' }}</span>
+              <span
+                >{{ space.name }}{{ space.locked ? ('room.spaces.locked' | translate) : '' }}</span
+              >
               @if (space.people) {
                 <span class="text-muted max-w-full truncate text-sm font-normal">{{
                   space.people
@@ -32,10 +37,13 @@ import { RoomStore } from '../core/room-store';
               <button
                 type="button"
                 class="btn btn-quiet text-sm"
-                [attr.aria-label]="space.name + (space.locked ? ' aufschließen' : ' abschließen')"
+                [attr.aria-label]="
+                  (space.locked ? 'room.spaces.unlockOne' : 'room.spaces.lockOne')
+                    | translate: { space: space.name }
+                "
                 (click)="lock(space.id, !space.locked)"
               >
-                {{ space.locked ? 'Aufschließen' : 'Abschließen' }}
+                {{ (space.locked ? 'room.spaces.unlock' : 'room.spaces.lock') | translate }}
               </button>
             }
           </li>
@@ -47,6 +55,7 @@ import { RoomStore } from '../core/room-store';
 })
 export class Spaces {
   private readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
 
   /** Why you have to stay where you are, if that is so. */
   readonly confined = input<string | null>(null);
@@ -62,6 +71,7 @@ export class Spaces {
       const here = state.you.space === space.id;
       return {
         ...space,
+        name: this.i18n.local(space.name),
         here,
         canEnter: you.leads || (!this.confined() && !space.locked),
         canLock: !space.open && (here || you.leads),

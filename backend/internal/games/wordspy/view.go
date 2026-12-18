@@ -1,17 +1,26 @@
 package wordspy
 
-import "lyingcircles.com/internal/table"
+import (
+	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
+)
+
+// TopicView is a topic as hosts pick it in the lobby.
+type TopicView struct {
+	ID   string    `json:"id"`
+	Name text.Text `json:"name"`
+}
 
 type View struct {
 	// Topics can be picked in the lobby; an empty Topic stands for any.
-	Topics []string `json:"topics,omitempty"`
-	Topic  string   `json:"topic"`
+	Topics []TopicView `json:"topics,omitempty"`
+	Topic  string      `json:"topic"`
 
-	Phase Phase  `json:"phase,omitempty"`
-	Round int    `json:"round"`
-	Theme string `json:"theme,omitempty"`
+	Phase Phase     `json:"phase,omitempty"`
+	Round int       `json:"round"`
+	Theme text.Text `json:"theme,omitzero"`
 	// Word is empty for spies until the end.
-	Word string `json:"word,omitempty"`
+	Word text.Text `json:"word,omitzero"`
 	// Spy tells whether the viewer is one. Spies do not know each other.
 	Spy bool `json:"spy"`
 	// Spies is how many there were at the start.
@@ -25,10 +34,10 @@ type View struct {
 	Vote    string   `json:"vote,omitempty"`
 	Results []result `json:"results,omitempty"`
 	// Caught is the spy who may guess. Only they see the options.
-	Caught  string   `json:"caught,omitempty"`
-	Options []string `json:"options,omitempty"`
+	Caught  string      `json:"caught,omitempty"`
+	Options []text.Text `json:"options,omitempty"`
 	// Guess is the last word a spy has guessed.
-	Guess string `json:"guess,omitempty"`
+	Guess text.Text `json:"guess,omitzero"`
 
 	Winner string `json:"winner,omitempty"`
 	// AllSpies is only known at the end.
@@ -40,7 +49,7 @@ func (g *Game) View(viewer *table.Person) any {
 	stage := g.table.Stage()
 	if stage == table.Lobby {
 		for _, t := range topics {
-			v.Topics = append(v.Topics, t.Name)
+			v.Topics = append(v.Topics, TopicView{ID: t.ID, Name: t.Name})
 		}
 		return v
 	}

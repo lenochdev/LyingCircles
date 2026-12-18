@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
 
 /** Starts and ends games that the server leads. Goes in the foot of the settings. */
 @Component({
   selector: 'app-host-panel',
+  imports: [TranslatePipe],
   template: `
     @switch (store.state()?.stage) {
       @case ('lobby') {
@@ -16,17 +19,17 @@ import { RoomStore } from '../core/room-store';
           [disabled]="!!problem()"
           (click)="store.send({ type: 'start' })"
         >
-          Partie beginnen
+          {{ 'room.hostPanel.start' | translate }}
         </button>
       }
       @case ('running') {
         <details>
-          <summary class="text-muted">Partie abbrechen</summary>
+          <summary class="text-muted">{{ 'room.hostPanel.abort' | translate }}</summary>
           <p class="text-muted my-2 text-sm text-pretty">
-            Alle kommen zurück in den Warteraum, niemand gewinnt.
+            {{ 'room.hostPanel.abortHint' | translate }}
           </p>
           <button type="button" class="btn w-full" (click)="store.send({ type: 'reset' })">
-            Jetzt abbrechen
+            {{ 'room.hostPanel.abortNow' | translate }}
           </button>
         </details>
       }
@@ -39,10 +42,10 @@ import { RoomStore } from '../core/room-store';
             popovertargetaction="hide"
             (click)="again()"
           >
-            Noch eine Partie
+            {{ 'room.hostPanel.again' | translate }}
           </button>
           <button type="button" class="btn" (click)="store.send({ type: 'reset' })">
-            Zurück in den Warteraum
+            {{ 'room.hostPanel.back' | translate }}
           </button>
         </div>
       }
@@ -53,14 +56,16 @@ import { RoomStore } from '../core/room-store';
 })
 export class HostPanel {
   protected readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
 
   /** Why the game cannot start yet. */
   protected readonly problem = computed(() => {
     const kind = this.store.kind();
     const players = this.store.players().length;
     if (!kind) return '';
-    if (players < kind.min) return `Ihr seid ${players}, nötig sind mindestens ${kind.min}.`;
-    if (players > kind.max) return `Ihr seid ${players}, möglich sind höchstens ${kind.max}.`;
+    if (players < kind.min) return this.i18n.t('room.hostPanel.tooFew', { players, min: kind.min });
+    if (players > kind.max)
+      return this.i18n.t('room.hostPanel.tooMany', { players, max: kind.max });
     return '';
   });
 

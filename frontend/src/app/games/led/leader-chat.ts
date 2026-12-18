@@ -6,6 +6,8 @@ import {
   input,
   linkedSignal,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Contacts } from '../../room/contact/contacts';
 import { ConversationList, Entry } from '../../room/contact/conversation-list';
@@ -26,7 +28,7 @@ interface Chat extends Entry {
 /** For leaders: the chats with the players, with each other and between the players. */
 @Component({
   selector: 'app-leader-chat',
-  imports: [ConversationList, Dock, Messages, Thread],
+  imports: [ConversationList, Dock, Messages, Thread, TranslatePipe],
   template: `
     <app-dock title="Chat" [unread]="unread()">
       <app-conversation-list
@@ -48,7 +50,7 @@ interface Chat extends Entry {
           />
         }
       } @else {
-        <p class="text-pretty">Wähle im Kreis jemanden, um zu schreiben.</p>
+        <p class="text-pretty">{{ 'games.led.leaderChat.pick' | translate }}</p>
       }
       <p class="text-muted text-sm text-pretty">{{ note() }}</p>
     </app-dock>
@@ -59,6 +61,7 @@ interface Chat extends Entry {
 export class LeaderChat {
   private readonly store = inject(RoomStore);
   private readonly led = inject(Led);
+  private readonly i18n = inject(I18n);
   protected readonly contacts = inject(Contacts);
 
   /** The id of the person you have selected in the circle. */
@@ -84,7 +87,7 @@ export class LeaderChat {
       partner,
       name: partner
         ? this.store.name(partner)
-        : peers.map((peer) => this.store.name(peer)).join(' und '),
+        : peers.map((peer) => this.store.name(peer)).join(this.i18n.t('games.led.leaderChat.and')),
       unread,
     }));
     const silent = leaders.filter(({ id }) => !chats.some((chat) => chat.id === id));
@@ -106,20 +109,21 @@ export class LeaderChat {
     const entry = this.entry();
     // If you only read along, the first person is on the left.
     const left = entry?.partner ?? this.messages().at(0)?.from;
+    const lang = this.i18n.lang();
     return this.messages().map((message) => ({
       text: message.text,
       own: message.from !== left,
       caption: entry?.partner
-        ? clockTime(message.at)
-        : `${this.store.name(message.from)}, ${clockTime(message.at)}`,
+        ? clockTime(message.at, lang)
+        : `${this.store.name(message.from)}, ${clockTime(message.at, lang)}`,
     }));
   });
   protected readonly note = computed(() => {
     const comm = this.contacts.comm();
     if ((comm?.playerChat ?? 'none') === 'none') return '';
-    return comm?.leaderSeesChat
-      ? 'Du liest mit, was sich die Mitspielenden schreiben. Das wissen sie.'
-      : 'Was sich die Mitspielenden schreiben, siehst du nicht.';
+    return this.i18n.t(
+      comm?.leaderSeesChat ? 'games.led.leaderChat.readAlong' : 'games.led.leaderChat.hidden',
+    );
   });
 
   protected markRead(): void {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LucideCheck, LucideHand, LucideHourglass } from '@lucide/angular';
+import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
@@ -131,6 +132,7 @@ import { isCounted, nextSeat } from './votes';
 export class LedGame {
   protected readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
+  private readonly i18n = inject(I18n);
 
   protected readonly selected = signal<string | null>(null);
   protected readonly selectedPlayer = computed(() => this.led.player(this.selected() ?? undefined));
@@ -140,7 +142,15 @@ export class LedGame {
     const hands = new Set(vote?.hands);
     const next = vote && nextSeat(vote);
     const voters = new Set(this.led.poll()?.voters);
-    const words = this.led.set()?.words;
+    const words = this.led.words();
+    const t = {
+      handUp: this.i18n.t('games.led.ledGame.handUp'),
+      nextCounted: this.i18n.t('games.led.ledGame.nextCounted'),
+      counted: this.i18n.t('games.led.ledGame.counted'),
+      voted: this.i18n.t('games.led.ledGame.voted'),
+      exiled: this.i18n.t('games.led.ledGame.exiled'),
+      travelling: this.i18n.t('games.led.ledGame.travelling'),
+    };
     return (person: Person): SeatInfo => {
       const player = this.led.player(person.id);
       const role = this.led.role(player?.role);
@@ -151,20 +161,22 @@ export class LedGame {
         lit: alive,
         status: [
           (alive ? words?.alive : words?.dead) ?? '',
-          raised ? 'Hand gehoben' : '',
-          next === person.id ? 'wird als Nächstes gezählt' : '',
-          vote && isCounted(vote, person.id) ? 'schon gezählt' : '',
-          voters.has(person.id) ? 'hat gewählt' : '',
-          role && side ? `gehört zu: ${this.led.sideName(side)}` : '',
+          raised ? t.handUp : '',
+          next === person.id ? t.nextCounted : '',
+          vote && isCounted(vote, person.id) ? t.counted : '',
+          voters.has(person.id) ? t.voted : '',
+          role && side
+            ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
+            : '',
         ],
         badges: [
           ...(raised ? [LucideHand] : voters.has(person.id) ? [LucideCheck] : []),
           ...(next === person.id ? [LucideHourglass] : []),
         ],
-        label: role?.name,
+        label: this.led.roleName(role?.id),
         tone: role && side,
         note: [
-          player?.exiled ? 'im Exil' : player?.traveller ? 'auf Reisen' : '',
+          player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
           ...(player?.markers ?? []).map((marker) => marker.text),
         ]
           .filter(Boolean)
@@ -176,15 +188,11 @@ export class LedGame {
 
   protected readonly confined = computed(() => {
     if (this.store.isLeader()) return null;
-    if (this.led.state()?.phase === 'night') {
-      return 'Nachts bleibst du für dich, bis dich die Spielleitung besucht.';
-    }
+    if (this.led.state()?.phase === 'night') return this.i18n.t('games.led.ledGame.night');
     if (this.led.state()?.nominationsOpen || this.led.vote() || this.led.poll()) {
-      return 'Während der Abstimmung bleiben alle zusammen.';
+      return this.i18n.t('games.led.ledGame.vote');
     }
-    if (this.led.state()?.talksLocked) {
-      return 'Die Spielleitung hält gerade alle zusammen.';
-    }
+    if (this.led.state()?.talksLocked) return this.i18n.t('games.led.ledGame.locked');
     return null;
   });
 }

@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 
 /** A question whose answers are not people, so that they are not in the circle. */
 @Component({
   selector: 'app-question-card',
+  imports: [TranslatePipe],
   template: `
     @if (led.ownAnswers()) {
       <section class="panel" aria-labelledby="question-title">
@@ -27,7 +29,7 @@ import { Led } from './led';
         </ul>
         @if (led.state()?.mayVote) {
           <p class="text-muted mt-2 text-sm text-pretty">
-            Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück.
+            {{ 'games.led.questionCard.secret' | translate }}
           </p>
         }
       </section>

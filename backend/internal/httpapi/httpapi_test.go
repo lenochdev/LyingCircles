@@ -54,8 +54,9 @@ func post(t *testing.T, url, token string, in, out any) int {
 
 // message is what a client understands of a serverMessage.
 type message struct {
-	Type, Message string
-	State         *struct {
+	Type    string
+	Message struct{ Key string }
+	State   *struct {
 		You struct {
 			ID    string
 			Leads bool
@@ -136,7 +137,7 @@ func TestRoomFlow(t *testing.T) {
 	adaID := st.State.Seats[0]
 
 	a.send(map[string]any{"type": "start"})
-	if m := a.until(func(m message) bool { return m.Type == "error" }); m.Message == "" {
+	if m := a.until(func(m message) bool { return m.Type == "error" }); !strings.HasPrefix(m.Message.Key, "server.table.") {
 		t.Error("a player must not start the game")
 	}
 
@@ -213,7 +214,7 @@ func TestStaticFallback(t *testing.T) {
 func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	srv := newServer(t)
 
-	res, err := http.Get(srv.URL + "/api/botc/catalog?lang=de&team=fabled")
+	res, err := http.Get(srv.URL + "/api/botc/catalog?team=fabled")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,9 +224,9 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	}
 	var cat struct {
 		Roles []struct {
-			ID    string `json:"id"`
-			Name  string `json:"name"`
-			Group string `json:"group"`
+			ID    string                  `json:"id"`
+			Name  struct{ En, De string } `json:"name"`
+			Group string                  `json:"group"`
 		} `json:"roles"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&cat); err != nil {
@@ -237,6 +238,9 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	for _, r := range cat.Roles {
 		if r.Group != "fabled" {
 			t.Fatalf("unexpected group %q for %q", r.Group, r.ID)
+		}
+		if r.Name.En == "" || r.Name.De == "" {
+			t.Errorf("%q has no name in both languages: %+v", r.ID, r.Name)
 		}
 	}
 
@@ -255,7 +259,7 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	}
 
 	script := json.RawMessage(`["washerwoman","imp"]`)
-	lc.send(map[string]any{"type": "setRoleset", "set": script, "lang": "de"})
+	lc.send(map[string]any{"type": "setRoleset", "set": script})
 	lc.until(func(m message) bool { return len(m.Content) > 0 && strings.Contains(string(m.Content), "washerwoman") })
 
 	lc.send(map[string]any{"type": "assign", "target": adaID, "role": "washerwoman"})

@@ -1,16 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Council, DECREES } from './council';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
+import { Council } from './council';
 import { Decree } from './protocol';
 
 /** The decrees only you can see, and what you decide about them. */
 @Component({
   selector: 'app-hand',
+  imports: [TranslatePipe],
   template: `
     @if (game.state(); as state) {
       @if (state.hand; as hand) {
         <section class="panel" aria-labelledby="hand-title">
           <h2 id="hand-title" class="panel-title">
-            {{ state.phase === 'discard' ? 'Welcher Erlass fällt weg?' : title() }}
+            {{
+              state.phase === 'discard' ? ('games.council.hand.discardTitle' | translate) : title()
+            }}
           </h2>
           <div class="flex gap-2">
             @for (decree of hand; track $index) {
@@ -23,23 +28,23 @@ import { Decree } from './protocol';
                 [attr.aria-label]="label(decree, $index)"
                 (click)="choose($index)"
               >
-                {{ names[decree] }}
+                {{ game.decreeName(decree) }}
               </button>
             }
           </div>
           @if (state.canVeto) {
             <button type="button" class="btn mt-2 w-full" (click)="game.send({ type: 'veto' })">
-              Veto vorschlagen
+              {{ 'games.council.hand.proposeVeto' | translate }}
             </button>
           }
         </section>
       } @else if (state.next; as next) {
         <section class="panel" aria-labelledby="next-title">
-          <h2 id="next-title" class="panel-title">Die nächsten drei Erlasse</h2>
+          <h2 id="next-title" class="panel-title">{{ 'games.council.hand.next' | translate }}</h2>
           <ol class="list-decimal pl-5">
             @for (decree of next; track $index) {
               <li [class.text-good]="decree === 'light'" [class.text-evil]="decree === 'fog'">
-                {{ names[decree] }}
+                {{ game.decreeName(decree) }}
               </li>
             }
           </ol>
@@ -48,26 +53,26 @@ import { Decree } from './protocol';
             class="btn btn-primary mt-3 w-full"
             (click)="game.send({ type: 'use' })"
           >
-            Gemerkt
+            {{ 'games.council.hand.noted' | translate }}
           </button>
         </section>
       } @else if (state.phase === 'veto' && game.isChair()) {
         <section class="panel" aria-labelledby="veto-title">
-          <h2 id="veto-title" class="panel-title">Stimmst du dem Veto zu?</h2>
+          <h2 id="veto-title" class="panel-title">{{ 'games.council.hand.agree' | translate }}</h2>
           <div class="flex gap-2">
             <button
               type="button"
               class="btn flex-1"
               (click)="game.send({ type: 'answer', on: true })"
             >
-              Beide verwerfen
+              {{ 'games.council.hand.dropBoth' | translate }}
             </button>
             <button
               type="button"
               class="btn flex-1"
               (click)="game.send({ type: 'answer', on: false })"
             >
-              Ablehnen
+              {{ 'games.council.hand.refuse' | translate }}
             </button>
           </div>
         </section>
@@ -79,16 +84,21 @@ import { Decree } from './protocol';
 export class Hand {
   protected readonly game = inject(Council);
 
-  protected readonly names = DECREES;
+  private readonly i18n = inject(I18n);
   protected readonly title = computed(() =>
-    this.game.state()?.phase === 'veto'
-      ? 'Der Vorsitz entscheidet über das Veto'
-      : 'Welcher Erlass tritt in Kraft?',
+    this.i18n.t(
+      this.game.state()?.phase === 'veto'
+        ? 'games.council.hand.chairDecides'
+        : 'games.council.hand.enactTitle',
+    ),
   );
 
   protected label(decree: Decree, index: number): string {
-    const verb = this.game.state()?.phase === 'discard' ? 'weglegen' : 'in Kraft setzen';
-    return `${index + 1}. Erlass, ${DECREES[decree]}, ${verb}`;
+    return this.i18n.t('games.council.hand.label', {
+      n: index + 1,
+      decree: this.game.decreeName(decree),
+      phase: this.game.state()?.phase === 'discard' ? 'discard' : 'enact',
+    });
   }
 
   protected choose(index: number): void {

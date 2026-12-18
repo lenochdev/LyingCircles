@@ -6,6 +6,8 @@ import {
   linkedSignal,
   output,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n, Text } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 import { NightMeeting } from './night-meeting';
@@ -30,10 +32,10 @@ interface Entry {
 /** Who wakes up tonight, in order, plus what the leader needs to know for it. */
 @Component({
   selector: 'app-night-list',
-  imports: [NightMeeting],
+  imports: [NightMeeting, TranslatePipe],
   template: `
     <section class="panel" aria-labelledby="night-title">
-      <h2 id="night-title" class="panel-title">Ablauf der Nacht</h2>
+      <h2 id="night-title" class="panel-title">{{ 'games.led.nightList.title' | translate }}</h2>
       <ol class="space-y-3">
         @for (entry of entries(); track entry.id) {
           <li class="flex items-start gap-3">
@@ -41,14 +43,16 @@ interface Entry {
               type="checkbox"
               class="accent-lamp mt-1 size-5 shrink-0"
               [checked]="done().has(entry.id)"
-              [attr.aria-label]="(entry.who ?? entry.title) + ' erledigt'"
+              [attr.aria-label]="
+                'games.led.nightList.done' | translate: { what: entry.who ?? entry.title }
+              "
               (change)="check(entry.id)"
             />
             <div class="min-w-0 flex-1">
               <p class="font-medium">
                 {{ entry.title }}{{ entry.who ? ': ' + entry.who : '' }}
                 @if (entry.out) {
-                  <span class="text-muted font-normal">({{ led.set()?.words?.dead }})</span>
+                  <span class="text-muted font-normal">({{ led.words()?.dead }})</span>
                 }
               </p>
               @for (text of entry.texts; track $index) {
@@ -62,29 +66,37 @@ interface Entry {
               <button
                 type="button"
                 class="btn text-sm"
-                [attr.aria-label]="entry.title + (entry.awake ? ' schlafen lassen' : ' wecken')"
+                [attr.aria-label]="
+                  (entry.awake ? 'games.led.nightList.sleepFor' : 'games.led.nightList.wakeFor')
+                    | translate: { what: entry.title }
+                "
                 (click)="led.send({ type: entry.awake ? 'sleep' : 'wake', group })"
               >
-                {{ entry.awake ? 'Schlafen lassen' : 'Wecken' }}
+                {{
+                  (entry.awake ? 'games.led.nightList.sleep' : 'games.led.nightList.wake')
+                    | translate
+                }}
               </button>
             } @else if (entry.player; as player) {
               <button
                 type="button"
                 class="btn text-sm"
-                [attr.aria-label]="player.name + ' besuchen'"
+                [attr.aria-label]="
+                  'games.led.nightList.visitFor' | translate: { name: player.name }
+                "
                 (click)="visit(player)"
               >
-                Besuchen
+                {{ 'games.led.nightList.visit' | translate }}
               </button>
             }
           </li>
         } @empty {
-          <li class="text-muted">Heute Nacht wacht niemand auf.</li>
+          <li class="text-muted">{{ 'games.led.nightList.nobody' | translate }}</li>
         }
       </ol>
       <app-night-meeting />
       @if (visits().length) {
-        <h3 class="mt-4 font-semibold">Heute in den Räumen</h3>
+        <h3 class="mt-4 font-semibold">{{ 'games.led.nightList.rooms' | translate }}</h3>
         <dl class="text-sm">
           @for (visit of visits(); track visit.space) {
             <div class="mt-1">
@@ -101,6 +113,7 @@ interface Entry {
 export class NightList {
   private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
+  private readonly i18n = inject(I18n);
 
   readonly picked = output<string>();
 
@@ -140,9 +153,14 @@ export class NightList {
     return (this.first() ? thing?.firstNight : thing?.otherNights) ?? 0;
   }
 
+  private local(text: Text | undefined): string {
+    return this.i18n.local(text);
+  }
+
   /** What the leader has to think of for a role tonight. */
   private hints(role: Role): string[] {
-    return notes(role.hint, this.first() ? role.firstNightReminder : role.otherNightReminder);
+    const reminder = this.first() ? role.firstNightReminder : role.otherNightReminder;
+    return notes(this.local(role.hint), this.local(reminder));
   }
 
   private steps(): Entry[] {
@@ -152,14 +170,14 @@ export class NightList {
       .map((step) => ({
         id: 'step-' + step.id,
         order: this.order(step),
-        title: step.name,
+        title: this.local(step.name),
         out: false,
         texts: [],
-        hints: notes(this.first() ? step.firstHint : step.otherHint),
+        hints: notes(this.local(this.first() ? step.firstHint : step.otherHint)),
       }));
   }
 
-  private den(role: Role | undefined): string | undefined {
+  private den(role: Role | undefined): Text | undefined {
     return this.led.set()?.groups.find((group) => group.id === role?.group)?.den;
   }
 
@@ -172,10 +190,16 @@ export class NightList {
       return {
         id: player.id,
         order,
-        title: role === actual ? role.name : `${actual.name} (glaubt: ${role.name})`,
+        title:
+          role === actual
+            ? this.local(role.name)
+            : this.i18n.t('games.led.nightList.believes', {
+                actual: this.local(actual.name),
+                shown: this.local(role.name),
+              }),
         who: player.name,
         out: !player.alive,
-        texts: [role.ability],
+        texts: [this.local(role.ability)],
         hints: this.hints(role),
         player,
       };
@@ -196,11 +220,13 @@ export class NightList {
       return {
         id: DEN_PREFIX + group.id,
         order,
-        title: group.name,
+        title: this.local(group.name),
         who: members.map((player) => player.name).join(', '),
         out: false,
-        texts: roles.map((role) => `${role.name}: ${role.ability}`),
-        hints: roles.flatMap((role) => this.hints(role).map((hint) => `${role.name}: ${hint}`)),
+        texts: roles.map((role) => `${this.local(role.name)}: ${this.local(role.ability)}`),
+        hints: roles.flatMap((role) =>
+          this.hints(role).map((hint) => `${this.local(role.name)}: ${hint}`),
+        ),
         group: group.id,
         awake: members.some((player) => player.space === DEN_PREFIX + group.id),
       };

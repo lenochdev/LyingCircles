@@ -1,25 +1,54 @@
 {
   "id": "mafia",
-  "name": "Mafia",
-  "text": "Wie Werwölfe, aber in der Großstadt: Tagsüber könnt ihr euch in Hinterzimmer zurückziehen, Absprachen treffen und Deals aushandeln.",
-  "intro": "Die Mafia hat die Stadt unterwandert. Jede Nacht trifft sie sich und lässt eine Person verschwinden. Am Tag verhandelt ihr, auch unter vier Augen, und wählt jemanden, der die Stadt verlassen muss. Die Stadt gewinnt, wenn niemand von der Mafia übrig ist. Die Mafia gewinnt, sobald es mindestens so viele sind wie alle anderen.",
+  "name": { "en": "Mafia", "de": "Mafia" },
+  "text": {
+    "en": "Like Werewolves, but in the big city: by day you can withdraw into back rooms, make arrangements and strike deals.",
+    "de": "Wie Werwölfe, aber in der Großstadt: Tagsüber könnt ihr euch in Hinterzimmer zurückziehen, Absprachen treffen und Deals aushandeln."
+  },
+  "intro": {
+    "en": "The mafia has infiltrated the city. Each night it meets and makes a person disappear. By day you negotiate, also in private, and choose someone who has to leave the city. The city wins when nobody of the mafia is left. The mafia wins as soon as they are at least as many as everybody else.",
+    "de": "Die Mafia hat die Stadt unterwandert. Jede Nacht trifft sie sich und lässt eine Person verschwinden. Am Tag verhandelt ihr, auch unter vier Augen, und wählt jemanden, der die Stadt verlassen muss. Die Stadt gewinnt, wenn niemand von der Mafia übrig ist. Die Mafia gewinnt, sobald es mindestens so viele sind wie alle anderen."
+  },
   "words": {
-    "hall": "Rathaus",
-    "rooms": ["Billardsalon", "Hafenkneipe", "Friseurladen", "Tiefgarage", "Oper", "Hotelbar"],
-    "chamber": "Wohnung",
-    "alive": "in der Stadt",
-    "dead": "ausgeschieden",
-    "kill": "Ausscheiden lassen",
-    "revive": "Zurückholen",
-    "banish": "ausweisen",
-    "banished": "ausgewiesen"
+    "hall": { "en": "City Hall", "de": "Rathaus" },
+    "rooms": [
+      { "en": "Pool Hall", "de": "Billardsalon" },
+      { "en": "Dockside Pub", "de": "Hafenkneipe" },
+      { "en": "Barbershop", "de": "Friseurladen" },
+      { "en": "Parking Garage", "de": "Tiefgarage" },
+      { "en": "Opera", "de": "Oper" },
+      { "en": "Hotel Bar", "de": "Hotelbar" }
+    ],
+    "chamber": { "en": "Apartment", "de": "Wohnung" },
+    "alive": { "en": "in the city", "de": "in der Stadt" },
+    "dead": { "en": "out", "de": "ausgeschieden" },
+    "kill": { "en": "Eliminate", "de": "Ausscheiden lassen" },
+    "revive": { "en": "Bring back", "de": "Zurückholen" },
+    "banish": { "en": "expel", "de": "ausweisen" },
+    "banished": { "en": "expelled", "de": "ausgewiesen" }
   },
   "rules": { "vote": "ballot", "ghostVote": false, "reveal": true, "talks": true },
-  "sides": { "good": "Stadt", "evil": "Mafia" },
+  "sides": {
+    "good": { "en": "City", "de": "Stadt" },
+    "evil": { "en": "Mafia", "de": "Mafia" }
+  },
   "groups": [
-    { "id": "ermittelnde", "name": "Ermittelnde", "side": "good" },
-    { "id": "buerger", "name": "Bürgerschaft", "side": "good" },
-    { "id": "mafia", "name": "Mafia", "side": "evil", "den": "Hinterzimmer" }
+    {
+      "id": "ermittelnde",
+      "name": { "en": "Investigators", "de": "Ermittelnde" },
+      "side": "good"
+    },
+    {
+      "id": "buerger",
+      "name": { "en": "Citizens", "de": "Bürgerschaft" },
+      "side": "good"
+    },
+    {
+      "id": "mafia",
+      "name": { "en": "Mafia", "de": "Mafia" },
+      "side": "evil",
+      "den": { "en": "Back Room", "de": "Hinterzimmer" }
+    }
   ],
   "setup": {
     "6": { "ermittelnde": 2, "buerger": 3, "mafia": 1 },
@@ -40,60 +69,160 @@
   },
   "roles": [
     {
-      "id": "kommissarin", "name": "Kommissarin", "group": "ermittelnde", "firstNight": 40, "otherNights": 40,
-      "ability": "Überprüfe jede Nacht eine Person. Du erfährst, ob sie zur Mafia gehört."
+      "id": "kommissarin",
+      "name": { "en": "Inspector", "de": "Kommissarin" },
+      "group": "ermittelnde",
+      "firstNight": 40,
+      "otherNights": 40,
+      "ability": {
+        "en": "Each night, check a person. You learn whether they belong to the mafia.",
+        "de": "Überprüfe jede Nacht eine Person. Du erfährst, ob sie zur Mafia gehört."
+      }
     },
     {
-      "id": "aerztin", "name": "Ärztin", "group": "ermittelnde", "firstNight": 10, "otherNights": 10,
-      "ability": "Wache jede Nacht bei einer Person. Die Mafia kann sie in dieser Nacht nicht verschwinden lassen. Dich selbst kannst du nur einmal schützen."
+      "id": "aerztin",
+      "name": { "en": "Doctor", "de": "Ärztin" },
+      "group": "ermittelnde",
+      "firstNight": 10,
+      "otherNights": 10,
+      "ability": {
+        "en": "Each night, watch over a person. The mafia cannot make them disappear that night. You can protect yourself only once.",
+        "de": "Wache jede Nacht bei einer Person. Die Mafia kann sie in dieser Nacht nicht verschwinden lassen. Dich selbst kannst du nur einmal schützen."
+      }
     },
     {
-      "id": "leibwaechter", "name": "Leibwächter", "group": "ermittelnde", "firstNight": 11, "otherNights": 11,
-      "ability": "Begleite jede Nacht eine andere Person. Trifft es sie, scheidest du an ihrer Stelle aus."
+      "id": "leibwaechter",
+      "name": { "en": "Bodyguard", "de": "Leibwächter" },
+      "group": "ermittelnde",
+      "firstNight": 11,
+      "otherNights": 11,
+      "ability": {
+        "en": "Each night, go with another person. If they are hit, you go out in their place.",
+        "de": "Begleite jede Nacht eine andere Person. Trifft es sie, scheidest du an ihrer Stelle aus."
+      }
     },
     {
-      "id": "reporterin", "name": "Reporterin", "group": "ermittelnde", "firstNight": 45, "otherNights": 45,
-      "ability": "Einmal pro Partie, nachts: Nenne eine Person. Am Morgen erfahren alle ihre Rolle.",
-      "hint": "Lies die Schlagzeile vor, bevor die Verhandlung beginnt."
+      "id": "reporterin",
+      "name": { "en": "Reporter", "de": "Reporterin" },
+      "group": "ermittelnde",
+      "firstNight": 45,
+      "otherNights": 45,
+      "ability": {
+        "en": "Once per game, at night: Name a person. In the morning, everybody learns their role.",
+        "de": "Einmal pro Partie, nachts: Nenne eine Person. Am Morgen erfahren alle ihre Rolle."
+      },
+      "hint": {
+        "en": "Read out the headline before the negotiations begin.",
+        "de": "Lies die Schlagzeile vor, bevor die Verhandlung beginnt."
+      }
     },
     {
-      "id": "zeugin", "name": "Zeugin", "group": "ermittelnde", "firstNight": 46,
-      "ability": "In der ersten Nacht erfährst du den Namen einer Person, die zur Stadt gehört."
+      "id": "zeugin",
+      "name": { "en": "Witness", "de": "Zeugin" },
+      "group": "ermittelnde",
+      "firstNight": 46,
+      "ability": {
+        "en": "On the first night, you learn the name of a person who belongs to the city.",
+        "de": "In der ersten Nacht erfährst du den Namen einer Person, die zur Stadt gehört."
+      }
     },
     {
-      "id": "barkeeper", "name": "Barkeeper", "group": "ermittelnde", "firstNight": 5, "otherNights": 5,
-      "ability": "Spendiere jede Nacht einer anderen Person einen Drink. Ihre Fähigkeit wirkt in dieser Nacht nicht.",
-      "hint": "Trifft er jemanden von der Mafia, arbeiten die übrigen trotzdem. Ist es die letzte Person der Mafia, passiert nichts."
+      "id": "barkeeper",
+      "name": { "en": "Bartender", "de": "Barkeeper" },
+      "group": "ermittelnde",
+      "firstNight": 5,
+      "otherNights": 5,
+      "ability": {
+        "en": "Each night, buy another person a drink. Their ability does not work that night.",
+        "de": "Spendiere jede Nacht einer anderen Person einen Drink. Ihre Fähigkeit wirkt in dieser Nacht nicht."
+      },
+      "hint": {
+        "en": "If the Bartender picks someone of the mafia, the others work anyway. If it is the last person of the mafia, nothing happens.",
+        "de": "Trifft er jemanden von der Mafia, arbeiten die übrigen trotzdem. Ist es die letzte Person der Mafia, passiert nichts."
+      }
     },
     {
-      "id": "raecherin", "name": "Rächerin", "group": "ermittelnde", "firstNight": 35, "otherNights": 35,
-      "ability": "Einmal pro Partie, nachts: Lass eine Person ausscheiden. Gehörte sie zur Stadt, scheidest du in der nächsten Nacht selbst aus."
+      "id": "raecherin",
+      "name": { "en": "Avenger", "de": "Rächerin" },
+      "group": "ermittelnde",
+      "firstNight": 35,
+      "otherNights": 35,
+      "ability": {
+        "en": "Once per game, at night: Make a person go out. If they belonged to the city, you go out yourself the next night.",
+        "de": "Einmal pro Partie, nachts: Lass eine Person ausscheiden. Gehörte sie zur Stadt, scheidest du in der nächsten Nacht selbst aus."
+      }
     },
     {
-      "id": "buergermeister", "name": "Bürgermeister", "group": "ermittelnde",
-      "ability": "Einmal pro Partie darfst du dich vor dem Auszählen zu erkennen geben. Bei einem Gleichstand entscheidest dann du.",
-      "hint": "Stell bei einem Gleichstand selbst ein, wer ausscheidet."
+      "id": "buergermeister",
+      "name": { "en": "Mayor", "de": "Bürgermeister" },
+      "group": "ermittelnde",
+      "ability": {
+        "en": "Once per game, you may reveal yourself before the count. On a tie, you then decide.",
+        "de": "Einmal pro Partie darfst du dich vor dem Auszählen zu erkennen geben. Bei einem Gleichstand entscheidest dann du."
+      },
+      "hint": {
+        "en": "On a tie, set by hand who goes out.",
+        "de": "Stell bei einem Gleichstand selbst ein, wer ausscheidet."
+      }
     },
     {
-      "id": "buergerin", "name": "Bürgerin", "group": "buerger", "max": 12,
-      "ability": "Du hast keine besondere Fähigkeit, aber eine Stimme und gute Kontakte. Nutze beides."
+      "id": "buergerin",
+      "name": { "en": "Citizen", "de": "Bürgerin" },
+      "group": "buerger",
+      "max": 12,
+      "ability": {
+        "en": "You have no special ability, but you have a vote and good connections. Use both.",
+        "de": "Du hast keine besondere Fähigkeit, aber eine Stimme und gute Kontakte. Nutze beides."
+      }
     },
     {
-      "id": "mafioso", "name": "Mafioso", "group": "mafia", "max": 5, "firstNight": 20, "otherNights": 20,
-      "ability": "Du triffst dich nachts mit der Mafia. Gemeinsam wählt ihr eine Person, die verschwindet."
+      "id": "mafioso",
+      "name": { "en": "Mafioso", "de": "Mafioso" },
+      "group": "mafia",
+      "max": 5,
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You meet with the mafia at night. Together you choose a person who disappears.",
+        "de": "Du triffst dich nachts mit der Mafia. Gemeinsam wählt ihr eine Person, die verschwindet."
+      }
     },
     {
-      "id": "patin", "name": "Patin", "group": "mafia", "firstNight": 20, "otherNights": 20,
-      "ability": "Du triffst dich nachts mit der Mafia. Die Kommissarin erfährt über dich, dass du zur Stadt gehörst."
+      "id": "patin",
+      "name": { "en": "Godmother", "de": "Patin" },
+      "group": "mafia",
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You meet with the mafia at night. The Inspector learns about you that you belong to the city.",
+        "de": "Du triffst dich nachts mit der Mafia. Die Kommissarin erfährt über dich, dass du zur Stadt gehörst."
+      }
     },
     {
-      "id": "anwalt", "name": "Anwalt", "group": "mafia", "firstNight": 20, "otherNights": 20,
-      "ability": "Du triffst dich nachts mit der Mafia. Einmal pro Partie darfst du nach dem Auszählen verhindern, dass eine Person gehen muss.",
-      "hint": "Frag nach jeder Wahl, ob jemand Einspruch erhebt, ohne zu sagen, wer das könnte."
+      "id": "anwalt",
+      "name": { "en": "Lawyer", "de": "Anwalt" },
+      "group": "mafia",
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You meet with the mafia at night. Once per game, after the count, you may keep a person from having to leave.",
+        "de": "Du triffst dich nachts mit der Mafia. Einmal pro Partie darfst du nach dem Auszählen verhindern, dass eine Person gehen muss."
+      },
+      "hint": {
+        "en": "After every vote, ask whether anyone objects, without saying who could.",
+        "de": "Frag nach jeder Wahl, ob jemand Einspruch erhebt, ohne zu sagen, wer das könnte."
+      }
     },
     {
-      "id": "spitzel", "name": "Spitzel", "group": "mafia", "firstNight": 20, "otherNights": 20,
-      "ability": "Du triffst dich nachts mit der Mafia. Frag jede Nacht nach einer Person. Du erfährst, ob sie eine besondere Fähigkeit hat."
+      "id": "spitzel",
+      "name": { "en": "Informer", "de": "Spitzel" },
+      "group": "mafia",
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You meet with the mafia at night. Each night, ask about a person. You learn whether they have a special ability.",
+        "de": "Du triffst dich nachts mit der Mafia. Frag jede Nacht nach einer Person. Du erfährst, ob sie eine besondere Fähigkeit hat."
+      }
     }
   ]
 }

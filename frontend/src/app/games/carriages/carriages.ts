@@ -1,17 +1,13 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Card, CarriageId, CarriagesCommand, CarriagesState, Team } from './protocol';
-
-const TEAMS: Record<Team, string> = {
-  escort: 'Geleit',
-  sparks: 'Funken',
-  nobody: 'Blinder Passagier',
-};
 
 /** What the views of this game share. */
 @Injectable()
 export class Carriages {
   private readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
 
   readonly state = computed(() => this.store.game<CarriagesState>('carriages'));
   readonly me = computed(() => this.store.state()?.you.id ?? '');
@@ -34,14 +30,24 @@ export class Carriages {
     this.store.play(command);
   }
 
-  /** What is written on a card, as far as it is known. */
+  /** What is written on a card, as far as it is known, in the language of the page. */
   cardName(card: Card): string {
     switch (card.role) {
       case 'courier':
-        return 'Kurierin';
+        return this.i18n.t('games.carriages.carriages.courier');
       case 'igniter':
-        return 'Zündler';
+        return this.i18n.t('games.carriages.carriages.igniter');
     }
-    return TEAMS[card.team];
+    return this.teamName(card.team);
+  }
+
+  /** The name of a team in the language of the page. */
+  teamName(team: Team): string {
+    return this.i18n.t(`games.carriages.carriages.teams.${team}`);
+  }
+
+  /** The name of a carriage in the language of the page. */
+  carName(car: CarriageId): string {
+    return this.i18n.t(`games.carriages.carriages.cars.${car}`);
   }
 }

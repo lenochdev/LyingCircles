@@ -22,7 +22,6 @@ type Command struct {
 	Group          string          `json:"group"`
 	Space          string          `json:"space"`
 	Text           string          `json:"text"`
-	Lang           string          `json:"lang"`
 	On             bool            `json:"on"`
 	Public         bool            `json:"public"`
 	Clear          bool            `json:"clear"`
@@ -95,7 +94,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	}
 	switch c.Type {
 	case "setRoleset":
-		return g.setRoleset(c.Set, c.Lang)
+		return g.setRoleset(c.Set)
 	case "setRules":
 		return g.setRules(c.Rules)
 	case "deal":

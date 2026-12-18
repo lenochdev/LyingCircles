@@ -1,259 +1,289 @@
 # Lying Circles
 
-Social-Deduction-Spiele für den Browser, zum Selbsthosten: Ihr sitzt im Kreis, und einige lügen.
-Sprache und Video sind eingebaut, mit privaten Gesprächsräumen. Mitspielen geht ohne Konto, nur mit
-einem Link. Zwischen zwei Partien könnt ihr im selben Raum das Spiel wechseln.
+Social deduction games for the browser, to host yourself: you sit in a circle, and some of you lie.
+Voice and video are built in, with private rooms for talks. Playing needs no account, only a link.
+Between two games you can switch to another game in the same room.
 
-Namen, Rollen, Texte und Gestaltung sind eigenständig.
+The page is in English and German. Everybody reads it in their own language, including roles and
+words, and can switch at the top right.
 
-## Spiele
+Names, roles, texts and design are original.
 
-| Spiel                     | Worum es geht                                                           | Personen | Leitung      |
-| ------------------------- | ----------------------------------------------------------------------- | -------- | ------------ |
-| Die erloschene Sternwarte | Viele Rollen mit Fähigkeiten, private Gespräche, Nominierungen          | 5–15     | 1–2 Menschen |
-| Werwölfe                  | Nachts jagt das Rudel, tagsüber wählt das Dorf                          | 6–20     | 1–2 Menschen |
-| Mafia                     | Wie Werwölfe, dazu Absprachen in Hinterzimmern                          | 6–20     | 1–2 Menschen |
-| Wortspion                 | Alle kennen das geheime Wort, nur die Spione nicht                      | 3–20     | Server       |
-| Zwei Waggons              | Zwei Gruppen, die sich nicht hören, tauschen nach jeder Runde Leute aus | 6–20     | Server       |
-| Der Hafenrat              | Ein Rat beschließt Erlasse, eine Minderheit sabotiert ihn               | 5–14     | Server       |
+## Games
 
-Beim Hafenrat sind die Rollenzahlen für 11 bis 14 Personen noch nicht erprobt. Sie stehen in einer
-Tabelle in `backend/internal/games/council/council.go`.
+| Game                  | What it is about                                                     | People | Led by     |
+| --------------------- | -------------------------------------------------------------------- | ------ | ---------- |
+| The Unlit Observatory | Many roles with abilities, private talks, nominations                | 5–15   | 1–2 people |
+| Werewolves            | At night the pack hunts, by day the village votes                    | 6–20   | 1–2 people |
+| Mafia                 | Like Werewolves, with deals in back rooms                            | 6–20   | 1–2 people |
+| Word Spy              | Everybody knows the secret word, except the spies                    | 3–20   | the server |
+| Two Carriages         | Two groups that cannot hear each other swap people after every round | 6–20   | the server |
+| The Harbor Council    | A council passes decrees, and a minority sabotages it                | 5–14   | the server |
 
-**Mit Spielleitung:** Wer den Raum öffnet, leitet die Partie, kennt alle Rollen und spielt nicht mit. Eine
-zweite Person lässt sich dazuholen. Fähigkeiten setzt das System nicht selbst um, das macht die
-Spielleitung. Wen sie nachts ausscheiden lässt, sehen die anderen erst am Morgen.
+For The Harbor Council, the role counts for 11 to 14 people have not been tried yet. They are in a
+table in `backend/internal/games/council/council.go`.
 
-Rollen werden genau einmal verteilt, beim Start der Partie. Danach führen beide Seiten ihre eigene Notiz:
-Was die Spielleitung an den Rollen ändert, erfahren die Mitspielenden nicht, und umgekehrt. Aufgedeckt wird
-am Ende (je nach Regel auch beim Ausscheiden), was die Spielleitung notiert hat.
+**With a game master:** Whoever opens the room leads the game, knows all roles and does not play. A
+second person can be added. The system does not carry out abilities itself; the game master does.
+Whom the game master takes out at night, the others only see in the morning.
 
-Damit die Spielleitung auch ungewöhnliche Fähigkeiten abbilden kann, hat sie Werkzeuge dafür:
+Roles are dealt exactly once, when the game starts. After that, both sides keep their own notes: what the
+game master changes about the roles, the players do not learn, and the other way round. At the end (and,
+depending on the rules, when somebody is out) what the game master noted is revealed.
 
-- **Je Person** (im Kreis auswählen): Seite unabhängig von der Rolle, Marker auch für alle sichtbar, eigenes
-  Stimmrecht. Sie kann jemandem die eigene Rolle oder Seite vorenthalten, eine Rolle allen zeigen oder eine
-  Person bis zum Morgen in ihre Notizen schauen lassen.
-- **Abstimmungen:** reihum zählen, auch mit Uhr, verdeckt abstimmen, selbst nominieren, das Ergebnis
-  überstimmen oder eine beliebige Frage zur Wahl stellen.
-- **Nachts:** beliebige Personen gemeinsam in einem Raum wecken.
-- **Während der Partie einsteigen:** Wer dazukommt, bekommt von der Spielleitung eine Rolle und ist auf Wunsch
-  auf Reisen. Dann kennen alle die Rolle, und die Runde kann die Person ins Exil schicken.
+So that the game master can handle unusual abilities too, there are tools for it:
 
-**Ohne Spielleitung:** Der Server achtet auf die Regeln. Wer den Raum geöffnet hat, wählt das Spiel und
-startet es, spielt aber mit und erfährt nichts Geheimes. Verliert jemand die Verbindung und alle warten,
-kann die Raumleitung den Server für diese Person zufällig ziehen lassen.
+- **Per person** (select them in the circle): a side independent of the role, reminders that everybody may
+  see, voting rights of their own. The game master can keep somebody's own role or side from them, show a
+  role to everybody, or let a person look at the game master's notes until the morning.
+- **Votes:** count around the circle, also with a clock, vote in secret, nominate on somebody's behalf,
+  overrule the result or put any question to the vote.
+- **At night:** wake any people together in one room.
+- **Joining during a game:** whoever comes later gets a role from the game master and, if they like,
+  travels. Then everybody knows the role, and the group can exile the person.
 
-**Chat und Einzelgespräche:** Der Chat sitzt fest unten links und lässt sich einklappen. Darin stehen die
-Spielleitung und alle, die neben einem sitzen. Wer im Kreis jemand anderen auswählt, kann auch dieser Person
-schreiben, wenn es erlaubt ist, oder sie zu einem Einzelgespräch einladen. Dann sind beide allein in einem
-eigenen Sprachraum. Die Spielleitung sieht immer, wer gerade mit wem allein spricht, und kann jederzeit
-dazukommen, das sehen beide. Die übrigen sehen es nur, wenn die Leitung das einschaltet. Im Warteraum, mit
-Spielleitung auch während der Partie, lässt sich einstellen, wer wem wann schreiben darf, ob die Spielleitung
-mitliest, wie Einzelgespräche beginnen und ob alle sie sehen. Voreingestellt ist das bei Spielen mit
-Nebenräumen: Schreiben können sich alle, die nebeneinander sitzen. Bei den übrigen ist beides aus. Zwei
-Waggons bietet es nicht an, weil sich die Waggons sonst absprechen könnten; dort gibt es Abteile.
+**Without a game master:** The server enforces the rules. Whoever opened the room picks the game and
+starts it, but plays along and learns nothing secret. If somebody loses the connection and everybody is
+waiting, the host can let the server make a random move for that person.
 
-Links in der Mitte liegen hinter einem Tür-Symbol die Räume und die laufenden Einzelgespräche. Eine Zahl am
-Symbol zeigt, wie viele Gespräche man sehen kann. Am rechten Rand stehen die Regeln jedes Spiels, mit
-Spielleitung auch alle Rollen. Oben rechts liegen die Menüs: für alle eine Übersicht der Personen mit dem
-Einladungslink und die Sprache, deren Symbol zeigt, ob das Mikrofon an ist, für die Leitung außerdem die
-Einstellungen zum Spiel. Im Warteraum hat sie dort auch eigene Menüs für die Spielauswahl, die Plätze und, in
-Spielen mit Spielleitung, die Rollen. Auf schmalen Bildschirmen steht die Tür bei den anderen Menüs.
+**Chat and private talks:** The chat sits at the bottom left and can be folded away. It lists the game
+master and everybody who sits next to you. If you select somebody else in the circle, you can also write
+to them, if that is allowed, or invite them to a private talk. Then the two of you are alone in a voice
+room of your own. The game master always sees who is talking alone with whom and can join at any time,
+which both see. The others only see it if the host turns that on. In the lobby, and with a game master
+also during the game, the host decides who may write to whom and when, whether the game master reads
+along, how private talks begin and whether everybody sees them. Games with side rooms come with this set
+up: everybody can write to the people next to them. In the other games both are off. Two Carriages does
+not offer it, because the carriages could otherwise make arrangements; it has compartments instead.
 
-## Entwickeln
+On the left, in the middle, a door symbol leads to the rooms and the private talks going on. A number on
+the symbol shows how many talks you can see. On the right edge are the rules of each game, and with a
+game master all roles too. The menus are at the top right: for everybody an overview of the people with
+the invitation link, voice (its symbol shows whether the microphone is on), the character and the
+language; for the host also the settings of the game. In the lobby the host also has menus of their own
+there for choosing the game, the seats and, in games with a game master, the roles. On narrow screens the
+door is with the other menus.
 
-Voraussetzungen: Go 1.27, Node 24, Docker (nur für Sprache).
+## Development
+
+Requirements: Go 1.27, Node 24, Docker (for voice only).
 
 ```powershell
-# 1. Medienserver
+# 1. Media server
 docker compose -f compose.dev.yaml up
 
-# 2. Backend auf :8080
+# 2. Backend on :8080
 cd backend
 $env:LIVEKIT_URL = 'http://localhost:7880'
 $env:LIVEKIT_API_KEY = 'devkey'
 $env:LIVEKIT_API_SECRET = 'nur-fuer-die-lokale-entwicklung-0000'
 go run ./cmd/server
 
-# 3. Frontend auf http://localhost:4200
+# 3. Frontend on http://localhost:4200
 cd frontend
 npm install
 npm start
 ```
 
-Ohne `LIVEKIT_URL` läuft alles außer Sprache. Mehrere Personen simulierst du mit verschiedenen
-Browserprofilen, denn jedes Profil merkt sich je Raum nur einen Platz.
+Without `LIVEKIT_URL` everything but voice works. To play as several people, use different browser
+profiles, because each profile remembers only one seat per room.
 
-**Firefox** verbindet sich bei WebRTC nicht mit `127.0.0.1` und meldet dann „ICE failed, add a TURN
-server“. Ein TURN-Server ist dafür nicht nötig. Starte den Medienserver stattdessen mit der Adresse
-deines Rechners im lokalen Netz (siehe `ipconfig`):
+**Firefox** does not connect to `127.0.0.1` over WebRTC and then reports "ICE failed, add a TURN server".
+No TURN server is needed for that. Instead, start the media server with the address of your computer in
+the local network (see `ipconfig`):
 
 ```powershell
 $env:NODE_IP = '192.168.0.10'
 docker compose -f compose.dev.yaml up
 ```
 
-**Zentrale lokal ausprobieren:** `go run ./cmd/central` läuft ohne `DOMAIN` unverschlüsselt auf
-`localhost:8080` und ersetzt dann das Backend aus Schritt 2. `PUBLIC_IP` ist die Adresse deines Rechners
-im lokalen Netz, `TURN_ADDR=:3478` schaltet TURN dazu. Den Spielserver startest du mit
-`compose.host.yaml` und `CENTRAL_URL=http://host.docker.internal:8080`.
+**Trying the central site locally:** `go run ./cmd/central` runs without `DOMAIN` unencrypted on
+`localhost:8080` and then replaces the backend from step 2. `PUBLIC_IP` is the address of your computer in
+the local network, and `TURN_ADDR=:3478` adds TURN. Start the game server with `compose.host.yaml` and
+`CENTRAL_URL=http://host.docker.internal:8080`.
 
 Tests: `go test ./...` in `backend`, `npm test` in `frontend`.
 
-## Selbst hosten
+## Languages
 
-Es gibt zwei Wege:
+English is the source of every text, and German is a translation of it. Each person picks their language
+at the top right; the page starts in the language of the browser, or in English.
 
-- **Eigene Webseite:** Seite und Spiele laufen zusammen unter deiner Domain.
-- **Zentrale mit Spielservern:** Eine zentrale Webseite zeigt eine Auswahl von Spielservern. Jeder kann
-  einen betreiben und braucht dafür weder Domain noch Zertifikat.
+- **Texts:** every text of the page and every message of the server is in one file per language,
+  `frontend/public/i18n/en.json` and `de.json`, grouped by part of the page (`home.…`, `room.…`,
+  `games.led.…`) and by package of the server (`server.table.…`). They are
+  [ICU messages](https://unicode-org.github.io/icu/userguide/format_parse/messages/): `{name}` fills in a
+  value, `{count, plural, one {# vote} other {# votes}}` picks the plural. The page loads the files with
+  [ngx-translate](https://github.com/ngx-translate/core) when it starts, so they can be changed without a
+  new build; `TEXTS_URL` in `core/i18n.ts` says where they come from.
+- **Frontend:** templates show a text with `{{ 'room.contact.messages.send' | translate }}`, code with `I18n.t()`.
+- **Backend:** the server names a message by key, `text.Key("server.table.doorLocked")` or, for errors
+  that people see, `text.Err(…)`, and adds values with `.With("name", value)`. It sends
+  `{"key": "…", "args": {…}}`, and the page shows it with the `local` pipe.
+- **Role sets and words** bring their own translations in their JSON files, as `{"en": "…", "de": "…"}`.
+  A plain string is shown in every language, which suits sets that people write themselves.
+- **Checks:** `ng test` makes sure both files have the same keys and valid messages, and `go test`
+  that every key the server uses is in them.
 
-### Eigene Webseite
+## Hosting
 
-Du brauchst einen Server mit Docker, eine Domain, die auf ihn zeigt, und diese offenen Ports:
+There are two ways:
 
-| Port     | Wofür                                          |
-| -------- | ---------------------------------------------- |
-| 80, 443  | Webseite und Verbindungsaufbau (Caddy, HTTPS)  |
-| 7882/udp | Audio und Video                                |
-| 7881/tcp | Ausweichweg ohne UDP, in Firefox unzuverlässig |
+- **Your own website:** the page and the games run together under your domain.
+- **A central site with game servers:** a central website shows a list of game servers. Anybody can run
+  one and needs neither a domain nor a certificate for it.
+
+### Your own website
+
+You need a server with Docker, a domain that points to it, and these open ports:
+
+| Port     | What for                                          |
+| -------- | ------------------------------------------------- |
+| 80, 443  | Website and setting up connections (Caddy, HTTPS) |
+| 7882/udp | Audio and video                                   |
+| 7881/tcp | Fallback without UDP, unreliable in Firefox       |
 
 ```sh
-cp .env.example .env   # DOMAIN und LIVEKIT_API_SECRET eintragen
+cp .env.example .env   # fill in DOMAIN and LIVEKIT_API_SECRET
 docker compose up -d --build
 ```
 
-HTTPS ist Pflicht, weil Browser Mikrofon und Kamera sonst nicht freigeben. In Netzen, die nur Port 443
-erlauben, funktioniert Sprache nicht, und ohne UDP ist sie in Firefox unzuverlässig. Für beides bräuchte
-LiveKit zusätzlich TURN über TLS. Die Zentrale bringt das mit.
+HTTPS is required, because browsers do not give access to microphone and camera otherwise. In networks
+that only allow port 443, voice does not work, and without UDP it is unreliable in Firefox. For both,
+LiveKit would also need TURN over TLS. The central site comes with that.
 
-Ton und Video laufen über den Server. Sind 14 Personen mit Kamera in einem Raum, braucht er rund
-46 Mbit/s Upload (gemessen, wenn alle gleichzeitig Ton senden), verteilt auf mehrere Räume deutlich weniger.
+Sound and video go through the server. With 14 people with cameras in one room, it needs about 46 Mbit/s
+upload (measured with everybody sending sound at the same time), much less when spread over several
+rooms.
 
-Partien liegen nur im Arbeitsspeicher: Ein Neustart beendet sie.
+Games are only kept in memory: a restart ends them.
 
-### Spielserver für eine Zentrale
+### Game server for a central site
 
-Du brauchst einen Rechner mit Docker, eine öffentliche IPv4-Adresse und zwei offene Ports: **7882/udp**
-und **7881/tcp**. Zu Hause richtest du dafür im Router Portweiterleitungen ein. Anschlüsse ohne eigene
-IPv4-Adresse (DS-Lite, CGNAT) reichen nicht.
+You need a computer with Docker, a public IPv4 address and two open ports: **7882/udp** and
+**7881/tcp**. At home, set up port forwarding in your router for them. Connections without an IPv4
+address of their own (DS-Lite, CGNAT) are not enough.
 
 ```sh
-cp .env.example .env   # CENTRAL_URL und SERVER_NAME eintragen
+cp .env.example .env   # fill in CENTRAL_URL and SERVER_NAME
 docker compose -f compose.host.yaml up -d --build
 docker compose -f compose.host.yaml logs -f
 ```
 
-Im Log steht entweder `connected to the central site` oder welcher Port nicht erreichbar ist. Mehrere
-Server an einem Anschluss brauchen verschiedene `MEDIA_UDP_PORT` und `MEDIA_TCP_PORT`.
+The log says either `connected to the central site` or which port cannot be reached. Several servers
+behind one connection need different `MEDIA_UDP_PORT` and `MEDIA_TCP_PORT`.
 
-- Alle Besucher der Zentrale können auf deinem Server Räume öffnen, höchstens `MAX_ROOMS` gleichzeitig.
-  Für den Upload gilt dasselbe wie oben, und zwar je Raum.
-- Verlassene Räume schließen nach 10 Minuten, während einer Partie nach einer Stunde.
-- Wechselt deine IP-Adresse, meldet sich der Server von selbst neu an. Laufende Partien bleiben
-  erhalten, Ton und Video setzen kurz aus.
-- Im Volume `data` liegt das Geheimnis deines Servers. Geht es verloren, bekommt er eine neue Adresse.
+- Everybody who visits the central site can open rooms on your server, at most `MAX_ROOMS` at a time.
+  The upload needed is the same as above, per room.
+- Abandoned rooms close after 10 minutes, during a game after an hour.
+- If your IP address changes, the server signs up again by itself. Running games continue; sound and
+  video pause briefly.
+- The volume `data` holds the secret of your server. If it is lost, the server gets a new address.
 
-### Zentrale
+### Central site
 
-Du brauchst einen Server mit Docker und öffentlicher IPv4-Adresse sowie zwei DNS-Einträge, die auf ihn
-zeigen: `spiel.example.org` und `turn.spiel.example.org`. Zertifikate holt sich die Zentrale selbst.
+You need a server with Docker and a public IPv4 address, and two DNS records that point to it:
+`play.example.org` and `turn.play.example.org`. The central site gets its certificates by itself.
 
-| Port            | Wofür                                                   |
-| --------------- | ------------------------------------------------------- |
-| 80/tcp          | Ausstellung der Zertifikate, Weiterleitung auf HTTPS    |
-| 443/tcp         | Webseite, Verbindungen der Spielserver und TURN         |
-| 30000–30199/udp | TURN: von hier gehen Audio und Video an die Spielserver |
+| Port            | What for                                               |
+| --------------- | ------------------------------------------------------ |
+| 80/tcp          | Issuing certificates, redirect to HTTPS                |
+| 443/tcp         | Website, connections of the game servers, and TURN     |
+| 30000–30199/udp | TURN: from here audio and video go to the game servers |
 
 ```sh
-cp .env.example .env   # DOMAIN eintragen
+cp .env.example .env   # fill in DOMAIN
 docker compose -f compose.central.yaml up -d --build
 ```
 
-Audio und Video laufen normalerweise an der Zentrale vorbei. Nur für Leute, deren Netz den direkten Weg
-sperrt, gehen sie über den eingebauten TURN-Server, in einem vollen Raum rund 3,5 Mbit/s je Person
-herein und wieder hinaus.
+Audio and video usually bypass the central site. Only for people whose network blocks the direct way do
+they go through the built-in TURN server, in a full room about 3.5 Mbit/s per person in and out again.
 
-Anmelden darf sich jeder Spielserver. Unerwünschte sperrst du mit `BLOCKED_SERVERS`: IDs (stehen im Log
-und in den Raumlinks) oder IP-Adressen, durch Kommas getrennt. Nach Änderungen, die ältere Spielserver
-nicht mehr verstehen, muss `Protocol` in `internal/tunnel` erhöht werden.
+Any game server may sign up. Block unwanted ones with `BLOCKED_SERVERS`: ids (they are in the log and in
+the room links) or IP addresses, separated by commas. After changes that older game servers no longer
+understand, `Protocol` in `internal/tunnel` has to be increased.
 
-## Aufbau
+## Structure
 
 ```
 backend/
-  internal/table     Was alle Spiele teilen: Personen, Plätze, Räume, Türen; Schnittstelle Game
-  internal/games     Liste aller Spiele, darunter je ein Paket mit den Regeln:
-    led              Sternwarte, Werwölfe und Mafia, also alles mit Spielleitung
-    wordspy          Wortspion
-    carriages        Zwei Waggons
-    council          Der Hafenrat
-    gametest         Spielt für die Tests zufällige Partien
-  internal/ballot    Geheime Wahl
-  internal/roleset   Format der Rollensets und die mitgelieferten Sets
-  internal/room      Räume, Zugangstoken, Benachrichtigung der Verbindungen
-  internal/voice     LiveKit: Token je Gesprächsraum, Entfernen von Leuten, die ihn verlassen haben
-  internal/httpapi   HTTP und WebSocket
-  internal/tunnel    Verbindung zwischen Spielserver und Zentrale
-  internal/media     LiveKit als Kindprozess eines Spielservers
-  internal/central   Zentrale: Liste der Spielserver, Weiterleitung an sie
-  internal/relay     TURN-Server der Zentrale
+  internal/table     What all games share: people, seats, rooms, doors; the Game interface
+  internal/games     List of all games, with one package of rules each:
+    led              Observatory, Werewolves and Mafia, so everything with a game master
+    wordspy          Word Spy
+    carriages        Two Carriages
+    council          The Harbor Council
+    gametest         Plays random games for the tests
+  internal/ballot    Secret ballot
+  internal/roleset   Format of role sets, and the sets that come with it
+  internal/text      Texts in every language, and errors people may read
+  internal/room      Rooms, access tokens, notifying the connections
+  internal/voice     LiveKit: a token per voice room, removing people who have left it
+  internal/httpapi   HTTP and WebSocket
+  internal/tunnel    Connection between game server and central site
+  internal/media     LiveKit as a child process of a game server
+  internal/central   Central site: list of game servers, forwarding to them
+  internal/relay     TURN server of the central site
 frontend/src/app/
-  core/              Protokoll, Verbindung, Sprache
-  room/              Bausteine für alle Spiele: Aufteilung der Seite, Kreis, Menüs, Chat, Räume, Sprache, Uhr
-  games/             Ansichten je Spiel, erst bei Bedarf geladen
+  core/              Protocol, connection, voice, languages
+  room/              Parts for all games: layout of the page, circle, menus, chat, rooms, voice, clock
+  games/             Views per game, loaded only when needed
 ```
 
-Drei Regeln halten Geheimnisse geheim und Fremde draußen:
+Three rules keep secrets secret and strangers out:
 
-- Clients bekommen nur, was die Person wissen darf. Das entscheidet die `view.go` jedes Spiels. Neue
-  geheime Felder gehören auch in dessen Test (`TestPlayersOnlySeeTheirOwnSecrets` oder `secrets`).
-- Jeder Gesprächsraum ist ein eigener LiveKit-Raum. Der Server stellt nur Token für den aktuellen Raum
-  aus und wirft alle hinaus, die woanders hingehören.
-- Spielserver sind für die Zentrale fremder Code. Ihre Antworten gehen nur durch `proxy.go`, das daraus
-  reine Daten macht (Test `TestHostileServerCannotActAsThePage`). TURN erreicht nur angemeldete Server.
+- Clients only get what the person may know. The `view.go` of each game decides that. New secret fields
+  also belong in its test (`TestPlayersOnlySeeTheirOwnSecrets` or `secrets`).
+- Every voice room is a LiveKit room of its own. The server only issues tokens for the current room and
+  throws out everybody who belongs elsewhere.
+- To the central site, game servers are foreign code. Their answers only go through `proxy.go`, which
+  turns them into plain data (test `TestHostileServerCannotActAsThePage`). TURN only reaches servers
+  that have signed up.
 
-## Neues Spiel hinzufügen
+## Adding a game
 
-Oft reicht ein **Rollenset**: Alles, was Nächte, Tage und eine Spielleitung hat, braucht nur eine
-JSON-Datei (siehe unten). Für andere Regeln:
+Often a **role set** is enough: anything with nights, days and a game master only needs a JSON file (see
+below). For other rules:
 
-1. **Backend:** ein Paket unter `internal/games` mit `Kind()`. Es erfüllt die Schnittstelle
-   `table.Game`. `table.Base` liefert Vorgaben für alles, was das Spiel nicht braucht. Danach ein
-   Eintrag in `internal/games/games.go`.
-2. **Frontend:** eine Ansicht unter `games/` und ein Eintrag in `games/registry.ts`. Kreis, Sprache,
-   Einstellungen und vieles mehr liegen fertig in `room/`. Was wohin gehört, legt `room/board.ts` fest.
-   Symbole kommen von [Lucide](https://lucide.dev) (`@lucide/angular`).
-3. **Tests:** `gametest.Play` spielt ganze Partien mit zufälligen und unsinnigen Zügen, in jeder
-   Personenzahl, und ruft bei jedem Schritt deine Prüfung auf, was jede Person sieht.
+1. **Backend:** a package under `internal/games` with `Kind()`. It implements the `table.Game`
+   interface. `table.Base` provides defaults for everything the game does not need. Then an entry in
+   `internal/games/games.go`.
+2. **Frontend:** a view under `games/` and an entry in `games/registry.ts`. The circle, voice, settings
+   and much more are ready in `room/`. What goes where is set by `room/board.ts`. Icons come from
+   [Lucide](https://lucide.dev) (`@lucide/angular`).
+3. **Tests:** `gametest.Play` plays whole games with random and nonsensical moves, for every number of
+   people, and calls your check of what each person sees at every step.
+4. **Texts:** under `games.<game>` and `server.<game>` in both files of `frontend/public/i18n`, see
+   [Languages](#languages).
 
-Als Vorlage eignet sich `wordspy`, das kleinste Spiel. Befehle wie `pick`, `move` oder `start` gehören
-dem Raum (`internal/table/table.go`) und kommen beim Spiel nicht an.
+`wordspy`, the smallest game, makes a good template. Commands like `pick`, `move` or `start` belong to
+the room (`internal/table/table.go`) and never reach the game.
 
-Ältere Spielserver bieten neue Spiele einfach nicht an. `Protocol` muss dafür nicht erhöht werden.
+Older game servers simply do not offer new games. `Protocol` does not have to be increased for that.
 
-## Eigene Rollensets
+## Your own role sets
 
-Die Spielleitung kann im Warteraum eine JSON-Datei laden. Vorlagen liegen in
-[`backend/internal/roleset`](backend/internal/roleset): `sternwarte.json`, `werwoelfe.json`, `mafia.json`.
+The game master can load a JSON file in the lobby. Templates are in
+[`backend/internal/roleset`](backend/internal/roleset): `sternwarte.json`, `werwoelfe.json`,
+`mafia.json`. Every text in them may be `{"en": "…", "de": "…"}` or a plain string for all languages.
 
-| Feld                        | Bedeutung                                                                  |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `setup`                     | Vorschlag je Personenzahl: wie viele Rollen aus welcher Gruppe             |
-| `firstNight`, `otherNights` | Reihenfolge in der Nacht, ohne Angabe schläft die Rolle                    |
-| `max`                       | Wie viele Personen die Rolle haben können, sonst eine                      |
-| `hint`                      | Hinweis, den nur die Spielleitung sieht                                    |
-| `reminders`                 | Vorschläge für Marker, die zur Rolle passen                                |
-| `den` (Gruppe)              | Die Gruppe wacht nachts gemeinsam in diesem Raum auf                       |
-| `rules.vote`                | `nominations`: nacheinander mit Handzeichen, `ballot`: alle gleichzeitig   |
-| `rules.talks`               | Nebenräume am Tag                                                          |
-| `rules.reveal`              | Wer ausscheidet, dessen Rolle wird aufgedeckt                              |
-| `rules.ghostVote`           | Ausgeschiedene haben noch eine Stimme                                      |
-| `rules.travellers`          | Auch während der Partie kann noch jemand einsteigen                        |
-| `rules.clockwise`           | Handzeichen werden reihum gezählt, `voteSeconds` ist die Zeit je Platz     |
-| `nightInfo`                 | Schritte der Nacht, die zu keiner Rolle gehören                            |
-| `jinxes`                    | Was gilt, wenn zwei bestimmte Rollen zusammentreffen                       |
-| `words`                     | Wie Orte und Vorgänge heißen. `chamber` muss ein weibliches Hauptwort sein |
+| Field                       | Meaning                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `setup`                     | Suggestion per number of people: how many roles from which group                 |
+| `firstNight`, `otherNights` | Order at night; without it the role sleeps                                       |
+| `max`                       | How many people can have the role, otherwise one                                 |
+| `hint`                      | A hint only the game master sees                                                 |
+| `reminders`                 | Suggested reminders that go with the role                                        |
+| `den` (group)               | The group wakes up together in this room at night                                |
+| `rules.vote`                | `nominations`: one after another with raised hands, `ballot`: all at once        |
+| `rules.talks`               | Side rooms during the day                                                        |
+| `rules.reveal`              | The role of whoever is out is revealed                                           |
+| `rules.ghostVote`           | Those who are out still have one vote                                            |
+| `rules.travellers`          | Somebody can still join during the game                                          |
+| `rules.clockwise`           | Raised hands are counted around the circle, `voteSeconds` is the time per seat   |
+| `nightInfo`                 | Steps of the night that belong to no role                                        |
+| `jinxes`                    | What applies when two particular roles meet                                      |
+| `words`                     | What places and actions are called. In German, `chamber` must be a feminine noun |
 
-Fehlen `words` oder `rules`, gelten die der Sternwarte. Die Regeln außer `vote` lassen sich im Warteraum
-umschalten.
+Without `words` or `rules`, those of the Observatory apply. The rules except `vote` can be switched in the
+lobby.

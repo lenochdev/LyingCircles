@@ -1,3 +1,4 @@
+import { Lang } from '../../core/i18n';
 import { Chat, Pair } from '../../core/protocol';
 
 /** A chat with what matters to you. */
@@ -37,7 +38,12 @@ export function conversations(
     .sort((a, b) => (b.messages.at(-1)?.at ?? 0) - (a.messages.at(-1)?.at ?? 0));
 }
 
-/** When a message was sent, e.g. "21:05". */
-export function clockTime(at: number): string {
-  return new Date(at).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' });
+/** When a message was sent, e.g. "21:05", by default in the language of the page. */
+export function clockTime(at: number, lang: Lang | string = document.documentElement.lang): string {
+  return new Date(at).toLocaleTimeString(lang || 'en', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Names joined as the language does it, e.g. "Ada and Bela". */
+export function nameList(names: readonly string[], lang: Lang): string {
+  return new Intl.ListFormat(lang, { type: 'conjunction' }).format(names);
 }

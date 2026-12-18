@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { LucideChevronDown, LucideMessageCircle } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 import { isWide } from '../wide';
 
 /**
@@ -8,7 +9,7 @@ import { isWide } from '../wide';
  */
 @Component({
   selector: 'app-dock',
-  imports: [LucideChevronDown, LucideMessageCircle],
+  imports: [LucideChevronDown, LucideMessageCircle, TranslatePipe],
   template: `
     <section
       class="bg-panel border-line/50 fixed bottom-4 left-4 z-10 flex max-h-[max(min(34rem,100dvh-12rem),min(22rem,100dvh-2rem))] flex-col rounded-xl border shadow-2xl xl:max-h-[min(34rem,50dvh-3rem)]"
@@ -26,7 +27,9 @@ import { isWide } from '../wide';
           <svg lucideMessageCircle size="20"></svg>
           {{ title() }}
           @if (unread() && !open()) {
-            <span class="bg-lamp text-night rounded-full px-2 text-sm">{{ unread() }} neu</span>
+            <span class="bg-lamp text-night rounded-full px-2 text-sm">{{
+              'room.contact.dock.unread' | translate: { count: unread() }
+            }}</span>
           }
           <!-- Lucide replaces all classes that do not come through its own input. -->
           <svg lucideChevronDown [class]="open() ? 'ml-auto' : 'ml-auto rotate-180'"></svg>

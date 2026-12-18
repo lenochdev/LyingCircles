@@ -2,15 +2,37 @@ package roleset
 
 import (
 	"encoding/json"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
+
+	"lyingcircles.com/internal/text"
 )
 
 func TestBuiltin(t *testing.T) {
 	for _, s := range Builtin() {
-		if s.Text == "" || s.Intro == "" {
+		if s.Text.IsZero() || s.Intro.IsZero() {
 			t.Errorf("%s: text or intro is missing", s.ID)
+		}
+		// Everybody reads the built-in sets in their own language.
+		texts := []text.Text{s.Name, s.Text, s.Intro, s.Sides[Good], s.Sides[Evil]}
+		w := s.Words
+		texts = append(texts, w.Hall, w.Chamber, w.Alive, w.Dead, w.Kill, w.Revive, w.Banish, w.Banished)
+		texts = append(texts, w.Rooms...)
+		for _, g := range s.Groups {
+			texts = append(texts, g.Name)
+		}
+		for _, r := range s.Roles {
+			texts = append(texts, r.Name, r.Ability)
+			if !r.Hint.IsZero() {
+				texts = append(texts, r.Hint)
+			}
+		}
+		for _, x := range texts {
+			if x.En == "" || x.De == "" {
+				t.Errorf("%s: %q is not in English and German", s.ID, x)
+			}
 		}
 		lo, hi := s.Players()
 		for n := lo; n <= hi; n++ {
@@ -20,7 +42,7 @@ func TestBuiltin(t *testing.T) {
 		}
 		for _, r := range s.Roles {
 			// The group wakes as one, so its roles have the same place in the night.
-			if g := s.Group(r.Group); g.Den != "" && (r.FirstNight != 20 || r.OtherNights != 20) {
+			if g := s.Group(r.Group); !g.Den.IsZero() && (r.FirstNight != 20 || r.OtherNights != 20) {
 				t.Errorf("%s: %s does not wake with the others in %s", s.ID, r.Name, g.Den)
 			}
 		}
@@ -50,20 +72,29 @@ func TestOldSetsStillWork(t *testing.T) {
 }
 
 func TestValidate(t *testing.T) {
-	for want, change := range map[string]func(*Set){
-		"vote":        func(s *Set) { s.Rules.Vote = "dice" },
-		"Nebenräume":  func(s *Set) { s.Words.Rooms = make([]string, 10) },
-		"words":       func(s *Set) { s.Words.Hall = strings.Repeat("x", 31) },
-		"Nachtraum":   func(s *Set) { s.Groups[0].Den = strings.Repeat("x", 31) },
-		"6 Personen":  func(s *Set) { s.Setup[6] = map[string]int{"begabte": 20, "rudel": -14} },
-		"unbekannten": func(s *Set) { s.Roles[0].Group = "?" },
-		"unvollständ": func(s *Set) { s.Roles[0].Ability = "" },
-		"15 Personen": func(s *Set) { s.Setup = map[int]map[string]int{15: {"begabte": 15}} }, // there are only 8
+	for _, c := range []struct {
+		name, key string
+		count     float64 // the people of a split, where it matters
+		change    func(*Set)
+	}{
+		{"vote", "server.roleset.voteRule", 0, func(s *Set) { s.Rules.Vote = "dice" }},
+		{"side rooms", "server.roleset.tooManyRooms", 0, func(s *Set) { s.Words.Rooms = make([]text.Text, 10) }},
+		{"words", "server.roleset.wordLength", 0, func(s *Set) { s.Words.Hall = text.Same(strings.Repeat("x", 31)) }},
+		// A translation must fit as well.
+		{"German", "server.roleset.wordLength", 0, func(s *Set) { s.Words.Hall = text.Text{En: "Square", De: strings.Repeat("x", 31)} }},
+		{"night room", "server.roleset.denTooLong", 0, func(s *Set) { s.Groups[0].Den = text.Same(strings.Repeat("x", 31)) }},
+		{"6 people", "server.roleset.badSplit", 6, func(s *Set) { s.Setup[6] = map[string]int{"begabte": 20, "rudel": -14} }},
+		{"unknown", "server.roleset.unknownGroup", 0, func(s *Set) { s.Roles[0].Group = "?" }},
+		{"incomplete", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Ability = text.Text{} }},
+		// There are only 8.
+		{"15 people", "server.roleset.badSplit", 15, func(s *Set) { s.Setup = map[int]map[string]int{15: {"begabte": 15}} }},
 	} {
 		s := load("werwoelfe")
-		change(s)
-		if err := s.Validate(); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%s: got %v", want, err)
+		c.change(s)
+		err := s.Validate()
+		var e text.Error
+		if !errors.As(err, &e) || e.Key != c.key || c.count != 0 && e.Text().Args()["count"] != c.count {
+			t.Errorf("%s: got %v", c.name, err)
 		}
 	}
 }

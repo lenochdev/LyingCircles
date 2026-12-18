@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Avatar } from '../../room/avatar';
 import { BallotBox } from '../../room/ballot-box';
@@ -7,10 +9,22 @@ import { Led } from './led';
 import { CHAMBER_PREFIX, DEN_PREFIX, MEETING } from './protocol';
 import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
 
+/** A piece of a sentence, of which the names are bold. */
+interface Part {
+  text: string;
+  strong?: boolean;
+}
+
+const bold = (text: string): Part => ({ text, strong: true });
+
+/** Stand for the names in a proposal while it is filled in. */
+const BY = '\uE001';
+const TARGET = '\uE002';
+
 /** The middle of the circle: phase, running vote and what you can do about it. */
 @Component({
   selector: 'app-led-center',
-  imports: [Avatar, BallotBox, Clock],
+  imports: [Avatar, BallotBox, Clock, TranslatePipe],
   template: `
     @if (led.state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
@@ -21,18 +35,22 @@ import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
           @for (leader of store.leaders(); track leader.id) {
             <app-avatar class="w-8 shrink-0 text-xs sm:w-12" [person]="leader" />
           }
-          <span>Spielleitung: {{ leaderNames() }}</span>
+          <span>{{ 'games.led.center.leaders' | translate: { names: leaderNames() } }}</span>
         </p>
         <h1 class="text-2xl font-bold sm:text-4xl" aria-live="polite">{{ title() }}</h1>
         @if (vote(); as vote) {
           <p class="text-pretty">
-            <strong>{{ vote.by ? store.name(vote.by) : 'Die Spielleitung' }}</strong> will
-            <strong>{{ vote.target ? store.name(vote.target) : 'die Spielleitung' }}</strong>
-            {{ vote.exile ? 'ins Exil schicken' : led.set()?.words?.banish }}.
+            @for (part of proposal(); track $index) {
+              @if (part.strong) {
+                <strong>{{ part.text }}</strong>
+              } @else {
+                <span>{{ part.text }}</span>
+              }
+            }
           </p>
           @if (turn(); as turn) {
             <p>
-              Jetzt zählt: <strong>{{ turn }}</strong>
+              {{ 'games.led.center.counting' | translate }} <strong>{{ turn }}</strong>
               <!-- Every seat gets a clock of its own, even if it has as much time as the last. -->
               @for (seat of [vote.locked]; track seat) {
                 @if (vote.left; as left) {
@@ -49,22 +67,30 @@ import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
               [attr.aria-pressed]="handUp()"
               (click)="raise()"
             >
-              {{ handUp() ? 'Hand senken' : 'Hand heben' }}
+              {{ (handUp() ? 'games.led.center.lower' : 'games.led.center.raise') | translate }}
             </button>
           } @else if (led.me()) {
             <p class="text-muted text-sm">
-              {{ counted() ? 'Deine Stimme steht fest.' : 'Du stimmst diesmal nicht mit ab.' }}
+              {{
+                (counted() ? 'games.led.center.final' : 'games.led.center.notVoting') | translate
+              }}
             </p>
           }
         } @else if (led.poll(); as poll) {
           <p class="text-pretty">
-            {{ poll.text || 'Wen wollt ihr ' + led.set()?.words?.banish + '?' }}
+            {{
+              poll.text ||
+                ('games.led.center.whom' | translate: { banish: led.words()?.banish ?? '' })
+            }}
           </p>
           @if (led.ownAnswers()) {
             <p class="text-lamp font-semibold">
-              {{ poll.voters.length }} von {{ led.voters().length }} haben gewählt
+              {{
+                'games.led.center.haveVoted'
+                  | translate: { voted: poll.voters.length, all: led.voters().length }
+              }}
             </p>
-            <p class="text-muted text-sm">Die Antworten stehen bei der Frage.</p>
+            <p class="text-muted text-sm">{{ 'games.led.center.answers' | translate }}</p>
           } @else {
             <app-ballot-box
               [selected]="selected()"
@@ -78,11 +104,11 @@ import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
           }
         } @else if (exile(); as person) {
           <button type="button" class="btn btn-primary" (click)="callExile(person.id)">
-            Exil für {{ person.name }} beantragen
+            {{ 'games.led.center.callExile' | translate: { name: person.name } }}
           </button>
         } @else if (nominee(); as nominee) {
           <button type="button" class="btn btn-primary" (click)="nominate(nominee.id)">
-            {{ nominee.name }} nominieren
+            {{ 'games.led.center.nominate' | translate: { name: nominee.name } }}
           </button>
         } @else {
           <p class="text-muted text-sm text-pretty sm:text-base">{{ hint() }}</p>
@@ -95,10 +121,32 @@ import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
 export class Center {
   protected readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
+  private readonly i18n = inject(I18n);
 
   readonly selected = input<string | null>(null);
 
   protected readonly vote = this.led.vote;
+  /** Who wants to send whom away. */
+  protected readonly proposal = computed(() => {
+    const vote = this.vote();
+    if (!vote) return [];
+    const by = vote.by ? this.store.name(vote.by) : this.i18n.t('games.led.center.leader');
+    const target = vote.target
+      ? this.store.name(vote.target)
+      : this.i18n.t('games.led.center.leaderObject');
+    const text = this.i18n.t('games.led.center.proposal', {
+      by: BY,
+      target: TARGET,
+      exile: vote.exile ? 'yes' : 'no',
+      banish: this.led.words()?.banish ?? '',
+    });
+    return text
+      .split(/([\uE001\uE002])/)
+      .filter(Boolean)
+      .map((piece): Part =>
+        piece === BY ? bold(by) : piece === TARGET ? bold(target) : { text: piece },
+      );
+  });
   protected readonly handUp = computed(
     () => this.vote()?.hands.includes(this.store.state()?.you.id ?? '') ?? false,
   );
@@ -116,14 +164,19 @@ export class Center {
   protected readonly count = computed(() => {
     const vote = this.vote();
     if (!vote) return '';
-    if (vote.blind && !this.store.isLeader()) {
-      return 'Verdeckte Abstimmung: Nur die Spielleitung sieht die Hände.';
+    if (vote.blind && !this.store.isLeader()) return this.i18n.t('games.led.center.blind');
+    if (nextSeat(vote)) {
+      return this.i18n.t('games.led.center.votesSoFar', { votes: vote.votes, needed: vote.needed });
     }
-    if (nextSeat(vote)) return `Bisher ${vote.votes} von ${vote.needed} nötigen Stimmen`;
-    const hands = `${vote.hands.length} von ${vote.needed} nötigen Händen`;
+    const hands = this.i18n.t('games.led.center.hands', {
+      hands: vote.hands.length,
+      needed: vote.needed,
+    });
     // Only leaders know who has more or less than one vote.
     const votes = handVotes(vote, (id) => this.led.player(id)?.voteWeight ?? 1);
-    return votes === vote.hands.length ? hands : `${hands}, sie zählen ${votes}`;
+    return votes === vote.hands.length
+      ? hands
+      : this.i18n.t('games.led.center.worth', { hands, votes });
   });
 
   private readonly target = computed(() => this.led.player(this.selected() ?? undefined));
@@ -153,33 +206,33 @@ export class Center {
     this.store
       .leaders()
       .map((leader) => leader.name)
-      .join(' und '),
+      .join(this.i18n.t('games.led.center.and')),
   );
 
   protected readonly title = computed(() => {
     const state = this.led.state();
     switch (state?.phase) {
       case 'night':
-        return `Nacht ${state.round}`;
+        return this.i18n.t('games.led.center.night', { round: state.round });
       case 'day':
-        return `Tag ${state.round}`;
+        return this.i18n.t('games.led.center.day', { round: state.round });
     }
     return this.store.state()?.stage === 'ended'
-      ? `${this.led.set()?.sides[state?.winner ?? 'good']} gewinnt`
-      : 'Warteraum';
+      ? this.i18n.t('games.led.center.wins', { side: this.led.sideName(state?.winner ?? 'good') })
+      : this.i18n.t('games.led.center.lobby');
   });
 
   protected readonly hint = computed(() => {
     switch (this.led.state()?.phase) {
       case 'night':
-        return this.visits() || 'Alle schlafen, jede Person für sich.';
+        return this.visits() || this.i18n.t('games.led.center.asleep');
       case 'day':
         return this.dayHint();
     }
-    if (this.store.state()?.stage === 'ended') return 'Alle Rollen sind aufgedeckt.';
+    if (this.store.state()?.stage === 'ended') return this.i18n.t('games.led.center.revealed');
     return this.led.players().length === 0
-      ? 'Noch ist niemand da.'
-      : `Gleich geht es los: ${this.led.set()?.name}`;
+      ? this.i18n.t('games.led.center.nobody')
+      : this.i18n.t('games.led.center.soon', { name: this.i18n.local(this.led.set()?.name) });
   });
 
   protected raise(): void {
@@ -202,17 +255,24 @@ export class Center {
   private visits(): string {
     const you = this.store.state()?.you;
     if (you && !you.leads && isGathering(you.space)) {
-      return `Ihr seid wach und unter euch: ${this.store.spaceName(you.space)}`;
+      return this.i18n.t('games.led.center.together', { space: this.store.spaceName(you.space) });
     }
     const awake = this.led.players().filter((p) => isGathering(p.space));
-    if (awake.length) return `Wach sind ${awake.map((p) => p.name).join(', ')}.`;
+    if (awake.length) {
+      return this.i18n.t('games.led.center.awake', { names: awake.map((p) => p.name).join(', ') });
+    }
     return this.store
       .leaders()
       .filter((leader) => leader.space?.startsWith(CHAMBER_PREFIX))
       .map((leader) => {
         const host = leader.space?.slice(CHAMBER_PREFIX.length);
-        const who = leader.id === you?.id ? 'Du bist' : `${leader.name} ist`;
-        return `${who} bei ${host === you?.id ? 'dir' : this.store.name(host)}.`;
+        // Without a leader, it is you who visits, without a host, it is you who is visited.
+        return this.i18n.t('games.led.center.visit', {
+          byYou: leader.id === you?.id ? 'yes' : 'no',
+          leader: leader.name,
+          atYou: host === you?.id ? 'yes' : 'no',
+          host: this.store.name(host),
+        });
       })
       .join(' ');
   }
@@ -221,27 +281,28 @@ export class Center {
     const state = this.led.state();
     const banished = this.led.player(state?.executed?.at(-1));
     if (banished) {
-      const stays = banished.alive ? ', bleibt aber im Spiel' : '';
-      return `${banished.name} wurde ${this.led.set()?.words.banished}${stays}.`;
+      return this.i18n.t('games.led.center.banished', {
+        name: banished.name,
+        banished: this.led.words()?.banished ?? '',
+        stays: banished.alive ? 'yes' : 'no',
+      });
     }
     const candidate = this.led.player(state?.candidate);
-    if (candidate) return `Bisher trifft es ${candidate.name}.`;
-    if (state?.candidateSet) return 'Es trifft niemanden.';
+    if (candidate) return this.i18n.t('games.led.center.candidate', { name: candidate.name });
+    if (state?.candidateSet) return this.i18n.t('games.led.center.noCandidate');
     const nomination = state?.nominations.at(-1);
-    if (nomination?.blind && !this.store.isLeader()) {
-      return 'Wie es ausging, weiß nur die Spielleitung.';
-    }
+    if (nomination?.blind && !this.store.isLeader()) return this.i18n.t('games.led.center.secret');
     const last = lastBallot(state?.polls ?? []);
     if (last && !this.led.byNomination()) {
-      return last.voters.length ? 'Gleichstand: Es trifft niemanden.' : 'Niemand hat gewählt.';
+      return this.i18n.t(last.voters.length ? 'games.led.center.tie' : 'games.led.center.noVotes');
     }
     if (!state?.nominationsOpen) {
-      return state?.talksLocked ? 'Alle bleiben zusammen.' : 'Zeit für Gespräche.';
+      return this.i18n.t(
+        state?.talksLocked ? 'games.led.center.stayTogether' : 'games.led.center.talk',
+      );
     }
-    if (state.votePolicy?.storytellerOnly) return 'Heute nominiert nur die Spielleitung.';
-    return state.mayNominate
-      ? 'Nominierungen sind offen. Wähle jemanden im Kreis.'
-      : 'Nominierungen sind offen.';
+    if (state.votePolicy?.storytellerOnly) return this.i18n.t('games.led.center.leaderNominates');
+    return this.i18n.t(state.mayNominate ? 'games.led.center.openPick' : 'games.led.center.open');
   }
 }
 

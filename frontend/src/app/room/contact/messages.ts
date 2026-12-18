@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideSend } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface Line {
   text: string;
@@ -25,13 +26,13 @@ export interface Line {
 /** Messages and the field to write another one. */
 @Component({
   selector: 'app-messages',
-  imports: [LucideSend, ReactiveFormsModule],
+  imports: [LucideSend, ReactiveFormsModule, TranslatePipe],
   template: `
     <div
       #log
       role="log"
       tabindex="0"
-      [attr.aria-label]="'Nachrichten mit ' + partner()"
+      [attr.aria-label]="'room.contact.messages.log' | translate: { partner: partner() }"
       class="h-44 min-h-16 space-y-2 overflow-y-auto"
       [hidden]="problem() && !lines().length"
     >
@@ -45,7 +46,7 @@ export interface Line {
           <span class="text-muted text-xs">{{ line.caption }}</span>
         </div>
       } @empty {
-        <p class="text-muted text-sm">Noch keine Nachrichten.</p>
+        <p class="text-muted text-sm">{{ 'room.contact.messages.none' | translate }}</p>
       }
     </div>
     @if (problem(); as problem) {
@@ -57,10 +58,14 @@ export interface Line {
           [formControl]="text"
           maxlength="1000"
           autocomplete="off"
-          [attr.aria-label]="'Nachricht an ' + partner()"
-          [placeholder]="'An ' + partner()"
+          [attr.aria-label]="'room.contact.messages.message' | translate: { partner: partner() }"
+          [placeholder]="'room.contact.messages.to' | translate: { partner: partner() }"
         />
-        <button class="btn btn-icon" aria-label="Senden" title="Senden">
+        <button
+          class="btn btn-icon"
+          [attr.aria-label]="'room.contact.messages.send' | translate"
+          [title]="'room.contact.messages.send' | translate"
+        >
           <svg lucideSend size="20"></svg>
         </button>
       </form>

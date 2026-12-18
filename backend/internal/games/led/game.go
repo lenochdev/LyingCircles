@@ -15,6 +15,7 @@ import (
 
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 )
 
 type Phase string
@@ -240,11 +241,11 @@ func (g *Game) furnish() {
 		}
 	}
 	for _, group := range g.set.Groups {
-		if group.Den != "" {
+		if !group.Den.IsZero() {
 			spaces = append(spaces, table.Space{ID: denPrefix + group.ID, Name: group.Den, Hidden: true})
 		}
 	}
-	spaces = append(spaces, table.Space{ID: meetingSpace, Name: "Nachttreffen", Hidden: true})
+	spaces = append(spaces, table.Space{ID: meetingSpace, Name: text.Key("server.led.nightMeeting"), Hidden: true})
 	g.table.SetSpaces(spaces...)
 }
 
@@ -311,16 +312,24 @@ func (g *Game) clearRoles() {
 // Demoted takes the roles back, because a former leader has seen them.
 func (g *Game) Demoted() { g.clearRoles() }
 
-func (g *Game) setRoleset(raw json.RawMessage, lang string) error {
+func (g *Game) setRoleset(raw json.RawMessage) error {
 	if g.table.Stage() != table.Lobby {
 		return table.ErrPhase
 	}
-	s, err := roleset.Parse(raw, lang)
+	s, err := roleset.Parse(raw)
 	if err != nil {
-		return table.Error(err.Error())
+		return setError(err)
 	}
 	g.use(s)
 	return nil
+}
+
+// setError is what game masters learn about a set or role that cannot be used.
+func setError(err error) error {
+	if table.IsRuleError(err) {
+		return err
+	}
+	return text.Err("server.led.badSet")
 }
 
 // setRules changes everything but the way to vote.
@@ -332,7 +341,7 @@ func (g *Game) setRules(r *roleset.Rules) error {
 		return table.ErrCommand
 	}
 	if r.VoteSeconds < 0 || r.VoteSeconds > maxVoteSeconds {
-		return table.Error("Die Abstimmungszeit muss zwischen 0 und 60 Sekunden liegen.")
+		return text.Err("server.led.voteSeconds").With("max", maxVoteSeconds)
 	}
 	vote, talks := g.rules.Vote, g.rules.Talks
 	g.rules = *r
@@ -351,7 +360,7 @@ func (g *Game) deal(roles []string) error {
 	}
 	players := g.players()
 	if len(roles) == 0 || len(roles) != len(players) {
-		return table.Error("Es müssen genau so viele Rollen wie Mitspielende gewählt sein.")
+		return text.Err("server.led.rolesPerPlayer")
 	}
 	roles = slices.Clone(roles)
 	allowDup := g.set.BotC || slices.Contains(g.fabled, "pope")
@@ -360,7 +369,7 @@ func (g *Game) deal(roles []string) error {
 		count[id]++
 		r := g.set.Role(id)
 		if r == nil || g.set.IsFabled(id) || (!allowDup && count[id] > r.Limit()) {
-			return table.Error("Die Rollenauswahl ist ungültig.")
+			return text.Err("server.led.badRoleChoice")
 		}
 	}
 	rand.Shuffle(len(roles), func(i, j int) { roles[i], roles[j] = roles[j], roles[i] })
@@ -386,24 +395,24 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 		if g.rules.Travellers || g.set.BotC {
 			next, r, err := g.set.WithCatalogRole(role, roleset.GroupTraveller)
 			if err != nil {
-				return table.Error("Diese Rolle gibt es nicht.")
+				return text.Err("server.led.noRole")
 			}
 			g.set, role = next, r.ID
 		} else {
-			return table.Error("Diese Rolle gibt es nicht.")
+			return text.Err("server.led.noRole")
 		}
 	}
 	if g.set.IsFabled(role) {
-		return table.Error("Fabelwesen werden nicht an Personen vergeben.")
+		return text.Err("server.led.fabledNotDealt")
 	}
 	if shown != "" && (g.set.Role(shown) == nil || g.set.IsFabled(shown)) {
-		return table.Error("Diese Rolle gibt es nicht.")
+		return text.Err("server.led.noRole")
 	}
 	if side != "" && !side.Valid() {
-		return table.Error("Ungültige Gesinnung.")
+		return text.Err("server.led.badAlignment")
 	}
 	if shownSide != "" && !shownSide.Valid() {
-		return table.Error("Ungültige Gesinnung.")
+		return text.Err("server.led.badAlignment")
 	}
 	if shown == role {
 		shown = ""
@@ -462,10 +471,10 @@ func (g *Game) setOwnRole(p *player, role string, side roleset.Side) error {
 		return nil
 	}
 	if g.set.Role(role) == nil || g.set.IsFabled(role) {
-		return table.Error("Diese Rolle gibt es nicht.")
+		return text.Err("server.led.noRole")
 	}
 	if side != "" && !side.Valid() {
-		return table.Error("Ungültige Gesinnung.")
+		return text.Err("server.led.badAlignment")
 	}
 	p.own = role
 	if side.Valid() {
@@ -482,10 +491,10 @@ func (g *Game) setSide(target string, side, shownSide roleset.Side) error {
 		return table.ErrPerson
 	}
 	if !side.Valid() {
-		return table.Error("Ungültige Gesinnung.")
+		return text.Err("server.led.badAlignment")
 	}
 	if shownSide != "" && !shownSide.Valid() {
-		return table.Error("Ungültige Gesinnung.")
+		return text.Err("server.led.badAlignment")
 	}
 	p.side = side
 	p.shownSide = shownSide
@@ -494,12 +503,12 @@ func (g *Game) setSide(target string, side, shownSide roleset.Side) error {
 
 func (g *Game) setBluffs(roles []string) error {
 	if len(roles) > maxBluffs {
-		return table.Error("Zu viele Bluffs.")
+		return text.Err("server.led.tooManyBluffs")
 	}
 	out := make([]string, 0, len(roles))
 	for _, id := range roles {
 		if g.set.Role(id) == nil || g.set.IsFabled(id) {
-			return table.Error("Diese Rolle gibt es nicht.")
+			return text.Err("server.led.noRole")
 		}
 		if !slices.Contains(out, id) {
 			out = append(out, id)
@@ -512,7 +521,7 @@ func (g *Game) setBluffs(roles []string) error {
 func (g *Game) addFabled(role string) error {
 	next, r, err := g.set.WithCatalogRole(role, roleset.GroupFabled)
 	if err != nil {
-		return table.Error(err.Error())
+		return setError(err)
 	}
 	g.set = next
 	if !slices.Contains(g.fabled, r.ID) {
@@ -527,7 +536,7 @@ func (g *Game) removeFabled(role string) error {
 		i = slices.Index(g.fabled, roleset.NormalizeID(role))
 	}
 	if i < 0 {
-		return table.Error("Dieses Fabelwesen ist nicht aktiv.")
+		return text.Err("server.led.fabledInactive")
 	}
 	g.fabled = slices.Delete(g.fabled, i, i+1)
 	return nil
@@ -593,7 +602,7 @@ func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *b
 	}
 	if maxNom != nil {
 		if *maxNom < -1 || *maxNom > maxNominations {
-			return table.Error("Ungültige Nominierungsanzahl.")
+			return text.Err("server.led.badNominationCount")
 		}
 		p.maxNominations = *maxNom
 	}
@@ -617,14 +626,14 @@ func (g *Game) setTalksLocked(locked bool) error {
 func (g *Game) Start() error {
 	players := g.players()
 	if len(players) == 0 {
-		return table.Error("Es ist noch niemand da.")
+		return text.Err("server.led.nobodyHere")
 	}
 	if len(players) > maxPlayers {
-		return table.Error("Mehr als 20 Mitspielende passen nicht in den Kreis.")
+		return text.Err("server.led.tooManyPlayers").With("max", maxPlayers)
 	}
 	for _, p := range players {
 		if p.role == "" {
-			return table.Error("Es haben noch nicht alle eine Rolle.")
+			return text.Err("server.led.rolesMissing")
 		}
 	}
 	for _, p := range players {
@@ -688,8 +697,8 @@ func (g *Game) wake(leader *table.Person, group string) error {
 	if g.phase != Night {
 		return table.ErrPhase
 	}
-	if s := g.set.Group(group); s == nil || s.Den == "" {
-		return table.Error("Diese Gruppe wacht nicht gemeinsam auf.")
+	if s := g.set.Group(group); s == nil || s.Den.IsZero() {
+		return text.Err("server.led.groupNotTogether")
 	}
 	var awake []*player
 	for _, p := range g.players() {
@@ -734,7 +743,7 @@ func (g *Game) wakePlayers(leader *table.Person, targets []string) error {
 		return table.ErrPhase
 	}
 	if len(targets) == 0 {
-		return table.Error("Es muss mindestens eine Person gewählt sein.")
+		return text.Err("server.led.chooseSomebody")
 	}
 	var chosen []*player
 	for _, id := range targets {
@@ -854,7 +863,7 @@ func (g *Game) setGhostVotes(target string, count int) error {
 		return table.ErrPhase
 	}
 	if count < 0 || count > maxGhostVotes {
-		return table.Error("Geisterstimmen müssen zwischen 0 und 5 liegen.")
+		return text.Err("server.led.ghostVotes").With("max", maxGhostVotes)
 	}
 	p.ghostVotes = count
 	return nil
@@ -866,7 +875,7 @@ func (g *Game) setVoteWeight(target string, weight int) error {
 		return table.ErrPerson
 	}
 	if weight < minVoteWeight || weight > maxVoteWeight {
-		return table.Error("Ungültiges Stimmgewicht.")
+		return text.Err("server.led.badVoteWeight")
 	}
 	p.voteWeight = weight
 	return nil
@@ -881,7 +890,7 @@ func (g *Game) removeTraveller(target string) error {
 		return table.ErrPhase
 	}
 	if !p.traveller {
-		return table.Error("Nur Reisende können die laufende Partie verlassen.")
+		return text.Err("server.led.onlyTravellersLeave")
 	}
 	if g.voting() {
 		return errVoteOpen
@@ -899,18 +908,18 @@ func (g *Game) removeTraveller(target string) error {
 	return nil
 }
 
-func (g *Game) addMarker(target, role, text string, public bool) error {
-	text = strings.TrimSpace(text)
-	if text == "" || utf8.RuneCountInString(text) > maxMarkerLen {
-		return table.Error("Marker dürfen 1 bis 40 Zeichen lang sein.")
+func (g *Game) addMarker(target, role, label string, public bool) error {
+	label = strings.TrimSpace(label)
+	if label == "" || utf8.RuneCountInString(label) > maxMarkerLen {
+		return text.Err("server.led.markerLength").With("max", maxMarkerLen)
 	}
 	if role != "" && g.set.Role(role) == nil {
-		return table.Error("Diese Rolle gibt es nicht.")
+		return text.Err("server.led.noRole")
 	}
-	m := Marker{Role: role, Text: text, Public: public}
+	m := Marker{Role: role, Text: label, Public: public}
 	if target == "" {
 		if len(g.markers) >= maxGlobalMarker {
-			return table.Error("Mehr globale Marker passen hier nicht hin.")
+			return text.Err("server.led.globalMarkersFull")
 		}
 		g.markers = append(g.markers, m)
 		return nil
@@ -920,13 +929,13 @@ func (g *Game) addMarker(target, role, text string, public bool) error {
 		return table.ErrPerson
 	}
 	if len(p.markers) >= maxMarkers {
-		return table.Error("Mehr Marker passen hier nicht hin.")
+		return text.Err("server.led.markersFull")
 	}
 	p.markers = append(p.markers, m)
 	return nil
 }
 
-func (g *Game) removeMarker(target, role, text string) error {
+func (g *Game) removeMarker(target, role, label string) error {
 	list := &g.markers
 	if target != "" {
 		p := g.player(target)
@@ -936,15 +945,15 @@ func (g *Game) removeMarker(target, role, text string) error {
 		list = &p.markers
 	}
 	i := slices.IndexFunc(*list, func(m Marker) bool {
-		return m.Role == role && m.Text == text
+		return m.Role == role && m.Text == label
 	})
 	if i < 0 && role == "" {
 		i = slices.IndexFunc(*list, func(m Marker) bool {
-			return m.Text == text
+			return m.Text == label
 		})
 	}
 	if i < 0 {
-		return table.Error("Diesen Marker gibt es nicht.")
+		return text.Err("server.led.noMarker")
 	}
 	*list = slices.Delete(*list, i, i+1)
 	return nil
@@ -955,7 +964,7 @@ func (g *Game) end(winner roleset.Side) error {
 		return table.ErrPhase
 	}
 	if !winner.Valid() {
-		return table.Error("Es muss eine Seite gewinnen.")
+		return text.Err("server.led.needWinner")
 	}
 	if v := g.vote(); v != nil {
 		v.open, v.running, v.nextTick = false, false, time.Time{}
@@ -979,11 +988,11 @@ func (g *Game) CanEnter(_ *table.Person, space string) error {
 	}
 	switch {
 	case g.phase == Night || strings.HasPrefix(space, table.ChamberPrefix):
-		return table.Error("Nachts bleiben alle für sich.")
+		return text.Err("server.led.nightAlone")
 	case g.nominationsOpen || g.voting():
-		return table.Error("Während der Abstimmung bleiben alle zusammen.")
+		return text.Err("server.led.voteTogether")
 	case g.talksLocked && space != table.Hall:
-		return table.Error("Nebenräume sind gerade gesperrt.")
+		return text.Err("server.led.sideRoomsClosed")
 	}
 	return nil
 }
@@ -1010,17 +1019,17 @@ func (g *Game) Sees(viewer, _ *table.Person) bool {
 // --- messages ---
 
 // whisper adds to the private thread between one player and the leaders.
-func (g *Game) whisper(p *player, from *table.Person, text string) error {
+func (g *Game) whisper(p *player, from *table.Person, body string) error {
 	if !g.table.Leads(from) && !g.table.CanLeaderChat() {
-		return table.Error("Du kannst der Spielleitung gerade nicht schreiben.")
+		return text.Err("server.table.leaderChatClosed")
 	}
-	text = strings.TrimSpace(text)
-	if text == "" || utf8.RuneCountInString(text) > maxMessageLen {
-		return table.Error("Nachrichten dürfen 1 bis 1000 Zeichen lang sein.")
+	body = strings.TrimSpace(body)
+	if body == "" || utf8.RuneCountInString(body) > maxMessageLen {
+		return text.Err("server.table.messageLength").With("max", maxMessageLen)
 	}
 	if len(p.messages) >= maxMessages {
 		p.messages = slices.Delete(p.messages, 0, 1)
 	}
-	p.messages = append(p.messages, Message{From: from.ID, Text: text, Phase: g.phase, Round: g.round})
+	p.messages = append(p.messages, Message{From: from.ID, Text: body, Phase: g.phase, Round: g.round})
 	return nil
 }

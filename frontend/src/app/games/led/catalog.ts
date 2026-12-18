@@ -1,4 +1,5 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
+import { errorText } from '../../core/core-text';
 import { RoomStore } from '../../core/room-store';
 import { request, serverPath } from '../../core/sessions';
 import { Led } from './led';
@@ -6,7 +7,7 @@ import { Role } from './protocol';
 
 type Team = 'traveller' | 'fabled' | 'loric';
 
-/** Roles that leaders can add to a script although it does not name them. */
+/** Roles that leaders can add to a script although it does not name them, in every language. */
 @Injectable()
 export class Catalog {
   private readonly store = inject(RoomStore);
@@ -18,26 +19,26 @@ export class Catalog {
   constructor() {
     effect(() => {
       const set = this.led.set();
-      if (set?.botc && this.store.isLeader()) void this.load(set.lang ?? 'de');
+      if (set?.botc && this.store.isLeader()) void this.load();
     });
   }
 
-  private async load(lang: string): Promise<void> {
+  private async load(): Promise<void> {
     if (this.travellers().length) return;
     try {
       const [travellers, fabled, loric] = await Promise.all(
-        (['traveller', 'fabled', 'loric'] as const).map((team) => this.fetch(team, lang)),
+        (['traveller', 'fabled', 'loric'] as const).map((team) => this.fetch(team)),
       );
       this.travellers.set(travellers);
       this.fabled.set([...fabled, ...loric]);
     } catch (error) {
-      this.store.showError((error as Error).message);
+      this.store.showError(errorText(error));
     }
   }
 
-  private async fetch(team: Team, lang: string): Promise<Role[]> {
+  private async fetch(team: Team): Promise<Role[]> {
     const path = `${serverPath(this.store.room()?.server)}/api/botc/catalog`;
-    const query = new URLSearchParams({ team, lang });
+    const query = new URLSearchParams({ team });
     return (await request<{ roles: Role[] | null }>(`${path}?${query}`)).roles ?? [];
   }
 }

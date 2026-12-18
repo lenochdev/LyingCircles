@@ -7,6 +7,7 @@ import {
   linkedSignal,
   untracked,
 } from '@angular/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Contacts } from './contacts';
 import { ConversationList, Entry } from './conversation-list';
@@ -58,6 +59,7 @@ const LEADERS = 'leaders';
 export class ContactPanel {
   private readonly store = inject(RoomStore);
   protected readonly contacts = inject(Contacts);
+  private readonly i18n = inject(I18n);
 
   /** The id of the person you have selected in the circle. */
   readonly selected = input.required<string | null>();
@@ -94,7 +96,13 @@ export class ContactPanel {
     return [
       ...(fromLeaders === undefined
         ? []
-        : [{ id: LEADERS, name: 'Spielleitung', unread: fromLeaders }]),
+        : [
+            {
+              id: LEADERS,
+              name: this.i18n.t('room.contact.contactPanel.leaders'),
+              unread: fromLeaders,
+            },
+          ]),
       ...people.map(({ id, name }) => ({ id, name, unread: unread.get(id) ?? 0 })),
     ];
   });
@@ -114,31 +122,39 @@ export class ContactPanel {
     (this.conversation()?.messages ?? []).map((message) => ({
       text: message.text,
       own: message.from !== this.person()?.id,
-      caption: clockTime(message.at),
+      caption: clockTime(message.at, this.i18n.lang()),
     })),
   );
 
   protected readonly title = computed(() => {
-    if (this.chats() || this.fromLeaders() !== undefined) return 'Chat';
-    return this.talks() ? 'Einzelgespräche' : '';
+    if (this.chats() || this.fromLeaders() !== undefined) {
+      return this.i18n.t('room.contact.contactPanel.chat');
+    }
+    return this.talks() ? this.i18n.t('room.contact.contactPanel.talks') : '';
   });
   protected readonly note = computed(() => {
+    const t = (key: string) => this.i18n.t(key);
     const comm = this.contacts.comm();
     const canTalk = this.contacts.allowed()?.privateTalk;
     if (this.person()) {
-      const reads = comm?.leaderSeesChat ? 'liest den Chat mit' : 'kann den Chat nicht lesen';
+      const reads = t(
+        comm?.leaderSeesChat
+          ? 'room.contact.contactPanel.reads'
+          : 'room.contact.contactPanel.cannotRead',
+      );
       return [
-        this.chats() && this.store.kind()?.led ? `Die Spielleitung ${reads}.` : '',
-        this.talks() && !canTalk ? 'Einzelgespräche sind gerade nicht möglich.' : '',
+        this.chats() && this.store.kind()?.led ? reads : '',
+        this.talks() && !canTalk ? t('room.contact.contactPanel.noTalks') : '',
       ]
         .filter(Boolean)
         .join(' ');
     }
-    const what = [
-      this.scope() === 'anyone' ? 'zu schreiben' : '',
-      this.talks() && canTalk ? 'allein zu sprechen' : '',
-    ].filter(Boolean);
-    return what.length ? `Wähle im Kreis jemanden, um ${what.join(' oder ')}.` : '';
+    const write = this.scope() === 'anyone';
+    const talk = !!(this.talks() && canTalk);
+    if (!write && !talk) return '';
+    return this.i18n.t('room.contact.contactPanel.pick', {
+      what: write && talk ? 'both' : write ? 'write' : 'talk',
+    });
   });
 
   protected markRead(): void {

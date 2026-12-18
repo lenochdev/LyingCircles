@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 )
 
 func host(r *Room) string {
@@ -48,7 +49,7 @@ func TestDeadlines(t *testing.T) {
 		moves := 0
 		h := NewHub(Options{OnMove: func() { moves++ }, Kinds: []*table.Kind{{
 			ID: "clock", Min: 1, Max: 5, New: func(t *table.Table) table.Game {
-				t.SetSpaces(table.Space{ID: table.Hall, Name: "Saal", Open: true})
+				t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall"), Open: true})
 				game = &clock{table: t}
 				return game
 			},

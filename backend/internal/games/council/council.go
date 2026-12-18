@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 )
 
 type Faction string
@@ -156,10 +157,10 @@ type Game struct {
 
 func Kind() *table.Kind {
 	return &table.Kind{
-		ID: "hafenrat", Engine: "council", Name: "Der Hafenrat", Min: 5, Max: 14,
-		Text: "Im Rat sitzen Schmuggler, und nur sie wissen, wer dazugehört. Wem gebt ihr das Hafenamt, und wer lügt über die Erlasse auf dem Tisch?",
+		ID: "hafenrat", Engine: "council", Name: text.Key("server.council.name"), Min: 5, Max: 14,
+		Text: text.Key("server.council.text"),
 		New: func(t *table.Table) table.Game {
-			t.SetSpaces(table.Space{ID: table.Hall, Name: "Ratssaal", Open: true})
+			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.council.chamber"), Open: true})
 			return &Game{table: t}
 		},
 	}
@@ -281,7 +282,7 @@ func (g *Game) turnOf(p, who *player, phase Phase) error {
 		return table.ErrPhase
 	}
 	if p != who {
-		return table.Error("Das entscheidest gerade nicht du.")
+		return text.Err("server.council.notYourCall")
 	}
 	return nil
 }
@@ -292,7 +293,7 @@ func (g *Game) nominate(p *player, target string) error {
 	}
 	t := g.player(target)
 	if t == nil || g.barred(t) {
-		return table.Error("Diese Person kann das Hafenamt jetzt nicht übernehmen.")
+		return text.Err("server.council.cannotBeHarbormaster")
 	}
 	g.phase, g.office, g.votes = Vote, t, map[string]bool{}
 	return nil
@@ -304,7 +305,7 @@ func (g *Game) vote(p *player, yes bool) error {
 		return table.ErrPhase
 	}
 	if p.out {
-		return table.Error("Du gehörst nicht mehr zum Rat.")
+		return text.Err("server.council.offCouncil")
 	}
 	g.votes[p.id] = yes
 	if len(g.votes) == g.inCouncil() {
@@ -382,7 +383,7 @@ func (g *Game) publish(d Decree) bool {
 
 func (g *Game) take(i int) (Decree, error) {
 	if i < 0 || i >= len(g.hand) {
-		return "", table.Error("Diesen Erlass gibt es nicht.")
+		return "", text.Err("server.council.noDecree")
 	}
 	d := g.hand[i]
 	g.hand = slices.Delete(g.hand, i, i+1)
@@ -438,10 +439,10 @@ func (g *Game) veto(p *player) error {
 		return err
 	}
 	if g.fog < vetoFrom {
-		return table.Error("Ein Veto geht erst nach fünf Nebel-Erlassen.")
+		return text.Err("server.council.vetoTooEarly")
 	}
 	if g.refused {
-		return table.Error("Das Veto wurde schon abgelehnt.")
+		return text.Err("server.council.vetoRefused")
 	}
 	g.phase = Veto
 	return nil
@@ -472,7 +473,7 @@ func (g *Game) use(p *player, target string) error {
 	}
 	t := g.player(target)
 	if t == nil || !g.canTarget(t) {
-		return table.Error("Bei dieser Person geht das nicht.")
+		return text.Err("server.council.notWithPerson")
 	}
 	g.turn().Target = t.id
 	switch g.power {

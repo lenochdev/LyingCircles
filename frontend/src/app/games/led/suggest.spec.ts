@@ -1,29 +1,35 @@
 import { RoleSet } from './protocol';
 import { suggestRoles } from './suggest';
 
+const none = { en: '' };
 const set: RoleSet = {
   id: 't',
-  name: 'Test',
-  intro: '',
+  name: { en: 'Test' },
+  intro: none,
   words: {
-    hall: '',
+    hall: none,
     rooms: [],
-    chamber: '',
-    alive: '',
-    dead: '',
-    kill: '',
-    revive: '',
-    banish: '',
-    banished: '',
+    chamber: none,
+    alive: none,
+    dead: none,
+    kill: none,
+    revive: none,
+    banish: none,
+    banished: none,
   },
   rules: { vote: 'nominations', ghostVote: true, reveal: false, talks: true },
-  sides: { good: 'A', evil: 'B' },
+  sides: { good: { en: 'A' }, evil: { en: 'B' } },
   groups: [
-    { id: 'g', name: 'G', side: 'good' },
-    { id: 'e', name: 'E', side: 'evil' },
+    { id: 'g', name: { en: 'G' }, side: 'good' },
+    { id: 'e', name: { en: 'E' }, side: 'evil' },
   ],
   setup: { 3: { g: 2, e: 1 } },
-  roles: ['g1', 'g2', 'g3', 'e1', 'e2'].map((id) => ({ id, name: id, group: id[0], ability: '-' })),
+  roles: ['g1', 'g2', 'g3', 'e1', 'e2'].map((id) => ({
+    id,
+    name: { en: id },
+    group: id[0],
+    ability: { en: '-' },
+  })),
 };
 
 describe('suggestRoles', () => {

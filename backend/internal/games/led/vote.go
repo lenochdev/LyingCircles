@@ -9,13 +9,14 @@ import (
 	"lyingcircles.com/internal/ballot"
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 )
 
-const (
-	errVoteOpen = table.Error("Es läuft noch eine Abstimmung.")
-	errNoVote   = table.Error("Es läuft keine Abstimmung.")
+var (
+	errVoteOpen = text.Err("server.led.voteOpen")
+	errNoVote   = text.Err("server.led.noVote")
 
-	errNoVotesLeft = table.Error("Du hast keine Stimme mehr.")
+	errNoVotesLeft = text.Err("server.led.noVotesLeft")
 )
 
 type nomination struct {
@@ -58,31 +59,31 @@ func (g *Game) setVotePolicy(vp *VotePolicy) error {
 		return table.ErrCommand
 	}
 	if vp.MinVotes < 0 || vp.MinVotes > maxPlayers {
-		return table.Error("Ungültige Mindeststimmenzahl.")
+		return text.Err("server.led.badMinVotes")
 	}
 	g.votePolicy = *vp
 	return nil
 }
 
-func (g *Game) openPoll(text string, options []string, allowDead bool) error {
+func (g *Game) openPoll(question string, options []string, allowDead bool) error {
 	if g.phase != Day {
 		return table.ErrPhase
 	}
 	if g.voting() {
 		return errVoteOpen
 	}
-	text = strings.TrimSpace(text)
-	if utf8.RuneCountInString(text) > maxPollTextLen {
-		return table.Error("Die Frage ist zu lang.")
+	question = strings.TrimSpace(question)
+	if utf8.RuneCountInString(question) > maxPollTextLen {
+		return text.Err("server.led.questionTooLong")
 	}
 	if len(options) > maxPollOptions {
-		return table.Error("Zu viele Auswahlmöglichkeiten.")
+		return text.Err("server.led.tooManyOptions")
 	}
 	var clean []string
 	for _, opt := range options {
 		opt = strings.TrimSpace(opt)
 		if opt == "" || utf8.RuneCountInString(opt) > 60 {
-			return table.Error("Ungültige Auswahlmöglichkeit.")
+			return text.Err("server.led.badOption")
 		}
 		if !slices.Contains(clean, opt) {
 			clean = append(clean, opt)
@@ -90,7 +91,7 @@ func (g *Game) openPoll(text string, options []string, allowDead bool) error {
 	}
 	g.polls = append(g.polls, &poll{
 		votes:     ballot.Ballot{},
-		text:      text,
+		text:      question,
 		options:   clean,
 		allowDead: allowDead,
 		open:      true,
@@ -119,10 +120,10 @@ func (g *Game) cast(p *player, target string) error {
 	if target != "" {
 		if len(v.options) > 0 {
 			if !slices.Contains(v.options, target) {
-				return table.Error("Diese Auswahl gibt es nicht.")
+				return text.Err("server.led.noOption")
 			}
 		} else if t := g.player(target); t == nil || !t.alive {
-			return table.Error("Für diese Person kannst du nicht stimmen.")
+			return text.Err("server.led.cannotVoteFor")
 		}
 	}
 	v.votes.Cast(p.ID, target)
@@ -183,17 +184,17 @@ func (g *Game) effectiveMaxNominations(p *player) int {
 // nominateError tells why a player cannot nominate anybody right now, or nil.
 func (g *Game) nominateError(by *player) error {
 	if !g.nominationsOpen {
-		return table.Error("Nominierungen sind gerade nicht offen.")
+		return text.Err("server.led.nominationsClosed")
 	}
 	if g.voting() {
 		return errVoteOpen
 	}
 	if g.votePolicy.StorytellerOnly {
-		return table.Error("Nur die Spielleitung darf nominieren.")
+		return text.Err("server.led.leaderNominates")
 	}
 	limit := g.effectiveMaxNominations(by)
 	if limit == 0 {
-		return table.Error("Du darfst heute nicht nominieren.")
+		return text.Err("server.led.mayNotNominate")
 	}
 	used := 0
 	for _, n := range g.nominations {
@@ -202,7 +203,7 @@ func (g *Game) nominateError(by *player) error {
 		}
 	}
 	if used >= limit {
-		return table.Error("Du hast heute schon nominiert.")
+		return text.Err("server.led.nominatedToday")
 	}
 	return nil
 }
@@ -213,7 +214,7 @@ func (g *Game) nominate(by, target *player) error {
 	}
 	for _, n := range g.nominations {
 		if !n.exile && n.target == target.ID {
-			return table.Error("Diese Person war heute schon nominiert.")
+			return text.Err("server.led.alreadyNominated")
 		}
 	}
 	g.nominations = append(g.nominations, &nomination{
@@ -274,12 +275,12 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 		return table.ErrPerson
 	}
 	if !target.traveller || !target.alive {
-		return table.Error("Nur lebende Reisende können ins Exil geschickt werden.")
+		return text.Err("server.led.exileTravellers")
 	}
 	if !byLeader {
 		for _, n := range g.nominations {
 			if n.exile && n.target == target.ID {
-				return table.Error("Für diese Person wurde heute schon ein Exil beantragt.")
+				return text.Err("server.led.alreadyExiled")
 			}
 		}
 	}
@@ -311,11 +312,11 @@ func (v *nomination) counted(p *player) bool {
 func (g *Game) handError(v *nomination, p *player) error {
 	switch {
 	case v.counted(p):
-		return table.Error("Deine Stimme steht bereits fest.")
+		return text.Err("server.led.voteFixed")
 	case v.exile:
 		return nil
 	case g.votePolicy.AliveCannotVote && p.alive && !p.freeVote:
-		return table.Error("Lebende dürfen gerade nicht abstimmen.")
+		return text.Err("server.led.livingMayNotVote")
 	case p.alive && p.needsVoteToken && p.ghostVotes == 0:
 		return errNoVotesLeft
 	case !p.alive && !p.freeVote && !g.votePolicy.FreeDeadVotes && p.ghostVotes == 0:
@@ -342,7 +343,7 @@ func (g *Game) raiseHand(p *player, up bool) error {
 		return errNoVote
 	}
 	if v.counted(p) {
-		return table.Error("Deine Stimme steht bereits fest.")
+		return text.Err("server.led.voteFixed")
 	}
 	if up {
 		if err := g.handError(v, p); err != nil {
@@ -362,7 +363,7 @@ func (g *Game) startVote(seconds int) error {
 		return errNoVote
 	}
 	if seconds < 0 || seconds > maxVoteSeconds {
-		return table.Error("Die Abstimmungszeit muss zwischen 0 und 60 Sekunden liegen.")
+		return text.Err("server.led.voteSeconds").With("max", maxVoteSeconds)
 	}
 	if seconds > 0 {
 		v.voteSeconds = seconds
@@ -596,7 +597,7 @@ func (g *Game) banish() error {
 	}
 	p := g.player(g.candidate())
 	if p == nil || !p.alive {
-		return table.Error("Heute trifft es niemanden.")
+		return text.Err("server.led.nobodyHit")
 	}
 	g.nominationsOpen = false
 	g.executed = append(g.executed, p.ID)
@@ -618,7 +619,7 @@ func (g *Game) execute(target string, survives bool) error {
 	}
 	p := g.player(target)
 	if p == nil {
-		return table.Error("Heute trifft es niemanden.")
+		return text.Err("server.led.nobodyHit")
 	}
 	g.nominationsOpen = false
 	g.executed = append(g.executed, p.ID)
@@ -641,7 +642,7 @@ func (g *Game) exile(target string) error {
 		return table.ErrPerson
 	}
 	if !p.traveller || !p.alive {
-		return table.Error("Nur lebende Reisende können ins Exil geschickt werden.")
+		return text.Err("server.led.exileTravellers")
 	}
 	p.exiled = true
 	return g.setAlive(p.ID, false)

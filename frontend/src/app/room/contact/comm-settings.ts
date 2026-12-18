@@ -1,36 +1,46 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { ChatScope, Comm, CommWhen, TalkMode } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Toggle } from '../toggle';
 
 type Options<T extends string> = readonly (readonly [value: T, text: string])[];
 
-const SCOPES: Options<ChatScope> = [
-  ['none', 'Aus'],
-  ['neighbors', 'Nur wer nebeneinander sitzt'],
-  ['anyone', 'Alle mit allen'],
-];
-const MODES: Options<TalkMode> = [
-  ['off', 'Aus'],
-  ['invite', 'Auf Einladung'],
-  ['direct', 'Ohne Einladung'],
-];
-const DAYTIME: Options<CommWhen> = [
-  ['day', 'Nur am Tag'],
-  ['free', 'Nur in freier Zeit'],
-];
-const ALWAYS: Options<CommWhen> = [['always', 'Jederzeit'], ...DAYTIME];
-const SOMETIMES: Options<CommWhen> = [...ALWAYS, ['never', 'Nie']];
+const SCOPE_TEXT = {
+  none: 'room.contact.commSettings.scopes.none',
+  neighbors: 'room.contact.commSettings.scopes.neighbors',
+  anyone: 'room.contact.commSettings.scopes.anyone',
+} satisfies Record<ChatScope, string>;
+
+const MODE_TEXT = {
+  off: 'room.contact.commSettings.modes.off',
+  invite: 'room.contact.commSettings.modes.invite',
+  direct: 'room.contact.commSettings.modes.direct',
+} satisfies Record<TalkMode, string>;
+
+const WHEN_TEXT = {
+  always: 'room.contact.commSettings.when.always',
+  day: 'room.contact.commSettings.when.day',
+  free: 'room.contact.commSettings.when.free',
+  never: 'room.contact.commSettings.when.never',
+} satisfies Record<CommWhen, string>;
+
+const SCOPES: readonly ChatScope[] = ['none', 'neighbors', 'anyone'];
+const MODES: readonly TalkMode[] = ['off', 'invite', 'direct'];
+const DAYTIME: readonly CommWhen[] = ['day', 'free'];
+const ALWAYS: readonly CommWhen[] = ['always', ...DAYTIME];
+const SOMETIMES: readonly CommWhen[] = [...ALWAYS, 'never'];
 
 /** Lets hosts choose who can write to and talk with whom. */
 @Component({
   selector: 'app-comm-settings',
-  imports: [Toggle],
+  imports: [Toggle, TranslatePipe],
   template: `
     @if (fields(); as fields) {
       <details class="panel">
         <summary class="text-lg font-semibold">
-          Chat und Gespräche einstellen
+          {{ 'room.contact.commSettings.title' | translate }}
           <span class="text-muted block text-sm font-normal text-pretty">{{ summary() }}</span>
         </summary>
         @for (field of fields; track field.key) {
@@ -64,6 +74,7 @@ const SOMETIMES: Options<CommWhen> = [...ALWAYS, ['never', 'Nie']];
 })
 export class CommSettings {
   private readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
 
   /** Changed right away, so that the next change does not undo one that is on its way. */
   private readonly comm = linkedSignal(() => this.store.state()?.comm);
@@ -73,10 +84,10 @@ export class CommSettings {
   private readonly talks = computed(() => this.comm()?.privateTalk !== 'off');
 
   protected readonly fields = computed(() => {
+    const t = (key: string) => this.i18n.t(key);
     const comm = this.comm();
     const stage = this.store.state()?.stage;
     if (!comm || stage === 'ended' || (stage === 'running' && !this.led())) return undefined;
-    const free = 'Freie Zeit ist am Tag, solange ihr weder nominiert noch abstimmt.';
     const field = <K extends keyof Comm>(
       key: K,
       label: string,
@@ -84,27 +95,58 @@ export class CommSettings {
       hint = '',
     ) => ({ key, label, options, hint, value: comm[key] });
     return [
-      field('playerChat', 'Chat untereinander', SCOPES),
-      ...(this.chats() && this.led() ? [field('playerChatWhen', 'Chat möglich', ALWAYS)] : []),
-      field('privateTalk', 'Einzelgespräche', MODES, this.mode(comm.privateTalk)),
+      field(
+        'playerChat',
+        t('room.contact.commSettings.playerChat'),
+        this.options(SCOPES, SCOPE_TEXT),
+      ),
+      ...(this.chats() && this.led()
+        ? [
+            field(
+              'playerChatWhen',
+              t('room.contact.commSettings.playerChatWhen'),
+              this.options(ALWAYS, WHEN_TEXT),
+            ),
+          ]
+        : []),
+      field(
+        'privateTalk',
+        t('room.contact.commSettings.privateTalk'),
+        this.options(MODES, MODE_TEXT),
+        this.mode(comm.privateTalk),
+      ),
       ...(this.talks() && this.led()
-        ? [field('privateTalkWhen', 'Gespräche möglich', DAYTIME, free)]
+        ? [
+            field(
+              'privateTalkWhen',
+              t('room.contact.commSettings.privateTalkWhen'),
+              this.options(DAYTIME, WHEN_TEXT),
+              t('room.contact.commSettings.free'),
+            ),
+          ]
         : []),
       ...(this.led()
-        ? [field('leaderChatWhen', 'Nachrichten an die Spielleitung', SOMETIMES)]
+        ? [
+            field(
+              'leaderChatWhen',
+              t('room.contact.commSettings.leaderChatWhen'),
+              this.options(SOMETIMES, WHEN_TEXT),
+            ),
+          ]
         : []),
     ];
   });
 
   protected readonly boxes = computed(() => {
+    const t = (key: string) => this.i18n.t(key);
     const comm = this.comm();
     return [
       ...(this.chats() && this.led()
         ? [
             {
               key: 'leaderSeesChat' as const,
-              text: 'Spielleitung liest mit',
-              hint: 'Alle sehen, ob das an ist. Was vorher privat war, bleibt privat.',
+              text: t('room.contact.commSettings.leaderSeesChat'),
+              hint: t('room.contact.commSettings.leaderSeesChatHint'),
               on: comm?.leaderSeesChat,
             },
           ]
@@ -113,7 +155,7 @@ export class CommSettings {
         ? [
             {
               key: 'blockChatInTalk' as const,
-              text: 'Kein Chat während eines Einzelgesprächs',
+              text: t('room.contact.commSettings.blockChatInTalk'),
               hint: '',
               on: comm?.blockChatInTalk,
             },
@@ -123,10 +165,10 @@ export class CommSettings {
         ? [
             {
               key: 'showTalks' as const,
-              text: 'Alle sehen, wer gerade ein Einzelgespräch führt',
+              text: t('room.contact.commSettings.showTalks'),
               hint: this.led()
-                ? 'Sonst sieht das nur die Spielleitung.'
-                : 'Sonst wissen das nur die beiden selbst.',
+                ? t('room.contact.commSettings.showTalksLed')
+                : t('room.contact.commSettings.showTalksFree'),
               on: comm?.showTalks,
             },
           ]
@@ -136,9 +178,10 @@ export class CommSettings {
 
   protected readonly summary = computed(() => {
     const comm = this.comm();
-    const text = <T extends string>(options: Options<T>, value?: T) =>
-      options.find(([v]) => v === value)?.[1] ?? '';
-    return `Chat: ${text(SCOPES, comm?.playerChat)}. Einzelgespräche: ${text(MODES, comm?.privateTalk)}.`;
+    return this.i18n.t('room.contact.commSettings.summary', {
+      chat: comm ? this.i18n.t(SCOPE_TEXT[comm.playerChat]) : '',
+      talks: comm ? this.i18n.t(MODE_TEXT[comm.privateTalk]) : '',
+    });
   });
 
   protected choose(key: keyof Comm, event: Event): void {
@@ -147,6 +190,11 @@ export class CommSettings {
 
   protected toggle(key: 'leaderSeesChat' | 'blockChatInTalk' | 'showTalks'): void {
     this.change({ [key]: !this.comm()?.[key] });
+  }
+
+  /** The choices of a field, in their order, with their text. */
+  private options<T extends string>(values: readonly T[], keys: Record<T, string>): Options<T> {
+    return values.map((value) => [value, this.i18n.t(keys[value])] as const);
   }
 
   private change(part: Partial<Comm>): void {
@@ -165,9 +213,9 @@ export class CommSettings {
   private mode(mode: TalkMode): string {
     switch (mode) {
       case 'invite':
-        return 'Sobald die andere Person zustimmt, seid ihr zusammen in einem eigenen Raum.';
+        return this.i18n.t('room.contact.commSettings.invite');
       case 'direct':
-        return 'Wer jemanden anspricht, geht schon vor und wartet dort.';
+        return this.i18n.t('room.contact.commSettings.direct');
       default:
         return '';
     }

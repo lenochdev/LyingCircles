@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
+import { nameList } from './conversations';
 
 /** Whether the list of talks has something to say to you. */
 export function seesTalks(store: RoomStore): boolean {
@@ -16,10 +19,11 @@ export function seesTalks(store: RoomStore): boolean {
  */
 @Component({
   selector: 'app-talks',
+  imports: [TranslatePipe],
   template: `
     @if (shown()) {
       <section class="panel" aria-labelledby="talks-title">
-        <h2 id="talks-title" class="panel-title">Laufende Einzelgespräche</h2>
+        <h2 id="talks-title" class="panel-title">{{ 'room.contact.talks.title' | translate }}</h2>
         <ul class="space-y-2">
           @for (talk of talks(); track talk.space) {
             <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -31,20 +35,25 @@ export function seesTalks(store: RoomStore): boolean {
                 <button
                   type="button"
                   class="btn text-sm"
-                  [attr.aria-label]="'Zu ' + talk.names + ' dazukommen'"
+                  [attr.aria-label]="
+                    'room.contact.talks.joinOne' | translate: { names: talk.names }
+                  "
                   (click)="store.send({ type: 'move', space: talk.space })"
                 >
-                  Dazukommen
+                  {{ 'room.contact.talks.join' | translate }}
                 </button>
               }
             </li>
           } @empty {
-            <li class="text-muted text-sm">Gerade spricht niemand allein.</li>
+            <li class="text-muted text-sm">{{ 'room.contact.talks.none' | translate }}</li>
           }
         </ul>
         @if (store.isLeader()) {
           <p class="text-muted mt-3 text-sm text-pretty">
-            {{ public() ? 'Das sehen alle.' : 'Das sieht nur die Spielleitung.' }}
+            {{
+              (public() ? 'room.contact.talks.everybody' : 'room.contact.talks.leadersOnly')
+                | translate
+            }}
           </p>
         }
       </section>
@@ -54,6 +63,7 @@ export function seesTalks(store: RoomStore): boolean {
 })
 export class Talks {
   protected readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
 
   protected readonly public = computed(() => this.store.state()?.comm.showTalks ?? false);
   protected readonly shown = computed(() => seesTalks(this.store));
@@ -61,6 +71,7 @@ export class Talks {
   protected readonly talks = computed(() => {
     const state = this.store.state();
     const you = state?.you.id;
+    const t = (key: string, args?: Record<string, string>) => this.i18n.t(key, args);
     return (state?.talks ?? []).map(({ space, peers }) => {
       const inside = (state?.people ?? []).filter((person) => person.space === space);
       const missing = peers.filter((id) => !inside.some((person) => person.id === id));
@@ -68,14 +79,21 @@ export class Talks {
       return {
         space,
         here: state?.you.space === space,
-        names: (peers[1] === you ? [you, peers[0]] : peers)
-          .map((id) => (id === you ? 'Du' : this.store.name(id)))
-          .join(' und '),
+        names: nameList(
+          (peers[1] === you ? [you, peers[0]] : peers).map((id) =>
+            id === you ? t('room.contact.talks.you') : this.store.name(id),
+          ),
+          this.i18n.lang(),
+        ),
         note: [
           ...missing.map((id) =>
-            id === you ? 'Du bist noch nicht da.' : `${this.store.name(id)} ist noch nicht da.`,
+            id === you
+              ? t('room.contact.talks.youNotYet')
+              : t('room.contact.talks.notYet', { name: this.store.name(id) }),
           ),
-          ...guests.map(({ id, name }) => (id === you ? 'Du bist dabei.' : `${name} ist dabei.`)),
+          ...guests.map(({ id, name }) =>
+            id === you ? t('room.contact.talks.youIn') : t('room.contact.talks.isIn', { name }),
+          ),
         ].join(' '),
       };
     });

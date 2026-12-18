@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LucideCheck, LucideStar } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { AbsentPanel } from '../../room/absent-panel';
@@ -38,6 +40,7 @@ import { PersonPanel } from './person-panel';
     Rules,
     Settings,
     RoomsMenu,
+    TranslatePipe,
     VoiceMenu,
   ],
   providers: [Carriages],
@@ -73,8 +76,16 @@ import { PersonPanel } from './person-panel';
       @if (store.isHost()) {
         <app-absent-panel />
       }
-      <app-results title="Umgestiegen" [results]="swaps()" />
-      <app-rules edge title="So geht Zwei Waggons" [intro]="intro" [rules]="rules" />
+      <app-results
+        [title]="'games.carriages.carriagesGame.swapped' | translate"
+        [results]="swaps()"
+      />
+      <app-rules
+        edge
+        [title]="'games.carriages.carriagesGame.rulesTitle' | translate"
+        [intro]="'games.carriages.carriagesGame.intro' | translate"
+        [rules]="rules()"
+      />
     </app-board>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,21 +94,18 @@ export class CarriagesGame {
   protected readonly store = inject(RoomStore);
   protected readonly game = inject(Carriages);
 
+  private readonly i18n = inject(I18n);
   protected readonly selected = signal<string | null>(null);
-
-  protected readonly intro =
-    'Im Nachtzug reist eine Kurierin, und ein Zündler ist ihr auf der Spur. Das Geleit gewinnt, wenn die beiden am Ende in verschiedenen Waggons sitzen. Die Funken gewinnen, wenn sie im selben sitzen.';
-  protected readonly rules = [
-    'Ihr hört nur, wer in eurem Waggon ist. Für Gespräche zu zweit gibt es Abteile mit Schloss.',
-    'Eine Karte zeigt ihr euch, indem ihr jemanden im Kreis auswählt. Gezeigte Karten sind immer echt. Was ihr nur sagt, muss nicht stimmen.',
-    'Jeder Waggon wählt eine Leitung. Es führt, wer gerade die meisten Stimmen hat, und das kann sich jederzeit ändern.',
-    'Läuft die Uhr ab oder sind alle bereit, bestimmt jede Waggonleitung, wer umsteigt. Sie selbst bleibt.',
-    'Bei ungerader Zahl fährt ein Blinder Passagier mit. Er gewinnt zusätzlich, wenn er am Ende bei der Kurierin sitzt.',
-    'Bis 10 Personen spielt ihr drei Runden, darüber vier. Die Runden werden immer kürzer.',
-  ];
+  protected readonly rules = computed(() => this.i18n.list('games.carriages.carriagesGame.rules'));
 
   protected readonly info = computed(() => {
     const state = this.game.state();
+    const t = {
+      front: this.i18n.t('games.carriages.carriagesGame.front'),
+      rear: this.i18n.t('games.carriages.carriagesGame.rear'),
+      leads: this.i18n.t('games.carriages.carriagesGame.leads'),
+      ready: this.i18n.t('games.carriages.carriagesGame.ready'),
+    };
     const leaders = new Set(Object.values(state?.leaders ?? {}));
     const ready = new Set(state?.ready);
     const ended = state?.winner !== undefined;
@@ -110,9 +118,9 @@ export class CarriagesGame {
       return {
         lit: !car || (ended ? car === 'front' : this.game.isHere(person.id)),
         status: [
-          car ? (car === 'front' ? 'vorderer Waggon' : 'hinterer Waggon') : '',
-          leads ? 'leitet den Waggon' : '',
-          ready.has(person.id) ? 'bereit' : '',
+          car ? (car === 'front' ? t.front : t.rear) : '',
+          leads ? t.leads : '',
+          ready.has(person.id) ? t.ready : '',
         ],
         badges: leads ? [LucideStar] : ready.has(person.id) ? [LucideCheck] : [],
         label: card && this.game.cardName(card),
@@ -127,14 +135,19 @@ export class CarriagesGame {
     return (id: string) => id === car || id.startsWith(`${car}-`);
   });
   protected readonly confined = computed(() =>
-    this.game.state()?.phase === 'exchange' ? 'Beim Umsteigen bleiben alle zusammen.' : null,
+    this.game.state()?.phase === 'exchange'
+      ? this.i18n.t('games.carriages.carriagesGame.confined')
+      : null,
   );
 
   protected readonly swaps = computed<Result[]>(() => {
     const names = (ids: string[]) => ids.map((id) => this.store.name(id)).join(', ');
     return (this.game.state()?.swaps ?? []).map((swap) => ({
-      title: `Nach Runde ${swap.round}`,
-      lines: [`Nach hinten: ${names(swap.front)}`, `Nach vorn: ${names(swap.rear)}`],
+      title: this.i18n.t('games.carriages.carriagesGame.after', { round: swap.round }),
+      lines: [
+        this.i18n.t('games.carriages.carriagesGame.toRear', { names: names(swap.front) }),
+        this.i18n.t('games.carriages.carriagesGame.toFront', { names: names(swap.rear) }),
+      ],
     }));
   });
 }

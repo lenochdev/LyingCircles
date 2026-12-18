@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Arg, I18n, Text } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import {
   CHAMBER_PREFIX,
@@ -11,16 +12,45 @@ import {
   RoleGroup,
   RoleSet,
   Side,
+  Words,
 } from './protocol';
 import { hasOwnAnswers } from './votes';
+
+/** Stands for a word of the set while a message is filled in. */
+const WORD = '\uE000';
+
+/** For words of the set at the start of a sentence or button. */
+export function upperFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** What things are called in the world of the set, in the language of the page. */
+export type LocalWords = { [K in keyof Words]: Words[K] extends Text[] ? string[] : string };
 
 /** What the views of a led game share. */
 @Injectable()
 export class Led {
   private readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
 
   readonly state = computed(() => this.store.game<LedState>('led'));
   readonly set = computed(() => this.store.content() as RoleSet | null);
+  readonly words = computed((): LocalWords | undefined => {
+    const words = this.set()?.words;
+    if (!words) return undefined;
+    const local = (text: Text) => this.i18n.local(text);
+    return {
+      hall: local(words.hall),
+      rooms: words.rooms.map(local),
+      chamber: local(words.chamber),
+      alive: local(words.alive),
+      dead: local(words.dead),
+      kill: local(words.kill),
+      revive: local(words.revive),
+      banish: local(words.banish),
+      banished: local(words.banished),
+    };
+  });
   readonly players = computed<Player[]>(() => {
     const fates = this.state()?.players ?? {};
     return this.store
@@ -112,13 +142,19 @@ export class Led {
     return id === undefined ? undefined : this.roles().get(id);
   }
 
+  /** The name of a role in the language of the page, or nothing if there is none. */
+  roleName(id: string | undefined): string | undefined {
+    const role = this.role(id);
+    return role && this.i18n.local(role.name);
+  }
+
   private known(ids: string[] = []): Role[] {
     return ids.map((id) => this.role(id)).filter((role) => role !== undefined);
   }
 
   markerText(marker: Marker): string {
-    const role = this.role(marker.role);
-    return role ? `${role.name}: ${marker.text}` : marker.text;
+    const role = this.roleName(marker.role);
+    return role ? `${role}: ${marker.text}` : marker.text;
   }
 
   /** The side a role belongs to, if it always does. */
@@ -135,7 +171,19 @@ export class Led {
   }
 
   sideName(side: Side | undefined): string {
-    return (side && this.set()?.sides[side]) ?? '';
+    return side ? this.i18n.local(this.set()?.sides[side]) : '';
+  }
+
+  /**
+   * The message key with a word of the set filled in as {name}. At the start of the message it
+   * gets a capital letter, as in “Banish Ann”.
+   */
+  withWord(key: string, name: string, word: string, args?: Readonly<Record<string, Arg>>): string {
+    const text = this.i18n.t(key, { ...args, [name]: WORD });
+    return (text.startsWith(WORD) ? upperFirst(word) + text.slice(WORD.length) : text).replaceAll(
+      WORD,
+      word,
+    );
   }
 
   /** The name of a person, or the answer itself if it is something else. */
@@ -146,9 +194,10 @@ export class Led {
   spaceName(id: string | undefined): string {
     if (!id?.startsWith(CHAMBER_PREFIX)) return this.store.spaceName(id);
     const owner = id.slice(CHAMBER_PREFIX.length);
-    const chamber = this.set()?.words.chamber;
+    // The German chamber is a feminine noun.
+    const chamber = this.words()?.chamber ?? '';
     return owner === this.store.state()?.you.id
-      ? `Deine ${chamber}`
-      : `${chamber} von ${this.store.name(owner)}`;
+      ? this.i18n.t('games.led.led.yourChamber', { chamber })
+      : this.i18n.t('games.led.led.chamberOf', { chamber, name: this.store.name(owner) });
   }
 }

@@ -1,21 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 
 /** Tells hosts that the game has stopped because somebody is gone, and lets it go on. */
 @Component({
   selector: 'app-absent-panel',
+  imports: [TranslatePipe],
   template: `
     @if (absent().length) {
       <section class="panel" aria-labelledby="absent-title">
-        <h2 id="absent-title" class="panel-title">Alle warten</h2>
+        <h2 id="absent-title" class="panel-title">{{ 'room.absentPanel.title' | translate }}</h2>
         @for (person of absent(); track person.id) {
-          <p class="not-first-of-type:mt-3 text-pretty">{{ person.name }} ist nicht verbunden.</p>
+          <p class="not-first-of-type:mt-3 text-pretty">
+            {{ 'room.absentPanel.offline' | translate: { name: person.name } }}
+          </p>
           <button
             type="button"
             class="btn mt-1 w-full"
             (click)="store.send({ type: 'skip', target: person.id })"
           >
-            Zufällig für {{ person.name }} weitermachen
+            {{ 'room.absentPanel.skip' | translate: { name: person.name } }}
           </button>
         }
       </section>

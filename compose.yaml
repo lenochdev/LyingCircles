@@ -10,7 +10,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      DOMAIN: ${DOMAIN:?DOMAIN fehlt in .env}
+      DOMAIN: ${DOMAIN:?DOMAIN is missing in .env}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -24,18 +24,18 @@ services:
     environment:
       LIVEKIT_URL: http://livekit:7880
       LIVEKIT_API_KEY: lyingcircles
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET fehlt in .env}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is missing in .env}
     depends_on: [livekit]
 
   livekit:
     image: livekit/livekit-server:v1.14.0
     restart: unless-stopped
-    # Audio und Video laufen direkt zum Medienserver, nicht durch Caddy.
+    # Audio and video go straight to the media server, not through Caddy.
     ports:
       - "7881:7881"
       - "7882:7882/udp"
     environment:
-      LIVEKIT_KEYS: "lyingcircles: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET fehlt in .env}"
+      LIVEKIT_KEYS: "lyingcircles: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is missing in .env}"
       LIVEKIT_CONFIG: |
         port: 7880
         rtc:

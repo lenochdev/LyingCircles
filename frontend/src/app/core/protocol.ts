@@ -1,5 +1,7 @@
 /** Mirrors the JSON types of internal/table in the Go backend. */
 
+import { Text } from './i18n';
+
 export type Stage = 'lobby' | 'running' | 'ended';
 
 /** A game people can pick. */
@@ -7,8 +9,8 @@ export interface Kind {
   id: string;
   /** Which view shows it, see games/registry.ts. */
   engine: string;
-  name: string;
-  text: string;
+  name: Text;
+  text: Text;
   min: number;
   max: number;
   /** Led games have a human leader, who does not play. */
@@ -28,7 +30,7 @@ export interface Person {
 
 export interface Space {
   id: string;
-  name: string;
+  name: Text;
   /** Open spaces have no door to lock. */
   open?: boolean;
   locked: boolean;
@@ -108,7 +110,7 @@ export interface TableState {
 
 export type ServerMessage =
   | { type: 'state'; state: TableState; kinds?: Kind[]; content?: unknown }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: Text };
 
 export type TableCommand =
   | { type: 'move'; space: string }

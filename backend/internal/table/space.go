@@ -3,6 +3,8 @@ package table
 import (
 	"slices"
 	"strings"
+
+	"lyingcircles.com/internal/text"
 )
 
 const (
@@ -13,11 +15,12 @@ const (
 	ChamberPrefix = "chamber-"
 )
 
-const errNoSpace = Error("Diesen Raum gibt es nicht.")
+var errNoSpace = text.Err("server.table.noSpace")
 
 // Space is a place where people hear each other and nobody else.
 type Space struct {
-	ID, Name string
+	ID   string
+	Name text.Text
 	// Open spaces have no door to lock.
 	Open bool
 	// Hidden spaces are only known to the leaders and to those inside. Nobody
@@ -96,10 +99,10 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	if !byLeader {
 		if tk := t.talkBySpace(to); tk != nil {
 			if tk.peers[0] != p.ID && tk.peers[1] != p.ID {
-				return Error("Dieses Einzelgespräch ist privat.")
+				return text.Err("server.table.talkPrivate")
 			}
 			if !t.allowedWhen(t.comm.PrivateTalkWhen) {
-				return Error("Einzelgespräche sind gerade nicht möglich.")
+				return text.Err("server.table.talksNotNow")
 			}
 		}
 		s := t.space(to)
@@ -110,7 +113,7 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 			return err
 		}
 		if s != nil && s.locked && p.Space != to {
-			return Error("Die Tür ist verschlossen.")
+			return text.Err("server.table.doorLocked")
 		}
 	}
 	t.Put(p, to)
@@ -131,14 +134,14 @@ func (t *Table) unlockEmpty() {
 func (t *Table) lock(p *Person, id string, locked bool) error {
 	s := t.space(id)
 	if s == nil || s.Open || s.Hidden {
-		return Error("Dieser Raum hat kein Schloss.")
+		return text.Err("server.table.noLock")
 	}
 	byLeader := t.Leads(p)
 	if !byLeader && p.Space != id {
-		return Error("Das Schloss lässt sich nur von innen bedienen.")
+		return text.Err("server.table.lockInside")
 	}
 	if s.sealed && !byLeader {
-		return Error("Dieses Schloss hat die Spielleitung verriegelt.")
+		return text.Err("server.table.lockedByLeader")
 	}
 	s.locked, s.sealed = locked, locked && byLeader
 	return nil

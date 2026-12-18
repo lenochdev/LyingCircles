@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
 
@@ -8,11 +9,11 @@ import { Avatar } from './avatar';
  */
 @Component({
   selector: 'app-leaders',
-  imports: [Avatar],
+  imports: [Avatar, TranslatePipe],
   template: `
     @if (store.leaders().length) {
       <div class="w-fit text-center text-sm leading-tight">
-        <ul class="flex gap-2" aria-label="Spielleitung">
+        <ul class="flex gap-2" [attr.aria-label]="'room.leaders.leaders' | translate">
           @for (person of store.leaders(); track person.id) {
             <li class="flex flex-col items-center" [style.width]="width()">
               <app-avatar class="w-full text-3xl" [person]="person" />
@@ -21,12 +22,12 @@ import { Avatar } from './avatar';
                 >{{ person.name }}</span
               >
               @if (!person.online) {
-                <span class="sr-only">, nicht verbunden</span>
+                <span class="sr-only">{{ 'room.leaders.offline' | translate }}</span>
               }
             </li>
           }
         </ul>
-        <p class="text-muted" aria-hidden="true">Spielleitung</p>
+        <p class="text-muted" aria-hidden="true">{{ 'room.leaders.leaders' | translate }}</p>
       </div>
     }
   `,

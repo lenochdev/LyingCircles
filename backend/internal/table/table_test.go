@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
+
+	"lyingcircles.com/internal/text"
 )
 
 type command map[string]any
@@ -24,12 +26,12 @@ func (g *plain) Skip(p *Person) error                 { g.skipped = append(g.ski
 func kinds() []*Kind {
 	create := func(rooms ...Space) func(*Table) Game {
 		return func(t *Table) Game {
-			t.SetSpaces(append([]Space{{ID: Hall, Name: "Saal", Open: true}}, rooms...)...)
+			t.SetSpaces(append([]Space{{ID: Hall, Name: text.Same("Hall"), Open: true}}, rooms...)...)
 			return &plain{}
 		}
 	}
 	return []*Kind{
-		{ID: "led", Led: true, Min: 5, Max: 6, New: create(Space{ID: "nook", Name: "Nische"})},
+		{ID: "led", Led: true, Min: 5, Max: 6, New: create(Space{ID: "nook", Name: text.Same("Nook")})},
 		{ID: "plain", Min: 3, Max: 4, New: create()},
 	}
 }

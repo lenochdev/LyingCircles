@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"lyingcircles.com/internal/text"
 )
 
 // TalkPrefix identifies dynamic 1-on-1 private conversation spaces.
@@ -72,19 +74,19 @@ type Comm struct {
 // Validate checks that all policy fields contain known values.
 func (c Comm) Validate() error {
 	if !c.PlayerChat.Valid() {
-		return Error("Ungültige Einstellung für Spieler-Chat.")
+		return text.Err("server.table.badPlayerChat")
 	}
 	if !c.PlayerChatWhen.Valid() {
-		return Error("Ungültiger Zeitpunkt für Spieler-Chat.")
+		return text.Err("server.table.badPlayerChatTime")
 	}
 	if !c.LeaderChatWhen.Valid() {
-		return Error("Ungültiger Zeitpunkt für Spielleitungs-Chat.")
+		return text.Err("server.table.badLeaderChatTime")
 	}
 	if !c.PrivateTalk.Valid() {
-		return Error("Ungültige Einstellung für Einzelgespräche.")
+		return text.Err("server.table.badTalks")
 	}
 	if !c.PrivateTalkWhen.Valid() {
-		return Error("Ungültiger Zeitpunkt für Einzelgespräche.")
+		return text.Err("server.table.badTalksTime")
 	}
 	return nil
 }
@@ -296,14 +298,14 @@ func (t *Table) clearCommState(clearChats bool) {
 	}
 }
 
-func (t *Table) sendChat(actor *Person, targetID, text string) error {
+func (t *Table) sendChat(actor *Person, targetID, body string) error {
 	target := t.Person(targetID)
 	if target == nil || target.ID == actor.ID {
 		return ErrPerson
 	}
-	text = strings.TrimSpace(text)
-	if text == "" || utf8.RuneCountInString(text) > maxChatMessageLen {
-		return Error("Nachrichten dürfen 1 bis 1000 Zeichen lang sein.")
+	body = strings.TrimSpace(body)
+	if body == "" || utf8.RuneCountInString(body) > maxChatMessageLen {
+		return text.Err("server.table.messageLength").With("max", maxChatMessageLen)
 	}
 
 	actorLeads := t.Leads(actor)
@@ -315,26 +317,26 @@ func (t *Table) sendChat(actor *Person, targetID, text string) error {
 	case actorLeads || targetLeads:
 		// Player <-> leader message.
 		if !actorLeads && !t.allowedWhen(t.comm.LeaderChatWhen) {
-			return Error("Du kannst der Spielleitung gerade nicht schreiben.")
+			return text.Err("server.table.leaderChatClosed")
 		}
 	default:
 		// Player <-> player message.
 		if t.comm.PlayerChat == ChatNone {
-			return Error("Nachrichten zwischen Mitspielenden sind deaktiviert.")
+			return text.Err("server.table.playerChatOff")
 		}
 		if !t.allowedWhen(t.comm.PlayerChatWhen) {
-			return Error("Ihr könnt euch gerade nicht schreiben.")
+			return text.Err("server.table.playerChatClosed")
 		}
 		if t.comm.BlockChatInTalk {
 			if t.InPrivateTalk(actor.ID) {
-				return Error("Während eines Einzelgesprächs kannst du niemandem schreiben.")
+				return text.Err("server.table.noWritingInTalk")
 			}
 			if t.InPrivateTalk(target.ID) {
-				return Error("Diese Person ist gerade in einem Einzelgespräch.")
+				return text.Err("server.table.peerTalking")
 			}
 		}
 		if t.comm.PlayerChat == ChatNeighbors && !slices.Contains(t.Neighbors(actor.ID), target.ID) {
-			return Error("Du kannst nur deinen direkten Nachbarn schreiben.")
+			return text.Err("server.table.neighborsOnly")
 		}
 	}
 
@@ -349,7 +351,7 @@ func (t *Table) sendChat(actor *Person, targetID, text string) error {
 	t.chats[pair] = append(msgs, ChatMessage{
 		From: actor.ID,
 		To:   target.ID,
-		Text: text,
+		Text: body,
 		At:   time.Now().UnixMilli(),
 
 		private: !t.comm.LeaderSeesChat,
@@ -363,16 +365,16 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 		return ErrPerson
 	}
 	if t.comm.PrivateTalk == TalkOff {
-		return Error("Einzelgespräche sind in diesem Spiel deaktiviert.")
+		return text.Err("server.table.talksOff")
 	}
 	if !t.allowedWhen(t.comm.PrivateTalkWhen) {
-		return Error("Einzelgespräche sind gerade nicht möglich.")
+		return text.Err("server.table.talksNotNow")
 	}
 	if t.InPrivateTalk(actor.ID) {
-		return Error("Du bist bereits in einem Einzelgespräch.")
+		return text.Err("server.table.alreadyInTalk")
 	}
 	if t.InPrivateTalk(target.ID) {
-		return Error("Diese Person ist bereits in einem Einzelgespräch.")
+		return text.Err("server.table.peerInTalk")
 	}
 
 	// Direct mode opens the private space immediately and puts the initiator in it.
@@ -397,13 +399,13 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 
 func (t *Table) acceptTalk(actor *Person, fromID string) error {
 	if t.comm.PrivateTalk == TalkOff {
-		return Error("Einzelgespräche sind in diesem Spiel deaktiviert.")
+		return text.Err("server.table.talksOff")
 	}
 	if !t.allowedWhen(t.comm.PrivateTalkWhen) {
-		return Error("Einzelgespräche sind gerade nicht möglich.")
+		return text.Err("server.table.talksNotNow")
 	}
 	if t.InPrivateTalk(actor.ID) {
-		return Error("Du bist bereits in einem Einzelgespräch.")
+		return text.Err("server.table.alreadyInTalk")
 	}
 
 	// In direct mode, allow joining a talk that the other person already opened for us.
@@ -430,13 +432,13 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 		}
 		if fromID == "" || inv.From == fromID {
 			if idx >= 0 && fromID == "" {
-				return Error("Bitte wähle aus, welche Einladung du annehmen möchtest.")
+				return text.Err("server.table.chooseInvitation")
 			}
 			idx = i
 		}
 	}
 	if idx < 0 {
-		return Error("Es gibt keine offene Einladung.")
+		return text.Err("server.table.noInvitation")
 	}
 	from := t.Person(t.talkInvites[idx].From)
 	if from == nil {
@@ -445,7 +447,7 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 	}
 	if t.InPrivateTalk(from.ID) {
 		t.talkInvites = slices.Delete(t.talkInvites, idx, idx+1)
-		return Error("Diese Person ist bereits in einem Einzelgespräch.")
+		return text.Err("server.table.peerInTalk")
 	}
 	return t.openTalk(from, actor, true)
 }
@@ -482,7 +484,7 @@ func (t *Table) declineTalk(actor *Person, otherID string) error {
 		return (inv.From == actor.ID && inv.To == otherID) || (inv.From == otherID && inv.To == actor.ID)
 	})
 	if len(t.talkInvites) == before {
-		return Error("Es gibt keine passende Einladung.")
+		return text.Err("server.table.noMatchingInvitation")
 	}
 	return nil
 }
@@ -490,7 +492,7 @@ func (t *Table) declineTalk(actor *Person, otherID string) error {
 func (t *Table) leaveTalk(actor *Person) error {
 	tk := t.talkOf(actor.ID)
 	if tk == nil {
-		return Error("Du bist in keinem Einzelgespräch.")
+		return text.Err("server.table.notInTalk")
 	}
 	t.endTalk(tk)
 	return nil

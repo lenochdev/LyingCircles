@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../../core/room-store';
 import { RoleChoice } from './role-choice';
 
 /** Starts the game once everybody has a role. Goes in the foot of the settings. */
 @Component({
   selector: 'app-start-panel',
+  imports: [TranslatePipe],
   template: `
     @if (!roles.dealt()) {
       <p class="text-muted mb-2 text-sm text-pretty">
-        Noch haben nicht alle eine Rolle. Lose sie im Menü „Rollen auswählen“ aus.
+        {{ 'games.led.startPanel.missing' | translate }}
       </p>
     }
     <button
@@ -19,7 +21,7 @@ import { RoleChoice } from './role-choice';
       [disabled]="!roles.dealt()"
       (click)="store.send({ type: 'start' })"
     >
-      Partie beginnen
+      {{ 'games.led.startPanel.start' | translate }}
     </button>
   `,
   host: { class: 'block' },

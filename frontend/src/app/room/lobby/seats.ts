@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideArmchair, LucideArrowDown, LucideArrowUp } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 import { MAX_PEOPLE } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Menu } from '../menu';
@@ -8,13 +9,15 @@ import { SameView } from '../same-view';
 /** The menu for how many people can sit in the circle, and in which order they do. */
 @Component({
   selector: 'app-seats',
-  imports: [LucideArrowDown, LucideArrowUp, Menu, SameView],
+  imports: [LucideArrowDown, LucideArrowUp, Menu, SameView, TranslatePipe],
   template: `
-    <app-menu name="seats" label="Plätze" [icon]="icon">
+    <app-menu name="seats" [label]="'room.lobby.seats.label' | translate" [icon]="icon">
       <div class="panel">
-        <p class="mb-3 font-semibold">{{ taken() }} von {{ seats().length }} Plätzen besetzt</p>
+        <p class="mb-3 font-semibold">
+          {{ 'room.lobby.seats.taken' | translate: { taken: taken(), all: seats().length } }}
+        </p>
         <label class="flex items-center gap-3">
-          <span class="flex-1">Anzahl der Plätze</span>
+          <span class="flex-1">{{ 'room.lobby.seats.count' | translate }}</span>
           <select class="field w-auto" (change)="resize($event)">
             @for (count of counts(); track count) {
               <option [value]="count" [selected]="count === seats().length">{{ count }}</option>
@@ -23,8 +26,7 @@ import { SameView } from '../same-view';
         </label>
         @if (taken() < seats().length) {
           <p class="text-muted mt-2 text-sm text-pretty">
-            Wer beitritt, bekommt den ersten freien Platz und kann sich umsetzen. Plätze, die beim
-            Start leer sind, fehlen nur während der Partie.
+            {{ 'room.lobby.seats.free' | translate }}
           </p>
         }
         <app-same-view class="mt-3" />
@@ -41,7 +43,7 @@ import { SameView } from '../same-view';
                   type="button"
                   class="btn btn-quiet"
                   [disabled]="first"
-                  [attr.aria-label]="person.name + ' nach oben'"
+                  [attr.aria-label]="'room.lobby.seats.up' | translate: { name: person.name }"
                   (click)="move(person.id, i - 1)"
                 >
                   <svg lucideArrowUp size="20"></svg>
@@ -50,7 +52,7 @@ import { SameView } from '../same-view';
                   type="button"
                   class="btn btn-quiet"
                   [disabled]="last"
-                  [attr.aria-label]="person.name + ' nach unten'"
+                  [attr.aria-label]="'room.lobby.seats.down' | translate: { name: person.name }"
                   (click)="move(person.id, i + 1)"
                 >
                   <svg lucideArrowDown size="20"></svg>
@@ -59,14 +61,16 @@ import { SameView } from '../same-view';
                   <button
                     type="button"
                     class="btn btn-quiet text-sm"
-                    [attr.aria-label]="person.name + ' entfernen'"
+                    [attr.aria-label]="
+                      'room.lobby.seats.removeOne' | translate: { name: person.name }
+                    "
                     (click)="store.send({ type: 'kick', target: person.id })"
                   >
-                    Entfernen
+                    {{ 'room.lobby.seats.remove' | translate }}
                   </button>
                 }
               } @else {
-                <span class="text-muted">frei</span>
+                <span class="text-muted">{{ 'room.lobby.seats.empty' | translate }}</span>
               }
             </li>
           }

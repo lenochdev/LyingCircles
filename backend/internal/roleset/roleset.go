@@ -3,14 +3,12 @@
 package roleset
 
 import (
-	"cmp"
 	"embed"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"maps"
 	"slices"
-	"unicode/utf8"
+
+	"lyingcircles.com/internal/text"
 )
 
 type Side string
@@ -36,39 +34,38 @@ func (k GroupKind) Valid() bool {
 
 type Jinx struct {
 	Roles  [2]string `json:"roles"`
-	Reason string    `json:"reason"`
+	Reason text.Text `json:"reason"`
 }
 
 // NightStep is a non-role step in the night order, such as Minion Info or Demon Info.
 type NightStep struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	FirstNight  int    `json:"firstNight,omitempty"`
-	OtherNights int    `json:"otherNights,omitempty"`
-	FirstHint   string `json:"firstHint,omitempty"`
-	OtherHint   string `json:"otherHint,omitempty"`
-	MinPlayers  int    `json:"minPlayers,omitempty"`
+	ID          string    `json:"id"`
+	Name        text.Text `json:"name"`
+	FirstNight  int       `json:"firstNight,omitempty"`
+	OtherNights int       `json:"otherNights,omitempty"`
+	FirstHint   text.Text `json:"firstHint,omitzero"`
+	OtherHint   text.Text `json:"otherHint,omitzero"`
+	MinPlayers  int       `json:"minPlayers,omitempty"`
 }
 
 type Set struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID   string    `json:"id"`
+	Name text.Text `json:"name"`
 	// Text is one sentence for the list of games.
-	Text       string      `json:"text"`
-	Intro      string      `json:"intro"`
-	Author     string      `json:"author,omitempty"`
-	Logo       string      `json:"logo,omitempty"`
-	Background string      `json:"background,omitempty"`
-	Almanac    string      `json:"almanac,omitempty"`
-	Bootlegger []string    `json:"bootlegger,omitempty"`
-	Jinxes     []Jinx      `json:"jinxes,omitempty"`
-	NightInfo  []NightStep `json:"nightInfo,omitempty"`
-	BotC       bool        `json:"botc,omitempty"`
-	Lang       string      `json:"lang,omitempty"`
-	Words      Words       `json:"words"`
-	Rules      *Rules      `json:"rules"`
-	Sides      map[Side]string `json:"sides"`
-	Groups     []Group     `json:"groups"`
+	Text       text.Text          `json:"text"`
+	Intro      text.Text          `json:"intro"`
+	Author     string             `json:"author,omitempty"`
+	Logo       string             `json:"logo,omitempty"`
+	Background string             `json:"background,omitempty"`
+	Almanac    string             `json:"almanac,omitempty"`
+	Bootlegger []string           `json:"bootlegger,omitempty"`
+	Jinxes     []Jinx             `json:"jinxes,omitempty"`
+	NightInfo  []NightStep        `json:"nightInfo,omitempty"`
+	BotC       bool               `json:"botc,omitempty"`
+	Words      Words              `json:"words"`
+	Rules      *Rules             `json:"rules"`
+	Sides      map[Side]text.Text `json:"sides"`
+	Groups     []Group            `json:"groups"`
 	// Setup maps a player count to the suggested number of roles per group.
 	Setup map[int]map[string]int `json:"setup"`
 	Roles []Role                 `json:"roles"`
@@ -77,19 +74,19 @@ type Set struct {
 // Words are what things are called in the world of the set.
 type Words struct {
 	// Hall is where everybody meets, Rooms are for private talks, and Chamber
-	// (a feminine noun) is where everybody is alone at night.
-	Hall    string   `json:"hall"`
-	Rooms   []string `json:"rooms"`
-	Chamber string   `json:"chamber"`
-	// Alive and Dead are states, "leuchtet" and "erloschen".
-	Alive string `json:"alive"`
-	Dead  string `json:"dead"`
+	// (a feminine noun in German) is where everybody is alone at night.
+	Hall    text.Text   `json:"hall"`
+	Rooms   []text.Text `json:"rooms"`
+	Chamber text.Text   `json:"chamber"`
+	// Alive and Dead are states, such as "shines" and "extinguished".
+	Alive text.Text `json:"alive"`
+	Dead  text.Text `json:"dead"`
 	// Kill and Revive are what the leader does to somebody.
-	Kill   string `json:"kill"`
-	Revive string `json:"revive"`
-	// Banish and Banished are what a vote does, "verbannen" and "verbannt".
-	Banish   string `json:"banish"`
-	Banished string `json:"banished"`
+	Kill   text.Text `json:"kill"`
+	Revive text.Text `json:"revive"`
+	// Banish and Banished are what a vote does, such as "banish" and "banished".
+	Banish   text.Text `json:"banish"`
+	Banished text.Text `json:"banished"`
 }
 
 // Vote is how people decide whom to banish.
@@ -122,32 +119,32 @@ type Rules struct {
 
 type Group struct {
 	ID   string    `json:"id"`
-	Name string    `json:"name"`
+	Name text.Text `json:"name"`
 	Kind GroupKind `json:"kind,omitempty"`
 	Side Side      `json:"side,omitempty"`
 	// Den is the place where the whole group wakes up together, if it does.
-	Den string `json:"den,omitempty"`
+	Den text.Text `json:"den,omitzero"`
 }
 
 type Role struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Group   string `json:"group"`
-	Ability string `json:"ability"`
+	ID      string    `json:"id"`
+	Name    text.Text `json:"name"`
+	Group   string    `json:"group"`
+	Ability text.Text `json:"ability"`
 	// Max is how many people can have the role, 1 by default.
 	Max int `json:"max,omitempty"`
 	// FirstNight and OtherNights are positions in the night order, 0 = sleeps.
 	FirstNight  int `json:"firstNight,omitempty"`
 	OtherNights int `json:"otherNights,omitempty"`
 	// Hint is only meant for the leader.
-	Hint               string   `json:"hint,omitempty"`
-	FirstNightReminder string   `json:"firstNightReminder,omitempty"`
-	OtherNightReminder string   `json:"otherNightReminder,omitempty"`
-	Reminders          []string `json:"reminders,omitempty"`
-	RemindersGlobal    []string `json:"remindersGlobal,omitempty"`
-	Image              []string `json:"image,omitempty"`
-	Setup              bool     `json:"setup,omitempty"`
-	Flavor             string   `json:"flavor,omitempty"`
+	Hint               text.Text   `json:"hint,omitzero"`
+	FirstNightReminder text.Text   `json:"firstNightReminder,omitzero"`
+	OtherNightReminder text.Text   `json:"otherNightReminder,omitzero"`
+	Reminders          []text.Text `json:"reminders,omitempty"`
+	RemindersGlobal    []text.Text `json:"remindersGlobal,omitempty"`
+	Image              []string    `json:"image,omitempty"`
+	Setup              bool        `json:"setup,omitempty"`
+	Flavor             text.Text   `json:"flavor,omitzero"`
 }
 
 const (
@@ -161,11 +158,11 @@ const (
 // observatory only, so its words and rules are the default.
 func (s *Set) Complete() {
 	w, def := &s.Words, sternwarte.Words
-	for _, f := range []struct{ word, def *string }{
+	for _, f := range []struct{ word, def *text.Text }{
 		{&w.Hall, &def.Hall}, {&w.Chamber, &def.Chamber}, {&w.Alive, &def.Alive}, {&w.Dead, &def.Dead},
 		{&w.Kill, &def.Kill}, {&w.Revive, &def.Revive}, {&w.Banish, &def.Banish}, {&w.Banished, &def.Banished},
 	} {
-		*f.word = cmp.Or(*f.word, *f.def)
+		*f.word = f.word.Or(*f.def)
 	}
 	if w.Rooms == nil {
 		w.Rooms = def.Rooms
@@ -189,61 +186,62 @@ func (s *Set) Players() (lo, hi int) {
 	return lo, hi
 }
 
-// Validate checks everything the engine and the UI rely on.
+// Validate checks everything the engine and the UI rely on. Its errors are
+// text.Error, because they tell game masters what is wrong with their set.
 func (s *Set) Validate() error {
-	if s.ID == "" || s.Name == "" {
-		return errors.New("Rollenset braucht id und name")
+	if s.ID == "" || s.Name.IsZero() {
+		return text.Err("server.roleset.needIdAndName")
 	}
-	if s.Sides[Good] == "" || s.Sides[Evil] == "" {
-		return errors.New("Rollenset braucht Namen für die Seiten good und evil")
+	if s.Sides[Good].IsZero() || s.Sides[Evil].IsZero() {
+		return text.Err("server.roleset.needSides")
 	}
 	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
-		return errors.New("rules braucht für vote nominations oder ballot")
+		return text.Err("server.roleset.voteRule")
 	}
 	if s.Rules.VoteSeconds < 0 || s.Rules.VoteSeconds > maxVoteSeconds {
-		return fmt.Errorf("voteSeconds muss zwischen 0 und %d liegen", maxVoteSeconds)
+		return text.Err("server.roleset.voteSeconds").With("max", maxVoteSeconds)
 	}
 	w := s.Words
 	if len(w.Rooms) > maxRooms {
-		return fmt.Errorf("Rollenset darf höchstens %d Nebenräume haben", maxRooms)
+		return text.Err("server.roleset.tooManyRooms").With("max", maxRooms)
 	}
-	for _, word := range append([]string{w.Hall, w.Chamber, w.Alive, w.Dead, w.Kill, w.Revive, w.Banish, w.Banished}, w.Rooms...) {
-		if n := utf8.RuneCountInString(word); n < 1 || n > maxWordLen {
-			return fmt.Errorf("Wörter unter words müssen 1 bis %d Zeichen lang sein", maxWordLen)
+	for _, word := range append([]text.Text{w.Hall, w.Chamber, w.Alive, w.Dead, w.Kill, w.Revive, w.Banish, w.Banished}, w.Rooms...) {
+		if word.IsZero() || word.Len() > maxWordLen {
+			return text.Err("server.roleset.wordLength").With("max", maxWordLen)
 		}
 	}
 	if len(s.Roles) == 0 || len(s.Roles) > maxRoles {
-		return fmt.Errorf("Rollenset braucht 1 bis %d Rollen", maxRoles)
+		return text.Err("server.roleset.roleCount").With("max", maxRoles)
 	}
 	groups := map[string]GroupKind{}
 	for _, g := range s.Groups {
-		if g.ID == "" || g.Name == "" || !g.Kind.Valid() {
-			return fmt.Errorf("Gruppe %q ist unvollständig", g.ID)
+		if g.ID == "" || g.Name.IsZero() || !g.Kind.Valid() {
+			return text.Err("server.roleset.groupIncomplete").With("id", g.ID)
 		}
 		if g.Kind == GroupNormal && !g.Side.Valid() {
-			return fmt.Errorf("Gruppe %q ist unvollständig", g.ID)
+			return text.Err("server.roleset.groupIncomplete").With("id", g.ID)
 		}
 		if g.Kind != GroupNormal && g.Side != "" && !g.Side.Valid() {
-			return fmt.Errorf("Gruppe %q hat eine ungültige Seite", g.ID)
+			return text.Err("server.roleset.groupSide").With("id", g.ID)
 		}
-		if utf8.RuneCountInString(g.Den) > maxWordLen {
-			return fmt.Errorf("Der Nachtraum der Gruppe %q hat einen zu langen Namen", g.ID)
+		if g.Den.Len() > maxWordLen {
+			return text.Err("server.roleset.denTooLong").With("id", g.ID)
 		}
 		if _, dup := groups[g.ID]; dup {
-			return fmt.Errorf("Gruppe %q ist doppelt", g.ID)
+			return text.Err("server.roleset.groupTwice").With("id", g.ID)
 		}
 		groups[g.ID] = g.Kind
 	}
 	roles, available := map[string]bool{}, map[string]int{}
 	for _, r := range s.Roles {
-		if r.ID == "" || r.Name == "" || r.Ability == "" {
-			return fmt.Errorf("Rolle %q ist unvollständig", r.ID)
+		if r.ID == "" || r.Name.IsZero() || r.Ability.IsZero() {
+			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
 		}
 		if roles[r.ID] {
-			return fmt.Errorf("Rolle %q ist doppelt", r.ID)
+			return text.Err("server.roleset.roleTwice").With("id", r.ID)
 		}
 		if _, ok := groups[r.Group]; !ok {
-			return fmt.Errorf("Rolle %q gehört zur unbekannten Gruppe %q", r.ID, r.Group)
+			return text.Err("server.roleset.unknownGroup").With("id", r.ID).With("group", r.Group)
 		}
 		roles[r.ID] = true
 		available[r.Group] += r.Limit()
@@ -253,12 +251,12 @@ func (s *Set) Validate() error {
 		for id, c := range counts {
 			kind, ok := groups[id]
 			if !ok || kind != GroupNormal || c < 0 || c > available[id] {
-				return fmt.Errorf("Aufteilung für %d Personen ist ungültig", n)
+				return text.Err("server.roleset.badSplit").With("count", n)
 			}
 			sum += c
 		}
 		if sum != n {
-			return fmt.Errorf("Aufteilung für %d Personen ergibt %d Rollen", n, sum)
+			return text.Err("server.roleset.splitSum").With("count", n).With("sum", sum)
 		}
 	}
 	return nil

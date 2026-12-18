@@ -1,18 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LocalPipe } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { WordspyCommand, WordspyState } from './protocol';
 
 /** Lets hosts choose what the words are about. */
 @Component({
   selector: 'app-topic-picker',
+  imports: [LocalPipe, TranslatePipe],
   template: `
     <section class="panel">
       <label class="block">
-        <span class="panel-title block">Thema</span>
+        <span class="panel-title block">{{ 'games.wordspy.topicPicker.topic' | translate }}</span>
         <select class="field" #field (change)="pick(field.value)">
-          <option value="" [selected]="!state()?.topic">Überraschung</option>
-          @for (topic of state()?.topics; track topic) {
-            <option [value]="topic" [selected]="topic === state()?.topic">{{ topic }}</option>
+          <option value="" [selected]="!state()?.topic">
+            {{ 'games.wordspy.topicPicker.any' | translate }}
+          </option>
+          @for (topic of state()?.topics; track topic.id) {
+            <option [value]="topic.id" [selected]="topic.id === state()?.topic">
+              {{ topic.name | local }}
+            </option>
           }
         </select>
       </label>

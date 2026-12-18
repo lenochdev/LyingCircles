@@ -1,0 +1,1155 @@
+{
+  "common": {
+    "close": "Close",
+    "unknown": "Unknown",
+    "talkWith": "{space} with {name}",
+    "unreachable": "The server cannot be reached right now.",
+    "disconnected": "The connection is down right now.",
+    "failed": "That did not work."
+  },
+  "core": {
+    "pageTitle": {
+      "home": "Lying Circles",
+      "room": "Room – Lying Circles"
+    },
+    "voice": {
+      "failed": "The voice connection failed.",
+      "unreachable": "The voice server cannot be reached.",
+      "otherTab": "Voice is now running in another tab.",
+      "blocked": "The browser does not give access to the {device, select, mic {microphone} other {camera}}. Check the permission for this page.",
+      "https": "Browsers only give access to the {device, select, mic {microphone} other {camera}} over HTTPS."
+    }
+  },
+  "home": {
+    "intro": "You sit in a circle, and some of you lie. Talk to each other and find out whom you can believe. There are several games for 3 to 20 people, with and without a game master. You can switch after every game, in the same room.",
+    "create": "Open a new room",
+    "next": "Then you get a link to invite others and choose what you play.",
+    "open": "Open room",
+    "pickServer": "First choose a free game server.",
+    "languagePicker": {
+      "legend": "Language of the page"
+    },
+    "nameForm": {
+      "name": "Your name"
+    },
+    "serverNotice": {
+      "notice": "Game servers are run by private people. Whoever runs a server can technically listen in and sees your IP addresses."
+    },
+    "serverPicker": {
+      "legend": "Game server",
+      "full": "Full",
+      "free": "{free} of {all, plural, one {# room} other {# rooms}} free",
+      "none": "No game server is signed up right now.",
+      "refresh": "Refresh list"
+    }
+  },
+  "room": {
+    "contact": {
+      "commSettings": {
+        "scopes": {
+          "none": "Off",
+          "neighbors": "Only those who sit next to each other",
+          "anyone": "Everybody with everybody"
+        },
+        "modes": {
+          "off": "Off",
+          "invite": "By invitation",
+          "direct": "Without invitation"
+        },
+        "when": {
+          "always": "Any time",
+          "day": "Only during the day",
+          "free": "Only in free time",
+          "never": "Never"
+        },
+        "title": "Set up chat and talks",
+        "summary": "Chat: {chat}. Private talks: {talks}.",
+        "free": "Free time is during the day, as long as you neither nominate nor vote.",
+        "playerChat": "Chat among players",
+        "playerChatWhen": "Chat possible",
+        "privateTalk": "Private talks",
+        "privateTalkWhen": "Talks possible",
+        "leaderChatWhen": "Messages to the game master",
+        "leaderSeesChat": "Game master reads along",
+        "leaderSeesChatHint": "Everybody sees whether this is on. What was private before stays private.",
+        "blockChatInTalk": "No chat during a private talk",
+        "showTalks": "Everybody sees who is in a private talk",
+        "showTalksLed": "Otherwise only the game master sees it.",
+        "showTalksFree": "Otherwise only the two of them know.",
+        "invite": "As soon as the other person agrees, you are together in a room of your own.",
+        "direct": "Whoever asks somebody goes ahead and waits there."
+      },
+      "contactPanel": {
+        "leaders": "Game master",
+        "chat": "Chat",
+        "talks": "Private talks",
+        "reads": "The game master reads the chat.",
+        "cannotRead": "The game master cannot read the chat.",
+        "noTalks": "Private talks are not possible right now.",
+        "pick": "{what, select, both {Choose somebody in the circle to write to them or to talk alone.} write {Choose somebody in the circle to write to them.} other {Choose somebody in the circle to talk alone.}}"
+      },
+      "contacts": {
+        "off": "The chat is turned off.",
+        "neighbors": "You can only write to those who sit next to you: {names}.",
+        "notNow": "You cannot write to each other right now.",
+        "inTalk": "You cannot write during a private talk.",
+        "busy": "{name} is in a private talk and gets no messages."
+      },
+      "conversationList": {
+        "list": "Conversations",
+        "new": "new"
+      },
+      "dock": {
+        "unread": "{count} new"
+      },
+      "invitations": {
+        "list": "Invitations",
+        "wants": "{name} wants to talk to you alone.",
+        "acceptWith": "Accept the talk with {name}",
+        "declineWith": "Decline the talk with {name}",
+        "accept": "Accept",
+        "decline": "Decline"
+      },
+      "messages": {
+        "log": "Messages with {partner}",
+        "none": "No messages yet.",
+        "message": "Message to {partner}",
+        "to": "To {partner}",
+        "send": "Send"
+      },
+      "talkButton": {
+        "end": "End the talk with {name}",
+        "accept": "Accept the invitation from {name}",
+        "withdraw": "Take back the invitation to {name}",
+        "invite": "Talk to {name} alone",
+        "busy": "{name} is in a private talk right now."
+      },
+      "talkStatus": {
+        "end": "End the talk",
+        "wants": "You want to talk to {name} alone.",
+        "withdraw": "Take back the invitation",
+        "notYet": "{name} is not here yet.",
+        "alsoHere": "{name} is here as well."
+      },
+      "talks": {
+        "title": "Private talks going on",
+        "joinOne": "Join {names}",
+        "join": "Join",
+        "none": "Nobody is talking alone right now.",
+        "everybody": "Everybody sees this.",
+        "leadersOnly": "Only the game master sees this.",
+        "you": "You",
+        "youNotYet": "You are not here yet.",
+        "notYet": "{name} is not here yet.",
+        "youIn": "You are there too.",
+        "isIn": "{name} is there too."
+      }
+    },
+    "absentPanel": {
+      "title": "Everybody is waiting",
+      "offline": "{name} is not connected.",
+      "skip": "Go on at random for {name}"
+    },
+    "ballotBox": {
+      "voted": "{voted} of {total} have voted",
+      "voteFor": "Vote for {name}",
+      "yours": "You vote for {name}.",
+      "withdraw": "Take back your vote",
+      "pick": "Choose somebody in the circle."
+    },
+    "characterMenu": {
+      "label": "Character",
+      "legend": "Your character",
+      "about": "Your picture in the circle when your camera is off and at night. It has nothing to do with your role."
+    },
+    "characters": {
+      "analyst": "Analyst",
+      "deceiver": "Deceiver",
+      "detective": "Detective",
+      "infiltrator": "Shadow",
+      "informant": "Informant",
+      "mastermind": "Mastermind",
+      "protector": "Protector",
+      "saboteur": "Saboteur",
+      "trickster": "Trickster",
+      "witness": "Witness"
+    },
+    "circle": {
+      "circle": "Circle",
+      "offline": "not connected",
+      "talking": "in a private talk",
+      "unread": "new messages: {count}",
+      "you": "you",
+      "free": "free",
+      "sit": ", take seat {seat}"
+    },
+    "hostPanel": {
+      "start": "Start the game",
+      "abort": "Stop the game",
+      "abortHint": "Everybody goes back to the waiting room, and nobody wins.",
+      "abortNow": "Stop now",
+      "again": "Another game",
+      "back": "Back to the waiting room",
+      "tooFew": "You are {players}, at least {min} are needed.",
+      "tooMany": "You are {players}, at most {max} can play."
+    },
+    "inviteLink": {
+      "link": "Invitation link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "failed": "Copying did not work. Select the link by hand."
+    },
+    "languageMenu": {
+      "label": "Language"
+    },
+    "leaders": {
+      "leaders": "Game master",
+      "offline": ", not connected"
+    },
+    "people": {
+      "label": "Everybody at the table",
+      "invite": "Invite more people",
+      "closed": "Nobody can join right now. It works again in the waiting room.",
+      "leaders": "Game master",
+      "players": "Players ({count})",
+      "nobody": "Nobody is here yet.",
+      "neighbor": "sits next to you"
+    },
+    "results": {
+      "votes": "Votes"
+    },
+    "roomPage": {
+      "invited": "You are invited to a group.",
+      "home": "To the start page",
+      "join": "Take a seat",
+      "running": "A game is already running in this room."
+    },
+    "roomsMenu": {
+      "rooms": "Rooms",
+      "both": "Rooms and private talks",
+      "talks": "Private talks",
+      "running": "{count, plural, one {one private talk going on} other {# private talks going on}}"
+    },
+    "sameView": {
+      "text": "Same view for everybody",
+      "hint": "The circle looks the same for everybody and never turns. Otherwise everybody sees themselves at the bottom."
+    },
+    "secretCard": {
+      "show": "Show",
+      "hide": "Hide"
+    },
+    "settings": {
+      "label": "Game settings",
+      "view": "View"
+    },
+    "spaces": {
+      "title": "Rooms",
+      "locked": " (locked)",
+      "lockOne": "Lock {space}",
+      "unlockOne": "Unlock {space}",
+      "lock": "Lock",
+      "unlock": "Unlock"
+    },
+    "table": {
+      "removed": "You are no longer in this room",
+      "freed": "The host has given your seat away.",
+      "home": "To the start page",
+      "connecting": "Connecting …",
+      "lost": "Connection lost. Trying again …",
+      "broken": "This game cannot be shown. Reload the page."
+    },
+    "tally": {
+      "nobody": "Nobody has voted.",
+      "votes": "{votes, plural, one {# vote} other {# votes}}"
+    },
+    "voiceMenu": {
+      "label": "Voice",
+      "here": "You are here:",
+      "enable": "Turn on voice",
+      "connecting": "Connecting voice …",
+      "mute": "Mute",
+      "unmute": "Turn on microphone",
+      "cameraOff": "Turn off camera",
+      "cameraOn": "Turn on camera",
+      "leave": "Disconnect",
+      "problem": "there is a problem",
+      "off": "off",
+      "connectingStatus": "connecting",
+      "micOn": "microphone on",
+      "muted": "muted"
+    },
+    "lobby": {
+      "gamePicker": {
+        "label": "Choose a game",
+        "led": "{min} to {max} people and a game master",
+        "free": "{min} to {max} people, without a game master"
+      },
+      "hosts": {
+        "leaders": "Game master",
+        "hosts": "Host",
+        "second": "{kind, select, led {Second game master} other {Second host}}",
+        "letPlayOne": "Let {name} play",
+        "replaceOne": "Relieve {name}",
+        "letPlay": "Let them play",
+        "replace": "Relieve",
+        "choose": "Choose a second person …",
+        "add": "Bring in",
+        "join": "The person has to join through the link first. Then they may do the same as you.",
+        "redeal": "Whoever plays again knows the roles that were drawn. So you have to draw them again afterwards.",
+        "plays": "The host plays along and learns nothing secret."
+      },
+      "seats": {
+        "label": "Seats",
+        "taken": "{taken} of {all, plural, one {# seat} other {# seats}} taken",
+        "count": "Number of seats",
+        "free": "Whoever joins gets the first free seat and can move. Seats that are empty at the start are only gone during the game.",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "removeOne": "Remove {name}",
+        "remove": "Remove",
+        "empty": "free"
+      }
+    }
+  },
+  "games": {
+    "council": {
+      "council": {
+        "roles": {
+          "pilot": "Pilot",
+          "smuggler": "Smuggler",
+          "crow": "Fog Crow"
+        },
+        "factions": {
+          "pilots": "Pilots",
+          "smugglers": "Smugglers"
+        },
+        "decrees": {
+          "light": "Light",
+          "fog": "Fog"
+        }
+      },
+      "center": {
+        "voted": "{voted} of {all} have voted",
+        "yes": "Yes",
+        "no": "No",
+        "yourChair": "You hold the chair",
+        "proposal": "Proposal",
+        "vote": "Vote",
+        "silence": "Please stay silent",
+        "veto": "Veto?",
+        "power": "Special power",
+        "pilotsWin": "The pilots win",
+        "smugglersWin": "The smugglers win",
+        "waiting": "Waiting room",
+        "pickOffice": "Choose someone in the circle for harbormaster.",
+        "seeksOffice": "{chair} is looking for a harbormaster.",
+        "proposes": "{chair} proposes {office} for harbormaster.",
+        "discard": "Put one decree away.",
+        "sifts": "{chair} is looking through three decrees.",
+        "enact": "Choose what comes into force.",
+        "chooses": "{office} is choosing from two decrees.",
+        "wantsVeto": "{office} wants to drop both decrees.",
+        "asksVeto": "{office} asks {chair} for a veto.",
+        "light": "Five light decrees are in force.",
+        "fog": "Six fog decrees are in force.",
+        "crow": "The Fog Crow is harbormaster.",
+        "expelled": "The Fog Crow was expelled.",
+        "soon": "Starting soon: The Harbor Council",
+        "propose": "Propose {name}",
+        "check": "Investigate {name}",
+        "appoint": "Make {name} chair",
+        "expel": "Expel {name}",
+        "checkMine": "Choose in the circle whose side you want to learn.",
+        "checkOther": "{chair} may investigate one person.",
+        "peekMine": "You see the next three decrees.",
+        "peekOther": "{chair} sees the next three decrees.",
+        "appointMine": "Choose in the circle who holds the chair next.",
+        "appointOther": "{chair} chooses the next chair.",
+        "expelMine": "Choose in the circle whom you expel from the council.",
+        "expelOther": "{chair} expels someone from the council."
+      },
+      "councilGame": {
+        "log": "Record",
+        "rulesTitle": "How the Harbor Council works",
+        "intro": "The council of the harbor town passes decrees. The pilots want light on the coast, the smugglers want fog. The smugglers are the minority, but they know each other. They are led by the Fog Crow.",
+        "rules": {
+          "1": "The chair goes around the circle. Whoever holds it proposes someone for harbormaster, and everybody votes at the same time. It takes more yes than no.",
+          "2": "After the election, the chair draws three decrees and puts one away face down. The harbormaster chooses from the other two. Both stay silent meanwhile. Afterwards you may tell whatever you like, even lies.",
+          "3": "Whoever was elected last cannot become harbormaster again right away. With only five left on the council, that only applies to the last harbormaster.",
+          "4": "If three proposals fail in a row, the top decree of the pile comes into force. It brings no special power, and afterwards everybody can be elected again.",
+          "5": "The pile holds 6 decrees for light and 11 for fog. Some fog decrees give the chair a special power.",
+          "6": "After five fog decrees, the harbormaster can propose a veto. If the chair agrees, both decrees are dropped, and the proposal counts as failed.",
+          "7": "The pilots win with five light decrees or when the Fog Crow is expelled from the council.",
+          "8": "The smugglers win with six fog decrees or when the Fog Crow is elected harbormaster after three fog decrees.",
+          "9": "With five or six people, the Fog Crow knows the other smugglers. In larger groups, only the other smugglers know the Fog Crow."
+        },
+        "yes": "Yes",
+        "no": "No",
+        "expelled": "expelled",
+        "inCouncil": "on the council",
+        "chair": "holds the chair",
+        "proposed": "proposed as harbormaster",
+        "office": "harbormaster",
+        "voted": "has voted",
+        "officers": "Chair: {chair}, harbormaster: {office}",
+        "yesVotes": "Yes: {names}",
+        "noVotes": "No: {names}",
+        "forced": "Failed, the pile brings {decree}",
+        "vetoed": "Veto, no decree",
+        "refused": "Rejected",
+        "decree": "Decree: {decree}",
+        "elected": "Elected",
+        "peeked": "The chair has seen the next three decrees.",
+        "checked": "The chair has investigated {name}.",
+        "appointed": "The next chair went to {name}.",
+        "expelledName": "{name} was expelled.",
+        "nobody": "nobody"
+      },
+      "decreeBoard": {
+        "title": "Decrees",
+        "light": "Light: {done} of {all}",
+        "fog": "Fog: {done} of {all}",
+        "status": "Failed proposals: {failed} of {max}. In the pile: {pile}",
+        "powers": {
+          "check": "Investigate",
+          "peek": "Peek",
+          "appoint": "Appoint the chair",
+          "expel": "Expel"
+        },
+        "at": "at the {n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}: {power}",
+        "upcoming": "Special powers for fog: {parts}"
+      },
+      "hand": {
+        "discardTitle": "Which decree is dropped?",
+        "proposeVeto": "Propose a veto",
+        "next": "The next three decrees",
+        "noted": "Got it",
+        "agree": "Do you agree to the veto?",
+        "dropBoth": "Drop both",
+        "refuse": "Refuse",
+        "chairDecides": "The chair decides on the veto",
+        "enactTitle": "Which decree comes into force?",
+        "label": "Decree {n}, {decree}, {phase, select, discard {put away} other {put into force}}"
+      },
+      "roleCard": {
+        "title": "Your role",
+        "pilot": "You are one of the pilots",
+        "pilotGoal": "Pass five light decrees or make sure that the Fog Crow is expelled.",
+        "smuggler": "You are one of the smugglers",
+        "smugglerGoal": "Pass fog decrees. After the third one, you also win when the Fog Crow is elected harbormaster.",
+        "crow": "You are the Fog Crow",
+        "crowGoal": "Win trust and stay unknown. After three fog decrees, the smugglers win as soon as you are elected harbormaster.",
+        "crowIs": "The Fog Crow is {names}.",
+        "alsoSmugglers": "Also smugglers: {names}",
+        "unknown": "Your people know you, but you do not know them.",
+        "checked": "Investigated: {name} is one of the {faction, select, pilots {pilots} other {smugglers}}."
+      }
+    },
+    "wordspy": {
+      "center": {
+        "round": "Round {round}, topic {theme}",
+        "sayWord": "Say a word that fits.",
+        "said": "Done",
+        "givesHint": "is giving a hint.",
+        "guessYou": "Guess the word, and you spies win after all.",
+        "guessOther": "may now still guess the word.",
+        "yourTurn": "Your turn",
+        "whoIsSpy": "Who is a spy?",
+        "caughtYou": "You have been found out",
+        "caught": "{name} has been found out",
+        "groupWins": "The group wins",
+        "spyWins": "The spy wins",
+        "spiesWin": "The spies win",
+        "waiting": "Waiting room",
+        "soon": "Starting soon: Word Spy",
+        "word": "The word was “{word}”.",
+        "guessed": "It was guessed.",
+        "lastGuess": "The last guess was “{guess}”."
+      },
+      "topicPicker": {
+        "topic": "Topic",
+        "any": "Surprise"
+      },
+      "wordCard": {
+        "which": "Which word was it?",
+        "role": "Your role",
+        "secret": "The secret word",
+        "spy": "You are a spy",
+        "spyHint": "Everybody else knows a word about the topic {theme}. Listen carefully and do not give yourself away.",
+        "others": "{spies, plural, one {One person does not know this word. Find out who.} other {# people do not know this word. Find out who.}}"
+      },
+      "wordspyGame": {
+        "rulesTitle": "How Word Spy works",
+        "intro": "Everybody gets the same secret word except the spies. They only know the topic, and they do not know who else is a spy.",
+        "rules": {
+          "1": "Going around the circle, each person says a single word that fits the secret word. Too obvious helps the spies, too vague makes you suspicious.",
+          "2": "Then you talk it over and vote on who has to leave. As soon as everybody has voted, the votes are counted. In a tie nobody leaves, and a new round begins.",
+          "3": "If it is a spy, they may guess from eight words. If the guess is right, the spies win at once.",
+          "4": "The group wins when all spies have been found out. The spies win as soon as there are at least as many of them as everybody else.",
+          "5": "Up to 6 people there is one spy, up to 12 two, above that three."
+        },
+        "out": "out",
+        "in": "in the game",
+        "turn": "is giving a hint",
+        "voted": "has voted",
+        "spy": "Spy",
+        "noSpy": "not a spy",
+        "voteOut": "Round {round}: {name} is voted out",
+        "tie": "Round {round}: tie"
+      }
+    },
+    "carriages": {
+      "carriages": {
+        "teams": {
+          "escort": "Escort",
+          "sparks": "Sparks",
+          "nobody": "Stowaway"
+        },
+        "courier": "Courier",
+        "igniter": "Igniter",
+        "cars": {
+          "front": "Front carriage",
+          "rear": "Rear carriage"
+        }
+      },
+      "carriagesGame": {
+        "swapped": "Changed carriages",
+        "rulesTitle": "How Two Carriages works",
+        "intro": "A courier is traveling on the night train, and an igniter is on her trail. The escort wins if the two of them sit in different carriages at the end. The sparks win if they sit in the same one.",
+        "rules": {
+          "1": "You only hear who is in your carriage. For talks between two people there are compartments with a lock.",
+          "2": "You show someone a card by choosing them in the circle. Cards that are shown are always true. What you only say does not have to be.",
+          "3": "Each carriage chooses a leader. Whoever has the most votes at the moment leads, and that can change at any time.",
+          "4": "When the clock runs out or everybody is ready, each carriage leader decides who changes carriages. The leader stays.",
+          "5": "With an odd number of people, a stowaway rides along. They also win if they sit with the courier at the end.",
+          "6": "Up to 10 people you play three rounds, above that four. The rounds get shorter and shorter."
+        },
+        "front": "front carriage",
+        "rear": "rear carriage",
+        "leads": "leads the carriage",
+        "ready": "ready",
+        "confined": "Everybody stays together while people change carriages.",
+        "after": "After round {round}",
+        "toRear": "To the rear: {names}",
+        "toFront": "To the front: {names}"
+      },
+      "center": {
+        "round": "Round {round} of {rounds}",
+        "notReady": "Not ready after all",
+        "ready": "Ready to change carriages",
+        "exchange": "Changing carriages",
+        "escortWins": "The escort wins",
+        "sparksWin": "The sparks win",
+        "waiting": "Waiting room",
+        "leader": "Leader: {name}.",
+        "noLeader": "No leader yet.",
+        "readyCount": "{who} Ready: {ready} of {all}",
+        "youChoose": "You decide who goes.",
+        "choosing": "Choosing now: {names}",
+        "and": "and",
+        "soon": "Starting soon: Two Carriages",
+        "together": "Courier and igniter sat in the same carriage.",
+        "apart": "Courier and igniter sat apart.",
+        "stowaway": "The stowaway wins as well."
+      },
+      "choosePanel": {
+        "send": "Send them over",
+        "one": "Who changes carriages?",
+        "many": "Which {count} change carriages?"
+      },
+      "ownCard": {
+        "title": "Your card",
+        "seenBy": "Seen by: {names}",
+        "teamOnly": "{name} (team only)",
+        "courier": "At the end, do not sit in the same carriage as the igniter.",
+        "igniter": "At the end, sit in the same carriage as the courier.",
+        "stowaway": "You belong to nobody. You win if you sit with the courier at the end.",
+        "escort": "Make sure that the courier and the igniter sit apart at the end.",
+        "sparks": "Make sure that the courier and the igniter sit together at the end."
+      },
+      "pacePicker": {
+        "legend": "Talking time",
+        "paces": {
+          "short": "Short, for a quick game",
+          "normal": "Normal, first round 4 to 5 minutes",
+          "long": "Long, for long talks"
+        }
+      },
+      "personPanel": {
+        "offers": "Offers",
+        "wants": "{name} wants to trade {trade, select, cards {cards} other {teams}}.",
+        "acceptLabel": "Accept the trade with {name}",
+        "accept": "Accept",
+        "unvote": "Take back vote",
+        "vote": "Vote as carriage leader",
+        "showTeam": "Show team",
+        "showCard": "Show card",
+        "tradeTeams": "Trade teams",
+        "tradeCards": "Trade cards",
+        "withdraw": "Withdraw offer",
+        "howShowing": "Showing works at once. When you trade, you only see the cards once both of you agree.",
+        "sameRoom": "To show cards, you have to be in the same room.",
+        "fellows": "Fellow travelers",
+        "pick": "Choose someone from your carriage in the circle to show cards or to vote for a leader.",
+        "you": "You",
+        "supporters": "For: {names}",
+        "nobody": "Nobody has voted for this yet."
+      }
+    },
+    "led": {
+      "led": {
+        "yourChamber": "Your {chamber}",
+        "chamberOf": "{name}'s {chamber}"
+      },
+      "ledGame": {
+        "handUp": "hand raised",
+        "nextCounted": "is counted next",
+        "counted": "already counted",
+        "voted": "has voted",
+        "belongsTo": "belongs to: {side}",
+        "exiled": "in exile",
+        "travelling": "travelling",
+        "night": "At night you stay on your own until the game master visits you.",
+        "vote": "During the vote everybody stays together.",
+        "locked": "The game master is keeping everybody together right now."
+      },
+      "center": {
+        "leaders": "Game master: {names}",
+        "and": " and ",
+        "leader": "The game master",
+        "leaderObject": "the game master",
+        "proposal": "{exile, select, yes {{by} wants to send {target} into exile.} other {{by} wants to {banish} {target}.}}",
+        "counting": "Counting now:",
+        "lower": "Lower hand",
+        "raise": "Raise hand",
+        "final": "Your vote is final.",
+        "notVoting": "You do not vote this time.",
+        "whom": "Who do you want to {banish}?",
+        "haveVoted": "{voted} of {all} have voted",
+        "answers": "The answers are next to the question.",
+        "callExile": "Call for the exile of {name}",
+        "nominate": "Nominate {name}",
+        "blind": "Secret vote: only the game master sees the hands.",
+        "votesSoFar": "{votes} of {needed} votes needed so far",
+        "hands": "{hands} of {needed} hands needed",
+        "worth": "{hands}, worth {votes}",
+        "night": "Night {round}",
+        "day": "Day {round}",
+        "wins": "{side} wins",
+        "lobby": "Waiting room",
+        "asleep": "Everybody is asleep, each on their own.",
+        "revealed": "All roles are revealed.",
+        "nobody": "Nobody is here yet.",
+        "soon": "Starting soon: {name}",
+        "together": "You are awake and among yourselves: {space}",
+        "awake": "Awake: {names}.",
+        "visit": "{byYou, select, yes {You are} other {{leader} is}} with {atYou, select, yes {you} other {{host}}}.",
+        "banished": "{name} was {banished}{stays, select, yes {, but stays in the game} other {}}.",
+        "candidate": "So far it falls on {name}.",
+        "noCandidate": "It falls on nobody.",
+        "secret": "Only the game master knows how it ended.",
+        "tie": "A tie: it falls on nobody.",
+        "noVotes": "Nobody voted.",
+        "stayTogether": "Everybody stays together.",
+        "talk": "Time to talk.",
+        "leaderNominates": "Today only the game master nominates.",
+        "openPick": "Nominations are open. Choose somebody in the circle.",
+        "open": "Nominations are open."
+      },
+      "controls": {
+        "title": "Control panel",
+        "noRole": "{name} has no role yet.",
+        "pickRole": "Choose role",
+        "lobby": "Back to the waiting room",
+        "morning": "Let the morning break",
+        "nightNote": "Whom you let go out at night, the others only see in the morning.",
+        "exile": "Send {name} into exile",
+        "banish": "{banish} {name}",
+        "banishStay": "{banish} {name}, but keep them in the game",
+        "again": "Let them vote again",
+        "openPoll": "Open the vote",
+        "closeNominations": "Close nominations",
+        "openNominations": "Open nominations",
+        "gather": "Call everybody together",
+        "night": "Begin the night",
+        "together": "Everybody stays together",
+        "togetherHint": "Nobody can go to a side room or start a private talk.",
+        "end": "End the game",
+        "wins": "{side} wins"
+      },
+      "nightList": {
+        "title": "Order of the night",
+        "done": "{what} done",
+        "sleepFor": "Let {what} sleep",
+        "wakeFor": "Wake {what}",
+        "sleep": "Let sleep",
+        "wake": "Wake",
+        "visitFor": "Visit {name}",
+        "visit": "Visit",
+        "nobody": "Nobody wakes up tonight.",
+        "rooms": "Tonight in the rooms",
+        "believes": "{actual} (thinks: {shown})"
+      },
+      "markers": {
+        "remove": "Remove reminder token {marker}",
+        "public": "for everybody",
+        "example": "e.g. ability used",
+        "put": "Put",
+        "suggestions": "Suggestions: {label}",
+        "fromRoles": "Suggestions from the roles …",
+        "forAll": "New reminder tokens are visible to everybody",
+        "label": "New reminder token"
+      },
+      "nightMeeting": {
+        "title": "Wake up together",
+        "awake": "awake: {names}",
+        "legend": "Everybody you choose meets you in a room of their own. The others notice nothing.",
+        "wake": "Wake the chosen",
+        "end": "End the meeting"
+      },
+      "dayLog": {
+        "exileOf": "Exile of {name}",
+        "leader": "Game master",
+        "byLeader": "the game master",
+        "secret": "secret",
+        "called": "Called for by {by}.",
+        "nominated": "Nominated by {by}.",
+        "hands": "Hands: {names}",
+        "none": "none",
+        "ballot": "Vote {n}"
+      },
+      "thread": {
+        "leaders": "the game master",
+        "closed": "You cannot write to the game master right now.",
+        "night": "Night {round}",
+        "day": "Day {round}"
+      },
+      "leaderChat": {
+        "pick": "Choose somebody in the circle to write to.",
+        "and": " and ",
+        "readAlong": "You read along what the players write to each other. They know that.",
+        "hidden": "You do not see what the players write to each other."
+      },
+      "notes": {
+        "title": "Notes of the game master",
+        "covered": "Covered as long as your role is covered too.",
+        "until": "You see them until the next morning.",
+        "bluffs": "Not in the game: {names}",
+        "noRole": "no role yet",
+        "believes": "thinks they are: {role}"
+      },
+      "toolbox": {
+        "title": "Tools",
+        "markers": "Reminder tokens for the table",
+        "newMarker": "New reminder token for the table"
+      },
+      "tableInfo": {
+        "title": "For everybody",
+        "bluffs": "Not in the game:"
+      },
+      "startPanel": {
+        "missing": "Not everybody has a role yet. Draw them in the menu “Choose roles”.",
+        "start": "Start the game"
+      },
+      "questionCard": {
+        "secret": "Nobody sees your answer until the count. Tap it again to take it back."
+      },
+      "questionForm": {
+        "title": "Put a question to the vote",
+        "question": "Question",
+        "example": "e.g. Who should lead us?",
+        "answers": "Answers",
+        "alive": "Everybody who is still in the game",
+        "people": "Certain people",
+        "own": "Own answers",
+        "candidates": "Who can be chosen",
+        "perLine": "One answer per line",
+        "allowDead": "Those who are out vote too, without using up a vote",
+        "ask": "Put to the vote",
+        "noQuestion": "Write a question first.",
+        "twoAnswers": "It takes at least two answers."
+      },
+      "roleOptions": {
+        "more": "Not in the script"
+      },
+      "fabled": {
+        "title": "Fabled",
+        "active": "{n} active",
+        "about": "They belong to nobody and change the rules. Everybody sees which are active.",
+        "remove": "Remove",
+        "removeRole": "Remove {name}",
+        "add": "Add fabled",
+        "pick": "Add …"
+      },
+      "newcomer": {
+        "joined": "{name} joined during the game and has no role yet.",
+        "role": "Role",
+        "pick": "Choose …",
+        "side": "Side",
+        "traveller": "Travelling: everybody knows the role, and the group can send the person into exile. The side stays secret.",
+        "give": "Give role"
+      },
+      "voteControls": {
+        "pause": "Pause",
+        "goOn": "Go on counting",
+        "start": "Count around the circle",
+        "countNow": "Count {name} now",
+        "next": "the next vote",
+        "all": "Count all at once",
+        "count": "Count",
+        "cancelPoll": "Cancel the vote",
+        "cancelExile": "Cancel the vote",
+        "cancelNomination": "Declare the nomination invalid"
+      },
+      "houseRules": {
+        "title": "House rules",
+        "seconds": "Time per seat",
+        "secondsValue": "{n} seconds",
+        "noClock": "No clock",
+        "talks": "Side rooms for private talks",
+        "reveal": "Reveal the role when somebody is out",
+        "ghostVote": "One last vote after being out",
+        "travellers": "Joining during the game",
+        "clockwise": "Count hands around the circle instead of all at once"
+      },
+      "bluffs": {
+        "title": "Not in the game",
+        "about": "Roles that nobody has. Tell them to a person who is to pretend to be one of them. The others only learn them at the end.",
+        "strike": "Strike {name}",
+        "note": "Note a role",
+        "pick": "Note a role …",
+        "draw": "Draw three at random"
+      },
+      "personKnowledge": {
+        "title": "What {name} knows",
+        "grimoire": "Sees the notes of the game master",
+        "grimoireHint": "All roles, sides and reminder tokens, until the next morning. Messages and visits are not part of it.",
+        "seesNight": "Sees at night who is awake",
+        "revealed": "Role is known to everybody",
+        "traveller": "Travelling",
+        "travellerHint": "Everybody knows the role given out, and the group can send the person into exile.",
+        "later": "The others learn it in the morning.",
+        "untick": "If you untick it, {name} learns it at once.",
+        "hideRole": "Does not know their own role",
+        "hideSide": "Does not know their own side"
+      },
+      "personRole": {
+        "role": "Role",
+        "none": "None",
+        "shown": "Thinks they are",
+        "asLeft": "Same as left",
+        "side": "Side",
+        "shownSide": "Thinks they belong to",
+        "as": "Same as {role}"
+      },
+      "roleCard": {
+        "title": "Your role",
+        "unknownSide": "Side unknown",
+        "sideOnly": "You belong to: {side}. You do not know your role.",
+        "none": "No role noted.",
+        "allies": "Besides you, the group includes: {names}",
+        "change": "Change role",
+        "role": "Your role",
+        "noRole": "None",
+        "side": "Your side",
+        "private": "This is only your own note. The game master and the others do not see it."
+      },
+      "roleBook": {
+        "title": "Rules and roles: {name}",
+        "several": "(more than one possible)",
+        "jinxes": "When two roles meet",
+        "night": "At night everybody is on their own. The game master wakes whoever may do something.",
+        "ballot": "During the day everybody votes at the same time. Whoever gets the most votes has to leave. If there is a tie, nobody does.",
+        "nominations": "During the day you nominate one after another and raise your hands. It falls on whoever gets the most hands, but at least from half of those who are still in the game.",
+        "talks": "During the day you can withdraw into side rooms and lock the door.",
+        "noTalks": "During the day everybody stays together.",
+        "reveal": "Whoever is out shows their role.",
+        "hide": "Whoever is out keeps their role to themselves.",
+        "ghostVote": "Whoever is out keeps talking and has exactly one vote left.",
+        "noGhostVote": "Whoever is out no longer votes.",
+        "clockwise": "Hands are counted around the circle, the nominated person last. Until it is your turn, you can raise or lower your hand.",
+        "travellers": "Whoever comes later can still join and is then usually travelling: everybody knows the role, but not the side. Travellers are not nominated but sent into exile. That takes half of everybody, including those who are out."
+      },
+      "personVotes": {
+        "title": "Voting rights of {name}",
+        "usual": "As usual",
+        "freeVote": "May always vote",
+        "freeVoteHint": "Even after being out, without using up a vote.",
+        "needsToken": "Needs a vote even while in the game",
+        "needsTokenHint": "Then only those with votes left can raise their hand.",
+        "left": "Votes left",
+        "weight": "The hand counts",
+        "nominations": "Nominations per day"
+      },
+      "voteSettings": {
+        "title": "Adjust votes",
+        "changed": "changed",
+        "blind": "Vote in secret",
+        "blindHint": "Only you see who raises a hand and how it ends.",
+        "leaderOnly": "Only the game master nominates",
+        "freeDead": "Those who are out vote without limit",
+        "aliveCannot": "Those still in the game do not vote",
+        "needed": "Votes needed",
+        "half": "Half",
+        "later": "Secret votes and “Votes needed” apply from the next nomination on.",
+        "today": "On whom it falls today",
+        "asVoted": "As voted",
+        "nobody": "Nobody",
+        "by": "Nominated by",
+        "target": "Nominated",
+        "leader": "Game master",
+        "add": "Enter the nomination"
+      },
+      "roleSetup": {
+        "label": "Choose roles",
+        "load": "Load another set",
+        "random": "Random choice",
+        "noSuggestion": "This set has no suggestion for {n} people.",
+        "of": "{count} of {wanted}",
+        "fewer": "{role} fewer",
+        "more": "{role} more",
+        "after": "After the draw you can change single roles by choosing somebody in the circle. They are only handed out with “Start the game” in the settings. What you change after that stays with the game master.",
+        "chosen": "{roles} roles chosen for {people} people.",
+        "again": "Draw again",
+        "draw": "Draw",
+        "tooLarge": "The file is too large.",
+        "noJson": "The file does not contain valid JSON."
+      },
+      "personEditor": {
+        "visit": "Visit",
+        "banish": "{banish} without a vote",
+        "callExile": "Vote on exile",
+        "exile": "Send into exile",
+        "room": "Room",
+        "swap": "Swap seats",
+        "with": "With …",
+        "given": "{name} was given “{role}”. What you change here stays with the game master.",
+        "markers": "Reminder tokens",
+        "remove": "Take out of the game",
+        "leaves": "{name} leaves the room, and the seat disappears.",
+        "removeName": "Remove {name}"
+      }
+    }
+  },
+  "server": {
+    "council": {
+      "cannotBeHarbormaster": "This person cannot become harbormaster now.",
+      "chamber": "Council chamber",
+      "name": "The Harbor Council",
+      "noDecree": "There is no such decree.",
+      "notWithPerson": "That is not possible with this person.",
+      "notYourCall": "It is not up to you right now.",
+      "offCouncil": "You are no longer on the council.",
+      "text": "Smugglers sit on the council, and only they know who belongs to them. Whom do you make harbormaster, and who lies about the decrees on the table?",
+      "vetoRefused": "The veto has already been refused.",
+      "vetoTooEarly": "A veto is only possible after five fog decrees."
+    },
+    "wordspy": {
+      "cannotVoteFor": "You cannot vote for this person.",
+      "name": "Word Spy",
+      "noGuessNow": "You may not guess right now.",
+      "noTopic": "There is no such topic.",
+      "notAChoice": "This word is not one of the choices.",
+      "notYourTurn": "It is not your turn.",
+      "out": "You are out of the game.",
+      "table": "Table",
+      "text": "Everybody knows the secret word except the spies. One hint per person, then you vote. Quick to explain and quick to play."
+    },
+    "carriages": {
+      "alreadyChosen": "You have already chosen.",
+      "badChoice": "You cannot choose these people.",
+      "chooseExactly": "Choose exactly {count}.",
+      "compartment": "Compartment {number}",
+      "front": "Front carriage",
+      "leaderDecides": "The leader of the carriage decides that.",
+      "leaderStays": "Whoever leads the carriage stays.",
+      "name": "Two Carriages",
+      "notInYourCarriage": "This person is not in your carriage.",
+      "otherCarriageOnlyWhenChanging": "You can only get to the other carriage when people change carriages.",
+      "platform": "Platform",
+      "rear": "Rear carriage",
+      "sameRoomOnly": "For that you have to be in the same room.",
+      "text": "Two carriages that cannot hear each other, and a clock that keeps running. After every round some people change carriages. In the end, all that counts is who sits with whom.",
+      "togetherWhileChanging": "Everybody stays together while people change carriages."
+    },
+    "http": {
+      "notFound": "There is nothing at this address.",
+      "noVoice": "Voice is not set up on this server.",
+      "badRequest": "The request is invalid.",
+      "noRoom": "This room does not exist (any more).",
+      "notInRoom": "You are not part of this room.",
+      "tooManyRooms": "Too many rooms are open on this server right now.",
+      "broken": "Something went wrong."
+    },
+    "central": {
+      "notConnected": "This game server is not connected right now.",
+      "needIPv4": "Game servers need a public IPv4 address.",
+      "notAnswering": "The game server is not answering right now."
+    },
+    "led": {
+      "alreadyExiled": "An exile has already been called for this person today.",
+      "alreadyNominated": "This person has already been nominated today.",
+      "badAlignment": "Invalid alignment.",
+      "badMinVotes": "Invalid minimum number of votes.",
+      "badNominationCount": "Invalid number of nominations.",
+      "badOption": "Invalid option.",
+      "badRoleChoice": "The choice of roles is invalid.",
+      "badSet": "The role set is invalid.",
+      "badVoteWeight": "Invalid vote weight.",
+      "cannotVoteFor": "You cannot vote for this person.",
+      "chooseSomebody": "At least one person has to be chosen.",
+      "exileTravellers": "Only living travellers can be exiled.",
+      "fabledInactive": "This Fabled is not active.",
+      "fabledNotDealt": "Fabled are not given to people.",
+      "ghostVotes": "Ghost votes must be between 0 and {max}.",
+      "globalMarkersFull": "No more global markers fit here.",
+      "groupNotTogether": "This group does not wake up together.",
+      "leaderNominates": "Only the game master may nominate.",
+      "livingMayNotVote": "The living may not vote right now.",
+      "markerLength": "Markers must be 1 to {max} characters long.",
+      "markersFull": "No more markers fit here.",
+      "mayNotNominate": "You may not nominate today.",
+      "needWinner": "One side has to win.",
+      "nightAlone": "At night, everybody stays on their own.",
+      "nightMeeting": "Night meeting",
+      "noMarker": "There is no such marker.",
+      "noOption": "There is no such option.",
+      "noRole": "There is no such role.",
+      "noVote": "No vote is running.",
+      "noVotesLeft": "You have no vote left.",
+      "nobodyHere": "Nobody is here yet.",
+      "nobodyHit": "Nobody is hit today.",
+      "nominatedToday": "You have already nominated today.",
+      "nominationsClosed": "Nominations are not open right now.",
+      "onlyTravellersLeave": "Only travellers can leave a running game.",
+      "questionTooLong": "The question is too long.",
+      "rolesMissing": "Not everybody has a role yet.",
+      "rolesPerPlayer": "Exactly as many roles as there are players have to be chosen.",
+      "sideRoomsClosed": "Side rooms are closed right now.",
+      "tooManyBluffs": "Too many bluffs.",
+      "tooManyOptions": "Too many options.",
+      "tooManyPlayers": "No more than {max} players fit in the circle.",
+      "voteFixed": "Your vote is already fixed.",
+      "voteOpen": "A vote is still running.",
+      "voteSeconds": "The voting time must be between 0 and {max} seconds.",
+      "voteTogether": "During the vote, everybody stays together."
+    },
+    "roleset": {
+      "needIdAndName": "A role set needs an id and a name.",
+      "needSides": "A role set needs names for the sides good and evil.",
+      "voteRule": "The vote in rules must be nominations or ballot.",
+      "voteSeconds": "voteSeconds must be between 0 and {max}.",
+      "tooManyRooms": "A role set may have at most {max} side rooms.",
+      "wordLength": "The words under words must be 1 to {max} characters long.",
+      "roleCount": "A role set needs 1 to {max} roles.",
+      "groupIncomplete": "Group “{id}” is incomplete.",
+      "groupSide": "Group “{id}” has an invalid side.",
+      "denTooLong": "The night room of group “{id}” has too long a name.",
+      "groupTwice": "Group “{id}” appears twice.",
+      "roleIncomplete": "Role “{id}” is incomplete.",
+      "roleTwice": "Role “{id}” appears twice.",
+      "unknownGroup": "Role “{id}” belongs to the unknown group “{group}”.",
+      "badSplit": "The split for {count} people is invalid.",
+      "splitSum": "The split for {count} people adds up to {sum} roles."
+    },
+    "botc": {
+      "noFit": "Role “{id}” does not fit here.",
+      "setMissing": "A role set is missing.",
+      "badSetJSON": "Invalid role set JSON: {detail}",
+      "badShape": "A role set must be a JSON object or a BotC script array.",
+      "badScriptJSON": "Invalid BotC script JSON: {detail}",
+      "emptyScript": "The BotC script is empty.",
+      "badEntry": "Invalid script entry: {detail}",
+      "badScriptEntry": "Invalid entry in the BotC script.",
+      "badObject": "Invalid object in the BotC script: {detail}",
+      "badMeta": "Invalid _meta data in the BotC script: {detail}",
+      "badRole": "Invalid role in the BotC script: {detail}",
+      "roleWithoutId": "A role in the BotC script has no id.",
+      "badTeam": "Role “{id}” has no valid team.",
+      "noRoles": "The BotC script contains no roles.",
+      "unknownRole": "Unknown BotC role “{id}”.",
+      "scriptBy": "Blood on the Clocktower script by {author}.",
+      "script": "Blood on the Clocktower script.",
+      "intro": "A Demon walks among the townsfolk. Good wins when the Demon is executed. Evil wins when only two players remain alive.",
+      "groups": {
+        "townsfolk": "Townsfolk",
+        "outsider": "Outsiders",
+        "minion": "Minions",
+        "demon": "Demons",
+        "traveller": "Travellers",
+        "fabled": "Fabled",
+        "loric": "Loric"
+      },
+      "words": {
+        "hall": "Town Square",
+        "tavern": "Tavern",
+        "library": "Library",
+        "clocktower": "Clocktower",
+        "graveyard": "Graveyard",
+        "mill": "Mill",
+        "garden": "Garden",
+        "chamber": "Cottage",
+        "alive": "alive",
+        "dead": "dead",
+        "kill": "Kill",
+        "revive": "Revive",
+        "banish": "execute",
+        "banished": "executed"
+      },
+      "sides": {
+        "good": "Good",
+        "evil": "Evil"
+      }
+    },
+    "table": {
+      "alreadyInTalk": "You are already in a private talk.",
+      "badLeaderChatTime": "Invalid time for the game master chat.",
+      "badPlayerChat": "Invalid setting for the player chat.",
+      "badPlayerChatTime": "Invalid time for the player chat.",
+      "badTalks": "Invalid setting for private talks.",
+      "badTalksTime": "Invalid time for private talks.",
+      "chooseInvitation": "Please choose which invitation you want to accept.",
+      "connected": "This person is connected and can play for themselves.",
+      "doorLocked": "The door is locked.",
+      "full": "All seats are taken. The host can add more.",
+      "hostOnly": "Only the host may do that.",
+      "leaderChatClosed": "You cannot write to the game master right now.",
+      "leaderOnly": "Only the game master may do that.",
+      "lockInside": "The lock only works from the inside.",
+      "lockedByLeader": "The game master has locked this door.",
+      "messageLength": "Messages must be 1 to {max} characters long.",
+      "name": "The name must be 1 to {max} characters long.",
+      "nameTaken": "Somebody here already has this name.",
+      "needLeader": "Somebody has to lead the game.",
+      "neighborsOnly": "You can only write to the people next to you.",
+      "noCharacter": "There is no such character.",
+      "noGame": "This game is not available here.",
+      "noInvitation": "There is no open invitation.",
+      "noLock": "This room has no lock.",
+      "noMatchingInvitation": "There is no matching invitation.",
+      "noPerson": "There is no such person.",
+      "noSeat": "There is no such seat.",
+      "noSpace": "There is no such room.",
+      "noWritingInTalk": "You cannot write to anybody during a private talk.",
+      "notAwaited": "Nobody is waiting for this person right now.",
+      "notInTalk": "You are not in a private talk.",
+      "notNow": "That is not possible right now.",
+      "peerInTalk": "This person is already in a private talk.",
+      "peerTalking": "This person is in a private talk right now.",
+      "playerChatClosed": "You cannot write to each other right now.",
+      "playerChatOff": "Messages between players are turned off.",
+      "playerOnly": "Only players may do that.",
+      "privateTalk": "Private talk",
+      "running": "The game is already running.",
+      "seatTaken": "This seat is already taken.",
+      "talkPrivate": "This talk is private.",
+      "talksNotNow": "Private talks are not possible right now.",
+      "talksOff": "Private talks are turned off in this game.",
+      "tooFewSeats": "More people than that are already seated.",
+      "tooManyLeaders": "At most two people can lead.",
+      "tooManySeats": "No more than {most} seats fit in the circle.",
+      "unknownCommand": "Unknown command.",
+      "wrongCount": "This game is for {min} to {max} people, you are {count}."
+    }
+  }
+}

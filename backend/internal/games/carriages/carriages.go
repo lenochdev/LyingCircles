@@ -14,6 +14,7 @@ import (
 
 	"lyingcircles.com/internal/ballot"
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 )
 
 type Phase string
@@ -93,10 +94,11 @@ type player struct {
 }
 
 type car struct {
-	id, name string
-	leader   string
-	votes    ballot.Ballot
-	leaving  []string // chosen by the leader, nil until then
+	id      string
+	name    text.Text
+	leader  string
+	votes   ballot.Ballot
+	leaving []string // chosen by the leader, nil until then
 }
 
 // swap is who has changed the carriage after a round.
@@ -124,8 +126,8 @@ type Game struct {
 
 func Kind() *table.Kind {
 	return &table.Kind{
-		ID: "waggons", Engine: "carriages", Name: "Zwei Waggons", Min: 6, Max: 20,
-		Text: "Zwei Waggons, die sich nicht hören, und eine Uhr, die läuft. Nach jeder Runde steigen einige um. Am Ende zählt nur, wer bei wem sitzt.",
+		ID: "waggons", Engine: "carriages", Name: text.Key("server.carriages.name"), Min: 6, Max: 20,
+		Text: text.Key("server.carriages.text"),
 		New: func(t *table.Table) table.Game {
 			g := &Game{table: t, pace: "normal"}
 			g.Reset()
@@ -136,7 +138,7 @@ func Kind() *table.Kind {
 
 func (g *Game) Reset() {
 	g.phase, g.deadline = "", time.Time{}
-	g.table.SetSpaces(table.Space{ID: table.Hall, Name: "Bahnsteig", Open: true})
+	g.table.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.carriages.platform"), Open: true})
 }
 
 func (g *Game) CommState() table.CommState {
@@ -148,8 +150,8 @@ func (g *Game) Start() error {
 	n := len(people)
 	g.plan, g.round, g.swaps, g.winner, g.stowaway = planFor(n), 0, nil, "", false
 	g.cars = [2]*car{
-		{id: "front", name: "Vorderer Waggon", votes: ballot.Ballot{}},
-		{id: "rear", name: "Hinterer Waggon", votes: ballot.Ballot{}},
+		{id: "front", name: text.Key("server.carriages.front"), votes: ballot.Ballot{}},
+		{id: "rear", name: text.Key("server.carriages.rear"), votes: ballot.Ballot{}},
 	}
 	compartments := 2
 	if n > 10 {
@@ -159,7 +161,10 @@ func (g *Game) Start() error {
 	for _, c := range g.cars {
 		spaces = append(spaces, table.Space{ID: c.id, Name: c.name, Open: true})
 		for i := range compartments {
-			spaces = append(spaces, table.Space{ID: fmt.Sprintf("%s-%d", c.id, i+1), Name: fmt.Sprintf("Abteil %d", i+1)})
+			spaces = append(spaces, table.Space{
+				ID:   fmt.Sprintf("%s-%d", c.id, i+1),
+				Name: text.Key("server.carriages.compartment").With("number", i+1),
+			})
 		}
 	}
 	g.table.SetSpaces(spaces...)
@@ -287,7 +292,7 @@ func (g *Game) vote(p *player, target string) error {
 		return table.ErrPhase
 	}
 	if t := g.player(target); target != "" && (t == nil || t.car != p.car) {
-		return table.Error("Diese Person ist nicht in deinem Waggon.")
+		return text.Err("server.carriages.notInYourCarriage")
 	}
 	p.car.votes.Cast(p.ID, target)
 	p.car.elect()
@@ -307,7 +312,7 @@ func (g *Game) near(p *player, target string) (*player, error) {
 		return nil, table.ErrPerson
 	}
 	if t.Space != p.Space {
-		return nil, table.Error("Dafür müsst ihr im selben Raum sein.")
+		return nil, text.Err("server.carriages.sameRoomOnly")
 	}
 	return t, nil
 }
@@ -349,10 +354,10 @@ func (g *Game) CanEnter(p *table.Person, space string) error {
 		return nil
 	}
 	if g.phase == Exchange {
-		return table.Error("Beim Umsteigen bleiben alle zusammen.")
+		return text.Err("server.carriages.togetherWhileChanging")
 	}
 	if c := g.player(p.ID).car; space != c.id && !strings.HasPrefix(space, c.id+"-") {
-		return table.Error("In den anderen Waggon kommst du nur beim Umsteigen.")
+		return text.Err("server.carriages.otherCarriageOnlyWhenChanging")
 	}
 	return nil
 }
@@ -404,21 +409,21 @@ func (g *Game) choose(p *player, targets []string) error {
 		return table.ErrPhase
 	}
 	if c.leader != p.ID {
-		return table.Error("Das entscheidet die Waggonleitung.")
+		return text.Err("server.carriages.leaderDecides")
 	}
 	if c.leaving != nil {
-		return table.Error("Du hast schon gewählt.")
+		return text.Err("server.carriages.alreadyChosen")
 	}
 	if len(targets) != g.hostages() {
-		return table.Error(fmt.Sprintf("Wähle genau %d.", g.hostages()))
+		return text.Err("server.carriages.chooseExactly").With("count", g.hostages())
 	}
 	for i, id := range targets {
 		t := g.player(id)
 		if t == nil || t.car != c || slices.Contains(targets[:i], id) {
-			return table.Error("Diese Auswahl geht nicht.")
+			return text.Err("server.carriages.badChoice")
 		}
 		if t == p {
-			return table.Error("Wer den Waggon leitet, bleibt.")
+			return text.Err("server.carriages.leaderStays")
 		}
 	}
 	c.leaving = slices.Clone(targets)

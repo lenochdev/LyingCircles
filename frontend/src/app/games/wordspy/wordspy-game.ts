@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LucideCheck, LucideEllipsis } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { AbsentPanel } from '../../room/absent-panel';
@@ -37,6 +39,7 @@ import { WordCard } from './word-card';
     Rules,
     Settings,
     TopicPicker,
+    TranslatePipe,
     VoiceMenu,
     WordCard,
     WordspyCenter,
@@ -64,7 +67,12 @@ import { WordCard } from './word-card';
         <app-absent-panel />
       }
       <app-results [results]="results()" />
-      <app-rules edge title="So geht Wortspion" [intro]="intro" [rules]="rules" />
+      <app-rules
+        edge
+        [title]="'games.wordspy.wordspyGame.rulesTitle' | translate"
+        [intro]="'games.wordspy.wordspyGame.intro' | translate"
+        [rules]="rules()"
+      />
       <app-contact-panel dock [selected]="selected()" />
     </app-board>
   `,
@@ -73,21 +81,21 @@ import { WordCard } from './word-card';
 export class WordspyGame {
   protected readonly store = inject(RoomStore);
 
+  private readonly i18n = inject(I18n);
   protected readonly selected = signal<string | null>(null);
   private readonly state = computed(() => this.store.game<WordspyState>('wordspy'));
-
-  protected readonly intro =
-    'Alle bekommen dasselbe geheime Wort, nur die Spione nicht. Sie kennen bloß das Thema und wissen auch nicht, wer sonst noch Spion ist.';
-  protected readonly rules = [
-    'Reihum sagt jede Person ein einzelnes Wort, das zum geheimen Wort passt. Zu deutlich hilft den Spionen, zu vage macht verdächtig.',
-    'Danach beratet ihr und wählt, wer gehen muss. Sobald alle gewählt haben, wird ausgezählt. Bei Gleichstand geht niemand, und es folgt eine neue Runde.',
-    'Trifft es einen Spion, darf er aus acht Wörtern raten. Rät er richtig, gewinnen die Spione sofort.',
-    'Die Gruppe gewinnt, wenn alle Spione aufgeflogen sind. Die Spione gewinnen, sobald sie mindestens so viele sind wie alle anderen.',
-    'Bis 6 Personen gibt es einen Spion, bis 12 zwei, darüber drei.',
-  ];
+  protected readonly rules = computed(() => this.i18n.list('games.wordspy.wordspyGame.rules'));
 
   protected readonly info = computed(() => {
     const state = this.state();
+    const t = {
+      out: this.i18n.t('games.wordspy.wordspyGame.out'),
+      in: this.i18n.t('games.wordspy.wordspyGame.in'),
+      turn: this.i18n.t('games.wordspy.wordspyGame.turn'),
+      voted: this.i18n.t('games.wordspy.wordspyGame.voted'),
+      spy: this.i18n.t('games.wordspy.wordspyGame.spy'),
+      noSpy: this.i18n.t('games.wordspy.wordspyGame.noSpy'),
+    };
     const voters = new Set(state?.voters);
     const spies = new Set(state?.allSpies);
     return (person: Person): SeatInfo => {
@@ -98,20 +106,23 @@ export class WordspyGame {
       const ended = state?.winner !== undefined;
       return {
         lit: !out,
-        status: [out ? 'raus' : 'dabei', turn ? 'ist dran' : '', voted ? 'hat gewählt' : ''],
+        status: [out ? t.out : t.in, turn ? t.turn : '', voted ? t.voted : ''],
         badges: turn ? [LucideEllipsis] : voted ? [LucideCheck] : [],
-        label: spy ? 'Spion' : out || ended ? 'kein Spion' : undefined,
+        label: spy ? t.spy : out || ended ? t.noSpy : undefined,
         tone: spy ? 'evil' : 'good',
       };
     };
   });
 
-  protected readonly results = computed<Result[]>(() =>
-    (this.state()?.results ?? []).map((result) => ({
+  protected readonly results = computed<Result[]>(() => {
+    return (this.state()?.results ?? []).map((result) => ({
       title: result.out
-        ? `Runde ${result.round}: ${this.store.name(result.out)} fliegt raus`
-        : `Runde ${result.round}: Gleichstand`,
-      lines: tally(result.votes, (id) => this.store.name(id)),
-    })),
-  );
+        ? this.i18n.t('games.wordspy.wordspyGame.voteOut', {
+            round: result.round,
+            name: this.store.name(result.out),
+          })
+        : this.i18n.t('games.wordspy.wordspyGame.tie', { round: result.round }),
+      lines: tally(result.votes, (id) => this.store.name(id), this.i18n),
+    }));
+  });
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../../core/room-store';
 import { Toggle } from '../../room/toggle';
 import { Led } from './led';
@@ -9,23 +10,27 @@ import { lastBallot } from './votes';
 /** The buttons that move the game forward. */
 @Component({
   selector: 'app-controls',
-  imports: [Toggle, VoteControls],
+  imports: [Toggle, TranslatePipe, VoteControls],
   template: `
     @if (led.state(); as state) {
       <section class="panel" aria-labelledby="controls-title">
-        <h2 id="controls-title" class="panel-title">Leitstand</h2>
+        <h2 id="controls-title" class="panel-title">
+          {{ 'games.led.controls.title' | translate }}
+        </h2>
         @for (person of newcomers(); track person.id) {
           <p class="mb-3 flex items-center gap-2">
-            <span class="min-w-0 flex-1 text-pretty">{{ person.name }} hat noch keine Rolle.</span>
+            <span class="min-w-0 flex-1 text-pretty">{{
+              'games.led.controls.noRole' | translate: { name: person.name }
+            }}</span>
             <button type="button" class="btn text-sm" (click)="picked.emit(person.id)">
-              Rolle wählen
+              {{ 'games.led.controls.pickRole' | translate }}
             </button>
           </p>
         }
         <div class="grid gap-2">
           @if (!state.phase) {
             <button type="button" class="btn btn-primary" (click)="store.send({ type: 'reset' })">
-              Zurück in den Warteraum
+              {{ 'games.led.controls.lobby' | translate }}
             </button>
           } @else if (state.phase === 'night') {
             <button
@@ -33,10 +38,10 @@ import { lastBallot } from './votes';
               class="btn btn-primary"
               (click)="send({ type: 'nextPhase', from: 'night' })"
             >
-              Morgen anbrechen lassen
+              {{ 'games.led.controls.morning' | translate }}
             </button>
             <p class="text-muted text-sm text-pretty">
-              Wen du nachts ausscheiden lässt, sehen die anderen erst am Morgen.
+              {{ 'games.led.controls.nightNote' | translate }}
             </p>
           } @else if (led.vote() || led.poll()) {
             <app-vote-controls />
@@ -47,7 +52,7 @@ import { lastBallot } from './votes';
                 class="btn btn-primary"
                 (click)="send({ type: 'exile', target: person.id })"
               >
-                {{ person.name }} ins Exil schicken
+                {{ 'games.led.controls.exile' | translate: { name: person.name } }}
               </button>
             }
             @if (condemned(); as person) {
@@ -56,7 +61,11 @@ import { lastBallot } from './votes';
                 class="btn btn-primary"
                 (click)="send({ type: 'execute', target: person.id })"
               >
-                {{ person.name }} {{ led.set()?.words?.banish }}
+                {{
+                  led.withWord('games.led.controls.banish', 'banish', led.words()?.banish ?? '', {
+                    name: person.name,
+                  })
+                }}
               </button>
               @if (person.alive) {
                 <button
@@ -64,13 +73,24 @@ import { lastBallot } from './votes';
                   class="btn"
                   (click)="send({ type: 'execute', target: person.id, survives: true })"
                 >
-                  {{ person.name }} {{ led.set()?.words?.banish }}, aber im Spiel lassen
+                  {{
+                    led.withWord(
+                      'games.led.controls.banishStay',
+                      'banish',
+                      led.words()?.banish ?? '',
+                      {
+                        name: person.name,
+                      }
+                    )
+                  }}
                 </button>
               }
             }
             @if (state.rules.vote === 'ballot') {
               <button type="button" class="btn" (click)="send({ type: 'openPoll' })">
-                {{ voted() ? 'Noch einmal wählen lassen' : 'Wahl eröffnen' }}
+                {{
+                  (voted() ? 'games.led.controls.again' : 'games.led.controls.openPoll') | translate
+                }}
               </button>
             } @else {
               <button
@@ -78,35 +98,40 @@ import { lastBallot } from './votes';
                 class="btn"
                 (click)="send({ type: 'openNominations', on: !state.nominationsOpen })"
               >
-                {{ state.nominationsOpen ? 'Nominierungen schließen' : 'Nominierungen öffnen' }}
+                {{
+                  (state.nominationsOpen
+                    ? 'games.led.controls.closeNominations'
+                    : 'games.led.controls.openNominations'
+                  ) | translate
+                }}
               </button>
             }
             <button type="button" class="btn" (click)="send({ type: 'gather' })">
-              Alle zusammenrufen
+              {{ 'games.led.controls.gather' | translate }}
             </button>
             <button type="button" class="btn" (click)="send({ type: 'nextPhase', from: 'day' })">
-              Nacht beginnen
+              {{ 'games.led.controls.night' | translate }}
             </button>
           }
         </div>
         @if (state.phase && hasTalks()) {
           <app-toggle
             class="mt-3"
-            text="Alle bleiben zusammen"
-            hint="Niemand kann in einen Nebenraum gehen oder ein Einzelgespräch beginnen."
+            [text]="'games.led.controls.together' | translate"
+            [hint]="'games.led.controls.togetherHint' | translate"
             [on]="state.talksLocked"
             (toggled)="send({ type: 'setTalksLocked', on: $event })"
           />
         }
-        @if (state.phase && led.set(); as set) {
+        @if (state.phase && led.set()) {
           <details class="mt-3">
-            <summary class="text-muted">Partie beenden</summary>
+            <summary class="text-muted">{{ 'games.led.controls.end' | translate }}</summary>
             <div class="mt-2 grid grid-cols-2 gap-2">
               <button type="button" class="btn" (click)="send({ type: 'end', side: 'good' })">
-                {{ set.sides.good }} gewinnt
+                {{ 'games.led.controls.wins' | translate: { side: led.sideName('good') } }}
               </button>
               <button type="button" class="btn" (click)="send({ type: 'end', side: 'evil' })">
-                {{ set.sides.evil }} gewinnt
+                {{ 'games.led.controls.wins' | translate: { side: led.sideName('evil') } }}
               </button>
             </div>
           </details>

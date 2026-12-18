@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Carriages } from './carriages';
 
 /** Lets the leader of a carriage decide who leaves it. */
 @Component({
   selector: 'app-choose-panel',
+  imports: [TranslatePipe],
   template: `
     @if (waiting()) {
       <section class="panel" aria-labelledby="choose-title">
@@ -29,7 +32,7 @@ import { Carriages } from './carriages';
           [disabled]="!full()"
           (click)="send()"
         >
-          Umsteigen lassen
+          {{ 'games.carriages.choosePanel.send' | translate }}
         </button>
       </section>
     }
@@ -39,6 +42,7 @@ import { Carriages } from './carriages';
 export class ChoosePanel {
   private readonly store = inject(RoomStore);
   protected readonly game = inject(Carriages);
+  private readonly i18n = inject(I18n);
 
   /** The panel is created anew for every exchange, so this starts empty. */
   protected readonly chosen = signal<ReadonlySet<string>>(new Set());
@@ -47,8 +51,10 @@ export class ChoosePanel {
   );
   protected readonly full = computed(() => this.chosen().size === this.game.state()?.hostages);
   protected readonly title = computed(() => {
-    const count = this.game.state()?.hostages;
-    return count === 1 ? 'Wer steigt um?' : `Welche ${count} steigen um?`;
+    const count = this.game.state()?.hostages ?? 0;
+    return count === 1
+      ? this.i18n.t('games.carriages.choosePanel.one')
+      : this.i18n.t('games.carriages.choosePanel.many', { count });
   });
 
   protected toggle(id: string): void {

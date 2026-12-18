@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LucideDoorOpen } from '@lucide/angular';
+import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
 import { Contacts } from './contact/contacts';
 import { TalkStatus } from './contact/talk-status';
@@ -48,18 +49,18 @@ export class RoomsMenu {
   readonly confined = input<string | null>(null);
 
   protected readonly icon = LucideDoorOpen;
+  private readonly i18n = inject(I18n);
   protected readonly talks = computed(() => this.store.state()?.talks?.length ?? 0);
   private readonly talking = computed(
     () => seesTalks(this.store) || !!this.contacts.partner() || !!this.contacts.invited(),
   );
   protected readonly shown = computed(() => this.spaces() || this.talking());
   protected readonly label = computed(() => {
-    if (!this.talking()) return 'Räume';
-    return this.spaces() ? 'Räume und Einzelgespräche' : 'Einzelgespräche';
+    if (!this.talking()) return this.i18n.t('room.roomsMenu.rooms');
+    return this.i18n.t(this.spaces() ? 'room.roomsMenu.both' : 'room.roomsMenu.talks');
   });
   protected readonly status = computed(() => {
     const n = this.talks();
-    if (!n) return '';
-    return n === 1 ? 'ein laufendes Einzelgespräch' : `${n} laufende Einzelgespräche`;
+    return n ? this.i18n.t('room.roomsMenu.running', { count: n }) : '';
   });
 }

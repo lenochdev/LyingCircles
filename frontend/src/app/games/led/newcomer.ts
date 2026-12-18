@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Catalog } from './catalog';
 import { Led } from './led';
 import { Player, Side } from './protocol';
@@ -11,20 +12,20 @@ import { RoleOptions } from './role-options';
  */
 @Component({
   selector: 'app-newcomer',
-  imports: [ReactiveFormsModule, RoleOptions],
+  imports: [ReactiveFormsModule, RoleOptions, TranslatePipe],
   template: `
     <form class="grid grid-cols-2 gap-2" [formGroup]="form" (submit)="give($event)">
       <p class="text-muted col-span-2 text-sm text-pretty">
-        {{ person().name }} ist während der Partie dazugekommen und hat noch keine Rolle.
+        {{ 'games.led.newcomer.joined' | translate: { name: person().name } }}
       </p>
       <label class="block text-sm">
-        <span class="mb-1 block">Rolle</span>
+        <span class="mb-1 block">{{ 'games.led.newcomer.role' | translate }}</span>
         <select appRoleOptions class="field" formControlName="role" [more]="catalog.travellers()">
-          <option value="">Wählen …</option>
+          <option value="">{{ 'games.led.newcomer.pick' | translate }}</option>
         </select>
       </label>
       <label class="block text-sm">
-        <span class="mb-1 block">Seite</span>
+        <span class="mb-1 block">{{ 'games.led.newcomer.side' | translate }}</span>
         <select class="field" formControlName="side">
           <option value="good">{{ led.sideName('good') }}</option>
           <option value="evil">{{ led.sideName('evil') }}</option>
@@ -36,12 +37,11 @@ import { RoleOptions } from './role-options';
           class="accent-lamp mt-0.5 size-4 shrink-0"
           formControlName="traveller"
         />
-        <span>
-          Auf Reisen: Alle kennen die Rolle, und die Runde kann die Person ins Exil schicken. Die
-          Seite bleibt geheim.
-        </span>
+        <span>{{ 'games.led.newcomer.traveller' | translate }}</span>
       </label>
-      <button class="btn btn-primary col-span-2">Rolle geben</button>
+      <button class="btn btn-primary col-span-2">
+        {{ 'games.led.newcomer.give' | translate }}
+      </button>
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

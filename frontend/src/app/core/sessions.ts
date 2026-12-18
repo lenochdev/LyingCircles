@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { TextError } from './core-text';
+import { Text } from './i18n';
 
 interface Session {
   code: string;
@@ -81,12 +83,12 @@ export async function request<T>(url: string, body?: unknown, token?: string): P
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error('Der Server ist gerade nicht erreichbar.');
+    throw new TextError({ key: 'common.unreachable' });
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = (data as { message?: string } | null)?.message;
-    throw new Error(message ?? 'Der Server ist gerade nicht erreichbar.');
+    const message = (data as { message?: Text } | null)?.message;
+    throw new TextError(message ?? { key: 'common.unreachable' });
   }
   return data as T;
 }

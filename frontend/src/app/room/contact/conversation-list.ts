@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 export interface Entry {
   id: string;
@@ -9,11 +10,12 @@ export interface Entry {
 /** Conversations to choose from, with the number of new messages. */
 @Component({
   selector: 'app-conversation-list',
+  imports: [TranslatePipe],
   template: `
     @if (entries().length) {
       <ul
         class="-m-1 flex max-h-27 flex-wrap gap-2 overflow-y-auto p-1"
-        aria-label="Unterhaltungen"
+        [attr.aria-label]="'room.contact.conversationList.list' | translate"
       >
         @for (entry of entries(); track entry.id) {
           <li>
@@ -27,7 +29,10 @@ export interface Entry {
               {{ entry.name }}
               @if (entry.unread) {
                 <span class="bg-lamp text-night rounded-full px-2 font-bold">
-                  {{ entry.unread }}<span class="sr-only"> neu</span>
+                  {{ entry.unread
+                  }}<span class="sr-only">
+                    {{ 'room.contact.conversationList.new' | translate }}</span
+                  >
                 </span>
               }
             </button>

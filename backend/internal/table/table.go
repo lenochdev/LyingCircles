@@ -6,11 +6,12 @@ package table
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"lyingcircles.com/internal/text"
 )
 
 type Stage string
@@ -31,9 +32,7 @@ const (
 )
 
 // Error is a rule violation whose text can be shown to the person.
-type Error string
-
-func (e Error) Error() string { return string(e) }
+type Error = text.Error
 
 // IsRuleError reports whether err is safe and useful to show to a person.
 func IsRuleError(err error) bool {
@@ -41,18 +40,27 @@ func IsRuleError(err error) bool {
 	return errors.As(err, &e)
 }
 
-const (
-	ErrLeaderOnly = Error("Das darf nur die Spielleitung.")
-	ErrHostOnly   = Error("Das darf nur die Raumleitung.")
-	ErrPlayerOnly = Error("Das dürfen nur Mitspielende.")
-	ErrPhase      = Error("Das geht gerade nicht.")
-	ErrPerson     = Error("Diese Person gibt es nicht.")
-	ErrRunning    = Error("Die Partie läuft bereits.")
-	ErrFull       = Error("Alle Plätze sind besetzt. Die Leitung kann weitere dazustellen.")
-	ErrName       = Error("Der Name muss 1 bis 24 Zeichen lang sein.")
-	ErrNameTaken  = Error("Diesen Namen gibt es hier schon.")
-	ErrCommand    = Error("Unbekannter Befehl.")
-	ErrCharacter  = Error("Diesen Charakter gibt es nicht.")
+// RuleText returns what to tell the person about err, if it is a rule error.
+func RuleText(err error) (text.Text, bool) {
+	var e Error
+	if errors.As(err, &e) {
+		return e.Text(), true
+	}
+	return text.Text{}, false
+}
+
+var (
+	ErrLeaderOnly = text.Err("server.table.leaderOnly")
+	ErrHostOnly   = text.Err("server.table.hostOnly")
+	ErrPlayerOnly = text.Err("server.table.playerOnly")
+	ErrPhase      = text.Err("server.table.notNow")
+	ErrPerson     = text.Err("server.table.noPerson")
+	ErrRunning    = text.Err("server.table.running")
+	ErrFull       = text.Err("server.table.full")
+	ErrName       = text.Err("server.table.name").With("max", maxNameLen)
+	ErrNameTaken  = text.Err("server.table.nameTaken")
+	ErrCommand    = text.Err("server.table.unknownCommand")
+	ErrCharacter  = text.Err("server.table.noCharacter")
 )
 
 // Characters are the pictures people show of themselves when their camera is off
@@ -319,7 +327,7 @@ func (t *Table) pick(id string) error {
 	}
 	i := slices.IndexFunc(t.kinds, func(k *Kind) bool { return k.ID == id })
 	if i < 0 {
-		return Error("Dieses Spiel gibt es hier nicht.")
+		return text.Err("server.table.noGame")
 	}
 	t.kind = t.kinds[i]
 	t.game = t.kind.New(t)
@@ -355,7 +363,7 @@ func (t *Table) promote(target string) error {
 		return ErrPerson
 	}
 	if t.hosts() >= MaxHosts {
-		return Error("Mehr als zwei Personen können nicht leiten.")
+		return text.Err("server.table.tooManyLeaders")
 	}
 	seats := len(t.around(t.seats))
 	p.Host = true
@@ -372,7 +380,7 @@ func (t *Table) demote(target string) error {
 		return ErrPerson
 	}
 	if t.hosts() == 1 {
-		return Error("Jemand muss die Partie leiten.")
+		return text.Err("server.table.needLeader")
 	}
 	seats := len(t.around(t.seats))
 	p.Host = false
@@ -397,10 +405,10 @@ func (t *Table) setSeats(n int) error {
 		return ErrPhase
 	}
 	if n < len(t.Players()) {
-		return Error("So viele Personen sitzen schon.")
+		return text.Err("server.table.tooFewSeats")
 	}
 	if most := MaxPeople - (len(t.seats) - len(t.around(t.seats))); n > most {
-		return Error(fmt.Sprintf("Mehr als %d Plätze passen nicht in den Kreis.", most))
+		return text.Err("server.table.tooManySeats").With("most", most)
 	}
 	t.resize(n)
 	return nil
@@ -434,14 +442,14 @@ func (t *Table) sit(target string, seat int) error {
 		}
 		if seat == 0 {
 			if o != nil {
-				return Error("Dieser Platz ist schon besetzt.")
+				return text.Err("server.table.seatTaken")
 			}
 			t.seats[slices.Index(t.seats, p)], t.seats[i] = nil, p
 			return nil
 		}
 		seat--
 	}
-	return Error("Diesen Platz gibt es nicht.")
+	return text.Err("server.table.noSeat")
 }
 
 // swapSeats is also possible during a led game, where some roles need it.
@@ -464,7 +472,7 @@ func (t *Table) start() error {
 	}
 	// A leader can make a game work with other numbers, the server can not.
 	if n := len(t.Players()); !t.kind.Led && (n < t.kind.Min || n > t.kind.Max) {
-		return Error(fmt.Sprintf("Dieses Spiel geht mit %d bis %d Personen, ihr seid %d.", t.kind.Min, t.kind.Max, n))
+		return text.Err("server.table.wrongCount").With("min", t.kind.Min).With("max", t.kind.Max).With("count", n)
 	}
 	if err := t.game.Start(); err != nil {
 		return err
@@ -507,10 +515,10 @@ func (t *Table) skip(target string) error {
 		return ErrPhase
 	}
 	if t.online(p.ID) {
-		return Error("Diese Person ist verbunden und kann selbst spielen.")
+		return text.Err("server.table.connected")
 	}
 	if !slices.Contains(t.game.Waiting(), p.ID) {
-		return Error("Auf diese Person wartet gerade niemand.")
+		return text.Err("server.table.notAwaited")
 	}
 	return t.game.Skip(p)
 }

@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
-import { chatKey, conversations } from './conversations';
+import { chatKey, conversations, nameList } from './conversations';
 
 /** How you and somebody else are about to talk alone. */
 export type Relation = 'talking' | 'invited' | 'invites you' | undefined;
@@ -10,6 +11,7 @@ export type Relation = 'talking' | 'invited' | 'invites you' | undefined;
 @Injectable()
 export class Contacts {
   private readonly store = inject(RoomStore);
+  private readonly i18n = inject(I18n);
   /** When the newest message on the screen was sent, by the key of the chat. */
   private readonly seen = signal<ReadonlyMap<string, number>>(new Map());
 
@@ -72,21 +74,20 @@ export class Contacts {
     return this.busy().has(id);
   }
 
-  /** Why you cannot write to another player right now. */
+  /** Why you cannot write to another player right now, in the language of the page. */
   chatProblem(person: Person): string | null {
+    const t = (key: string, args?: Record<string, string>) => this.i18n.t(key, args);
     const comm = this.comm();
     const neighbors = this.store.state()?.neighbors ?? [];
-    if (!comm || comm.playerChat === 'none') return 'Der Chat ist ausgeschaltet.';
+    if (!comm || comm.playerChat === 'none') return t('room.contact.contacts.off');
     if (comm.playerChat === 'neighbors' && !neighbors.includes(person.id)) {
-      const names = neighbors.map((id) => this.store.name(id)).join(' und ');
-      return `Schreiben kannst du nur denen, die neben dir sitzen: ${names}.`;
+      const names = neighbors.map((id) => this.store.name(id));
+      return t('room.contact.contacts.neighbors', { names: nameList(names, this.i18n.lang()) });
     }
-    if (!this.allowed()?.playerChat) return 'Gerade könnt ihr euch nicht schreiben.';
-    if (comm.blockChatInTalk && this.partner()) {
-      return 'Während eines Einzelgesprächs kannst du nicht schreiben.';
-    }
+    if (!this.allowed()?.playerChat) return t('room.contact.contacts.notNow');
+    if (comm.blockChatInTalk && this.partner()) return t('room.contact.contacts.inTalk');
     if (comm.blockChatInTalk && this.isBusy(person.id)) {
-      return `${person.name} ist in einem Einzelgespräch und bekommt keine Nachrichten.`;
+      return t('room.contact.contacts.busy', { name: person.name });
     }
     return null;
   }

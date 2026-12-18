@@ -7,6 +7,7 @@ import (
 
 	"lyingcircles.com/internal/games/gametest"
 	"lyingcircles.com/internal/table"
+	"lyingcircles.com/internal/text"
 )
 
 type command map[string]any
@@ -27,11 +28,11 @@ func secrets(t *testing.T, tb *table.Table, g *Game) gametest.Check {
 			}
 			return
 		}
-		if v.Spy != me.spy || me.spy == (v.Word != "") {
+		if v.Spy != me.spy || me.spy == !v.Word.IsZero() {
 			t.Fatalf("%s: spy %v sees %s", p.ID, me.spy, raw)
 		}
 		guessing := g.phase == Guess && g.caught == me
-		if me.spy && !guessing && strings.Contains(raw, g.word) {
+		if me.spy && !guessing && (strings.Contains(raw, g.word.En) || strings.Contains(raw, g.word.De)) {
 			t.Fatalf("the spy %s learns the word %s: %s", p.ID, g.word, raw)
 		}
 		if v.AllSpies != nil || guessing != (v.Options != nil) || g.phase == Vote && v.Vote != g.ballot[p.ID] {
@@ -64,7 +65,7 @@ func start(t *testing.T) (*table.Table, *Game) {
 	t.Helper()
 	tb := gametest.New(t, Kind(), 4)
 	g := tb.Game().(*Game)
-	must(t, tb, "p0", command{"type": "setTopic", "topic": "Essen"})
+	must(t, tb, "p0", command{"type": "setTopic", "topic": "food"})
 	must(t, tb, "p0", command{"type": "start"})
 	for i, p := range g.players {
 		p.spy = i == 1
@@ -91,7 +92,7 @@ func vote(t *testing.T, tb *table.Table, votes ...string) {
 
 func TestSpyIsCaught(t *testing.T) {
 	tb, g := start(t)
-	if g.theme != "Essen" {
+	if g.theme.En != "Food" {
 		t.Errorf("theme %s", g.theme)
 	}
 	fails(t, tb, "p1", command{"type": "done"})
@@ -153,23 +154,33 @@ func TestInnocentsGo(t *testing.T) {
 
 func TestTopics(t *testing.T) {
 	seen := map[string]bool{}
+	ids := map[string]bool{}
 	for _, topic := range topics {
+		if topic.ID == "" || ids[topic.ID] || topic.Name.En == "" || topic.Name.De == "" {
+			t.Errorf("topic %q needs a new id and a name in every language", topic.ID)
+		}
+		ids[topic.ID] = true
 		if len(topic.Words) < guessOptions {
-			t.Errorf("%s has only %d words", topic.Name, len(topic.Words))
+			t.Errorf("%s has only %d words", topic.ID, len(topic.Words))
 		}
 		for _, w := range topic.Words {
-			if seen[w] {
-				t.Errorf("%s is there twice", w)
+			if w.En == "" || w.De == "" {
+				t.Errorf("%s needs every language", w)
 			}
-			seen[w] = true
+			for _, s := range []string{"en:" + w.En, "de:" + w.De} {
+				if seen[s] {
+					t.Errorf("%s is there twice", s)
+				}
+				seen[s] = true
+			}
 		}
 	}
 	tb := gametest.New(t, Kind(), 3)
 	g := tb.Game().(*Game)
-	fails(t, tb, "p1", command{"type": "setTopic", "topic": "Essen"})
-	fails(t, tb, "p0", command{"type": "setTopic", "topic": "Unsinn"})
-	must(t, tb, "p0", command{"type": "setTopic", "topic": "Essen"})
-	had := map[string]bool{}
+	fails(t, tb, "p1", command{"type": "setTopic", "topic": "food"})
+	fails(t, tb, "p0", command{"type": "setTopic", "topic": "nonsense"})
+	must(t, tb, "p0", command{"type": "setTopic", "topic": "food"})
+	had := map[text.Text]bool{}
 	for range topics[0].Words {
 		g.pickWord()
 		had[g.word] = true

@@ -3,6 +3,8 @@ package table
 import (
 	"slices"
 	"strings"
+
+	"lyingcircles.com/internal/text"
 )
 
 // View is the table as one person may see it.
@@ -48,11 +50,11 @@ type PersonView struct {
 }
 
 type SpaceView struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Open    bool   `json:"open,omitempty"`
-	Locked  bool   `json:"locked"`
-	Private bool   `json:"private,omitempty"`
+	ID      string    `json:"id"`
+	Name    text.Text `json:"name"`
+	Open    bool      `json:"open,omitempty"`
+	Locked  bool      `json:"locked"`
+	Private bool      `json:"private,omitempty"`
 }
 
 // ViewFor builds the view for a person who must exist. It shares memory with
@@ -119,7 +121,7 @@ func (t *Table) ViewFor(id string) View {
 		v.Talks = append(v.Talks, TalkView{Space: tk.space, Peers: tk.peers})
 		v.Spaces = append(v.Spaces, SpaceView{
 			ID:      tk.space,
-			Name:    "Einzelgespräch",
+			Name:    text.Key("server.table.privateTalk"),
 			Locked:  true,
 			Private: true,
 		})

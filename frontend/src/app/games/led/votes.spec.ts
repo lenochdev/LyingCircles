@@ -35,12 +35,12 @@ describe('votes', () => {
     const isPerson = (id: string) => id === 'a' || id === 'b';
     expect(hasOwnAnswers(poll({}), isPerson)).toBe(false);
     expect(hasOwnAnswers(poll({ options: ['a', 'b'] }), isPerson)).toBe(false);
-    expect(hasOwnAnswers(poll({ options: ['Ja', 'Nein'] }), isPerson)).toBe(true);
+    expect(hasOwnAnswers(poll({ options: ['Yes', 'No'] }), isPerson)).toBe(true);
   });
 
   it('skips questions and open votes when looking for the last ballot', () => {
     const ballot = poll({ voters: ['a'] });
-    expect(lastBallot([ballot, poll({ text: 'Pause?' }), poll({ open: true })])).toBe(ballot);
+    expect(lastBallot([ballot, poll({ text: 'A break?' }), poll({ open: true })])).toBe(ballot);
     expect(lastBallot([])).toBeUndefined();
   });
 });
