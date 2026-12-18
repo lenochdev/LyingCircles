@@ -59,7 +59,7 @@ import { RoleCard } from './role-card';
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner />
       <app-character-menu corner />
-      <app-rooms-menu corner [spaces]="false" />
+      <app-rooms-menu left-edge [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -79,7 +79,7 @@ import { RoleCard } from './role-card';
       }
       <app-results [title]="'games.council.councilGame.log' | translate" [results]="turns()" />
       <app-rules
-        edge
+        right-edge
         [title]="'games.council.councilGame.rulesTitle' | translate"
         [intro]="'games.council.councilGame.intro' | translate"
         [rules]="rules()"

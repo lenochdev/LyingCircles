@@ -940,7 +940,8 @@
         "token": "Um dir eine andere Rolle oder Seite zu notieren, wähle dein Token im Kreis."
       },
       "roleBook": {
-        "title": "Regeln und Rollen: {name}",
+        "rules": "Regeln: {name}",
+        "script": "Skript: {name}",
         "several": "(mehrfach möglich)",
         "jinxes": "Wenn zwei Rollen zusammentreffen",
         "night": "Nachts sind alle für sich. Die Spielleitung weckt, wer etwas tun darf.",

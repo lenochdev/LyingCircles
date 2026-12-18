@@ -77,7 +77,11 @@ import { isCounted, nextSeat } from './votes';
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
       <app-character-menu corner />
-      <app-rooms-menu corner [confined]="confined()" />
+      @if (store.isLeader() && store.state()?.stage !== 'ended') {
+        <app-toolbox left-edge />
+      }
+      <app-rooms-menu left-edge [confined]="confined()" />
+      <app-role-book right-edge />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -104,9 +108,6 @@ import { isCounted, nextSeat } from './votes';
         @if (led.state()?.phase === 'night') {
           <app-night-list (picked)="selected.set($event)" />
         }
-        @if (store.state()?.stage !== 'ended') {
-          <app-toolbox />
-        }
       } @else if (!store.inGallery()) {
         <app-question-card />
         <app-role-card />
@@ -114,7 +115,6 @@ import { isCounted, nextSeat } from './votes';
       }
       <app-table-info />
       <app-day-log />
-      <app-role-book edge />
       @if (store.isLeader()) {
         <app-leader-chat dock [selected]="selected()" />
       } @else {

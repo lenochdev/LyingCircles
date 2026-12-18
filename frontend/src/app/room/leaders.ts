@@ -16,7 +16,7 @@ import { Avatar } from './avatar';
         <ul class="flex gap-2" [attr.aria-label]="'room.leaders.leaders' | translate">
           @for (person of store.leaders(); track person.id) {
             <li class="flex flex-col items-center" [style.width]="width()">
-              <app-avatar class="w-full text-3xl" [person]="person" />
+              <app-avatar class="w-full text-3xl" [person]="person" [priority]="true" />
               <span
                 class="bg-night relative -mt-2.5 max-w-full truncate rounded px-1 font-medium"
                 >{{ person.name }}</span

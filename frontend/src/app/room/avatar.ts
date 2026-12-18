@@ -37,6 +37,7 @@ import { characterPicture } from './characters';
     } @else if (picture(); as picture) {
       <img
         [ngSrc]="picture"
+        [priority]="priority()"
         fill
         alt=""
         class="object-cover transition-[filter] duration-500"
@@ -62,6 +63,8 @@ export class Avatar {
 
   readonly person = input.required<Person>();
   readonly lit = input(true);
+  /** Whether the picture is among the largest of the page, to be loaded first. */
+  readonly priority = input(false);
 
   protected readonly video = computed(() =>
     this.store.night() ? undefined : this.voice.videos().get(this.person().id),

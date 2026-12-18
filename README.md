@@ -85,12 +85,13 @@ elsewhere is asked to come back to the main place; only those who cannot stay wh
 in their own chamber in the morning, come at once.
 
 On the left, in the middle, a door symbol leads to the rooms and the private talks going on. A number on
-the symbol shows how many talks you can see. On the right edge are the rules of each game, and with a
-game master all roles too. The menus are at the top right: for everybody an overview of the people with
-the invitation link, voice (its symbol shows whether the microphone is on), the character and the
-language; for the host also the settings of the game. In the lobby the host also has menus of their own
-there for choosing the game, the seats and, in games with a game master, the roles. On narrow screens the
-door is with the other menus.
+the symbol shows how many talks you can see. Above it, the game master finds a tool case with the tools
+that are needed now and then. On the right, in the middle, a book holds the rules of each game, and with
+a game master a script beside it lists all roles. The menus are at the top right: for everybody an
+overview of the people with the invitation link, voice (its symbol shows whether the microphone is on),
+the character and the language; for the host also the settings of the game. In the lobby the host also
+has menus of their own there for choosing the game, the seats and, in games with a game master, the
+roles. On narrow screens the symbols of the edges are with the other menus.
 
 ## Development
 

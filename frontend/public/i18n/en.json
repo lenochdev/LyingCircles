@@ -940,7 +940,8 @@
         "token": "To note another role or side for yourself, choose your token in the circle."
       },
       "roleBook": {
-        "title": "Rules and roles: {name}",
+        "rules": "Rules: {name}",
+        "script": "Script: {name}",
         "several": "(more than one possible)",
         "jinxes": "When two roles meet",
         "night": "At night everybody is on their own. The game master wakes whoever may do something.",

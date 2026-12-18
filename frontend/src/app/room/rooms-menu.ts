@@ -9,8 +9,7 @@ import { Menu } from './menu';
 import { Spaces } from './spaces';
 
 /**
- * Rooms and talks alone behind a door. On wide screens it is in the middle of the
- * left side, see board.ts, otherwise in the corner with the other menus. The number
+ * Rooms and talks alone behind a door, for the left edge of the board. The number
  * on it says how many talks you know of.
  */
 @Component({
@@ -19,11 +18,10 @@ import { Spaces } from './spaces';
   template: `
     @if (shown()) {
       <app-menu
-        class="xl:fixed xl:top-1/2 xl:left-4 xl:z-10 xl:-translate-y-1/2"
         name="rooms"
+        edge="left"
         [label]="label()"
         [icon]="icon"
-        [left]="true"
         [badge]="talks() || undefined"
         [status]="status()"
       >

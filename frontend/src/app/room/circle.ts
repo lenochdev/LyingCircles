@@ -140,6 +140,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                       [class.opacity-60]="person.free"
                       [person]="person"
                       [lit]="seat.lit"
+                      [priority]="true"
                     />
                     @if (seat.badges?.length) {
                       <span

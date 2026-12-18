@@ -34,8 +34,8 @@ export class OpenMenu {
 /**
  * A symbol in the corner that opens a panel below it. The content stays alive
  * while the panel is closed, unless it depends on open. What is marked with foot
- * stays in view at the bottom while the rest scrolls. A menu whose symbol is on the
- * left side of wide screens opens next to it instead.
+ * stays in view at the bottom while the rest scrolls. A menu whose symbol is on an
+ * edge of wide screens, see board.ts, opens next to it instead.
  */
 @Component({
   selector: 'app-menu',
@@ -62,8 +62,8 @@ export class OpenMenu {
       #panel
       popover
       role="dialog"
-      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[max(100dvh-10rem,min(20rem,100dvh-5rem))] w-[min(24rem,100vw-2rem)] flex-col rounded-xl border shadow-2xl open:flex xl:max-h-[calc(100dvh-5rem)]"
-      [class]="left() ? 'xl:top-1/2 xl:right-auto xl:left-18 xl:-translate-y-1/2' : ''"
+      class="bg-night text-ink border-line fixed inset-auto top-16 right-4 max-h-[max(100dvh-10rem,min(20rem,100dvh-5rem))] w-[min(24rem,100vw-2rem)] flex-col rounded-xl border shadow-2xl open:flex"
+      [class]="beside()"
       [id]="name()"
       [attr.aria-labelledby]="name() + '-title'"
       (toggle)="toggled(panel.matches(':popover-open'))"
@@ -103,8 +103,20 @@ export class Menu {
   readonly badge = input<string | number>();
   /** How things are, for the button only, such as whether the microphone is on. */
   readonly status = input<string>();
-  /** Whether the symbol is on the left side, see rooms-menu.ts. */
-  readonly left = input(false);
+  /** The edge of wide screens the symbol is on, see board.ts. */
+  readonly edge = input<'left' | 'right'>();
+
+  protected readonly beside = computed(() => {
+    switch (this.edge()) {
+      // In the middle, but clear of the menus at the top.
+      case 'left':
+        return 'xl:top-1/2 xl:right-auto xl:left-18 xl:max-h-[calc(100dvh-9rem)] xl:-translate-y-1/2';
+      case 'right':
+        return 'xl:top-1/2 xl:right-18 xl:max-h-[calc(100dvh-9rem)] xl:-translate-y-1/2';
+      default:
+        return 'xl:max-h-[calc(100dvh-5rem)]';
+    }
+  });
 
   protected readonly description = computed(() =>
     [this.label(), this.status()].filter(Boolean).join(', '),

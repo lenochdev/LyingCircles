@@ -60,7 +60,7 @@ import { PersonPanel } from './person-panel';
       <app-voice-menu corner />
       <app-character-menu corner />
       <app-rooms-menu
-        corner
+        left-edge
         [spaces]="!!game.state()?.phase"
         [relevant]="relevant()"
         [confined]="confined()"
@@ -91,7 +91,7 @@ import { PersonPanel } from './person-panel';
         [results]="swaps()"
       />
       <app-rules
-        edge
+        right-edge
         [title]="'games.carriages.carriagesGame.rulesTitle' | translate"
         [intro]="'games.carriages.carriagesGame.intro' | translate"
         [rules]="rules()"

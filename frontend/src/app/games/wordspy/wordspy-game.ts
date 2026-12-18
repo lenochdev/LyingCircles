@@ -56,7 +56,7 @@ import { WordCard } from './word-card';
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner />
       <app-character-menu corner />
-      <app-rooms-menu corner [spaces]="false" />
+      <app-rooms-menu left-edge [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
@@ -73,7 +73,7 @@ import { WordCard } from './word-card';
       }
       <app-results [results]="results()" />
       <app-rules
-        edge
+        right-edge
         [title]="'games.wordspy.wordspyGame.rulesTitle' | translate"
         [intro]="'games.wordspy.wordspyGame.intro' | translate"
         [rules]="rules()"

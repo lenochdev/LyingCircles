@@ -1,42 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { LucideBookOpen, LucideChevronDown } from '@lucide/angular';
-import { RoomStore } from '../core/room-store';
-import { isTall, isWide } from './wide';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { LucideBookOpen } from '@lucide/angular';
+import { Menu } from './menu';
 
 /**
- * The rules of a game in a few sentences. The content may add more. On wide
- * screens they fill what the panels above leave free, but always some of it.
+ * The rules of a game in a few sentences, behind a book on the right edge of the
+ * board. The content may add more.
  */
 @Component({
   selector: 'app-rules',
-  imports: [LucideBookOpen, LucideChevronDown],
+  imports: [Menu],
   template: `
-    <div
-      class="bg-panel flex flex-col rounded-xl"
-      [class]="open() ? 'xl:min-h-2/5 xl:flex-1' : 'xl:shrink-0'"
-    >
-      <h2 id="rules-title" class="text-lg font-semibold">
-        <button
-          type="button"
-          class="flex w-full items-center gap-3 rounded-xl p-4 text-left"
-          aria-controls="rules-text"
-          [attr.aria-expanded]="open()"
-          (click)="open.set(!open())"
-        >
-          <svg lucideBookOpen size="20" class="shrink-0"></svg>
-          <span class="flex-1 text-pretty">{{ title() }}</span>
-          <!-- Lucide replaces all classes that do not come through its own input. -->
-          <svg lucideChevronDown [class]="open() ? 'shrink-0 rotate-180' : 'shrink-0'"></svg>
-        </button>
-      </h2>
-      <div
-        id="rules-text"
-        role="region"
-        aria-labelledby="rules-title"
-        tabindex="0"
-        class="min-h-0 overflow-y-auto rounded-b-xl px-4 pb-4"
-        [hidden]="!open()"
-      >
+    <app-menu name="rules" edge="right" [label]="title()" [icon]="icon">
+      <!-- Something to focus, so that the text scrolls with the keyboard too. -->
+      <div role="region" tabindex="0" class="rounded" [attr.aria-label]="title()">
         <p class="text-pretty">{{ intro() }}</p>
         <ul class="mt-3 list-disc space-y-1 pl-5 text-sm">
           @for (rule of rules(); track $index) {
@@ -45,7 +21,7 @@ import { isTall, isWide } from './wide';
         </ul>
         <ng-content />
       </div>
-    </div>
+    </app-menu>
   `,
   host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,5 +31,5 @@ export class Rules {
   readonly intro = input.required<string>();
   readonly rules = input.required<string[]>();
 
-  protected readonly open = signal(isWide() && (isTall() || !inject(RoomStore).isLeader()));
+  protected readonly icon = LucideBookOpen;
 }

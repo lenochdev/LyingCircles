@@ -6,23 +6,26 @@ import { LanguageMenu } from './language-menu';
 
 /**
  * The layout of every game. Mark the parts that have a place of their own:
- * corner for the menus at the top right, which end with the language for everybody, edge for the rules on the right and dock for
- * the chat at the bottom left. Everything else goes above the rules. On wide screens the
- * menus stay in one row, which may reach left beyond the column over the empty top of the page.
+ * corner for the menus at the top right, which end with the language for everybody;
+ * left-edge and right-edge for menus in the middle of the left and right edge, such as
+ * the rooms and tools on the left and the rules on the right; and dock for the chat at
+ * the bottom left. Everything else goes in the column of panels. On wide screens the
+ * menus at the top stay in one row, which may reach left beyond the column over the
+ * empty top of the page. On smaller screens the menus of the edges join them.
  *
  * The circle is always in the middle of the screen, with the picture of the game behind
  * it. On wide screens only the panels scroll, and the circle keeps as far from the left
- * edge as from the column on the right. There is room for the leaders, the door of
- * rooms-menu.ts and the dock. On smaller screens the menus have a row of their own above
- * the circle and the panels come below it. --shift is for moving the circle and its
- * picture aside later.
+ * edge as from the column on the right. There is room for the leaders, the menus on the
+ * left edge, which end where a single one would be in the middle, and the dock below
+ * them. On smaller screens the menus have a row of their own above the circle and the
+ * panels come below it. --shift is for moving the circle and its picture aside later.
  */
 @Component({
   selector: 'app-board',
   imports: [Backdrop, LanguageMenu],
   template: `
     <main
-      class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
+      class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pr-18 xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
     >
       <div class="relative min-w-0 xl:col-span-full xl:row-start-1">
         <!-- Games write right on the picture, in the middle of the circle: 0.8 keeps muted text at 4.5:1. -->
@@ -33,14 +36,24 @@ import { LanguageMenu } from './language-menu';
       <div
         class="flex min-h-0 flex-col gap-4 max-xl:contents xl:relative xl:col-start-2 xl:row-start-1"
       >
-        <div class="flex flex-wrap justify-end gap-2 max-xl:order-first xl:flex-nowrap">
+        <!-- Up to the corner of the window, past the menus of the right edge. -->
+        <div class="flex flex-wrap justify-end gap-2 max-xl:order-first xl:-mr-14 xl:flex-nowrap">
           <ng-content select="[corner]" />
+          <div
+            class="contents xl:fixed xl:bottom-[calc(50%-1.25rem)] xl:left-4 xl:z-10 xl:flex xl:flex-col xl:gap-2"
+          >
+            <ng-content select="[left-edge]" />
+          </div>
+          <div
+            class="contents xl:fixed xl:top-1/2 xl:right-4 xl:z-10 xl:flex xl:-translate-y-1/2 xl:flex-col xl:gap-2"
+          >
+            <ng-content select="[right-edge]" />
+          </div>
           <app-language-menu />
         </div>
         <div class="flex flex-col gap-4 *:empty:hidden xl:min-h-0 xl:overflow-y-auto">
           <ng-content />
         </div>
-        <ng-content select="[edge]" />
       </div>
       <ng-content select="[dock]" />
     </main>

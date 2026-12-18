@@ -5,7 +5,7 @@ import { isWide } from '../wide';
 
 /**
  * The place for the chat, always at the bottom left of the window. On wide screens
- * it stays below the door in the middle of the left side, see rooms-menu.ts.
+ * it stays below the menus in the middle of the left edge, see board.ts.
  */
 @Component({
   selector: 'app-dock',

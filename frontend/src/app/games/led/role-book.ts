@@ -1,54 +1,75 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { LucideScrollText } from '@lucide/angular';
 import { I18n, LocalPipe } from '../../core/i18n';
+import { Menu } from '../../room/menu';
 import { Rules } from '../../room/rules';
 import { Led } from './led';
 
-/** All roles that might be in the game, for everybody to look up. */
+/**
+ * The rules, and all roles that might be in the game, for everybody to look up:
+ * a book and a script on the right edge of the board.
+ */
 @Component({
   selector: 'app-role-book',
-  imports: [LocalPipe, Rules, TranslatePipe],
+  imports: [LocalPipe, Menu, Rules, TranslatePipe],
   template: `
     @if (led.set(); as set) {
       <app-rules
-        [title]="'games.led.roleBook.title' | translate: { name: i18n.local(set.name) }"
+        [title]="'games.led.roleBook.rules' | translate: { name: i18n.local(set.name) }"
         [intro]="set.intro | local"
         [rules]="rules()"
+      />
+      <app-menu
+        name="script"
+        edge="right"
+        [label]="'games.led.roleBook.script' | translate: { name: i18n.local(set.name) }"
+        [icon]="scroll"
       >
-        @for (group of groups(); track group.id) {
-          <h3
-            class="mt-4 font-semibold"
-            [class.text-evil]="group.side === 'evil'"
-            [class.text-good]="group.side === 'good'"
-          >
-            {{ group.name | local }}
-          </h3>
-          <dl class="mt-1 space-y-2">
-            @for (role of group.roles; track role.id) {
-              <div>
-                <dt class="font-medium">
-                  {{ role.name | local }}
-                  @if ((role.max ?? 1) > 1) {
-                    {{ 'games.led.roleBook.several' | translate }}
-                  }
-                </dt>
-                <dd class="text-muted text-sm text-pretty">{{ role.ability | local }}</dd>
-              </div>
-            }
-          </dl>
-        }
-        @if (jinxes().length) {
-          <h3 class="mt-4 font-semibold">{{ 'games.led.roleBook.jinxes' | translate }}</h3>
-          <dl class="mt-1 space-y-2">
-            @for (jinx of jinxes(); track $index) {
-              <div>
-                <dt class="font-medium">{{ jinx.roles }}</dt>
-                <dd class="text-muted text-sm text-pretty">{{ jinx.reason | local }}</dd>
-              </div>
-            }
-          </dl>
-        }
-      </app-rules>
+        <!-- Something to focus, so that the list scrolls with the keyboard too. -->
+        <div
+          role="region"
+          tabindex="0"
+          class="rounded"
+          [attr.aria-label]="
+            'games.led.roleBook.script' | translate: { name: i18n.local(set.name) }
+          "
+        >
+          @for (group of groups(); track group.id) {
+            <h3
+              class="font-semibold not-first:mt-4"
+              [class.text-evil]="group.side === 'evil'"
+              [class.text-good]="group.side === 'good'"
+            >
+              {{ group.name | local }}
+            </h3>
+            <dl class="mt-1 space-y-2">
+              @for (role of group.roles; track role.id) {
+                <div>
+                  <dt class="font-medium">
+                    {{ role.name | local }}
+                    @if ((role.max ?? 1) > 1) {
+                      {{ 'games.led.roleBook.several' | translate }}
+                    }
+                  </dt>
+                  <dd class="text-muted text-sm text-pretty">{{ role.ability | local }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (jinxes().length) {
+            <h3 class="mt-4 font-semibold">{{ 'games.led.roleBook.jinxes' | translate }}</h3>
+            <dl class="mt-1 space-y-2">
+              @for (jinx of jinxes(); track $index) {
+                <div>
+                  <dt class="font-medium">{{ jinx.roles }}</dt>
+                  <dd class="text-muted text-sm text-pretty">{{ jinx.reason | local }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </div>
+      </app-menu>
     }
   `,
   host: { class: 'contents' },
@@ -57,6 +78,7 @@ import { Led } from './led';
 export class RoleBook {
   protected readonly led = inject(Led);
   protected readonly i18n = inject(I18n);
+  protected readonly scroll = LucideScrollText;
 
   protected readonly rules = computed(() => {
     const rules = this.led.state()?.rules;
