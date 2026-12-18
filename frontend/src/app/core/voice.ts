@@ -116,10 +116,14 @@ export class Voice implements OnDestroy {
     ]);
     const { DisconnectReason, Room, RoomEvent, VideoPresets } = await import('livekit-client');
     const room = new Room({
-      adaptiveStream: true,
+      // Faces are at most 200 CSS pixels high, so 320x180 is usually all that
+      // gets sent, and 160x90 to phones. Counting CSS pixels keeps it so on
+      // sharp screens too, which would otherwise ask for twice the size.
+      adaptiveStream: { pixelDensity: 1 },
       dynacast: true,
-      // Faces are at most 200 px high, so 320x180 is usually all that gets sent,
-      // and 160x90 to phones.
+      // The top layer is the camera itself: 640x360 instead of LiveKit's
+      // 1280x720, should anybody ever want more than 180 pixels.
+      videoCaptureDefaults: { resolution: VideoPresets.h360.resolution },
       publishDefaults: { videoSimulcastLayers: [VideoPresets.h90, VideoPresets.h180] },
     });
     const speakers = document.createElement('div');
