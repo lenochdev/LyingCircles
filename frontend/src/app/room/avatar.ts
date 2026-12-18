@@ -15,9 +15,11 @@ import { Voice } from '../core/voice';
 import { characterPicture } from './characters';
 
 /**
- * A person as a lamp: glowing, extinguished, or as live video. Without video,
- * and for everybody at night, it shows their character. While they speak, a
- * ring pulses around it (see .speaking in styles.css).
+ * A person, as live video or, without video and for everybody at night, as
+ * their character. Only your own glows like a lamp, so that you find yourself
+ * at once. Whoever is not lit, such as somebody who is out, is drawn with a
+ * dashed border and in grey. While somebody speaks, a ring pulses around them
+ * (see .speaking in styles.css).
  */
 @Component({
   selector: 'app-avatar',
@@ -70,11 +72,17 @@ export class Avatar {
   });
   protected readonly speaking = computed(() => this.voice.speaking().has(this.person().id));
   protected readonly isMe = computed(() => this.person().id === this.store.state()?.you.id);
-  protected readonly look = computed(() =>
-    this.lit()
-      ? 'border-lamp bg-lamp text-night shadow-[0_0_1.75rem_-0.25rem_var(--color-lamp)]'
-      : 'border-line border-dashed bg-night text-muted',
-  );
+  protected readonly look = computed(() => {
+    const glow = 'border-lamp shadow-[0_0_1.75rem_-0.25rem_var(--color-lamp)]';
+    if (this.isMe()) {
+      return this.lit()
+        ? `${glow} bg-lamp text-night`
+        : `${glow} border-dashed bg-night text-muted`;
+    }
+    return this.lit()
+      ? 'border-muted bg-raised text-ink'
+      : 'border-line border-dashed bg-night text-muted';
+  });
   protected readonly initials = computed(() =>
     this.person()
       .name.split(' ')
