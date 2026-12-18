@@ -1,7 +1,7 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { errorText } from '../../core/core-text';
 import { RoomStore } from '../../core/room-store';
-import { request, serverPath } from '../../core/sessions';
+import { request } from '../../core/sessions';
 import { Led } from './led';
 import { Role } from './protocol';
 
@@ -37,8 +37,7 @@ export class Catalog {
   }
 
   private async fetch(team: Team): Promise<Role[]> {
-    const path = `${serverPath(this.store.room()?.server)}/api/botc/catalog`;
     const query = new URLSearchParams({ team });
-    return (await request<{ roles: Role[] | null }>(`${path}?${query}`)).roles ?? [];
+    return (await request<{ roles: Role[] | null }>(`/api/botc/catalog?${query}`)).roles ?? [];
   }
 }

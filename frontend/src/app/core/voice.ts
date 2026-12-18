@@ -2,7 +2,7 @@ import { Injectable, OnDestroy, WritableSignal, signal } from '@angular/core';
 import type { LocalParticipant, Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
 import { TextError } from './core-text';
 import { Text } from './i18n';
-import { RoomRef, request, roomUrl, serverPath } from './sessions';
+import { RoomRef, request, roomUrl } from './sessions';
 
 type Device = 'mic' | 'camera';
 
@@ -112,10 +112,11 @@ export class Voice implements OnDestroy {
     const ref = this.ref;
     if (!ref) return;
     this.status.set('connecting');
-    const [grant, iceServers] = await Promise.all([
-      request<{ space: string; token: string }>(`${roomUrl(ref)}/voice`, {}, this.token),
-      ref.server ? relays() : undefined,
-    ]);
+    const grant = await request<{ space: string; token: string }>(
+      `${roomUrl(ref)}/voice`,
+      {},
+      this.token,
+    );
     const { DisconnectReason, Room, RoomEvent, VideoPresets } = await import('livekit-client');
     const room = new Room({
       // Faces are at most 200 CSS pixels high, so 320x180 is usually all that
@@ -172,13 +173,10 @@ export class Voice implements OnDestroy {
         this.retry = setTimeout(() => void this.sync(), RETRY_MS);
       });
 
+    // LiveKit names its own TURN server, for networks that block the direct way.
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     try {
-      await room.connect(
-        `${scheme}://${location.host}${serverPath(ref.server)}`,
-        grant.token,
-        iceServers && { rtcConfig: { iceServers } },
-      );
+      await room.connect(`${scheme}://${location.host}`, grant.token);
     } catch {
       throw new TextError({ key: 'core.voice.unreachable' });
     }
@@ -232,16 +230,6 @@ export class Voice implements OnDestroy {
       wanted.set(false);
       this.problem.set(deviceProblem(device));
     }
-  }
-}
-
-/** TURN servers of the central site, for networks that block the direct way. */
-async function relays(): Promise<RTCIceServer[] | undefined> {
-  try {
-    const { iceServers } = await request<{ iceServers: RTCIceServer[] }>('/api/turn', {});
-    return iceServers.length ? iceServers : undefined;
-  } catch {
-    return undefined; // most people do not need them
   }
 }
 

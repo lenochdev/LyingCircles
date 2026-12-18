@@ -1,20 +1,19 @@
 import { Sessions, roomPath, roomUrl } from './sessions';
 
 describe('Room addresses', () => {
-  it('belong to the own server unless a game server is given', () => {
+  it('point to the room on this server', () => {
     expect(roomUrl({ code: 'abc' })).toBe('/api/rooms/abc');
     expect(roomPath({ code: 'abc' })).toBe('/r/abc');
-    expect(roomUrl({ server: 'home', code: 'abc' })).toBe('/s/home/api/rooms/abc');
-    expect(roomPath({ server: 'home', code: 'abc' })).toBe('/s/home/r/abc');
   });
 
-  it('keep seats on different servers apart', () => {
+  it('keep the seats in different rooms apart', () => {
     const sessions = new Sessions();
-    localStorage.setItem('lying-circles:abc', 'own');
-    localStorage.setItem('lying-circles:home/abc', 'remote');
-    expect(sessions.token({ code: 'abc' })).toBe('own');
+    localStorage.setItem('lying-circles:abc', 'one');
+    localStorage.setItem('lying-circles:xyz', 'other');
+    expect(sessions.token({ code: 'abc' })).toBe('one');
     sessions.forget({ code: 'abc' });
-    expect(sessions.token({ server: 'home', code: 'abc' })).toBe('remote');
+    expect(sessions.token({ code: 'abc' })).toBeNull();
+    expect(sessions.token({ code: 'xyz' })).toBe('other');
     localStorage.clear();
   });
 });

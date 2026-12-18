@@ -134,7 +134,4 @@ func TestSweep(t *testing.T) {
 	if has(running) || !has(used) {
 		t.Errorf("after 2 h: running %v, used %v", has(running), has(used))
 	}
-	if open, limit := h.Usage(); open != 1 || limit != 3 {
-		t.Errorf("usage: %d of %d", open, limit)
-	}
 }

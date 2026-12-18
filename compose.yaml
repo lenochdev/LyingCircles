@@ -1,47 +1,54 @@
-# Betrieb auf einem eigenen Server: siehe README.md
+# Everything a server needs, on one machine: see README.md
 name: lying-circles
 
 services:
-  caddy:
-    image: caddy:2-alpine
+  # The page, the games, HTTPS with its own certificates, and TURN on port 443.
+  app:
+    build: .
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+    # Like LiveKit in the network of the machine, so it reaches LiveKit at 127.0.0.1.
+    # Port 443 there needs root, so binding low ports is the only right it keeps.
+    network_mode: host
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    read_only: true
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN is missing in .env}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-    depends_on: [app]
-
-  app:
-    build:
-      context: .
-      target: site
-    restart: unless-stopped
-    environment:
-      LIVEKIT_URL: http://livekit:7880
+      LIVEKIT_URL: http://127.0.0.1:7880
       LIVEKIT_API_KEY: lyingcircles
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is missing in .env}
+      LIVEKIT_TURN: 127.0.0.1:5349
+      MAX_ROOMS: ${MAX_ROOMS:-}
+      IDLE_TIME: ${IDLE_TIME:-}
+    volumes:
+      - data:/data # certificates
     depends_on: [livekit]
 
+  # Audio and video. Browsers send them straight here, on ports 7881 and 7882.
   livekit:
     image: livekit/livekit-server:v1.14.0
     restart: unless-stopped
-    # Audio and video go straight to the media server, not through Caddy.
-    ports:
-      - "7881:7881"
-      - "7882:7882/udp"
+    # Its TURN server only passes media on to this machine, and that has to
+    # arrive directly, not through the address translation of Docker.
+    network_mode: host
     environment:
       LIVEKIT_KEYS: "lyingcircles: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is missing in .env}"
       LIVEKIT_CONFIG: |
         port: 7880
+        bind_addresses: [127.0.0.1] # only the app talks to it
         rtc:
           tcp_port: 7881
           udp_port: 7882
           use_external_ip: true
+        turn:
+          enabled: true
+          domain: turn.${DOMAIN}
+          # Browsers are told port 443. The app takes the connections there,
+          # ends TLS and passes them on with the address of the browser.
+          tls_port: 5349
+          external_tls: true
+          proxy_protocol: true
         room:
           empty_timeout: 30
           departure_timeout: 10
@@ -49,4 +56,4 @@ services:
           level: warn
 
 volumes:
-  caddy-data:
+  data:

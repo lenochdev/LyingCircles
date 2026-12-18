@@ -25,22 +25,11 @@
     "create": "Open a new room",
     "next": "Then you get a link to invite others and choose what you play.",
     "open": "Open room",
-    "pickServer": "First choose a free game server.",
     "languagePicker": {
       "legend": "Language of the page"
     },
     "nameForm": {
       "name": "Your name"
-    },
-    "serverNotice": {
-      "notice": "Game servers are run by private people. Whoever runs a server can technically listen in and sees your IP addresses."
-    },
-    "serverPicker": {
-      "legend": "Game server",
-      "full": "Full",
-      "free": "{free} of {all, plural, one {# room} other {# rooms}} free",
-      "none": "No game server is signed up right now.",
-      "refresh": "Refresh list"
     }
   },
   "room": {
@@ -980,11 +969,6 @@
       "notInRoom": "You are not part of this room.",
       "tooManyRooms": "Too many rooms are open on this server right now.",
       "broken": "Something went wrong."
-    },
-    "central": {
-      "notConnected": "This game server is not connected right now.",
-      "needIPv4": "Game servers need a public IPv4 address.",
-      "notAnswering": "The game server is not answering right now."
     },
     "led": {
       "alreadyExiled": "An exile has already been called for this person today.",

@@ -97,11 +97,6 @@ $env:NODE_IP = '192.168.0.10'
 docker compose -f compose.dev.yaml up
 ```
 
-**Trying the central site locally:** `go run ./cmd/central` runs without `DOMAIN` unencrypted on
-`localhost:8080` and then replaces the backend from step 2. `PUBLIC_IP` is the address of your computer in
-the local network, and `TURN_ADDR=:3478` adds TURN. Start the game server with `compose.host.yaml` and
-`CENTRAL_URL=http://host.docker.internal:8080`.
-
 Tests: `go test ./...` in `backend`, `npm test` in `frontend`.
 
 ## Languages
@@ -127,81 +122,50 @@ at the top right; the page starts in the language of the browser, or in English.
 
 ## Hosting
 
-There are two ways:
+Every server stands on its own: it serves the page, runs the games and carries audio and video. There is
+no central site and no list of servers. People reach a server by its address.
 
-- **Your own website:** the page and the games run together under your domain.
-- **A central site with game servers:** a central website shows a list of game servers. Anybody can run
-  one and needs neither a domain nor a certificate for it.
+You need a machine with Linux, Docker and a public IPv4 address, and two DNS records that point to it,
+such as `play.example.org` and `turn.play.example.org`. A free dynamic DNS name works too. The server gets
+the certificates for both by itself. These ports have to be open:
 
-### Your own website
+| Port     | What for                                                 |
+| -------- | -------------------------------------------------------- |
+| 80/tcp   | Issuing certificates, redirect to HTTPS                  |
+| 443/tcp  | Website, and TURN for networks that only allow this port |
+| 7882/udp | Audio and video                                          |
+| 7881/tcp | Fallback without UDP, unreliable in Firefox              |
 
-You need a server with Docker, a domain that points to it, and these open ports:
-
-| Port     | What for                                          |
-| -------- | ------------------------------------------------- |
-| 80, 443  | Website and setting up connections (Caddy, HTTPS) |
-| 7882/udp | Audio and video                                   |
-| 7881/tcp | Fallback without UDP, unreliable in Firefox       |
+At home, set up port forwarding in your router for them. Connections without an IPv4 address of their
+own (DS-Lite, CGNAT) are not enough.
 
 ```sh
 cp .env.example .env   # fill in DOMAIN and LIVEKIT_API_SECRET
 docker compose up -d --build
+docker compose logs -f
 ```
 
-HTTPS is required, because browsers do not give access to microphone and camera otherwise. In networks
-that only allow port 443, voice does not work, and without UDP it is unreliable in Firefox. For both,
-LiveKit would also need TURN over TLS. The central site comes with that.
+`compose.yaml` starts two services:
+
+- **app** is the page and the games. It gets the certificates, serves HTTPS, and passes connections for
+  `turn.<domain>` on to LiveKit, together with the address of the browser.
+- **livekit** carries audio and video. Its built-in TURN server lets people whose network blocks the
+  direct way talk through port 443.
+
+Both use the network of the machine, as LiveKit recommends: its TURN server passes media on to the media
+ports of the same machine, and that does not work through the address translation of Docker. Besides the
+ports above they take 7880 and 5349 on the machine itself, and ports from 30000 to 40000 for relaying,
+none of which has to be open. Because of port 443, the app runs as root in its container, but keeps no
+other right than to use that port.
+
+HTTPS is required, because browsers do not give access to microphone and camera otherwise.
 
 Sound and video go through the server. With 14 people with cameras in one room, it needs about 46 Mbit/s
 upload (measured with everybody sending sound at the same time), much less when spread over several
-rooms.
+rooms. Anybody who knows the address can open rooms. `MAX_ROOMS` limits how many can be open at a time,
+and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`).
 
 Games are only kept in memory: a restart ends them.
-
-### Game server for a central site
-
-You need a computer with Docker, a public IPv4 address and two open ports: **7882/udp** and
-**7881/tcp**. At home, set up port forwarding in your router for them. Connections without an IPv4
-address of their own (DS-Lite, CGNAT) are not enough.
-
-```sh
-cp .env.example .env   # fill in CENTRAL_URL and SERVER_NAME
-docker compose -f compose.host.yaml up -d --build
-docker compose -f compose.host.yaml logs -f
-```
-
-The log says either `connected to the central site` or which port cannot be reached. Several servers
-behind one connection need different `MEDIA_UDP_PORT` and `MEDIA_TCP_PORT`.
-
-- Everybody who visits the central site can open rooms on your server, at most `MAX_ROOMS` at a time.
-  The upload needed is the same as above, per room.
-- Abandoned rooms close after 10 minutes, during a game after an hour.
-- If your IP address changes, the server signs up again by itself. Running games continue; sound and
-  video pause briefly.
-- The volume `data` holds the secret of your server. If it is lost, the server gets a new address.
-
-### Central site
-
-You need a server with Docker and a public IPv4 address, and two DNS records that point to it:
-`play.example.org` and `turn.play.example.org`. The central site gets its certificates by itself.
-
-| Port            | What for                                               |
-| --------------- | ------------------------------------------------------ |
-| 80/tcp          | Issuing certificates, redirect to HTTPS                |
-| 443/tcp         | Website, connections of the game servers, and TURN     |
-| 30000–30199/udp | TURN: from here audio and video go to the game servers |
-
-```sh
-cp .env.example .env   # fill in DOMAIN
-docker compose -f compose.central.yaml up -d --build
-```
-
-Audio and video usually bypass the central site. Only for people whose network blocks the direct way do
-they go through the built-in TURN server, in a full room about 3.5 Mbit/s per person in and out again.
-
-Any game server may sign up. Block unwanted ones with `BLOCKED_SERVERS`: ids (they are in the log and in
-the room links) or IP addresses, separated by commas. After changes that older game servers no longer
-understand, `Protocol` in `internal/tunnel` has to be increased.
 
 ## Structure
 
@@ -220,10 +184,7 @@ backend/
   internal/room      Rooms, access tokens, notifying the connections
   internal/voice     LiveKit: a token per voice room, removing people who have left it
   internal/httpapi   HTTP and WebSocket
-  internal/tunnel    Connection between game server and central site
-  internal/media     LiveKit as a child process of a game server
-  internal/central   Central site: list of game servers, forwarding to them
-  internal/relay     TURN server of the central site
+  internal/edge      Port 443: website and TURN side by side, TURN on to LiveKit
 frontend/src/app/
   core/              Protocol, connection, voice, languages
   room/              Parts for all games: layout of the page, circle, menus, chat, rooms, voice, clock
@@ -236,9 +197,8 @@ Three rules keep secrets secret and strangers out:
   also belong in its test (`TestPlayersOnlySeeTheirOwnSecrets` or `secrets`).
 - Every voice room is a LiveKit room of its own. The server only issues tokens for the current room and
   throws out everybody who belongs elsewhere.
-- To the central site, game servers are foreign code. Their answers only go through `proxy.go`, which
-  turns them into plain data (test `TestHostileServerCannotActAsThePage`). TURN only reaches servers
-  that have signed up.
+- TURN is only open to people in a voice room. LiveKit hands out the credentials with the voice token and
+  checks them. Its TURN port only takes connections from the app, which tells it who is really calling.
 
 ## Adding a game
 
@@ -258,8 +218,6 @@ below). For other rules:
 
 `wordspy`, the smallest game, makes a good template. Commands like `pick`, `move` or `start` belong to
 the room (`internal/table/table.go`) and never reach the game.
-
-Older game servers simply do not offer new games. `Protocol` does not have to be increased for that.
 
 ## Your own role sets
 

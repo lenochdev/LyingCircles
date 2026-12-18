@@ -33,12 +33,12 @@ describe('I18n', () => {
 
   it('fills in messages and follows the language', async () => {
     const i18n = await create(['en']);
-    const free = TestBed.runInInjectionContext(() =>
-      computed(() => i18n.t('home.serverPicker.free', { free: 1, all: 1 })),
+    const taken = TestBed.runInInjectionContext(() =>
+      computed(() => i18n.t('room.lobby.seats.taken', { taken: 1, all: 1 })),
     );
-    expect(free()).toBe('1 of 1 room free');
+    expect(taken()).toBe('1 of 1 seat taken');
     i18n.set('de');
-    expect(free()).toBe('1 von 1 Raum frei');
+    expect(taken()).toBe('1 von 1 Platz besetzt');
   });
 
   it('lists numbered messages as far as the files go', async () => {

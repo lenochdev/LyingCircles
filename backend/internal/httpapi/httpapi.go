@@ -42,10 +42,6 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	a := &API{hub: hub, voice: v}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	mux.HandleFunc("GET /api/status", a.status)
-	mux.HandleFunc("GET /api/servers", func(w http.ResponseWriter, _ *http.Request) {
-		Reply(w, http.StatusOK, ServerList{Servers: []Server{}}) // rooms are opened right here
-	})
 	mux.HandleFunc("GET /api/botc/catalog", a.botcCatalog)
 	mux.HandleFunc("POST /api/rooms", a.create)
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
@@ -63,30 +59,6 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 		mux.Handle("/", SPA(static))
 	}
 	return mux
-}
-
-// Status is how busy a server is.
-type Status struct {
-	Rooms    int `json:"rooms"`
-	MaxRooms int `json:"maxRooms"`
-}
-
-// ServerList is what the start page needs to know. Central is false if the
-// server that sends the page also runs the games.
-type ServerList struct {
-	Central bool     `json:"central"`
-	Servers []Server `json:"servers"`
-}
-
-type Server struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Status
-}
-
-func (a *API) status(w http.ResponseWriter, _ *http.Request) {
-	rooms, limit := a.hub.Usage()
-	Reply(w, http.StatusOK, Status{Rooms: rooms, MaxRooms: limit})
 }
 
 type session struct {

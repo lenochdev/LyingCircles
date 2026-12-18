@@ -25,22 +25,11 @@
     "create": "Neuen Raum öffnen",
     "next": "Danach bekommst du einen Link zum Einladen und wählst, was ihr spielt.",
     "open": "Raum öffnen",
-    "pickServer": "Wähle zuerst einen freien Spielserver.",
     "languagePicker": {
       "legend": "Sprache der Seite"
     },
     "nameForm": {
       "name": "Dein Name"
-    },
-    "serverNotice": {
-      "notice": "Spielserver werden privat betrieben. Wer den Server betreibt, kann technisch mithören und sieht eure IP-Adressen."
-    },
-    "serverPicker": {
-      "legend": "Spielserver",
-      "full": "Belegt",
-      "free": "{free} von {all, plural, one {# Raum} other {# Räumen}} frei",
-      "none": "Gerade ist kein Spielserver angemeldet.",
-      "refresh": "Liste aktualisieren"
     }
   },
   "room": {
@@ -980,11 +969,6 @@
       "notInRoom": "Du gehörst nicht zu diesem Raum.",
       "tooManyRooms": "Auf diesem Server sind gerade zu viele Räume offen.",
       "broken": "Da ist etwas schiefgegangen."
-    },
-    "central": {
-      "notConnected": "Dieser Spielserver ist gerade nicht verbunden.",
-      "needIPv4": "Spielserver brauchen eine öffentliche IPv4-Adresse.",
-      "notAnswering": "Der Spielserver antwortet gerade nicht."
     },
     "led": {
       "alreadyExiled": "Für diese Person wurde heute schon ein Exil beantragt.",

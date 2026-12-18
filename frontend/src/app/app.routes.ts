@@ -16,10 +16,5 @@ export const routes: Routes = [
     title: title('room'),
     loadComponent: () => import('./room/room-page').then((m) => m.RoomPage),
   },
-  {
-    path: 's/:server/r/:code',
-    title: title('room'),
-    loadComponent: () => import('./room/room-page').then((m) => m.RoomPage),
-  },
   { path: '**', redirectTo: '' },
 ];

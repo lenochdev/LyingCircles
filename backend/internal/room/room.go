@@ -61,13 +61,6 @@ func NewHub(opt Options) *Hub {
 	return &Hub{rooms: map[string]*Room{}, opt: opt}
 }
 
-// Usage returns how many rooms are open and how many there can be.
-func (h *Hub) Usage() (open, limit int) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	return len(h.rooms), h.opt.MaxRooms
-}
-
 type Room struct {
 	Code string
 	hub  *Hub

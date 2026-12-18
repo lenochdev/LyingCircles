@@ -1,29 +1,30 @@
-// Command server runs the Lying Circles backend, either as a website of its own
-// or as a game server that signs in to a central site.
+// Command server runs Lying Circles: the page, the games and the way to the
+// media server. With DOMAIN it serves HTTPS on its own, gets the certificates
+// itself and shares port 443 with the TURN server of LiveKit.
 package main
 
 import (
 	"cmp"
 	"context"
-	"crypto/rand"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
+	"golang.org/x/crypto/acme/autocert"
+
+	"lyingcircles.com/internal/edge"
 	"lyingcircles.com/internal/httpapi"
-	"lyingcircles.com/internal/media"
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
-	"lyingcircles.com/internal/tunnel"
 	"lyingcircles.com/internal/voice"
 )
 
@@ -34,18 +35,13 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	run := runSite
-	if os.Getenv("CENTRAL_URL") != "" {
-		run = runGameServer
-	}
 	if err := run(ctx); err != nil {
 		slog.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-// runSite serves the page and the games under one address.
-func runSite(ctx context.Context) error {
+func run(ctx context.Context) error {
 	var v *voice.Server
 	if u := os.Getenv("LIVEKIT_URL"); u != "" {
 		var err error
@@ -55,74 +51,90 @@ func runSite(ctx context.Context) error {
 	} else {
 		slog.Warn("LIVEKIT_URL is not set, voice is disabled")
 	}
-	hub := newHub(ctx, v, room.Options{})
+	opt, err := roomOptions()
+	if err != nil {
+		return err
+	}
+	hub := newHub(ctx, v, opt)
 
 	var static fs.FS
 	if dir := os.Getenv("STATIC_DIR"); dir != "" {
 		static = os.DirFS(dir)
 	}
-	srv := &http.Server{
-		Addr:              cmp.Or(os.Getenv("ADDR"), ":8080"),
-		Handler:           httpapi.New(hub, v, static),
-		ReadHeaderTimeout: 10 * time.Second,
+	l, turn, err := listen()
+	if err != nil {
+		return err
 	}
+	srv := &http.Server{Handler: httpapi.New(hub, v, static), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		timeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		srv.Shutdown(timeout)
 	}()
-	slog.Info("listening", "addr", srv.Addr, "voice", v != nil, "static", static != nil)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	slog.Info("listening", "addr", l.Addr(), "https", os.Getenv("DOMAIN") != "", "turn", turn,
+		"voice", v != nil, "static", static != nil)
+	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
 }
 
-// runGameServer has no address of its own; everything but audio and video comes
-// through the connection to the central site.
-func runGameServer(ctx context.Context) error {
-	name := os.Getenv("SERVER_NAME")
-	if strings.TrimSpace(name) == "" {
-		return errors.New("SERVER_NAME is missing")
+// listen returns where the page is served. Without DOMAIN that is plain HTTP
+// on ADDR, for development. With it, it is HTTPS on port 443, and connections
+// for turn.<DOMAIN> go on to LiveKit at LIVEKIT_TURN, if that is set.
+func listen() (l net.Listener, turn bool, err error) {
+	domain := os.Getenv("DOMAIN")
+	if domain == "" {
+		l, err = net.Listen("tcp", cmp.Or(os.Getenv("ADDR"), ":8080"))
+		return l, false, err
 	}
-	var udpPort, tcpPort, apiPort, maxRooms int
-	for _, v := range []struct {
-		to   *int
-		name string
-		def  string
-	}{
-		{&udpPort, "MEDIA_UDP_PORT", "7882"},
-		{&tcpPort, "MEDIA_TCP_PORT", "7881"},
-		{&apiPort, "LIVEKIT_PORT", "7880"},
-		{&maxRooms, "MAX_ROOMS", "2"},
-	} {
-		n, err := strconv.Atoi(cmp.Or(os.Getenv(v.name), v.def))
-		if err != nil || n < 1 {
-			return fmt.Errorf("%s must be a positive number", v.name)
-		}
-		*v.to = n
+	turnAddr := os.Getenv("LIVEKIT_TURN")
+	turnDomain := "turn." + domain
+	hosts := []string{domain}
+	if turnAddr != "" {
+		hosts = append(hosts, turnDomain)
 	}
-	secret, err := loadSecret(cmp.Or(os.Getenv("DATA_DIR"), "/data"))
-	if err != nil {
-		return err
+	certs := &autocert.Manager{
+		Prompt:     autocert.AcceptTOS,
+		HostPolicy: autocert.HostWhitelist(hosts...),
+		Cache:      autocert.DirCache(cmp.Or(os.Getenv("DATA_DIR"), "/data")),
 	}
+	if l, err = net.Listen("tcp", ":443"); err != nil {
+		return nil, false, err
+	}
+	go func() {
+		// Answers the certificate authority and sends everybody else to HTTPS.
+		srv := &http.Server{Addr: ":80", Handler: certs.HTTPHandler(nil), ReadHeaderTimeout: 10 * time.Second}
+		slog.Error("port 80", "err", srv.ListenAndServe())
+	}()
+	if turnAddr == "" {
+		return tls.NewListener(l, certs.TLSConfig()), false, nil
+	}
+	named, others := edge.Split(l, certs.TLSConfig(), turnDomain)
+	go edge.ForwardTURN(named, turnAddr)
+	return others, true, nil
+}
 
-	m := media.New(cmp.Or(os.Getenv("LIVEKIT_BIN"), "/livekit-server"), apiPort, udpPort, tcpPort)
-	defer m.Stop()
-	key, apiSecret := m.Credentials()
-	v, err := voice.New(m.URL(), key, apiSecret)
-	if err != nil {
-		return err
+// roomOptions limits how many rooms there can be and how long abandoned ones
+// stay. Anybody who knows the address can open rooms.
+func roomOptions() (room.Options, error) {
+	var opt room.Options
+	if s := os.Getenv("MAX_ROOMS"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 1 {
+			return opt, fmt.Errorf("MAX_ROOMS must be a positive number, not %q", s)
+		}
+		opt.MaxRooms = n
 	}
-	// Strangers open rooms here, so abandoned ones must not block the server.
-	hub := newHub(ctx, v, room.Options{MaxRooms: maxRooms, IdleTime: time.Hour, LobbyTime: 10 * time.Minute})
-	c := &tunnel.Client{
-		URL: os.Getenv("CENTRAL_URL"), Secret: secret, Name: name,
-		UDPPort: udpPort, TCPPort: tcpPort, Media: m, Handler: httpapi.New(hub, v, nil),
+	if s := os.Getenv("IDLE_TIME"); s != "" {
+		d, err := time.ParseDuration(s)
+		if err != nil || d < time.Minute {
+			return opt, fmt.Errorf("IDLE_TIME must be a duration of at least 1m, such as 30m or 2h, not %q", s)
+		}
+		opt.IdleTime = d
 	}
-	c.Run(ctx)
-	return nil
+	return opt, nil
 }
 
 // newHub also keeps the voice rooms in line with where people are.
@@ -165,16 +177,4 @@ func loadBotCCatalog() error {
 		}
 	}
 	return nil
-}
-
-// loadSecret creates the secret on the first start. Links contain an id that
-// depends on it, so it has to stay the same.
-func loadSecret(dir string) (string, error) {
-	file := filepath.Join(dir, "server.key")
-	b, err := os.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		secret := rand.Text() + rand.Text()
-		return secret, os.WriteFile(file, []byte(secret), 0o600)
-	}
-	return strings.TrimSpace(string(b)), err
 }

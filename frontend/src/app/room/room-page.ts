@@ -14,13 +14,12 @@ import { LocalPipe, Text } from '../core/i18n';
 import { Sessions } from '../core/sessions';
 import { Entrance } from '../home/entrance';
 import { NameForm } from '../home/name-form';
-import { ServerNotice } from '../home/server-notice';
 import { Table } from './table';
 
 /** Entry point of a room link: lets people join first, then shows the table. */
 @Component({
   selector: 'app-room-page',
-  imports: [Entrance, LocalPipe, NameForm, RouterLink, ServerNotice, Table, TranslatePipe],
+  imports: [Entrance, LocalPipe, NameForm, RouterLink, Table, TranslatePipe],
   template: `
     @if (token(); as token) {
       <app-table [room]="room()" [token]="token" (rejected)="forget()" />
@@ -42,9 +41,6 @@ import { Table } from './table';
             [error]="error()"
             (named)="join($event)"
           />
-          @if (server()) {
-            <app-server-notice class="mt-4 block" />
-          }
         }
       </app-entrance>
     }
@@ -55,9 +51,8 @@ export class RoomPage implements OnInit {
   private readonly sessions = inject(Sessions);
 
   readonly code = input.required<string>();
-  readonly server = input<string>();
 
-  protected readonly room = computed(() => ({ server: this.server(), code: this.code() }));
+  protected readonly room = computed(() => ({ code: this.code() }));
 
   protected readonly token = signal<string | null>(null);
   protected readonly blocked = signal<Text | null>(null);
