@@ -71,7 +71,12 @@ import { isCounted, nextSeat } from './votes';
   providers: [Catalog, Led, LedTokens, RoleChoice],
   template: `
     <app-board>
-      <app-circle [info]="info()" [choices]="tokens.choices()" [(selected)]="selected">
+      <app-circle
+        [info]="info()"
+        [leaderInfo]="leaderInfo()"
+        [choices]="tokens.choices()"
+        [(selected)]="selected"
+      >
         <app-led-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
@@ -185,6 +190,11 @@ export class LedGame {
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
       };
     };
+  });
+
+  protected readonly leaderInfo = computed(() => {
+    const seat = this.tokens.leader();
+    return (person: Person): SeatInfo => ({ lit: true, status: [], ...seat(person) });
   });
 
   protected readonly confined = computed(() => {

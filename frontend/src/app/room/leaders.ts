@@ -1,30 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
-import { Avatar } from './avatar';
+import { Seat, SeatView } from './seat';
 
 /**
- * Those who lead the game, for the corner next to the circle. It relies on the
- * container and on --circle, which circle.ts sets.
+ * Those who lead the game, for the corner next to the circle. They can be
+ * selected and noted like everybody in it, see circle.ts, which sets the
+ * container and --circle this relies on.
  */
 @Component({
   selector: 'app-leaders',
-  imports: [Avatar, TranslatePipe],
+  imports: [Seat, TranslatePipe],
   template: `
-    @if (store.leaders().length) {
+    @if (seats().length) {
       <div class="w-fit text-center text-sm leading-tight">
         <ul class="flex gap-2" [attr.aria-label]="'room.leaders.leaders' | translate">
-          @for (person of store.leaders(); track person.id) {
-            <li class="flex flex-col items-center" [style.width]="width()">
-              <app-avatar class="w-full text-3xl" [person]="person" [priority]="true" />
-              <span
-                class="bg-night relative -mt-2.5 max-w-full truncate rounded px-1 font-medium"
-                [class.text-muted]="person.away"
-                >{{ person.name }}</span
-              >
-              @if (!person.online) {
-                <span class="sr-only">{{ 'room.leaders.offline' | translate }}</span>
-              }
+          @for (seat of seats(); track seat.person.id) {
+            <li class="group/seat relative" [style.width]="width()" [style.--picture]="width()">
+              <app-seat
+                [view]="seat"
+                [selected]="selected() === seat.person.id"
+                (pressed)="pressed.emit(seat)"
+                (picked)="picked.emit({ id: seat.person.id, what: $event })"
+              />
             </li>
           }
         </ul>
@@ -39,6 +37,12 @@ export class Leaders {
 
   /** How large the pictures in the circle are, in percent of it. */
   readonly size = input.required<number>();
+  readonly seats = input.required<readonly SeatView[]>();
+  /** The id of the person selected in the circle or here. */
+  readonly selected = input<string | null>(null);
+  readonly pressed = output<SeatView>();
+  /** The role token or the reminders of somebody are to be changed. */
+  readonly picked = output<{ id: string; what: 'token' | 'markers' }>();
 
   /**
    * As large as in the circle, or what fits into the corner without touching it. No

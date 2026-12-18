@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
-import { SeatToken, TokenChoice, TokenField, tokenFor } from '../../room/role-token';
+import { SeatToken, TokenChoice, TokenField, mayNote, tokenFor } from '../../room/role-token';
 import { MarkerGroup, SeatMarker, SeatMarkers, marksFor } from '../../room/seat-markers';
 import { Led } from './led';
 import { Marker, Player, Role, Side } from './protocol';
@@ -79,6 +79,23 @@ export class LedTokens {
         ),
       };
     };
+  });
+
+  /**
+   * What players note about those who lead, as about everybody else: some roles
+   * make them part of the game. Leaders and the gallery see nothing there.
+   */
+  readonly leader = computed(() => {
+    const choices = this.choices();
+    const suggestions = this.allReminders();
+    const tone = (id: string | undefined) => this.led.roleSide(this.led.role(id));
+    return (person: Person): { token?: SeatToken; markers?: SeatMarkers } =>
+      mayNote(this.store)
+        ? {
+            token: tokenFor(this.store, person, undefined, choices),
+            markers: marksFor(this.store, person, [], suggestions, tone),
+          }
+        : {};
   });
 
   /** During the game your own token is the role you have in mind for yourself. */

@@ -88,7 +88,7 @@ export class ContactPanel implements ChatDock {
   protected readonly picked = linkedSignal<string | null, string | null>({
     source: this.selected,
     computation: (id, previous) =>
-      id && untracked(() => this.isReachable(id)) ? id : (previous?.value ?? null),
+      (id && untracked(() => this.entryOf(id))) ?? previous?.value ?? null,
   });
   protected readonly entries = computed<Entry[]>(() => {
     const unread = this.contacts.unread();
@@ -182,16 +182,30 @@ export class ContactPanel implements ChatDock {
   }
 
   reaches(person: Person): boolean {
+    if (!this.title()) return false;
+    if (this.leads(person.id)) return true;
     return (
-      !!this.title() &&
-      (this.contacts.chatProblem(person) === null ||
-        this.contacts.conversation(person.id) !== undefined)
+      this.contacts.chatProblem(person) === null ||
+      this.contacts.conversation(person.id) !== undefined
     );
   }
 
   open(id: string): void {
-    this.picked.set(id);
+    this.picked.set(this.leads(id) ? LEADERS : id);
     this.dock()?.show();
+  }
+
+  /** Whether players write to somebody in the chat with the leaders. */
+  private leads(id: string): boolean {
+    return (
+      this.fromLeaders() !== undefined && this.store.leaders().some((leader) => leader.id === id)
+    );
+  }
+
+  /** The entry for somebody, if you can write to them here or read what you wrote. */
+  private entryOf(id: string): string | null {
+    if (this.leads(id)) return LEADERS;
+    return this.isReachable(id) ? id : null;
   }
 
   protected markRead(): void {

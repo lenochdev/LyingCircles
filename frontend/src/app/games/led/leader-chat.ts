@@ -5,6 +5,7 @@ import {
   inject,
   input,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -83,7 +84,8 @@ export class LeaderChat implements ChatDock {
   /** The last choice, here or in the circle. */
   protected readonly picked = linkedSignal<string | null, string | null>({
     source: this.selected,
-    computation: (id, previous) => id ?? previous?.value ?? null,
+    computation: (id, previous) =>
+      (id && untracked(() => this.entryOf(id))) ?? previous?.value ?? null,
   });
   protected readonly entries = computed<Chat[]>(() => {
     const you = this.store.state()?.you.id ?? '';
@@ -157,14 +159,22 @@ export class LeaderChat implements ChatDock {
     dockFor(this);
   }
 
-  /** Leaders write to every player, all of them together. */
+  /** Leaders write to every player, all of them together, and to each other. */
   reaches(person: Person): boolean {
-    return this.led.player(person.id) !== undefined;
+    return this.entryOf(person.id) !== null;
   }
 
   open(id: string): void {
-    this.picked.set(id);
+    this.picked.set(this.entryOf(id));
     this.dock().show();
+  }
+
+  /** The entry for somebody: the chat with another leader, or the thread of a player. */
+  private entryOf(id: string): string | null {
+    const you = this.store.state()?.you.id ?? '';
+    if (id === you) return null;
+    if (this.store.leaders().some((leader) => leader.id === id)) return chatKey([you, id]);
+    return this.led.player(id) ? id : null;
   }
 
   protected markRead(): void {

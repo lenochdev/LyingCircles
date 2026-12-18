@@ -1,0 +1,180 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LucideDynamicIcon, LucideMail, LucideMessagesSquare } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Person } from '../core/protocol';
+import { Avatar } from './avatar';
+import type { SeatInfo } from './circle';
+import { RoleToken } from './role-token';
+import { SeatActions } from './seat-actions';
+import { SeatMarks } from './seat-markers';
+
+/** Somebody at the table as the circle shows them, and what goes with them. */
+export interface SeatView extends Omit<SeatInfo, 'status'> {
+  person: Person;
+  /** The direction from the middle of the circle, which the reminders go in. */
+  x: number;
+  y: number;
+  /** Everything that is only visible otherwise, in words. */
+  status: string;
+  unread: number;
+  talking: boolean;
+  /** Whether you can sit down here from the gallery. */
+  takeable: boolean;
+  /** Whether it is you. */
+  own: boolean;
+  /** Whether you could talk with them or write to them, by buttons at the picture. */
+  reachable: boolean;
+}
+
+/**
+ * The picture of somebody at the table, with the name, the role token, the
+ * reminders and, while selected, the buttons to talk and write. It needs a
+ * positioned parent and --picture, the width of the picture.
+ */
+@Component({
+  selector: 'app-seat',
+  imports: [
+    Avatar,
+    LucideDynamicIcon,
+    LucideMail,
+    LucideMessagesSquare,
+    RoleToken,
+    SeatActions,
+    SeatMarks,
+    TranslatePipe,
+  ],
+  template: `
+    @let seat = view();
+    @let person = seat.person;
+    <button
+      type="button"
+      class="flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
+      [class.group]="seat.takeable"
+      [attr.aria-pressed]="seat.takeable ? null : selected()"
+      (click)="pressed.emit()"
+    >
+      <span class="relative w-(--picture)">
+        <app-avatar
+          class="outline-ink w-full text-base @lg:text-3xl"
+          [class.outline-2]="selected()"
+          [class.outline-offset-4]="selected()"
+          [class.opacity-60]="person.free"
+          [person]="person"
+          [lit]="seat.lit"
+          [priority]="true"
+        />
+        @if (seat.badges?.length) {
+          <span
+            class="bg-ink text-night absolute -top-2 -right-2 flex gap-1 rounded-full p-1 text-sm @lg:top-[4%] @lg:right-[4%] @lg:p-1.5 @lg:text-base"
+          >
+            @for (badge of seat.badges; track badge) {
+              <svg [lucideIcon]="badge" size="1em" strokeWidth="3"></svg>
+            }
+          </span>
+        }
+        <!-- While selected, the buttons beside the token say the same. -->
+        @if (!selected() || !seat.reachable) {
+          @if (seat.unread) {
+            <span
+              class="bg-ink text-night absolute bottom-1 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 font-bold @lg:bottom-[14%] @lg:left-0"
+              aria-hidden="true"
+            >
+              <svg lucideMail size="1.1em" strokeWidth="2.5"></svg>
+              {{ seat.unread }}
+            </span>
+          } @else if (seat.talking) {
+            <span
+              class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
+              aria-hidden="true"
+            >
+              <svg lucideMessagesSquare size="1.2em"></svg>
+            </span>
+          }
+        }
+      </span>
+      <span
+        [class]="seat.own ? 'bg-ink text-night' : 'bg-night'"
+        [class.text-muted]="person.away"
+        class="relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
+        >{{ person.name }}</span
+      >
+      @if (seat.status) {
+        <span class="sr-only">, {{ seat.status }}</span>
+      }
+      @if (person.free) {
+        <span
+          class="bg-night text-lamp max-w-full truncate rounded px-1 group-hover:underline"
+          aria-hidden="true"
+          >{{ 'room.circle.free' | translate }}</span
+        >
+      }
+      @if (seat.takeable) {
+        <span class="sr-only">{{ 'room.circle.takeOver' | translate }}</span>
+      }
+      @if (seat.note) {
+        <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{ seat.note }}</span>
+      }
+    </button>
+    <!-- In a row with the role token, to its left, on the picture. -->
+    @if (selected() && seat.reachable) {
+      <app-seat-actions
+        class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
+        [person]="person"
+        [unread]="seat.unread"
+      />
+    }
+    <!-- Beside the picture, down on the right, clear of the badges and the name. -->
+    @if (seat.token; as token) {
+      @if (token.set) {
+        <button
+          type="button"
+          class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
+          [class.fog]="person.away"
+          [attr.aria-label]="
+            'room.token.button'
+              | translate
+                : {
+                    name: person.name,
+                    role: token.name ?? ('room.token.unknown' | translate),
+                  }
+          "
+          (click)="picked.emit('token')"
+        >
+          <app-role-token class="w-full" [token]="token" />
+        </button>
+      } @else {
+        <app-role-token
+          class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
+          [class.fog]="person.away"
+          aria-hidden="true"
+          [token]="token"
+        />
+      }
+    }
+    @if (seat.markers; as markers) {
+      @if (markers.list.length || markers.add) {
+        <app-seat-markers
+          class="transition-[filter,opacity] duration-700"
+          [class.fog]="person.away"
+          [markers]="markers"
+          [name]="person.name"
+          [x]="seat.x"
+          [y]="seat.y"
+          [token]="!!seat.token"
+          [shown]="selected()"
+          (opened)="picked.emit('markers')"
+        />
+      }
+    }
+  `,
+  host: { class: 'contents' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Seat {
+  readonly view = input.required<SeatView>();
+  readonly selected = input(false);
+  /** The picture was chosen: to select the person, or to take the seat over. */
+  readonly pressed = output<void>();
+  /** The role token or the reminders are to be changed. */
+  readonly picked = output<'token' | 'markers'>();
+}

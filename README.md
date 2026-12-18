@@ -53,7 +53,8 @@ waiting, the host can let the server make a random move for that person.
 Lying Circles while it is unknown. During a game players set each token to the role they suspect,
 their own included. Pointing at a seat shows empty places towards the middle of the circle, where they
 put reminder tokens, from the roles or in their own words. Only they see these notes, which have a
-dashed border and stay with the seat. With a game master, your own token is the role on your role card,
+dashed border and stay with the seat. Players note the game masters in the corner the same way, because
+some roles, like the Atheist, make them part of the game; their reminders go down from there. With a game master, your own token is the role on your role card,
 and the game masters set the real roles on the tokens. Their reminder tokens are seen by the game
 masters and spectators, and by everybody if they say so. Covering your secrets blanks all tokens and
 hides the reminders. At the end every token shows the truth.

@@ -10,18 +10,17 @@ import {
   model,
   viewChild,
 } from '@angular/core';
-import { LucideDynamicIcon, LucideIcon, LucideMail, LucideMessagesSquare } from '@lucide/angular';
+import { LucideIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
-import { Avatar } from './avatar';
 import { Contacts } from './contact/contacts';
 import { Leaders } from './leaders';
 import { MarkerPicker, MarkerTarget } from './marker-picker';
-import { RoleToken, SeatToken, TokenChoice } from './role-token';
-import { SeatActions } from './seat-actions';
-import { SeatMarkers, SeatMarks } from './seat-markers';
+import { SeatToken, TokenChoice } from './role-token';
+import { Seat, SeatView } from './seat';
+import { SeatMarkers } from './seat-markers';
 import { seatDirections, seatSize } from './seating';
 import { TokenPicker, TokenTarget } from './token-picker';
 
@@ -87,21 +86,16 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [
-    Avatar,
-    Leaders,
-    LucideDynamicIcon,
-    LucideMail,
-    LucideMessagesSquare,
-    MarkerPicker,
-    RoleToken,
-    SeatActions,
-    SeatMarks,
-    TokenPicker,
-    TranslatePipe,
-  ],
+  imports: [Leaders, MarkerPicker, Seat, TokenPicker, TranslatePipe],
   template: `
-    <app-leaders class="absolute top-0 left-0 max-md:hidden" [size]="0.75 * size()" />
+    <app-leaders
+      class="absolute top-0 left-0 max-md:hidden"
+      [size]="0.75 * size()"
+      [seats]="leaderSeats()"
+      [selected]="selected()"
+      (pressed)="press($event)"
+      (picked)="picking.set($event)"
+    />
     <!-- In the middle, unless --shift moves it aside, see board.ts. -->
     <div class="@container mx-auto aspect-square w-(--circle) translate-x-(--shift)">
       <!-- Pictures are as far out as they fit. Small circles need the room in the middle. -->
@@ -124,132 +118,20 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
           />
         </svg>
         <ul #list [attr.aria-label]="'room.circle.circle' | translate">
-          @for (seat of seats(); track seat.person?.id ?? $index) {
+          @for (seat of seats(); track seat.view?.person?.id ?? $index) {
             <li
               class="group/seat absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] z-10 w-(--seat) -translate-1/2 transition-all duration-700"
-              [class.scale-85]="seat.person?.away"
+              [class.scale-85]="seat.view?.person?.away"
               [style.--x]="seat.x"
               [style.--y]="seat.y"
             >
-              @if (seat.person; as person) {
-                <button
-                  type="button"
-                  class="flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
-                  [class.group]="seat.takeable"
-                  [attr.aria-pressed]="seat.takeable ? null : selected() === person.id"
-                  (click)="seat.takeable ? takeOver(person) : toggle(person)"
-                >
-                  <span class="relative w-(--picture)">
-                    <app-avatar
-                      class="outline-ink w-full text-base @lg:text-3xl"
-                      [class.outline-2]="selected() === person.id"
-                      [class.outline-offset-4]="selected() === person.id"
-                      [class.opacity-60]="person.free"
-                      [person]="person"
-                      [lit]="seat.lit"
-                      [priority]="true"
-                    />
-                    @if (seat.badges?.length) {
-                      <span
-                        class="bg-ink text-night absolute -top-2 -right-2 flex gap-1 rounded-full p-1 text-sm @lg:top-[4%] @lg:right-[4%] @lg:p-1.5 @lg:text-base"
-                      >
-                        @for (badge of seat.badges; track badge) {
-                          <svg [lucideIcon]="badge" size="1em" strokeWidth="3"></svg>
-                        }
-                      </span>
-                    }
-                    <!-- While selected, the buttons beside the token say the same. -->
-                    @if (selected() !== person.id || !seat.reachable) {
-                      @if (seat.unread) {
-                        <span
-                          class="bg-ink text-night absolute bottom-1 -left-2 flex items-center gap-1 rounded-full px-2 py-0.5 font-bold @lg:bottom-[14%] @lg:left-0"
-                          aria-hidden="true"
-                        >
-                          <svg lucideMail size="1.1em" strokeWidth="2.5"></svg>
-                          {{ seat.unread }}
-                        </span>
-                      } @else if (seat.talking) {
-                        <span
-                          class="bg-night text-ink absolute bottom-1 -left-2 rounded-full p-1.5 @lg:bottom-[14%] @lg:left-0"
-                          aria-hidden="true"
-                        >
-                          <svg lucideMessagesSquare size="1.2em"></svg>
-                        </span>
-                      }
-                    }
-                  </span>
-                  <span
-                    [class]="$index === own() ? 'bg-ink text-night' : 'bg-night'"
-                    [class.text-muted]="person.away"
-                    class="relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
-                    >{{ person.name }}</span><span class="sr-only">, {{ seat.status }}</span>
-                  @if (person.free) {
-                    <span
-                      class="bg-night text-lamp max-w-full truncate rounded px-1 group-hover:underline"
-                      aria-hidden="true"
-                      >{{ 'room.circle.free' | translate }}</span
-                    >
-                  }
-                  @if (seat.takeable) {
-                    <span class="sr-only">{{ 'room.circle.takeOver' | translate }}</span>
-                  }
-                  @if (seat.note) {
-                    <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{
-                      seat.note
-                    }}</span>
-                  }
-                </button>
-                <!-- In a row with the role token, to its left, on the picture. -->
-                @if (selected() === person.id && seat.reachable) {
-                  <app-seat-actions
-                    class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
-                    [person]="person"
-                    [unread]="seat.unread"
-                  />
-                }
-                <!-- Beside the picture, down on the right, clear of the badges and the name. -->
-                @if (seat.token; as token) {
-                  @if (token.set) {
-                    <button
-                      type="button"
-                      class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
-                      [class.fog]="person.away"
-                      [attr.aria-label]="
-                        'room.token.button'
-                          | translate
-                            : {
-                                name: person.name,
-                                role: token.name ?? ('room.token.unknown' | translate),
-                              }
-                      "
-                      (click)="picking.set({ id: person.id, what: 'token' })"
-                    >
-                      <app-role-token class="w-full" [token]="token" />
-                    </button>
-                  } @else {
-                    <app-role-token
-                      class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
-                      [class.fog]="person.away"
-                      aria-hidden="true"
-                      [token]="token"
-                    />
-                  }
-                }
-                @if (seat.markers; as markers) {
-                  @if (markers.list.length || markers.add) {
-                    <app-seat-markers
-                      class="transition-[filter,opacity] duration-700"
-                      [class.fog]="person.away"
-                      [markers]="markers"
-                      [name]="person.name"
-                      [x]="seat.x"
-                      [y]="seat.y"
-                      [token]="!!seat.token"
-                      [shown]="selected() === person.id"
-                      (opened)="picking.set({ id: person.id, what: 'markers' })"
-                    />
-                  }
-                }
+              @if (seat.view; as view) {
+                <app-seat
+                  [view]="view"
+                  [selected]="selected() === view.person.id"
+                  (pressed)="press(view)"
+                  (picked)="picking.set({ id: view.person.id, what: $event })"
+                />
               } @else {
                 <button
                   type="button"
@@ -294,6 +176,8 @@ export class Circle {
   private readonly i18n = inject(I18n);
 
   readonly info = input.required<(person: Person) => SeatInfo>();
+  /** What to show at those who lead, if anything. */
+  readonly leaderInfo = input<(person: Person) => SeatInfo>();
   /** The roles that tokens can be set to. */
   readonly choices = input<readonly TokenChoice[]>([]);
   readonly selected = model<string | null>(null);
@@ -315,31 +199,23 @@ export class Circle {
     const seats = this.store.seats();
     const bottom = this.store.state()?.sameView ? 0 : this.own();
     const directions = seatDirections(seats.length, bottom);
-    return seats.map((person, i) => {
-      if (!person) return { ...directions[i], person };
-      const info = visibleInfo(this.store, this.info()(person));
-      const unread = unreadFrom(person, info, this.contacts);
-      const talking = this.contacts.isBusy(person.id);
-      const words = describe(person, info, this.contacts, this.i18n);
-      const you = i === this.own() ? [this.i18n.t('room.circle.you')] : [];
-      const status = [...words, ...you].join(', ');
-      const takeable = !!person.free && this.canTakeOver();
-      const own = i === this.own();
-      // Whom you could talk with or write to, by buttons at the picture.
-      const reachable = !own && !takeable && !person.free;
-      return {
-        ...directions[i],
-        person,
-        ...info,
-        unread,
-        talking,
-        status,
-        takeable,
-        own,
-        reachable,
-      };
-    });
+    return seats.map((person, i) => ({
+      ...directions[i],
+      view: person && this.view(person, directions[i], this.info()(person)),
+    }));
   });
+  /** Those who lead, in the corner. As if the circle were below, their reminders go down. */
+  protected readonly leaderSeats = computed(() =>
+    this.store
+      .leaders()
+      .map((person) =>
+        this.view(
+          person,
+          { x: 0, y: -1 },
+          this.leaderInfo()?.(person) ?? { lit: true, status: [] },
+        ),
+      ),
+  );
   /** Whose token or reminders are open in a dialog. */
   protected readonly picking = signal<{ id: string; what: 'token' | 'markers' } | null>(null);
   protected readonly tokenTarget = computed((): TokenTarget | null => {
@@ -363,15 +239,41 @@ export class Circle {
   }
 
   /** The seat whose token or reminders are open, if any. */
-  private picked(what: 'token' | 'markers') {
+  private picked(what: 'token' | 'markers'): SeatView | undefined {
     const picking = this.picking();
     if (picking?.what !== what) return undefined;
-    const seat = this.seats().find((seat) => seat.person?.id === picking.id);
-    return seat?.person ? { ...seat, person: seat.person } : undefined;
+    const views = [...this.seats().flatMap((seat) => seat.view ?? []), ...this.leaderSeats()];
+    return views.find((view) => view.person.id === picking.id);
   }
 
-  protected toggle(person: Person): void {
-    this.selected.update((id) => (id === person.id ? null : person.id));
+  /** What the circle shows of somebody, from what the game knows. */
+  private view(person: Person, { x, y }: { x: number; y: number }, given: SeatInfo): SeatView {
+    const info = visibleInfo(this.store, given);
+    const own = person.id === this.store.state()?.you.id;
+    const words = describe(person, info, this.contacts, this.i18n);
+    const takeable = !!person.free && this.canTakeOver();
+    return {
+      ...info,
+      person,
+      x,
+      y,
+      unread: unreadFrom(person, info, this.contacts),
+      talking: this.contacts.isBusy(person.id),
+      status: [...words, ...(own ? [this.i18n.t('room.circle.you')] : [])].join(', '),
+      takeable,
+      own,
+      // Whom you could talk with or write to, by buttons at the picture.
+      reachable: !own && !takeable && !person.free,
+    };
+  }
+
+  protected press(view: SeatView): void {
+    if (view.takeable) {
+      this.takeOver(view.person);
+    } else {
+      const id = view.person.id;
+      this.selected.update((selected) => (selected === id ? null : id));
+    }
   }
 
   protected sit(seat: number): void {

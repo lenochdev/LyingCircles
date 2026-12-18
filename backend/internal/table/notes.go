@@ -10,7 +10,8 @@ import (
 )
 
 // Notes are the tokens that players set beside the people in the circle,
-// themselves included: whom they take somebody for. A note names a role of the
+// themselves included, and beside those who lead the game, who may be part of
+// it as with the Atheist: whom they take somebody for. A note names a role of the
 // game, but nobody checks that, because only the one who set it ever sees it.
 // Beside the tokens players put marks, reminders in their own words or from a
 // role. Notes and marks belong to the seat, so whoever takes it over gets them
@@ -100,7 +101,7 @@ func (t *Table) mayNote(actor *Person, target string) error {
 	if t.Player(actor.ID) == nil || actor.Free {
 		return ErrPlayerOnly
 	}
-	if t.Player(target) == nil {
+	if p := t.Person(target); p == nil || t.Player(target) == nil && !t.Leads(p) {
 		return ErrPerson
 	}
 	return nil

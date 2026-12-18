@@ -54,6 +54,14 @@ func TestLeadersTakeNoNotes(t *testing.T) {
 	must(t, tb, "H", command{"type": "start"})
 	fails(t, tb, "H", command{"type": "note", "target": "a", "role": "spy"})
 	must(t, tb, "b", command{"type": "note", "target": "a", "role": "spy"})
+
+	// About the game master, players take notes like about anybody.
+	must(t, tb, "b", command{"type": "note", "target": "H", "role": "atheist"})
+	must(t, tb, "b", command{"type": "mark", "target": "H", "text": "Breaks the rules?", "on": true})
+	you := tb.ViewFor("b").You
+	if you.Notes["H"] != "atheist" || len(you.Marks["H"]) != 1 {
+		t.Errorf("notes of b about the game master: %v %v", you.Notes, you.Marks)
+	}
 }
 
 func TestPlayersPutMarksForThemselves(t *testing.T) {
