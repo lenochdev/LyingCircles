@@ -21,12 +21,13 @@ const RATIO = 16 / 9;
   selector: 'app-backdrop',
   imports: [NgOptimizedImage],
   host: {
-    class: 'pointer-events-none inset-0 -z-10',
+    class: 'pointer-events-none inset-0 -z-10 transition-[filter] duration-700',
     'aria-hidden': 'true',
     '[class.fixed]': "place() === 'screen'",
     '[class.overflow-clip]': "place() === 'screen'",
     '[class.absolute]': "place() === 'parent'",
     '[style.translate]': "place() === 'parent' ? 'var(--shift, 0px)' : null",
+    '[class.grayscale]': 'gray()',
   },
   template: `
     <div
@@ -36,7 +37,10 @@ const RATIO = 16 / 9;
       [style.translate]="offset()"
     >
       <img [ngSrc]="src()" fill priority alt="" class="object-cover" />
-      <div class="bg-night absolute inset-0" [style.opacity]="dim()"></div>
+      <div
+        class="bg-night absolute inset-0 transition-opacity duration-700"
+        [style.opacity]="dim()"
+      ></div>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +50,8 @@ export class Backdrop {
   readonly focus = input<readonly [number, number] | undefined>();
   /** How much the page color covers the picture, from 0 to 1. Text right on it needs enough. */
   readonly dim = input(0);
+  /** Without colors, as if veiled. */
+  readonly gray = input(false);
   readonly place = input<'screen' | 'parent'>('screen');
 
   protected readonly ratio = RATIO;

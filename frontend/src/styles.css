@@ -116,9 +116,56 @@
   pointer-events: none;
 }
 
+/*
+ * Who talks alone with whom: a thread of light from picture to picture, in which
+ * something flows as in a conversation. Your own talk shines in the color of the
+ * lamp, those of others more quietly. See circle.ts.
+ */
+@keyframes talk-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes talk-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.talk-line {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  opacity: 0.55;
+  animation: talk-in 0.7s ease-out;
+}
+
+.talk-line-own {
+  stroke: var(--color-lamp);
+  opacity: 1;
+}
+
+.talk-line-glow {
+  stroke-width: 9px;
+  stroke-opacity: 0.18;
+}
+
+.talk-line-core {
+  stroke-width: 2.5px;
+  stroke-dasharray: 14 6;
+}
+
+.talk-line-own .talk-line-core {
+  animation: talk-flow 1.4s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .speaking {
     --speak: 0.2em;
+    animation: none;
+  }
+  .talk-line-own .talk-line-core {
     animation: none;
   }
 }

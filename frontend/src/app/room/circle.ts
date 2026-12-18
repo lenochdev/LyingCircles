@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  afterNextRender,
   afterRenderEffect,
   computed,
   signal,
@@ -83,11 +85,78 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
   return (info.unread ?? 0) + (contacts.unread().get(person.id) ?? 0);
 }
 
+/** A line between two who talk alone, see Circle.draw(). */
+interface TalkLine {
+  key: string;
+  /** The path, in pixels from the top left of the circle's element. */
+  d: string;
+  /** Whether you are in the talk. */
+  own: boolean;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Where a picture is, and how far its edge is from there. */
+interface Spot extends Point {
+  id: string;
+  r: number;
+}
+
+/** Room between a picture and the line, in pixels. */
+const GAP = 6;
+
+/**
+ * A gentle curve from the edge of one picture to the edge of the other. It bends away
+ * from the middle of the circle and keeps out of the inner ring, where the game writes.
+ * Empty if the pictures almost touch.
+ */
+function curve(a: Spot, b: Spot, middle: Point, inner: number): string {
+  const chord = Math.hypot(b.x - a.x, b.y - a.y);
+  if (chord < a.r + b.r + 4 * GAP) return '';
+  const half = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  let out = { x: half.x - middle.x, y: half.y - middle.y };
+  const away = Math.hypot(out.x, out.y);
+  // Right across the middle, it goes round below.
+  if (away < 1) out = b.x > a.x ? { x: a.y - b.y, y: b.x - a.x } : { x: b.y - a.y, y: a.x - b.x };
+  const length = Math.hypot(out.x, out.y);
+  // The middle of the curve, which lies halfway between that of the chord and the control point.
+  const reach = Math.max(away + 0.12 * chord, 1.06 * inner);
+  const top = { x: middle.x + (out.x * reach) / length, y: middle.y + (out.y * reach) / length };
+  const control = { x: 2 * top.x - half.x, y: 2 * top.y - half.y };
+  const from = toward(a, control, a.r + GAP);
+  const to = toward(b, control, b.r + GAP);
+  return `M${point(from)} Q${point(control)} ${point(to)}`;
+}
+
+function toward(from: Point, to: Point, distance: number): Point {
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  return {
+    x: from.x + ((to.x - from.x) * distance) / length,
+    y: from.y + ((to.y - from.y) * distance) / length,
+  };
+}
+
+function point({ x, y }: Point): string {
+  return `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
+}
+
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
   imports: [Leaders, MarkerPicker, Seat, TokenPicker, TranslatePipe],
   template: `
+    <!-- Who talks with whom, below the pictures, also those of the leaders. -->
+    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden="true">
+      @for (line of lines(); track line.key) {
+        <g class="talk-line" [class.talk-line-own]="line.own">
+          <path class="talk-line-glow" [attr.d]="line.d" />
+          <path class="talk-line-core" [attr.d]="line.d" />
+        </g>
+      }
+    </svg>
     <app-leaders
       class="absolute top-0 left-0 max-md:hidden"
       [size]="0.75 * size()"
@@ -97,7 +166,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
       (picked)="picking.set($event)"
     />
     <!-- In the middle, unless --shift moves it aside, see board.ts. -->
-    <div class="@container mx-auto aspect-square w-(--circle) translate-x-(--shift)">
+    <div #ring class="@container mx-auto aspect-square w-(--circle) translate-x-(--shift)">
       <!-- Pictures are as far out as they fit. Small circles need the room in the middle. -->
       <div
         class="relative size-full [--picture:min(var(--seat)*0.6,14cqw)] [--radius:calc(48.5cqw-var(--picture)/2)] @lg:[--picture:calc(var(--seat)*0.75)]"
@@ -166,6 +235,8 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
   host: {
     class: '@container relative flex flex-col justify-center xl:h-full',
     '[style.--circle]': 'circle',
+    // Pictures grow and shrink as people come and go.
+    '(transitionend)': 'redraw()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -173,6 +244,8 @@ export class Circle {
   protected readonly store = inject(RoomStore);
   private readonly contacts = inject(Contacts);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
+  private readonly ring = viewChild.required<ElementRef<HTMLElement>>('ring');
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly i18n = inject(I18n);
 
   readonly info = input.required<(person: Person) => SeatInfo>();
@@ -229,6 +302,22 @@ export class Circle {
   /** The empty seat you are about to take. */
   private wanted?: number;
 
+  /** Who is together in each talk you may know of, if they are at least two. */
+  private readonly talks = computed(() => {
+    const state = this.store.state();
+    if (!state) return [];
+    return (state.talks ?? []).flatMap((talk) => {
+      const ids = state.people.filter((p) => p.space === talk.space).map((p) => p.id);
+      return ids.length > 1
+        ? [{ space: talk.space, ids, own: talk.space === state.you.space }]
+        : [];
+    });
+  });
+  protected readonly lines = signal<TalkLine[]>([]);
+  /** The lines as last drawn, to draw them again only if they have changed. */
+  private drawn = '';
+  private frame = 0;
+
   constructor() {
     // The button of an empty seat is gone once you sit there, so keep the focus.
     afterRenderEffect(() => {
@@ -236,6 +325,68 @@ export class Circle {
       this.wanted = undefined;
       this.list().nativeElement.children[this.own()]?.querySelector('button')?.focus();
     });
+    // Whenever the pictures may have moved.
+    afterRenderEffect(() => {
+      this.seats();
+      this.leaderSeats();
+      this.draw();
+    });
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observer = new ResizeObserver(() => this.redraw());
+      observer.observe(this.element.nativeElement);
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        cancelAnimationFrame(this.frame);
+      });
+    });
+  }
+
+  /** Draws the lines again once the pictures have settled. */
+  protected redraw(): void {
+    if (this.frame || !this.talks().length) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.draw();
+    });
+  }
+
+  /**
+   * Draws a line between those who talk alone, from where their pictures are now; three
+   * or more get a ring of their own, in their order around the circle. Those not shown,
+   * like the leaders on small screens, are left out.
+   */
+  private draw(): void {
+    const host = this.element.nativeElement;
+    const origin = host.getBoundingClientRect();
+    const ring = this.ring().nativeElement.getBoundingClientRect();
+    const middle = {
+      x: ring.left + ring.width / 2 - origin.left,
+      y: ring.top + ring.height / 2 - origin.top,
+    };
+    // The dotted ring around what the game writes in the middle.
+    const inner = 0.27 * ring.width;
+    const spot = (id: string): Spot[] => {
+      const box = host.querySelector(`[data-picture="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      if (!box?.width) return [];
+      const x = box.left + box.width / 2 - origin.left;
+      const y = box.top + box.height / 2 - origin.top;
+      return [{ id, x, y, r: box.width / 2 }];
+    };
+    const angle = (s: Spot) => Math.atan2(s.y - middle.y, s.x - middle.x);
+    const lines = this.talks().flatMap((talk) => {
+      const spots = talk.ids.flatMap(spot).sort((a, b) => angle(a) - angle(b));
+      const pairs =
+        spots.length > 2 ? spots.map((s, i) => [s, spots[(i + 1) % spots.length]]) : [spots];
+      return pairs.flatMap(([a, b]) => {
+        const d = a && b ? curve(a, b, middle, inner) : '';
+        return d ? [{ key: `${talk.space} ${a.id} ${b.id}`, d, own: talk.own }] : [];
+      });
+    });
+    const drawn = JSON.stringify(lines);
+    if (drawn === this.drawn) return;
+    this.drawn = drawn;
+    this.lines.set(lines);
   }
 
   /** The seat whose token or reminders are open, if any. */

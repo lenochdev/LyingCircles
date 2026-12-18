@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RoomStore } from '../core/room-store';
 import { backdropOf } from '../games/registry';
 import { Backdrop } from '../home/backdrop';
+import { Contacts } from './contact/contacts';
 import { LanguageMenu } from './language-menu';
 
 /**
@@ -19,6 +20,9 @@ import { LanguageMenu } from './language-menu';
  * left edge, which end where a single one would be in the middle, and the dock below
  * them. On smaller screens the menus have a row of their own above the circle and the
  * panels come below it. --shift is for moving the circle and its picture aside later.
+ *
+ * While you talk alone with somebody, the picture turns gray and darker: the circle goes
+ * on without you, and only those with you stand out, see circle.ts.
  */
 @Component({
   selector: 'app-board',
@@ -29,7 +33,13 @@ import { LanguageMenu } from './language-menu';
     >
       <div class="relative min-w-0 xl:col-span-full xl:row-start-1">
         <!-- Games write right on the picture, in the middle of the circle: 0.8 keeps muted text at 4.5:1. -->
-        <app-backdrop place="parent" [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
+        <app-backdrop
+          place="parent"
+          [src]="picture().src"
+          [focus]="picture().focus"
+          [dim]="apart() ? 0.9 : 0.8"
+          [gray]="apart()"
+        />
         <ng-content select="app-circle" />
       </div>
       <!-- The circle spans the whole width and is positioned, so this has to be as well to lie above it and get clicks. -->
@@ -62,6 +72,9 @@ import { LanguageMenu } from './language-menu';
 })
 export class Board {
   private readonly store = inject(RoomStore);
+  private readonly contacts = inject(Contacts);
 
   protected readonly picture = computed(() => backdropOf(this.store.kind()));
+  /** Whether you are in a talk alone with somebody. */
+  protected readonly apart = computed(() => !!this.contacts.talk());
 }

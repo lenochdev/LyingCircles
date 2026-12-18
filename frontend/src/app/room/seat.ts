@@ -53,7 +53,8 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       [attr.aria-pressed]="seat.takeable ? null : selected()"
       (click)="pressed.emit()"
     >
-      <span class="relative w-(--picture)">
+      <!-- The circle draws who talks with whom from here. -->
+      <span class="relative w-(--picture)" [attr.data-picture]="person.id">
         <app-avatar
           class="outline-ink w-full text-base @lg:text-3xl"
           [class.outline-2]="selected()"

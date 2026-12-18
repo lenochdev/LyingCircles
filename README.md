@@ -93,6 +93,12 @@ Whoever is not where you are, in another room or a private talk, fades into fog 
 that you see at once who is with you. That also holds for talks nobody tells you about: that somebody
 is away, everybody hears anyway. At night, alone in the chambers, there is no fog.
 
+While you are in a private talk, the picture behind the circle turns gray and darker as well, so that
+you see at once that the table goes on without you. A line of light runs between the pictures of those
+in a talk, around what the game writes in the middle; in your own talk it shines in the color of the
+lamp and flows. Game masters see the lines of all talks, the others those of their own talk, and those
+of the other talks if the host lets everybody see who is talking with whom.
+
 When everybody is called together, for a vote, at the start or the end, or because the game master
 asks for it, nobody is pulled out of a side room or a private talk. A gong sounds, and whoever is
 elsewhere is asked to come back to the main place; only those who cannot stay where they are, such as
