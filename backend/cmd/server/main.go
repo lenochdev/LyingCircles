@@ -144,17 +144,17 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 	}
 	hub := room.NewHub(opt)
 	if v != nil {
-		go v.Run(ctx, func(name, identity string) bool {
+		go v.Run(ctx, func(name, identity string) (in, speaks bool) {
 			code, space, ok := voice.SplitRoomName(name)
 			if !ok {
-				return true // not one of our rooms
+				return true, true // not one of our rooms
 			}
 			r, err := hub.Get(code)
 			if err != nil {
-				return false
+				return false, false
 			}
-			_, cur := r.Whereabouts(identity)
-			return cur == space
+			_, cur, speaks := r.Whereabouts(identity)
+			return cur == space, speaks
 		})
 	}
 	go func() {

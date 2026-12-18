@@ -9,6 +9,7 @@ import { Board } from '../../room/board';
 import { CharacterMenu } from '../../room/character-menu';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
+import { GalleryPanel } from '../../room/gallery-panel';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
@@ -32,6 +33,7 @@ import { WordCard } from './word-card';
     Circle,
     CommSettings,
     ContactPanel,
+    GalleryPanel,
     HostPanel,
     People,
     Results,
@@ -62,6 +64,7 @@ import { WordCard } from './word-card';
           <app-host-panel foot />
         </app-settings>
       }
+      <app-gallery-panel />
       <app-word-card />
       @if (store.isHost()) {
         <app-absent-panel />

@@ -1,6 +1,7 @@
 package table
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"time"
@@ -281,7 +282,7 @@ func (t *Table) talkBySpace(space string) *privateTalk {
 
 // seesTalk reports whether somebody may know who is in a talk.
 func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
-	if t.Leads(viewer) || slices.Contains(tk.peers[:], viewer.ID) {
+	if t.SeesAll(viewer) || slices.Contains(tk.peers[:], viewer.ID) {
 		return true
 	}
 	if !t.comm.ShowTalks {
@@ -298,20 +299,34 @@ func (t *Table) clearCommState(clearChats bool) {
 	}
 }
 
-func (t *Table) sendChat(actor *Person, targetID, body string) error {
-	target := t.Person(targetID)
-	if target == nil || target.ID == actor.ID {
-		return ErrPerson
-	}
+// cleanMessage returns the text of a message or why it cannot be sent.
+func cleanMessage(body string) (string, error) {
 	body = strings.TrimSpace(body)
 	if body == "" || utf8.RuneCountInString(body) > maxChatMessageLen {
-		return text.Err("server.table.messageLength").With("max", maxChatMessageLen)
+		return "", text.Err("server.table.messageLength").With("max", maxChatMessageLen)
+	}
+	return body, nil
+}
+
+func (t *Table) sendChat(actor *Person, targetID, body string) error {
+	target := t.Person(targetID)
+	if target == nil || target.ID == actor.ID || target.Free {
+		return ErrPerson
+	}
+	body, err := cleanMessage(body)
+	if err != nil {
+		return err
 	}
 
 	actorLeads := t.Leads(actor)
 	targetLeads := t.Leads(target)
 
 	switch {
+	case t.InGallery(actor) || t.InGallery(target):
+		// The gallery can always reach the hosts, but nobody else in the circle.
+		if !actor.Host && !target.Host {
+			return text.Err("server.table.galleryWritesHosts")
+		}
 	case actorLeads && targetLeads:
 		// Co-leaders can always communicate with each other.
 	case actorLeads || targetLeads:
@@ -361,8 +376,11 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 
 func (t *Table) inviteTalk(actor *Person, targetID string) error {
 	target := t.Person(targetID)
-	if target == nil || target.ID == actor.ID {
+	if target == nil || target.ID == actor.ID || target.Free {
 		return ErrPerson
+	}
+	if t.InGallery(actor) || t.InGallery(target) {
+		return text.Err("server.table.galleryNoTalks")
 	}
 	if t.comm.PrivateTalk == TalkOff {
 		return text.Err("server.table.talksOff")
@@ -398,6 +416,9 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 }
 
 func (t *Table) acceptTalk(actor *Person, fromID string) error {
+	if t.InGallery(actor) {
+		return text.Err("server.table.galleryNoTalks")
+	}
 	if t.comm.PrivateTalk == TalkOff {
 		return text.Err("server.table.talksOff")
 	}
@@ -536,5 +557,47 @@ func (t *Table) cleanupPersonComm(id string) {
 		if slices.Contains(tk.peers[:], id) {
 			t.endTalk(tk)
 		}
+	}
+}
+
+// sendGallery writes to everybody in the gallery and to the leaders.
+func (t *Table) sendGallery(actor *Person, body string) error {
+	if !t.InGallery(actor) && !t.Leads(actor) {
+		return ErrGallery
+	}
+	body, err := cleanMessage(body)
+	if err != nil {
+		return err
+	}
+	if len(t.gallery) >= maxChatMessages {
+		t.gallery = slices.Delete(t.gallery, 0, 1)
+	}
+	t.gallery = append(t.gallery, ChatMessage{From: actor.ID, Text: body, At: time.Now().UnixMilli()})
+	return nil
+}
+
+// rekey gives the messages of one person to another, who is the same human.
+func (t *Table) rekey(from, to string) {
+	swap := func(id string) string {
+		if id == from {
+			return to
+		}
+		return id
+	}
+	for pair, msgs := range t.chats {
+		if pair[0] != from && pair[1] != from {
+			continue
+		}
+		delete(t.chats, pair)
+		for i := range msgs {
+			msgs[i].From, msgs[i].To = swap(msgs[i].From), swap(msgs[i].To)
+		}
+		key := canonicalPeers(swap(pair[0]), swap(pair[1]))
+		merged := append(t.chats[key], msgs...)
+		slices.SortStableFunc(merged, func(a, b ChatMessage) int { return cmp.Compare(a.At, b.At) })
+		t.chats[key] = merged
+	}
+	for i := range t.gallery {
+		t.gallery[i].From = swap(t.gallery[i].From)
 	}
 }

@@ -9,10 +9,11 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
-import { Contacts } from '../../room/contact/contacts';
+import { Contacts, GALLERY } from '../../room/contact/contacts';
 import { ConversationList, Entry } from '../../room/contact/conversation-list';
 import { chatKey, clockTime } from '../../room/contact/conversations';
 import { Dock } from '../../room/contact/dock';
+import { GalleryChat } from '../../room/contact/gallery-chat';
 import { Messages } from '../../room/contact/messages';
 import { Led } from './led';
 import { Thread } from './thread';
@@ -28,7 +29,7 @@ interface Chat extends Entry {
 /** For leaders: the chats with the players, with each other and between the players. */
 @Component({
   selector: 'app-leader-chat',
-  imports: [ConversationList, Dock, Messages, Thread, TranslatePipe],
+  imports: [ConversationList, Dock, GalleryChat, Messages, Thread, TranslatePipe],
   template: `
     <app-dock title="Chat" [unread]="unread()">
       <app-conversation-list
@@ -37,7 +38,9 @@ interface Chat extends Entry {
         (picked)="picked.set($event)"
       />
       @if (entry(); as entry) {
-        @if (entry.player) {
+        @if (entry.id === gallery) {
+          <app-gallery-chat />
+        } @else if (entry.player) {
           <app-thread [target]="entry.player" />
         } @else {
           <app-messages
@@ -67,6 +70,8 @@ export class LeaderChat {
   /** The id of the person you have selected in the circle. */
   readonly selected = input.required<string | null>();
 
+  protected readonly gallery = GALLERY;
+
   /** The last choice, here or in the circle. */
   protected readonly picked = linkedSignal<string | null, string | null>({
     source: this.selected,
@@ -91,7 +96,17 @@ export class LeaderChat {
       unread,
     }));
     const silent = leaders.filter(({ id }) => !chats.some((chat) => chat.id === id));
+    const watched = this.store.gallery().length > 0 || this.contacts.gallery().length > 0;
     return [
+      ...(watched
+        ? [
+            {
+              id: GALLERY,
+              name: this.i18n.t('room.contact.gallery.name'),
+              unread: this.contacts.galleryUnread(),
+            },
+          ]
+        : []),
       ...silent,
       ...chats.filter((chat) => chat.partner),
       ...players,

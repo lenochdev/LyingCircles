@@ -8,6 +8,8 @@ import { AbsentPanel } from '../../room/absent-panel';
 import { Board } from '../../room/board';
 import { CharacterMenu } from '../../room/character-menu';
 import { Circle, SeatInfo } from '../../room/circle';
+import { ContactPanel } from '../../room/contact/contact-panel';
+import { GalleryPanel } from '../../room/gallery-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { Result, Results } from '../../room/results';
@@ -31,6 +33,8 @@ import { PersonPanel } from './person-panel';
     ChoosePanel,
     CharacterMenu,
     Circle,
+    ContactPanel,
+    GalleryPanel,
     HostPanel,
     OwnCard,
     PacePicker,
@@ -66,11 +70,14 @@ import { PersonPanel } from './person-panel';
           <app-host-panel foot />
         </app-settings>
       }
+      <app-gallery-panel />
       @if (game.state()?.phase; as phase) {
         @if (phase === 'exchange' && game.leads()) {
           <app-choose-panel />
         }
-        <app-person-panel [selected]="selected()" />
+        @if (!store.inGallery()) {
+          <app-person-panel [selected]="selected()" />
+        }
         <app-own-card />
       }
       @if (store.isHost()) {
@@ -86,6 +93,7 @@ import { PersonPanel } from './person-panel';
         [intro]="'games.carriages.carriagesGame.intro' | translate"
         [rules]="rules()"
       />
+      <app-contact-panel dock [selected]="selected()" />
     </app-board>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -111,7 +111,11 @@ func TestSweep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := running.Auth(token); err != nil {
+	ada, err := running.Auth(token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := running.Apply(ada, json.RawMessage(`{"type":"sit","seat":0}`)); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []string{`{"type":"deal","roles":["chronist"]}`, `{"type":"start"}`} {
@@ -134,4 +138,70 @@ func TestSweep(t *testing.T) {
 	if has(running) || !has(used) {
 		t.Errorf("after 2 h: running %v, used %v", has(running), has(used))
 	}
+}
+
+func TestTokensFollowWhoSitsWhere(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := NewHub(Options{Kinds: []*table.Kind{{
+			ID: "clock", Min: 1, Max: 5, New: func(t *table.Table) table.Game {
+				t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall"), Open: true})
+				return &clock{table: t}
+			},
+		}}})
+		r, _, err := h.Create("Host")
+		if err != nil {
+			t.Fatal(err)
+		}
+		join := func(name string) (token, id string) {
+			t.Helper()
+			token, err := r.Join(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if id, err = r.Auth(token); err != nil {
+				t.Fatal(err)
+			}
+			return token, id
+		}
+		apply := func(id, c string) {
+			t.Helper()
+			if err := r.Apply(id, json.RawMessage(c)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		adaToken, ada := join("Ada")
+		if _, space, speaks := r.Whereabouts(ada); space != table.Hall || speaks {
+			t.Error("in the lobby too the gallery only listens in the hall")
+		}
+		apply(ada, `{"type":"sit","seat":1}`)
+		if _, _, speaks := r.Whereabouts(ada); !speaks {
+			t.Error("whoever sits down speaks")
+		}
+		apply(host(r), `{"type":"start"}`)
+		sub := r.Subscribe(ada)
+		defer r.Unsubscribe(sub)
+
+		if err := r.Act(sub, json.RawMessage(`{"type":"stand"}`)); err != nil {
+			t.Fatal(err)
+		}
+		watcher, err := r.Auth(adaToken)
+		if err != nil || watcher == ada || sub.PersonID != watcher {
+			t.Fatalf("Ada must go on as somebody new: %s, %v", watcher, err)
+		}
+		if _, space, _ := r.Whereabouts(ada); space != "" {
+			t.Error("nobody speaks for a free seat")
+		}
+		if _, space, speaks := r.Whereabouts(watcher); space != table.Hall || speaks {
+			t.Error("during a game the gallery only listens")
+		}
+
+		boToken, bo := join("Bo")
+		apply(bo, `{"type":"takeOver","target":"`+ada+`"}`)
+		if id, err := r.Auth(boToken); err != nil || id != ada {
+			t.Errorf("Bo must play on in the seat of Ada: %s, %v", id, err)
+		}
+		if _, err := r.Auth(adaToken); err != nil {
+			t.Error("Ada stays in the gallery")
+		}
+	})
 }

@@ -29,6 +29,7 @@ import { Table } from './table';
         @if (!blocked()) {
           <p intro class="text-muted mt-4 text-lg text-pretty">
             {{ 'room.roomPage.invited' | translate }}
+            <span class="mt-2 block text-base">{{ 'room.roomPage.gallery' | translate }}</span>
           </p>
         }
         @if (blocked(); as reason) {
@@ -86,7 +87,7 @@ export class RoomPage implements OnInit {
   private async check(): Promise<void> {
     try {
       const joinable = await this.sessions.isJoinable(this.room());
-      if (!joinable) this.blocked.set({ key: 'room.roomPage.running' });
+      if (!joinable) this.blocked.set({ key: 'room.roomPage.full' });
     } catch (error) {
       this.blocked.set(errorText(error));
     }

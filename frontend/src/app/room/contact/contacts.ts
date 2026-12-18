@@ -4,6 +4,9 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { chatKey, conversations, nameList } from './conversations';
 
+/** The key of the chat of the gallery, which cannot be mistaken for that of two people. */
+export const GALLERY = 'gallery';
+
 /** How you and somebody else are about to talk alone. */
 export type Relation = 'talking' | 'invited' | 'invites you' | undefined;
 
@@ -22,6 +25,16 @@ export class Contacts {
   readonly conversations = computed(() =>
     conversations(this.store.state()?.chats ?? [], this.you(), this.seen()),
   );
+  /** The messages of the gallery and the leaders, if you may read them. */
+  readonly gallery = computed(() => this.store.state()?.gallery ?? []);
+  /** Whether you can write in the gallery chat, as those in it and the leaders can. */
+  readonly inGalleryChat = computed(() => this.store.inGallery() || this.store.isLeader());
+  readonly galleryUnread = computed(() => {
+    const messages = this.gallery();
+    const answered = messages.filter((m) => m.from === this.you()).at(-1)?.at ?? 0;
+    const read = Math.max(answered, this.seen().get(GALLERY) ?? 0);
+    return messages.filter((m) => m.from !== this.you() && m.at > read).length;
+  });
   /** How many messages of each person you have not read yet. */
   readonly unread = computed(
     () => new Map(this.conversations().map((chat) => [chat.partner ?? chat.key, chat.unread])),
@@ -77,6 +90,11 @@ export class Contacts {
   /** Why you cannot write to another player right now, in the language of the page. */
   chatProblem(person: Person): string | null {
     const t = (key: string, args?: Record<string, string>) => this.i18n.t(key, args);
+    if (person.free) return t('room.contact.contacts.free');
+    const gallery = new Set(this.store.gallery().map((p) => p.id));
+    if (gallery.has(this.you()) || gallery.has(person.id)) {
+      return this.store.isHost() || person.host ? null : t('room.contact.contacts.galleryHosts');
+    }
     const comm = this.comm();
     const neighbors = this.store.state()?.neighbors ?? [];
     if (!comm || comm.playerChat === 'none') return t('room.contact.contacts.off');
@@ -98,5 +116,9 @@ export class Contacts {
 
   send(target: string, text: string): void {
     this.store.send({ type: 'sendChat', target, text });
+  }
+
+  sendToGallery(text: string): void {
+    this.store.send({ type: 'sendGallery', text });
   }
 }

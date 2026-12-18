@@ -75,6 +75,8 @@ type Room struct {
 
 // Sub is one connected client. Dirty receives a value when there is a new view.
 type Sub struct {
+	// PersonID follows the person who has become somebody else, see
+	// table.Handover. Only read it while holding the lock of the room.
 	PersonID string
 	Dirty    chan struct{}
 
@@ -94,7 +96,7 @@ type Update struct {
 // Create opens a room and returns the token of its first host.
 func (h *Hub) Create(hostName string) (*Room, string, error) {
 	r := &Room{hub: h, tokens: map[[32]byte]string{}, subs: map[*Sub]struct{}{}, lastActive: time.Now()}
-	id := newID()
+	id := table.NewID()
 	var err error
 	if r.table, err = table.New(h.opt.Kinds, id, hostName, r.online); err != nil {
 		return nil, "", err
@@ -143,12 +145,13 @@ func (h *Hub) Sweep(now time.Time) {
 	}
 }
 
-// Join adds a person and returns the token that identifies them from now on.
+// Join lets a person into the gallery and returns the token that identifies
+// them from now on.
 func (r *Room) Join(name string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	id := newID()
-	if err := r.table.Join(id, name); err != nil {
+	id := table.NewID()
+	if err := r.table.Enter(id, name); err != nil {
 		return "", err
 	}
 	token := r.issueToken(id)
@@ -162,10 +165,11 @@ func (r *Room) Stage() table.Stage {
 	return r.table.Stage()
 }
 
+// Joinable reports whether there is room for somebody new.
 func (r *Room) Joinable() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.table.Joinable()
+	return r.table.Open()
 }
 
 // Auth resolves a token to a person who is still part of the room.
@@ -182,11 +186,40 @@ func (r *Room) Auth(token string) (string, error) {
 func (r *Room) Apply(personID string, command json.RawMessage) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.apply(personID, command)
+}
+
+// Act runs a command for a client, who may have become somebody else since it
+// connected.
+func (r *Room) Act(s *Sub, command json.RawMessage) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.apply(s.PersonID, command)
+}
+
+func (r *Room) apply(personID string, command json.RawMessage) error {
 	if err := r.table.Apply(personID, command); err != nil {
 		return err
 	}
+	r.handOver()
 	r.played()
 	return nil
+}
+
+// handOver lets tokens and clients follow those who have become somebody else.
+func (r *Room) handOver() {
+	for _, h := range r.table.Handovers() {
+		for key, id := range r.tokens {
+			if id == h.From {
+				r.tokens[key] = h.To
+			}
+		}
+		for s := range r.subs {
+			if s.PersonID == h.From {
+				s.PersonID = h.To
+			}
+		}
+	}
 }
 
 // played follows up on a change of the game, which may have moved people or
@@ -260,14 +293,15 @@ func (r *Room) online(id string) bool {
 	return false
 }
 
-// Whereabouts returns the name and the current space of a person.
-func (r *Room) Whereabouts(personID string) (name, space string) {
+// Whereabouts returns the name and the current space of a person, and whether
+// they may speak there. Free seats are nowhere, as nobody sits there.
+func (r *Room) Whereabouts(personID string) (name, space string, speaks bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if p := r.table.Person(personID); p != nil {
-		return p.Name, p.Space
+	if p := r.table.Person(personID); p != nil && !p.Free {
+		return p.Name, p.Space, !r.table.Listens(p)
 	}
-	return "", ""
+	return "", "", false
 }
 
 // changed wakes all clients; a client that is still busy gets one wake-up.
@@ -287,12 +321,6 @@ func (r *Room) issueToken(personID string) string {
 	token := base64.RawURLEncoding.EncodeToString(b)
 	r.tokens[sha256.Sum256([]byte(token))] = personID
 	return token
-}
-
-func newID() string {
-	b := make([]byte, 9)
-	rand.Read(b)
-	return base64.RawURLEncoding.EncodeToString(b)
 }
 
 func newCode() string {

@@ -133,8 +133,22 @@ func TestRoomFlow(t *testing.T) {
 	if first.Content == nil || len(first.Kinds) == 0 || first.State.You.Leads {
 		t.Fatal("the first state must include the games, the roleset and identify the player")
 	}
-	st := l.until(func(m message) bool { return m.State != nil && m.State.People[1].Online })
-	adaID := st.State.Seats[0]
+	adaID := first.State.You.ID
+	l.until(func(m message) bool { return m.State != nil && m.State.People[1].Online })
+	if first.State.Seats[0] != "" {
+		t.Fatal("newcomers watch from the gallery")
+	}
+	type voiceGrant struct {
+		Space, Token string
+		Speaks       bool
+	}
+	var listen voiceGrant
+	voiceURL := srv.URL + "/api/rooms/" + leader.Code + "/voice"
+	if code := post(t, voiceURL, ada.Token, nil, &listen); code != http.StatusOK || listen.Space != "hall" || listen.Speaks {
+		t.Errorf("voice of the gallery in the lobby: %d %+v", code, listen)
+	}
+	a.send(map[string]any{"type": "sit", "seat": 0})
+	l.until(func(m message) bool { return m.State != nil && m.State.Seats[0] == adaID })
 
 	a.send(map[string]any{"type": "start"})
 	if m := a.until(func(m message) bool { return m.Type == "error" }); !strings.HasPrefix(m.Message.Key, "server.table.") {
@@ -148,10 +162,9 @@ func TestRoomFlow(t *testing.T) {
 		t.Error("the player must see the role, and the unchanged roleset must not be resent")
 	}
 
-	var grant struct{ Space, Token string }
-	voiceURL := srv.URL + "/api/rooms/" + leader.Code + "/voice"
-	if code := post(t, voiceURL, ada.Token, nil, &grant); code != http.StatusOK || grant.Space != "chamber-"+adaID {
-		t.Errorf("voice: %d %q", code, grant.Space)
+	var grant voiceGrant
+	if code := post(t, voiceURL, ada.Token, nil, &grant); code != http.StatusOK || grant.Space != "chamber-"+adaID || !grant.Speaks {
+		t.Errorf("voice: %d %+v", code, grant)
 	}
 	claims, _ := base64.RawURLEncoding.DecodeString(strings.Split(grant.Token, ".")[1])
 	if !strings.Contains(string(claims), `"room":"`+leader.Code+`.chamber-`+adaID+`"`) {
@@ -159,6 +172,19 @@ func TestRoomFlow(t *testing.T) {
 	}
 	if code := post(t, voiceURL, "wrong", nil, nil); code != http.StatusUnauthorized {
 		t.Errorf("voice without a valid token: %d", code)
+	}
+
+	// Who comes during a game listens in the hall.
+	var bo session
+	if code := post(t, players, "", nameRequest{"Bo"}, &bo); code != http.StatusCreated {
+		t.Fatalf("join during the game: %d", code)
+	}
+	if code := post(t, voiceURL, bo.Token, nil, &listen); code != http.StatusOK || listen.Space != "hall" || listen.Speaks {
+		t.Errorf("voice of the gallery: %d %+v", code, listen)
+	}
+	claims, _ = base64.RawURLEncoding.DecodeString(strings.Split(listen.Token, ".")[1])
+	if !strings.Contains(string(claims), `"canPublish":false`) {
+		t.Errorf("the gallery must send neither sound nor pictures: %s", claims)
 	}
 }
 
@@ -169,10 +195,12 @@ func TestKickedPlayerIsDisconnected(t *testing.T) {
 	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
 	l, a := dial(t, srv, leader), dial(t, srv, ada)
 	st := a.until(func(m message) bool { return m.State != nil }) // before that, the token is just invalid
-	l.send(map[string]any{"type": "kick", "target": st.State.Seats[0]})
+	l.send(map[string]any{"type": "kick", "target": st.State.You.ID})
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
 	for {
 		var m message
-		if err := wsjson.Read(t.Context(), a.c, &m); err != nil {
+		if err := wsjson.Read(ctx, a.c, &m); err != nil {
 			if websocket.CloseStatus(err) != closeRemoved {
 				t.Errorf("close status: %v", err)
 			}
@@ -257,6 +285,9 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 			adaID = p.ID
 		}
 	}
+
+	lc.send(map[string]any{"type": "sit", "target": adaID, "seat": 0})
+	lc.until(func(m message) bool { return m.State != nil && m.State.Seats[0] == adaID })
 
 	script := json.RawMessage(`["washerwoman","imp"]`)
 	lc.send(map[string]any{"type": "setRoleset", "set": script})

@@ -14,7 +14,8 @@ import (
 const maxSteps = 20000
 
 // New returns a table with players p0, p1, … who are ready to start. p0 is the
-// host. Everybody counts as offline, so that the host can move for them.
+// host. Everybody counts as offline, so that the host can move for them. In the
+// gallery, v watches as a visitor and s as a spectator, who sees everything.
 func New(t *testing.T, kind *table.Kind, players int) *table.Table {
 	t.Helper()
 	tb, err := table.New([]*table.Kind{kind}, "p0", "Person 0", func(string) bool { return false })
@@ -29,6 +30,12 @@ func New(t *testing.T, kind *table.Kind, players int) *table.Table {
 			t.Fatal(err)
 		}
 	}
+	for id, name := range map[string]string{"v": "Visitor", "s": "Spectator"} {
+		if err := tb.Enter(id, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	Must(t, tb, "p0", map[string]any{"type": "letSee", "target": "s", "on": true})
 	return tb
 }
 
@@ -71,12 +78,12 @@ func Sizes(t *testing.T, kind *table.Kind, play func(t *testing.T, players int))
 }
 
 // Play starts a game and moves at random until it has ended. Before each step
-// it checks what everybody sees. In between random people try random commands
-// of the given types, which must never break anything.
+// it checks what everybody sees, also in the gallery. In between random people
+// try random commands of the given types, which must never break anything.
 func Play(t *testing.T, tb *table.Table, types []string, check Check) {
 	t.Helper()
 	Must(t, tb, "p0", map[string]string{"type": "start"})
-	people := tb.Players()
+	people := tb.Everybody()
 	anybody := func() string { return people[rand.IntN(len(people))].ID }
 	for range maxSteps {
 		for _, p := range people {

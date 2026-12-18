@@ -30,7 +30,7 @@ import { Spaces } from './spaces';
         <app-talk-status class="panel" />
         <app-talks />
         @if (spaces()) {
-          <app-spaces [relevant]="relevant()" [confined]="confined()" />
+          <app-spaces [relevant]="relevant()" [confined]="reason()" />
         }
       </app-menu>
     }
@@ -51,6 +51,10 @@ export class RoomsMenu {
   protected readonly icon = LucideDoorOpen;
   private readonly i18n = inject(I18n);
   protected readonly talks = computed(() => this.store.state()?.talks?.length ?? 0);
+  /** Why you have to stay where you are: the gallery always does. */
+  protected readonly reason = computed(() =>
+    this.store.inGallery() ? this.i18n.t('room.roomsMenu.gallery') : this.confined(),
+  );
   private readonly talking = computed(
     () => seesTalks(this.store) || !!this.contacts.partner() || !!this.contacts.invited(),
   );

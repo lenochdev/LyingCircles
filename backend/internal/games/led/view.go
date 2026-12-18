@@ -129,7 +129,8 @@ func publicMarkers(in []Marker) []Marker {
 }
 
 func (g *Game) view(viewer *table.Person) View {
-	leads := g.table.Leads(viewer)
+	// Spectators in the gallery see the same as the leaders.
+	leads := g.table.SeesAll(viewer)
 	stage := g.table.Stage()
 	// asAtDusk hides changes made during the night until the morning.
 	asAtDusk := g.phase == Night && !leads
@@ -253,6 +254,9 @@ func (g *Game) view(viewer *table.Person) View {
 		v.CandidateSet = g.candidateOverride != nil
 		v.Visits = g.visits
 		return v
+	}
+	if g.table.Player(viewer.ID) == nil {
+		return v // a visitor in the gallery
 	}
 	me := g.of(viewer)
 	v.MayVote, v.MayNominate = g.mayVote(me), g.nominateError(me) == nil

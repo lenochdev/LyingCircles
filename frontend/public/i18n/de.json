@@ -82,7 +82,9 @@
         "neighbors": "Schreiben kannst du nur denen, die neben dir sitzen: {names}.",
         "notNow": "Gerade könnt ihr euch nicht schreiben.",
         "inTalk": "Während eines Einzelgesprächs kannst du nicht schreiben.",
-        "busy": "{name} ist in einem Einzelgespräch und bekommt keine Nachrichten."
+        "busy": "{name} ist in einem Einzelgespräch und bekommt keine Nachrichten.",
+        "free": "Hier sitzt gerade niemand.",
+        "galleryHosts": "Zwischen Zuschauerbereich und Kreis schreibt nur die Raum- oder Spielleitung."
       },
       "conversationList": {
         "list": "Unterhaltungen",
@@ -90,6 +92,10 @@
       },
       "dock": {
         "unread": "{count} neu"
+      },
+      "gallery": {
+        "name": "Zuschauerbereich",
+        "readers": "{led, select, true {Alle im Zuschauerbereich und die Spielleitung lesen das.} other {Alle im Zuschauerbereich lesen das.}}"
       },
       "invitations": {
         "list": "Einladungen",
@@ -170,7 +176,9 @@
       "unread": "neue Nachrichten: {count}",
       "you": "du",
       "free": "frei",
-      "sit": ", auf Platz {seat} setzen"
+      "sit": ", auf Platz {seat} setzen",
+      "freeSeat": "freier Platz",
+      "takeOver": ", diesen Platz übernehmen"
     },
     "hostPanel": {
       "start": "Partie beginnen",
@@ -198,11 +206,22 @@
     "people": {
       "label": "Alle am Tisch",
       "invite": "Weitere Personen einladen",
-      "closed": "Gerade kann niemand dazukommen. Im Warteraum geht es wieder.",
       "leaders": "Spielleitung",
       "players": "Mitspielende ({count})",
       "nobody": "Noch ist niemand da.",
-      "neighbor": "sitzt neben dir"
+      "neighbor": "sitzt neben dir",
+      "inviteNote": "Wer dazukommt, schaut zuerst aus dem Zuschauerbereich zu.",
+      "yourSeat": "Dein Platz",
+      "standLobby": "Schau aus dem Zuschauerbereich zu und setz dich später wieder.",
+      "standRunning": "Dann kann jemand aus dem Zuschauerbereich deinen Platz mit deiner Rolle übernehmen.",
+      "stand": "Aufstehen",
+      "gallery": "Zuschauerbereich ({count})",
+      "spectator": "sieht alles",
+      "asking": "möchte alles sehen",
+      "show": "Alles zeigen",
+      "showOne": "{name} alles sehen lassen",
+      "hide": "Wieder verbergen",
+      "hideOne": "{name} nicht mehr alles sehen lassen"
     },
     "results": {
       "votes": "Abstimmungen"
@@ -210,14 +229,16 @@
     "roomPage": {
       "invited": "Du bist in eine Runde eingeladen.",
       "home": "Zur Startseite",
-      "join": "Platz nehmen",
-      "running": "In diesem Raum läuft bereits eine Partie."
+      "join": "Eintreten",
+      "gallery": "Zuerst schaust du aus dem Zuschauerbereich zu. Von dort setzt du dich auf einen freien Platz.",
+      "full": "Dieser Raum ist voll."
     },
     "roomsMenu": {
       "rooms": "Räume",
       "both": "Räume und Einzelgespräche",
       "talks": "Einzelgespräche",
-      "running": "{count, plural, one {ein laufendes Einzelgespräch} other {# laufende Einzelgespräche}}"
+      "running": "{count, plural, one {ein laufendes Einzelgespräch} other {# laufende Einzelgespräche}}",
+      "gallery": "Vom Zuschauerbereich aus bleibst du dort, wo sich alle treffen."
     },
     "sameView": {
       "text": "Gleiche Ansicht für alle",
@@ -265,7 +286,9 @@
       "off": "aus",
       "connectingStatus": "wird verbunden",
       "micOn": "Mikrofon an",
-      "muted": "stummgeschaltet"
+      "muted": "stummgeschaltet",
+      "listening": "Du hörst und siehst die anderen. Solange du aus dem Zuschauerbereich zuschaust, hört und sieht dich niemand.",
+      "listeningStatus": "hört zu"
     },
     "lobby": {
       "gamePicker": {
@@ -298,6 +321,39 @@
         "remove": "Entfernen",
         "empty": "frei"
       }
+    },
+    "gallery": {
+      "title": "Zuschauerbereich",
+      "you": "Du schaust aus dem Zuschauerbereich zu.",
+      "lobbyFree": "Klicke im Kreis auf einen freien Platz, um mitzuspielen.",
+      "lobbyFull": "Alle Plätze sind besetzt. Die Raumleitung kann weitere dazustellen.",
+      "takeOver": "Ein Platz ist frei geworden. Klicke ihn im Kreis an, um ihn mit allem zu übernehmen, was dazugehört.",
+      "join": "Du kannst noch in die Partie einsteigen.",
+      "joinButton": "In die Partie einsteigen",
+      "wait": "Sobald ein Platz frei wird, kannst du dich setzen.",
+      "listening": "Du hörst und siehst den Kreis, aber dort hört und sieht dich niemand.",
+      "ended": "Die Partie ist vorbei. Zurück im Warteraum kannst du dich setzen.",
+      "seesAll": "Du siehst alles und kannst dich deshalb nicht setzen, solange die Partie läuft.",
+      "seesAllLobby": "Du siehst alles. Wenn du dich setzt, endet das.",
+      "ask": "Darum bitten, alles zu sehen",
+      "askNote": "Du kannst darum bitten, alle Rollen und Geheimnisse zu sehen. Dann kannst du dich während einer Partie nicht setzen.",
+      "asking": "Du hast darum gebeten, alles zu sehen.",
+      "withdraw": "Zurückziehen",
+      "requests": "Wünsche aus dem Zuschauerbereich",
+      "requestsNote": "Zuschauende sehen alle Rollen und Geheimnisse, können sich aber während einer Partie nicht setzen.",
+      "wants": "{name} möchte alles sehen.",
+      "allow": "Erlauben",
+      "allowOne": "{name} alles sehen lassen",
+      "decline": "Ablehnen",
+      "declineOne": "{name} nicht alles sehen lassen"
+    },
+    "voicePrompt": {
+      "title": "Sprachchat",
+      "speak": "Tritt dem Sprachchat bei, um mit allen hier zu sprechen.",
+      "listen": "Hör und schau dem Kreis zu. Dort hört und sieht dich niemand.",
+      "join": "Beitreten",
+      "listenNow": "Zuhören",
+      "later": "Später"
     }
   },
   "games": {
@@ -1096,9 +1152,15 @@
       "connected": "Diese Person ist verbunden und kann selbst spielen.",
       "doorLocked": "Die Tür ist verschlossen.",
       "full": "Alle Plätze sind besetzt. Die Leitung kann weitere dazustellen.",
+      "galleryFull": "Der Raum ist voll.",
+      "galleryNoTalks": "Im Zuschauerbereich gibt es keine Einzelgespräche.",
+      "galleryOnly": "Das geht nur im Zuschauerbereich.",
+      "galleryStays": "Vom Zuschauerbereich aus kannst du in keinen anderen Raum gehen.",
+      "galleryWritesHosts": "Zwischen Zuschauerbereich und Kreis schreibt nur die Raum- oder Spielleitung.",
       "hostOnly": "Das darf nur die Raumleitung.",
       "leaderChatClosed": "Du kannst der Spielleitung gerade nicht schreiben.",
       "leaderOnly": "Das darf nur die Spielleitung.",
+      "leadersStand": "Die Spielleitung sitzt nicht im Kreis.",
       "lockInside": "Das Schloss lässt sich nur von innen bedienen.",
       "lockedByLeader": "Dieses Schloss hat die Spielleitung verriegelt.",
       "messageLength": "Nachrichten dürfen 1 bis {max} Zeichen lang sein.",
@@ -1126,6 +1188,7 @@
       "privateTalk": "Einzelgespräch",
       "running": "Die Partie läuft bereits.",
       "seatTaken": "Dieser Platz ist schon besetzt.",
+      "spectatorSits": "Du siehst alles und kannst dich deshalb nicht setzen, solange die Partie läuft.",
       "talkPrivate": "Dieses Einzelgespräch ist privat.",
       "talksNotNow": "Einzelgespräche sind gerade nicht möglich.",
       "talksOff": "Einzelgespräche sind in diesem Spiel deaktiviert.",

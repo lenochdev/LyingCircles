@@ -624,3 +624,35 @@ func TestBilingual(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestTheGallerySeesWhatIsPublicOrWhatTheLeadersSee(t *testing.T) {
+	g := newGame(t) // first night
+	for id, name := range map[string]string{"v": "Visitor", "s": "Spectator"} {
+		if err := g.Enter(id, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fails(t, g, "v", Command{Type: "nominate", Target: "p1"})
+	must(t, g, "L", Command{Type: "letSee", Target: "s", On: true})
+
+	visitor, spectator := g.ViewFor("v"), g.ViewFor("s")
+	if visitor.You.Leads || spectator.You.Leads || !spectator.You.SeesAll || visitor.You.SeesAll {
+		t.Fatal("nobody in the gallery leads, only the spectator sees everything")
+	}
+	if g.state["v"] != nil || visitor.Game.MayVote || visitor.Game.Role != "" {
+		t.Errorf("a visitor does not play: %s", visitor.json())
+	}
+	for id, p := range visitor.Game.Players {
+		if p.Role != "" || p.Side != "" {
+			t.Errorf("the visitor knows the role of %s: %s", id, visitor.json())
+		}
+	}
+	for id, p := range spectator.Game.Players {
+		if p.Role == "" {
+			t.Errorf("the spectator does not know the role of %s", id)
+		}
+	}
+	if visitor.spaceOf("p1") != "" || spectator.spaceOf("p1") != table.ChamberPrefix+"p1" {
+		t.Error("at night only the spectator knows where everybody is")
+	}
+}

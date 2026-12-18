@@ -24,7 +24,7 @@ import { WordspyCommand, WordspyState } from './protocol';
             }
           </div>
         </section>
-      } @else if (state.phase) {
+      } @else if (state.phase && (state.spy || state.word)) {
         <app-secret-card
           [title]="
             (state.spy ? 'games.wordspy.wordCard.role' : 'games.wordspy.wordCard.secret')

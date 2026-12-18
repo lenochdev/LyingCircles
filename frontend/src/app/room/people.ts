@@ -29,12 +29,29 @@ import { Menu } from './menu';
           <h3 id="people-invite" class="mb-2 font-semibold">
             {{ 'room.people.invite' | translate }}
           </h3>
-          @if (joinable()) {
-            <app-invite-link />
-          } @else {
-            <p class="text-muted text-sm text-pretty">{{ 'room.people.closed' | translate }}</p>
-          }
+          <app-invite-link />
+          <p class="text-muted mt-2 text-sm text-pretty">
+            {{ 'room.people.inviteNote' | translate }}
+          </p>
         </section>
+        @if (canStand()) {
+          <section class="panel" aria-labelledby="people-seat">
+            <h3 id="people-seat" class="mb-1 font-semibold">
+              {{ 'room.people.yourSeat' | translate }}
+            </h3>
+            <p class="text-muted text-sm text-pretty">
+              {{
+                (store.state()?.stage === 'running'
+                  ? 'room.people.standRunning'
+                  : 'room.people.standLobby'
+                ) | translate
+              }}
+            </p>
+            <button type="button" class="btn mt-2 w-full" (click)="stand()">
+              {{ 'room.people.stand' | translate }}
+            </button>
+          </section>
+        }
         @if (store.leaders().length) {
           <section class="panel" aria-labelledby="people-leaders">
             <h3 id="people-leaders" class="mb-2 font-semibold">
@@ -97,6 +114,62 @@ import { Menu } from './menu';
             }
           </ul>
         </section>
+        @if (gallery().length) {
+          <section class="panel" aria-labelledby="people-gallery">
+            <h3 id="people-gallery" class="mb-2 font-semibold">
+              {{ 'room.people.gallery' | translate: { count: gallery().length } }}
+            </h3>
+            <ul class="space-y-3">
+              @for (person of gallery(); track person.id) {
+                <li>
+                  <div class="flex items-center gap-3">
+                    <app-avatar class="w-10 shrink-0 text-sm" [person]="person.person" />
+                    <span class="min-w-0">
+                      <span class="block truncate font-medium">{{ person.name }}</span>
+                      <span class="text-muted block text-sm empty:hidden">{{ person.facts }}</span>
+                    </span>
+                  </div>
+                  @if (store.isHost() && person.id !== you()) {
+                    <div class="mt-1 flex flex-wrap gap-2 pl-13">
+                      <button
+                        type="button"
+                        class="btn btn-quiet min-h-8 py-1 text-sm"
+                        [attr.aria-label]="
+                          (person.person.spectator ? 'room.people.hideOne' : 'room.people.showOne')
+                            | translate: { name: person.name }
+                        "
+                        (click)="
+                          store.send({
+                            type: 'letSee',
+                            target: person.id,
+                            on: !person.person.spectator,
+                          })
+                        "
+                      >
+                        {{
+                          (person.person.spectator ? 'room.people.hide' : 'room.people.show')
+                            | translate
+                        }}
+                      </button>
+                      @if (store.state()?.stage === 'lobby') {
+                        <button
+                          type="button"
+                          class="btn btn-quiet min-h-8 py-1 text-sm"
+                          [attr.aria-label]="
+                            'room.lobby.seats.removeOne' | translate: { name: person.name }
+                          "
+                          (click)="store.send({ type: 'kick', target: person.id })"
+                        >
+                          {{ 'room.lobby.seats.remove' | translate }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
       }
     </app-menu>
   `,
@@ -113,11 +186,24 @@ export class People {
 
   protected readonly icon = LucideUsers;
   private readonly i18n = inject(I18n);
-  /** Older servers do not say so during a game. */
-  protected readonly joinable = computed(() => {
-    const state = this.store.state();
-    return state?.stage === 'lobby' || state?.joinable;
+  protected readonly you = computed(() => this.store.state()?.you.id);
+  /** Players leave their seat in the lobby, or to somebody else during a game. */
+  protected readonly canStand = computed(() => {
+    const stage = this.store.state()?.stage;
+    const seated = !this.store.inGallery() && !this.store.isLeader();
+    return seated && (stage === 'lobby' || stage === 'running');
   });
+  protected readonly gallery = computed(() =>
+    this.store.gallery().map((person) => {
+      const facts = [
+        person.spectator ? this.i18n.t('room.people.spectator') : '',
+        person.asking ? this.i18n.t('room.people.asking') : '',
+        person.online ? '' : this.i18n.t('room.circle.offline'),
+        person.id === this.you() ? this.i18n.t('room.circle.you') : '',
+      ];
+      return { id: person.id, name: person.name, person, facts: facts.filter(Boolean).join(', ') };
+    }),
+  );
 
   protected readonly players = computed(() => {
     const neighbors = new Set(this.store.state()?.neighbors);
@@ -145,6 +231,11 @@ export class People {
 
   protected pick(id: string): void {
     this.selected.set(id);
+    this.menu().close();
+  }
+
+  protected stand(): void {
+    this.store.send({ type: 'stand' });
     this.menu().close();
   }
 }

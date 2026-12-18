@@ -22,9 +22,22 @@ func secrets(t *testing.T, tb *table.Table, g *Game) gametest.Check {
 	return func(p *table.Person, view table.View, raw string) {
 		v := view.Game.(View)
 		me := g.player(p.ID)
-		if tb.Stage() == table.Ended {
-			if len(v.Cards) != len(g.players) || v.Winner == "" {
-				t.Fatalf("the end must reveal everything: %s", raw)
+		if tb.Stage() == table.Ended || tb.SeesAll(p) {
+			if len(v.Cards) != len(g.players) || tb.Stage() == table.Ended && v.Winner == "" {
+				t.Fatalf("the end and spectators must reveal everything: %s", raw)
+			}
+			return
+		}
+		if me == nil {
+			for _, role := range []Role{Courier, Igniter, Stowaway} {
+				if v.Card != nil || len(v.Cards) > 0 || len(v.Votes) > 0 || strings.Contains(raw, `"`+string(role)+`"`) {
+					t.Fatalf("the visitor %s sees too much: %s", p.ID, raw)
+				}
+			}
+			for _, o := range view.People {
+				if o.Space != "" && o.Space != p.Space {
+					t.Fatalf("the visitor %s knows the compartment of %s: %s", p.ID, o.ID, raw)
+				}
 			}
 			return
 		}
@@ -46,6 +59,12 @@ func secrets(t *testing.T, tb *table.Table, g *Game) gametest.Check {
 			t.Fatalf("carriages have %v people", sizes)
 		}
 		for _, o := range view.People {
+			if g.player(o.ID) == nil {
+				if o.Space != "" && o.Space != p.Space {
+					t.Fatalf("%s knows where %s in the gallery is: %s", me.ID, o.ID, raw)
+				}
+				continue
+			}
 			if o.Space != "" && g.player(o.ID).car != me.car {
 				t.Fatalf("%s knows the compartment of %s: %s", me.ID, o.ID, raw)
 			}

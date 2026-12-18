@@ -22,9 +22,16 @@ func secrets(t *testing.T, tb *table.Table, g *Game) gametest.Check {
 	return func(p *table.Person, view table.View, raw string) {
 		v := view.Game.(View)
 		me := g.player(p.ID)
-		if tb.Stage() == table.Ended {
+		if tb.Stage() == table.Ended || tb.SeesAll(p) {
 			if v.Word != g.word || len(v.AllSpies) != v.Spies {
-				t.Fatalf("the end must reveal everything: %s", raw)
+				t.Fatalf("the end and spectators must reveal everything: %s", raw)
+			}
+			return
+		}
+		if me == nil {
+			// Visitors may take over a seat, even that of a spy.
+			if v.Spy || strings.Contains(raw, g.word.En) || v.AllSpies != nil || v.Options != nil || v.Vote != "" {
+				t.Fatalf("the visitor %s sees too much: %s", p.ID, raw)
 			}
 			return
 		}

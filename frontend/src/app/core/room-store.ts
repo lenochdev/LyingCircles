@@ -29,12 +29,24 @@ export class RoomStore implements OnDestroy {
   readonly isHost = computed(() => this.state()?.you.host ?? false);
   /** Leading means to know everything and not to play. */
   readonly isLeader = computed(() => this.state()?.you.leads ?? false);
+  /** Whether you watch without a seat. */
+  readonly inGallery = computed(() => this.state()?.you.gallery ?? false);
+  /** Whether you know everything, as leaders and spectators do. */
+  readonly seesAll = computed(() => this.state()?.you.seesAll ?? false);
   readonly hosts = computed(() => (this.state()?.people ?? []).filter((p) => p.host));
   readonly leaders = computed(() => (this.kind()?.led ? this.hosts() : []));
   /** All seats in their order. Empty ones only exist in the lobby. */
   readonly seats = computed(() => (this.state()?.seats ?? []).map((id) => this.people().get(id)));
   /** In the order they sit. */
   readonly players = computed(() => this.seats().filter((person) => person !== undefined));
+  /** Those who watch without a seat, in the order they came. */
+  readonly gallery = computed(() => {
+    const seated = new Set(this.state()?.seats);
+    const leaders = new Set(this.leaders().map((p) => p.id));
+    return (this.state()?.people ?? []).filter((p) => !seated.has(p.id) && !leaders.has(p.id));
+  });
+  /** Seats left during the game, which somebody from the gallery can take over. */
+  readonly freeSeats = computed(() => this.players().filter((p) => p.free));
   readonly me = computed(() => this.person(this.state()?.you.id));
   /** Whether the game is in a phase called night, whatever its engine. */
   readonly night = computed(

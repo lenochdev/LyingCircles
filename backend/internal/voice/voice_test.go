@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestEnforceRemovesPeopleWhoLeft(t *testing.T) {
+func TestEnforceRemovesPeopleWhoLeftOrMayNotSpeak(t *testing.T) {
 	var removed []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ey") {
@@ -26,7 +26,10 @@ func TestEnforceRemovesPeopleWhoLeft(t *testing.T) {
 			case "abc.library":
 				w.Write([]byte(`{"participants":[{"identity":"ada"},{"identity":"bob"}]}`))
 			case "abc.hall":
-				w.Write([]byte(`{"participants":[{"identity":"cem"}]}`))
+				w.Write([]byte(`{"participants":[{"identity":"cem","permission":{"can_publish":true}},` +
+					`{"identity":"dan","permission":{"can_publish":true}},` +
+					`{"identity":"eve","permission":{"can_subscribe":true}},` +
+					`{"identity":"fay","permission":{"canPublish":true}}]}`))
 			default:
 				w.WriteHeader(http.StatusNotFound)
 			}
@@ -41,15 +44,18 @@ func TestEnforceRemovesPeopleWhoLeft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	where := map[string]string{"ada": "library", "bob": "hall", "cem": "hall"}
-	err = s.Enforce(t.Context(), func(room, identity string) bool {
+	where := map[string]string{"ada": "library", "bob": "hall", "cem": "hall", "dan": "hall", "eve": "hall", "fay": "hall"}
+	// The gallery only listens.
+	listens := map[string]bool{"dan": true, "eve": true, "fay": true}
+	err = s.Enforce(t.Context(), func(room, identity string) (bool, bool) {
 		_, space, _ := SplitRoomName(room)
-		return where[identity] == space
+		return where[identity] == space, !listens[identity]
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(removed, []string{"abc.library/bob"}) {
+	slices.Sort(removed)
+	if !slices.Equal(removed, []string{"abc.hall/dan", "abc.hall/fay", "abc.library/bob"}) {
 		t.Errorf("removed %v", removed)
 	}
 }

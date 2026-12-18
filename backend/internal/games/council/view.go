@@ -46,10 +46,13 @@ func (g *Game) View(viewer *table.Person) any {
 		return View{}
 	}
 	me := g.player(viewer.ID)
+	if me == nil {
+		me = &player{} // somebody in the gallery, who has no role
+	}
 	powers := powersFor(len(g.players))
 	v := View{
 		Phase: g.phase, Light: g.light, Fog: g.fog, Powers: powers[:], Failed: g.failed, Pile: len(g.pile),
-		Role: me.role, Known: g.known(me, stage == table.Ended), Checked: me.knows,
+		Role: me.role, Known: g.known(me, stage == table.Ended || g.table.SeesAll(viewer)), Checked: me.knows,
 		Turns: g.turns, Winner: g.winner, Reason: g.reason,
 	}
 	for _, p := range g.players {

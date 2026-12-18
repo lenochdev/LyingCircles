@@ -9,22 +9,25 @@ import (
 
 // View is the table as one person may see it.
 type View struct {
-	You         You          `json:"you"`
-	Stage       Stage        `json:"stage"`
-	Kind        string       `json:"kind"`
-	Comm        Comm         `json:"comm"`
-	Allowed     Allowed      `json:"allowed"`
-	Neighbors   []string     `json:"neighbors,omitempty"`
-	Chats       []ChatThread `json:"chats,omitempty"`
-	TalkInvites []TalkInvite `json:"talkInvites,omitempty"`
-	Talks       []TalkView   `json:"talks,omitempty"`
-	People      []PersonView `json:"people"`
+	You       You          `json:"you"`
+	Stage     Stage        `json:"stage"`
+	Kind      string       `json:"kind"`
+	Comm      Comm         `json:"comm"`
+	Allowed   Allowed      `json:"allowed"`
+	Neighbors []string     `json:"neighbors,omitempty"`
+	Chats     []ChatThread `json:"chats,omitempty"`
+	// Gallery are the messages between the gallery and the leaders, for them.
+	Gallery     []ChatMessage `json:"gallery,omitempty"`
+	TalkInvites []TalkInvite  `json:"talkInvites,omitempty"`
+	Talks       []TalkView    `json:"talks,omitempty"`
+	People      []PersonView  `json:"people"`
 	// Seats are the ids of the players in the order they sit. In the lobby there
 	// are also empty seats, which have an empty id.
 	Seats []string `json:"seats"`
 	// SameView means that nobody turns the circle to their own seat.
 	SameView bool `json:"sameView,omitempty"`
-	// Joinable means that the invitation link works right now.
+	// Joinable means that people from the gallery can join the game now: in the
+	// lobby, or on a new seat while the game is running.
 	Joinable bool        `json:"joinable,omitempty"`
 	Spaces   []SpaceView `json:"spaces"`
 	// Waiting are the ids of the players the game is waiting for.
@@ -37,6 +40,13 @@ type You struct {
 	Host  bool   `json:"host"`
 	Leads bool   `json:"leads"`
 	Space string `json:"space"`
+	// Gallery is set while you watch without a seat.
+	Gallery bool `json:"gallery,omitempty"`
+	// SeesAll is set if you may know everything, as leaders and spectators do.
+	SeesAll bool `json:"seesAll,omitempty"`
+	// Listens is set if you can hear and see the first space but not send
+	// sound or pictures to it.
+	Listens bool `json:"listens,omitempty"`
 }
 
 type PersonView struct {
@@ -47,6 +57,13 @@ type PersonView struct {
 	// Space is empty if the viewer must not know where the person is.
 	Space     string `json:"space,omitempty"`
 	Character string `json:"character,omitempty"`
+	// Free seats wait for somebody from the gallery to take them over.
+	Free bool `json:"free,omitempty"`
+	// Spectators watch from the gallery and see everything.
+	Spectator bool `json:"spectator,omitempty"`
+	// Asking is set for somebody who wants to see everything, for the hosts
+	// and the person.
+	Asking bool `json:"asking,omitempty"`
 }
 
 type SpaceView struct {
@@ -62,8 +79,12 @@ type SpaceView struct {
 func (t *Table) ViewFor(id string) View {
 	viewer := t.Person(id)
 	leads := t.Leads(viewer)
+	sees := t.SeesAll(viewer)
 	v := View{
-		You:       You{ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space},
+		You: You{
+			ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space,
+			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
+		},
 		Stage:     t.stage,
 		Kind:      t.kind.ID,
 		Comm:      t.comm,
@@ -75,8 +96,12 @@ func (t *Table) ViewFor(id string) View {
 		Game:      t.game.View(viewer),
 	}
 	for _, p := range t.people {
-		pv := PersonView{ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character}
-		if leads || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
+		pv := PersonView{
+			ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character,
+			Free: p.Free, Spectator: p.Spectator && t.InGallery(p),
+			Asking: p.Asking && (viewer.Host || viewer == p),
+		}
+		if sees || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
 			// The space of a talk tells who is in it, also if a leader has come along.
 			if tk := t.talkBySpace(p.Space); tk == nil || t.seesTalk(viewer, tk) {
 				pv.Space = p.Space
@@ -88,7 +113,7 @@ func (t *Table) ViewFor(id string) View {
 		v.Waiting = t.game.Waiting()
 	}
 	past := t.frozen
-	if leads {
+	if sees {
 		past = nil
 	}
 	seats := t.seats
@@ -103,7 +128,7 @@ func (t *Table) ViewFor(id string) View {
 		}
 	}
 	for _, s := range t.spaces {
-		if s.Hidden && !leads && viewer.Space != s.ID {
+		if s.Hidden && !sees && viewer.Space != s.ID {
 			continue
 		}
 		sv := SpaceView{ID: s.ID, Name: s.Name, Open: s.Open || s.Hidden, Locked: s.locked}
@@ -156,6 +181,10 @@ func (t *Table) ViewFor(id string) View {
 		if len(messages) > 0 {
 			v.Chats = append(v.Chats, ChatThread{Peers: pair, Messages: messages})
 		}
+	}
+
+	if leads || t.InGallery(viewer) {
+		v.Gallery = t.gallery
 	}
 
 	return v

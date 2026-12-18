@@ -40,7 +40,11 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   const unread = unreadFrom(person, info, contacts);
   return [
     first,
-    person.online ? '' : i18n.t('room.circle.offline'),
+    person.free
+      ? i18n.t('room.circle.freeSeat')
+      : person.online
+        ? ''
+        : i18n.t('room.circle.offline'),
     ...rest,
     contacts.isBusy(person.id) ? i18n.t('room.circle.talking') : '',
     unread ? i18n.t('room.circle.unread', { count: unread }) : '',
@@ -89,14 +93,16 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                 <button
                   type="button"
                   class="flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
-                  [attr.aria-pressed]="selected() === person.id"
-                  (click)="toggle(person)"
+                  [class.group]="seat.takeable"
+                  [attr.aria-pressed]="seat.takeable ? null : selected() === person.id"
+                  (click)="seat.takeable ? takeOver(person) : toggle(person)"
                 >
                   <span class="relative w-(--picture)">
                     <app-avatar
                       class="outline-ink w-full text-base @lg:text-3xl"
                       [class.outline-2]="selected() === person.id"
                       [class.outline-offset-4]="selected() === person.id"
+                      [class.opacity-60]="person.free"
                       [person]="person"
                       [lit]="seat.lit"
                     />
@@ -130,6 +136,16 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                     [class]="$index === own() ? 'bg-ink text-night' : 'bg-night'"
                     class="relative -mt-1 max-w-full truncate rounded px-1 font-medium @lg:-mt-2.5"
                     >{{ person.name }}</span><span class="sr-only">, {{ seat.status }}</span>
+                  @if (person.free) {
+                    <span
+                      class="bg-night text-lamp max-w-full truncate rounded px-1 group-hover:underline"
+                      aria-hidden="true"
+                      >{{ 'room.circle.free' | translate }}</span
+                    >
+                  }
+                  @if (seat.takeable) {
+                    <span class="sr-only">{{ 'room.circle.takeOver' | translate }}</span>
+                  }
                   @if (seat.label) {
                     <span
                       class="bg-night max-w-full truncate rounded px-1"
@@ -148,7 +164,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                 <button
                   type="button"
                   class="text-muted enabled:hover:text-ink group flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
-                  [disabled]="store.isLeader()"
+                  [disabled]="!canSit()"
                   (click)="sit($index)"
                 >
                   <span
@@ -157,7 +173,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                   <span class="bg-night relative -mt-1 rounded px-1 @lg:-mt-2.5">{{
                     'room.circle.free' | translate
                   }}</span>
-                  @if (!store.isLeader()) {
+                  @if (canSit()) {
                     <span class="sr-only">{{
                       'room.circle.sit' | translate: { seat: $index + 1 }
                     }}</span>
@@ -191,6 +207,13 @@ export class Circle {
   /** As large as possible, but as far from the left as --beside from the right, see board.ts. */
   protected readonly circle = 'min(100cqw - 2 * var(--beside, 0px), 64rem, 100dvh - 2rem)';
   protected readonly size = computed(() => seatSize(this.store.seats().length));
+  /** Empty seats only exist in the lobby, where everybody but the leaders can take one. */
+  protected readonly canSit = computed(() => !this.store.isLeader());
+  /** Free seats are for those in the gallery who do not know everything. */
+  private readonly canTakeOver = computed(
+    () =>
+      this.store.inGallery() && !this.store.seesAll() && this.store.state()?.stage === 'running',
+  );
   protected readonly own = computed(() =>
     this.store.seats().findIndex((p) => p && p.id === this.store.state()?.you.id),
   );
@@ -206,7 +229,8 @@ export class Circle {
       const words = describe(person, info, this.contacts, this.i18n);
       const you = i === this.own() ? [this.i18n.t('room.circle.you')] : [];
       const status = [...words, ...you].join(', ');
-      return { ...directions[i], person, ...info, unread, talking, status };
+      const takeable = !!person.free && this.canTakeOver();
+      return { ...directions[i], person, ...info, unread, talking, status, takeable };
     });
   });
   /** The empty seat you are about to take. */
@@ -230,5 +254,11 @@ export class Circle {
     if (!you) return;
     this.wanted = seat;
     this.store.send({ type: 'sit', target: you, seat });
+  }
+
+  /** Sits down on a seat that somebody has left during the game. */
+  protected takeOver(person: Person): void {
+    this.wanted = this.store.seats().indexOf(person);
+    this.store.send({ type: 'takeOver', target: person.id });
   }
 }

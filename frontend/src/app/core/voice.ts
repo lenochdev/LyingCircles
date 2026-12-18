@@ -10,6 +10,19 @@ export type VoiceStatus = 'off' | 'connecting' | 'on';
 
 const RETRY_MS = 1500;
 const MAX_ATTEMPTS = 4;
+/** Set while somebody has turned voice off themselves, so that it stays off. */
+const OFF_KEY = 'lying-circles:voice-off';
+
+/** Where somebody is heard, as who, and whether others hear them there. */
+export interface Place {
+  space: string;
+  id: string;
+  speaks: boolean;
+}
+
+function placeKey({ space, id, speaks }: Place): string {
+  return `${space} ${id} ${speaks}`;
+}
 
 /**
  * Keeps the voice connection in the space the person is in. Each space is a
@@ -23,13 +36,18 @@ export class Voice implements OnDestroy {
   readonly cameraOn = signal(false);
   readonly speaking = signal<ReadonlySet<string>>(new Set());
   readonly videos = signal<ReadonlyMap<string, VideoTrack>>(new Map());
+  /** Whether you only hear and see the others, as the gallery does. */
+  readonly listening = signal(false);
+  /** Whether the person has turned voice off themselves, so that it stays off. */
+  readonly turnedOff = signal(localStorage.getItem(OFF_KEY) !== null);
 
   private ref?: RoomRef;
   private token = '';
   private enabled = false;
-  private space?: string;
+  private place?: Place;
   private room?: Room;
-  private roomSpace?: string;
+  /** The place of the room, see placeKey. */
+  private joined?: string;
   /** Holds the audio elements of the current room and is dropped with it. */
   private speakers?: HTMLElement;
   private busy = false;
@@ -44,6 +62,8 @@ export class Voice implements OnDestroy {
   enable(): Promise<void> {
     this.enabled = true;
     this.problem.set(null);
+    this.turnedOff.set(false);
+    localStorage.removeItem(OFF_KEY);
     return this.sync();
   }
 
@@ -52,8 +72,32 @@ export class Voice implements OnDestroy {
     return this.sync();
   }
 
-  follow(space: string | undefined): void {
-    this.space = space;
+  /** Turns voice off until it is turned on again, also in other rooms. */
+  leaveForGood(): Promise<void> {
+    this.turnedOff.set(true);
+    localStorage.setItem(OFF_KEY, '1');
+    return this.disable();
+  }
+
+  /**
+   * Turns voice on if the browser lets it play sound and, for speaking, use
+   * the microphone without asking. Otherwise the person has to click.
+   */
+  async enableIfAllowed(speaks: boolean): Promise<boolean> {
+    if (this.enabled || this.turnedOff() || !navigator.userActivation?.hasBeenActive) return false;
+    if (speaks) {
+      const state = await navigator.permissions
+        ?.query({ name: 'microphone' as PermissionName })
+        .then((status) => status.state)
+        .catch(() => 'prompt');
+      if (state !== 'granted') return false;
+    }
+    await this.enable();
+    return true;
+  }
+
+  follow(place: Place | undefined): void {
+    this.place = place;
     void this.sync();
   }
 
@@ -72,7 +116,7 @@ export class Voice implements OnDestroy {
   }
 
   private goal(): string | undefined {
-    return this.enabled ? this.space : undefined;
+    return this.enabled && this.place ? placeKey(this.place) : undefined;
   }
 
   private async sync(): Promise<void> {
@@ -81,7 +125,7 @@ export class Voice implements OnDestroy {
     clearTimeout(this.retry);
     let attempts = 0;
     try {
-      while (this.goal() !== this.roomSpace) {
+      while (this.goal() !== this.joined) {
         const goal = this.goal();
         await this.leave();
         if (goal === undefined) continue;
@@ -96,7 +140,7 @@ export class Voice implements OnDestroy {
           continue;
         }
         // The server was ahead of us; the matching state is on its way.
-        if (this.roomSpace !== goal) break;
+        if (this.joined !== goal) break;
       }
     } catch (error) {
       this.enabled = false;
@@ -110,9 +154,10 @@ export class Voice implements OnDestroy {
 
   private async join(): Promise<void> {
     const ref = this.ref;
-    if (!ref) return;
+    const id = this.place?.id;
+    if (!ref || !id) return;
     this.status.set('connecting');
-    const grant = await request<{ space: string; token: string }>(
+    const grant = await request<{ space: string; speaks: boolean; token: string }>(
       `${roomUrl(ref)}/voice`,
       {},
       this.token,
@@ -181,7 +226,8 @@ export class Voice implements OnDestroy {
       throw new TextError({ key: 'core.voice.unreachable' });
     }
     this.room = room;
-    this.roomSpace = grant.space;
+    this.joined = placeKey({ space: grant.space, id, speaks: grant.speaks });
+    this.listening.set(!grant.speaks);
     // Devices take a moment to open. Nobody has to wait for them, least of all
     // somebody who is moved on in the meantime.
     void this.applyMic();
@@ -196,7 +242,8 @@ export class Voice implements OnDestroy {
 
   private clear(): void {
     this.room = undefined;
-    this.roomSpace = undefined;
+    this.joined = undefined;
+    this.listening.set(false);
     this.speakers?.remove();
     this.speakers = undefined;
     this.speaking.set(new Set());
@@ -217,7 +264,7 @@ export class Voice implements OnDestroy {
     enable: (local: LocalParticipant, on: boolean) => Promise<unknown>,
   ): Promise<void> {
     const room = this.room;
-    if (!room) return;
+    if (!room || this.listening()) return;
     try {
       let on: boolean;
       do {

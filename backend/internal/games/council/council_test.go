@@ -27,8 +27,18 @@ func secrets(t *testing.T, tb *table.Table, g *Game) gametest.Check {
 			t.Fatalf("there are %d decrees", n)
 		}
 		if tb.Stage() == table.Ended {
-			if len(v.Known) != len(g.players)-1 || v.Winner == "" {
+			if len(v.Known) != len(g.players)-1 && me != nil || v.Winner == "" {
 				t.Fatalf("the end must reveal everything: %s", raw)
+			}
+			return
+		}
+		if me == nil {
+			want := 0
+			if tb.SeesAll(p) {
+				want = len(g.players)
+			}
+			if len(v.Known) != want || v.Role != "" || v.Hand != nil || v.Next != nil || v.Vote != nil || v.Checked != nil {
+				t.Fatalf("%s in the gallery sees %s", p.ID, raw)
 			}
 			return
 		}

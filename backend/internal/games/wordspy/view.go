@@ -40,7 +40,7 @@ type View struct {
 	Guess text.Text `json:"guess,omitzero"`
 
 	Winner string `json:"winner,omitempty"`
-	// AllSpies is only known at the end.
+	// AllSpies is only known at the end, and to spectators.
 	AllSpies []string `json:"allSpies,omitempty"`
 }
 
@@ -55,10 +55,11 @@ func (g *Game) View(viewer *table.Person) any {
 	}
 	v.Phase, v.Round, v.Theme = g.phase, g.round, g.theme
 	v.Results, v.Guess, v.Winner = g.results, g.guess, g.winner
+	all := stage == table.Ended || g.table.SeesAll(viewer)
 	for _, p := range g.players {
 		if p.spy {
 			v.Spies++
-			if stage == table.Ended {
+			if all {
 				v.AllSpies = append(v.AllSpies, p.id)
 			}
 		}
@@ -67,10 +68,15 @@ func (g *Game) View(viewer *table.Person) any {
 		}
 	}
 	me := g.player(viewer.ID)
-	v.Spy = me.spy
-	if !me.spy || stage == table.Ended {
+	if me == nil {
+		// Visitors in the gallery learn nothing that a spy would not know, as
+		// they may take over a seat.
+		me = &player{spy: true}
+	}
+	if !me.spy || all {
 		v.Word = g.word
 	}
+	v.Spy = me.spy && me.id != ""
 	switch g.phase {
 	case Hints:
 		v.Turn = g.queue[0].id

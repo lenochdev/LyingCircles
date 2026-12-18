@@ -9,10 +9,11 @@ import {
 } from '@angular/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
-import { Contacts } from './contacts';
+import { Contacts, GALLERY } from './contacts';
 import { ConversationList, Entry } from './conversation-list';
 import { clockTime } from './conversations';
 import { Dock } from './dock';
+import { GalleryChat } from './gallery-chat';
 import { Messages } from './messages';
 import { TalkButton } from './talk-button';
 
@@ -21,11 +22,12 @@ const LEADERS = 'leaders';
 
 /**
  * How players reach each other: those next to them, and whom they select in the
- * circle. The content is the chat with the leaders, if the game has any.
+ * circle. The content is the chat with the leaders, if the game has any. From
+ * the gallery, people write to each other and to the hosts.
  */
 @Component({
   selector: 'app-contact-panel',
-  imports: [ConversationList, Dock, Messages, TalkButton],
+  imports: [ConversationList, Dock, GalleryChat, Messages, TalkButton],
   template: `
     @if (title(); as title) {
       <app-dock [title]="title" [unread]="unread()">
@@ -36,8 +38,10 @@ const LEADERS = 'leaders';
         />
         @if (current() === leaders) {
           <ng-content />
+        } @else if (current() === gallery) {
+          <app-gallery-chat />
         } @else if (person(); as person) {
-          @if (chats()) {
+          @if (chats() || inGallery()) {
             <app-messages
               [conversation]="person.id"
               [partner]="person.name"
@@ -47,7 +51,9 @@ const LEADERS = 'leaders';
               (read)="markRead()"
             />
           }
-          <app-talk-button [person]="person" />
+          @if (!inGallery()) {
+            <app-talk-button [person]="person" />
+          }
         }
         <p class="text-muted text-sm text-pretty">{{ note() }}</p>
       </app-dock>
@@ -67,6 +73,8 @@ export class ContactPanel {
   readonly fromLeaders = input<number>();
 
   protected readonly leaders = LEADERS;
+  protected readonly gallery = GALLERY;
+  protected readonly inGallery = this.store.inGallery;
   private readonly scope = computed(() => this.contacts.comm()?.playerChat ?? 'none');
   private readonly talks = computed(() => (this.contacts.comm()?.privateTalk ?? 'off') !== 'off');
   /** Old messages can still be read when the chat has been turned off. */
@@ -91,9 +99,24 @@ export class ContactPanel {
       ...this.store.players().flatMap(({ id }) => (others.has(id) ? id : [])),
       ...partners,
     ]);
+    if (this.inGallery()) {
+      // From the gallery, the hosts can always be reached.
+      for (const host of this.store.hosts()) {
+        if (host.id !== this.store.state()?.you.id) ids.add(host.id);
+      }
+    }
     const people = [...ids].flatMap((id) => this.store.person(id) ?? []);
     const fromLeaders = this.fromLeaders();
     return [
+      ...(this.inGallery()
+        ? [
+            {
+              id: GALLERY,
+              name: this.i18n.t('room.contact.gallery.name'),
+              unread: this.contacts.galleryUnread(),
+            },
+          ]
+        : []),
       ...(fromLeaders === undefined
         ? []
         : [
@@ -127,7 +150,7 @@ export class ContactPanel {
   );
 
   protected readonly title = computed(() => {
-    if (this.chats() || this.fromLeaders() !== undefined) {
+    if (this.chats() || this.fromLeaders() !== undefined || this.inGallery()) {
       return this.i18n.t('room.contact.contactPanel.chat');
     }
     return this.talks() ? this.i18n.t('room.contact.contactPanel.talks') : '';
@@ -136,6 +159,7 @@ export class ContactPanel {
     const t = (key: string) => this.i18n.t(key);
     const comm = this.contacts.comm();
     const canTalk = this.contacts.allowed()?.privateTalk;
+    if (this.inGallery()) return '';
     if (this.person()) {
       const reads = t(
         comm?.leaderSeesChat
@@ -167,6 +191,9 @@ export class ContactPanel {
   private isReachable(id: string): boolean {
     const state = this.store.state();
     if (!state || id === state.you.id) return false;
+    if (this.inGallery()) {
+      return !!this.store.person(id)?.host || this.contacts.conversation(id) !== undefined;
+    }
     return (
       this.contacts.allowed()?.privateTalk ||
       this.scope() === 'anyone' ||

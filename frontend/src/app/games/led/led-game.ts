@@ -8,6 +8,7 @@ import { CharacterMenu } from '../../room/character-menu';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
+import { GalleryPanel } from '../../room/gallery-panel';
 import { TalkButton } from '../../room/contact/talk-button';
 import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
@@ -45,6 +46,7 @@ import { isCounted, nextSeat } from './votes';
     CommSettings,
     ContactPanel,
     Controls,
+    GalleryPanel,
     DayLog,
     HouseRules,
     LeaderChat,
@@ -89,6 +91,7 @@ import { isCounted, nextSeat } from './votes';
           }
         </app-settings>
       }
+      <app-gallery-panel />
       @if (store.isLeader()) {
         @if (store.state()?.stage !== 'lobby') {
           <app-controls (picked)="selected.set($event)" />
@@ -103,7 +106,7 @@ import { isCounted, nextSeat } from './votes';
         @if (store.state()?.stage !== 'ended') {
           <app-toolbox />
         }
-      } @else {
+      } @else if (!store.inGallery()) {
         <app-question-card />
         <app-role-card />
         <app-notes />
@@ -117,7 +120,7 @@ import { isCounted, nextSeat } from './votes';
         <app-contact-panel
           dock
           [selected]="selected()"
-          [fromLeaders]="led.unread(store.state()?.you?.id ?? '')"
+          [fromLeaders]="store.inGallery() ? undefined : led.unread(store.state()?.you?.id ?? '')"
         >
           <app-thread />
           @for (leader of store.leaders(); track leader.id) {

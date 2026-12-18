@@ -4,6 +4,8 @@
 package table
 
 import (
+	crand "crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"math/rand/v2"
@@ -25,6 +27,8 @@ const (
 const (
 	MaxPeople = 22
 	MaxHosts  = 2
+	// MaxGallery is how many people can watch without a seat.
+	MaxGallery = 20
 
 	// startSeats is how many seats a new room has for those who join.
 	startSeats = 8
@@ -61,6 +65,10 @@ var (
 	ErrNameTaken  = text.Err("server.table.nameTaken")
 	ErrCommand    = text.Err("server.table.unknownCommand")
 	ErrCharacter  = text.Err("server.table.noCharacter")
+	ErrGallery    = text.Err("server.table.galleryOnly")
+	ErrSpectator  = text.Err("server.table.spectatorSits")
+
+	errNoSeat = text.Err("server.table.noSeat")
 )
 
 // Characters are the pictures people show of themselves when their camera is off
@@ -72,6 +80,11 @@ var Characters = []string{
 }
 
 // Person is somebody in the room. Games identify people by ID.
+//
+// People who come in watch from the gallery until they sit down. Whoever stands
+// up during a game leaves a free seat behind: the person stays in the game with
+// their role, and the one who stood up goes on as somebody new in the gallery,
+// see Handover. Whoever sits down there later becomes that person.
 type Person struct {
 	ID, Name string
 	// Host is set for those who run the room. In a led game they lead it and
@@ -81,6 +94,23 @@ type Person struct {
 	Space string
 	// Character is one of Characters, picked at random when the person came.
 	Character string
+	// Free is set for a seat that waits for somebody to take it over.
+	Free bool
+	// Spectator is set for somebody in the gallery whom the hosts let see
+	// everything. They cannot sit down during a game.
+	Spectator bool
+	// Asking is set for somebody in the gallery who wants to see everything.
+	Asking bool
+}
+
+// Handover tells that the person who was From is now To.
+type Handover struct{ From, To string }
+
+// NewID returns a random id for a person.
+func NewID() string {
+	b := make([]byte, 9)
+	crand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
 }
 
 type Table struct {
@@ -94,14 +124,17 @@ type Table struct {
 	seats []*Person
 	// sameView shows the circle to everybody in the same way. Otherwise it is
 	// turned so that people see themselves at the bottom.
-	sameView    bool
-	spaces      []*space // never empty, people gather in the first one
-	frozen      *frozen
-	online      func(id string) bool
-	comm        Comm
-	chats       map[[2]string][]ChatMessage
+	sameView bool
+	spaces   []*space // never empty, people gather in the first one
+	frozen   *frozen
+	online   func(id string) bool
+	comm     Comm
+	chats    map[[2]string][]ChatMessage
+	// gallery are the messages of the people in the gallery and the leaders.
+	gallery     []ChatMessage
 	talkInvites []TalkInvite
 	talks       []*privateTalk
+	handovers   []Handover
 }
 
 // New opens a room with its first host and picks the first kind of game.
@@ -149,41 +182,43 @@ func (t *Table) Stage() Stage { return t.stage }
 
 func (t *Table) Game() Game { return t.game }
 
-// Joinable reports whether a new player may join the room right now.
+// Joinable reports whether people from the gallery may join the game now: in
+// the lobby, or on a new seat if the running game allows that.
 func (t *Table) Joinable() bool {
 	return t.stage == Lobby || t.stage == Running && t.game.CanJoin()
 }
 
-func (t *Table) Join(id, name string) error {
+// Open reports whether there is room in the gallery for somebody new.
+func (t *Table) Open() bool { return len(t.Gallery()) < MaxGallery }
+
+// Enter lets somebody into the gallery.
+func (t *Table) Enter(id, name string) error {
 	name, err := cleanName(name)
 	if err != nil {
 		return err
 	}
-	if t.stage != Lobby && !(t.stage == Running && t.game.CanJoin()) {
-		return ErrRunning
-	}
-	seat := slices.Index(t.seats, nil)
-	if seat < 0 {
-		if t.stage == Running && len(t.seats) < MaxPeople {
-			t.seats = append(t.seats, nil)
-			seat = len(t.seats) - 1
-		} else {
-			return ErrFull
-		}
+	if !t.Open() {
+		return text.Err("server.table.galleryFull")
 	}
 	for _, p := range t.people {
 		if strings.EqualFold(p.Name, name) {
 			return ErrNameTaken
 		}
 	}
-	p := &Person{ID: id, Name: name, Space: t.spaces[0].ID, Character: t.freeCharacter()}
-	t.people = append(t.people, p)
-	t.seats[seat] = p
-	if t.stage == Running {
-		if t.frozen != nil {
-			t.frozen.seats = append(t.frozen.seats, p)
-		}
-		t.game.Joined(p)
+	t.people = append(t.people, &Person{ID: id, Name: name, Space: t.spaces[0].ID, Character: t.freeCharacter()})
+	return nil
+}
+
+// Join lets somebody in who sits down at once on the first free seat, as in
+// tests. During a game that only works if the game allows it.
+func (t *Table) Join(id, name string) error {
+	if err := t.Enter(id, name); err != nil {
+		return err
+	}
+	p := t.Person(id)
+	if err := t.sit(p, -1); err != nil {
+		t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
+		return err
 	}
 	return nil
 }
@@ -229,6 +264,29 @@ func (t *Table) Player(id string) *Person { return find(t.Players(), id) }
 // Leads reports whether a person leads the game and may know everything.
 func (t *Table) Leads(p *Person) bool { return p.Host && t.kind.Led }
 
+// InGallery reports whether somebody watches without a seat. Leaders never do.
+func (t *Table) InGallery(p *Person) bool { return !t.Leads(p) && !slices.Contains(t.seats, p) }
+
+// Gallery are the people who watch, in the order they came.
+func (t *Table) Gallery() []*Person {
+	return slices.DeleteFunc(slices.Clone(t.people), func(p *Person) bool { return !t.InGallery(p) })
+}
+
+// SeesAll reports whether somebody may know everything about the game.
+func (t *Table) SeesAll(p *Person) bool { return t.Leads(p) || p.Spectator && t.InGallery(p) }
+
+// Listens reports whether somebody may hear and see the first space but not
+// send sound or pictures to it, which is how the gallery takes part, visitors
+// and spectators alike. Whoever sits down speaks.
+func (t *Table) Listens(p *Person) bool { return t.InGallery(p) }
+
+// Handovers returns who has become somebody else since the last call.
+func (t *Table) Handovers() []Handover {
+	h := t.handovers
+	t.handovers = nil
+	return h
+}
+
 func find(people []*Person, id string) *Person {
 	for _, p := range people {
 		if p.ID == id {
@@ -267,11 +325,19 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	case "setCharacter":
 		return t.setCharacter(actor, c.Character)
 	case "move":
+		if t.InGallery(actor) {
+			return text.Err("server.table.galleryStays")
+		}
 		return t.Move(actor, c.Space, t.Leads(actor))
 	case "lock":
+		if t.InGallery(actor) {
+			return text.Err("server.table.galleryStays")
+		}
 		return t.lock(actor, c.Space, c.On)
 	case "sendChat":
 		return t.sendChat(actor, c.Target, c.Text)
+	case "sendGallery":
+		return t.sendGallery(actor, c.Text)
 	case "inviteTalk":
 		return t.inviteTalk(actor, c.Target)
 	case "acceptTalk":
@@ -283,10 +349,24 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	case "setComm":
 		run = func() error { return t.setComm(c.Comm) }
 	case "sit":
-		if c.Target == actor.ID {
-			return t.sit(c.Target, c.Seat)
+		if c.Seat < 0 {
+			return errNoSeat
 		}
-		run = func() error { return t.sit(c.Target, c.Seat) }
+		if c.Target == "" || c.Target == actor.ID {
+			return t.sit(actor, c.Seat)
+		}
+		run = func() error { return t.seat(c.Target, c.Seat) }
+	case "stand":
+		if c.Target == "" || c.Target == actor.ID {
+			return t.stand(actor)
+		}
+		run = func() error { return t.send(c.Target) }
+	case "takeOver":
+		return t.takeOver(actor, c.Target)
+	case "askToSee":
+		return t.askToSee(actor, c.On)
+	case "letSee":
+		run = func() error { return t.letSee(c.Target, c.On) }
 	case "setSeats":
 		run = func() error { return t.setSeats(c.Count) }
 	case "setSameView":
@@ -308,6 +388,10 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	case "skip":
 		run = func() error { return t.skip(c.Target) }
 	default:
+		// Only hosts set up games from the gallery, nobody plays from there.
+		if (t.InGallery(actor) || actor.Free) && !(actor.Host && t.stage == Lobby) {
+			return ErrPlayerOnly
+		}
 		return t.game.Apply(actor, raw)
 	}
 	if !actor.Host {
@@ -346,7 +430,9 @@ func (t *Table) kick(target string) error {
 		return ErrPerson
 	}
 	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
-	t.seats[slices.Index(t.seats, p)] = nil
+	if i := slices.Index(t.seats, p); i >= 0 {
+		t.seats[i] = nil
+	}
 	t.cleanupPersonComm(p.ID)
 	t.unlockEmpty()
 	return nil
@@ -427,29 +513,184 @@ func (t *Table) resize(n int) {
 	}
 }
 
-// sit moves somebody to an empty seat, counted like View.Seats.
-func (t *Table) sit(target string, seat int) error {
-	if t.stage != Lobby {
-		return ErrPhase
-	}
-	p := t.Player(target)
+// seat lets a host move somebody to an empty seat in the lobby.
+func (t *Table) seat(target string, seat int) error {
+	p := t.Person(target)
 	if p == nil {
 		return ErrPerson
 	}
+	if t.stage != Lobby {
+		return ErrPhase
+	}
+	return t.sit(p, seat)
+}
+
+// sit moves somebody to an empty seat, counted like View.Seats, or to the first
+// one if seat is negative. Players change their seat in the lobby, and people
+// from the gallery sit down. During a game they get a new seat if the game
+// lets people join; free seats are taken over instead, see takeOver.
+func (t *Table) sit(p *Person, seat int) error {
+	if t.Leads(p) {
+		return text.Err("server.table.leadersStand")
+	}
+	switch t.stage {
+	case Lobby:
+		return t.sitInLobby(p, seat)
+	case Running:
+	default:
+		return ErrPhase
+	}
+	if !t.InGallery(p) {
+		return ErrGallery
+	}
+	if p.Spectator {
+		return ErrSpectator
+	}
+	if !t.game.CanJoin() {
+		return ErrRunning
+	}
+	i := slices.Index(t.seats, nil)
+	if i < 0 {
+		if len(t.seats) >= MaxPeople {
+			return ErrFull
+		}
+		t.seats = append(t.seats, nil)
+		i = len(t.seats) - 1
+	}
+	t.seats[i], p.Asking = p, false
+	if t.frozen != nil {
+		t.frozen.seats = append(t.frozen.seats, p)
+	}
+	t.game.Joined(p)
+	return nil
+}
+
+func (t *Table) sitInLobby(p *Person, seat int) error {
+	empty := -1
 	for i, o := range t.seats {
 		if o != nil && t.Leads(o) {
 			continue
 		}
-		if seat == 0 {
+		if seat < 0 && o == nil || seat == 0 {
 			if o != nil {
 				return text.Err("server.table.seatTaken")
 			}
-			t.seats[slices.Index(t.seats, p)], t.seats[i] = nil, p
-			return nil
+			empty = i
+			break
 		}
 		seat--
 	}
-	return text.Err("server.table.noSeat")
+	if empty < 0 {
+		if seat < 0 {
+			return ErrFull
+		}
+		return errNoSeat
+	}
+	if i := slices.Index(t.seats, p); i >= 0 {
+		t.seats[i] = nil
+	} else {
+		// There is nothing to see in the lobby, so nobody has to forget anything.
+		p.Spectator, p.Asking = false, false
+	}
+	t.seats[empty] = p
+	return nil
+}
+
+// stand takes somebody from the circle to the gallery. During a game the seat
+// stays in the game until somebody takes it over, and the one who stood up
+// goes on as somebody new.
+func (t *Table) stand(p *Person) error {
+	if t.Leads(p) {
+		return text.Err("server.table.leadersStand")
+	}
+	i := slices.Index(t.seats, p)
+	if i < 0 || p.Free {
+		return ErrPerson
+	}
+	switch t.stage {
+	case Lobby:
+		t.seats[i] = nil
+		t.cleanupPersonComm(p.ID)
+		t.Put(p, t.spaces[0].ID)
+		return nil
+	case Running:
+	default:
+		return ErrPhase
+	}
+	watcher := &Person{ID: NewID(), Name: p.Name, Host: p.Host, Space: t.spaces[0].ID, Character: p.Character}
+	t.cleanupPersonComm(p.ID)
+	t.rekey(p.ID, watcher.ID)
+	p.Free, p.Host = true, false
+	t.people = append(t.people, watcher)
+	t.handovers = append(t.handovers, Handover{From: p.ID, To: watcher.ID})
+	return nil
+}
+
+// send lets a host send somebody to the gallery in the lobby.
+func (t *Table) send(target string) error {
+	p := t.Person(target)
+	if p == nil {
+		return ErrPerson
+	}
+	if t.stage != Lobby {
+		return ErrPhase
+	}
+	return t.stand(p)
+}
+
+// takeOver lets somebody from the gallery sit down on a free seat and play on
+// with everything that belongs to it.
+func (t *Table) takeOver(p *Person, target string) error {
+	seat := t.Person(target)
+	if t.stage != Running {
+		return ErrPhase
+	}
+	if !t.InGallery(p) {
+		return ErrGallery
+	}
+	if p.Spectator {
+		return ErrSpectator
+	}
+	if seat == nil || !seat.Free {
+		return text.Err("server.table.seatTaken")
+	}
+	t.cleanupPersonComm(p.ID)
+	t.rekey(p.ID, seat.ID)
+	seat.Name, seat.Host, seat.Character, seat.Free = p.Name, p.Host, p.Character, false
+	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
+	t.handovers = append(t.handovers, Handover{From: p.ID, To: seat.ID})
+	return nil
+}
+
+// askToSee asks the hosts to let somebody in the gallery see everything, or
+// takes that back.
+func (t *Table) askToSee(p *Person, on bool) error {
+	if !t.InGallery(p) {
+		return ErrGallery
+	}
+	p.Asking = on && !p.Spectator
+	return nil
+}
+
+// letSee lets somebody in the gallery see everything, or no longer.
+func (t *Table) letSee(target string, on bool) error {
+	p := t.Person(target)
+	if p == nil || !t.InGallery(p) {
+		return ErrPerson
+	}
+	p.Spectator, p.Asking = on, false
+	return nil
+}
+
+// clearFree empties the seats nobody has taken over, once there is no game.
+func (t *Table) clearFree() {
+	for i, p := range t.seats {
+		if p != nil && p.Free {
+			t.seats[i] = nil
+			t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
+			t.cleanupPersonComm(p.ID)
+		}
+	}
 }
 
 // swapSeats is also possible during a led game, where some roles need it.
@@ -496,6 +737,7 @@ func (t *Table) reset() error {
 		return ErrPhase
 	}
 	t.stage, t.frozen = Lobby, nil
+	t.clearFree()
 	t.clearCommState(true)
 	t.game.Reset()
 	for _, s := range t.spaces {

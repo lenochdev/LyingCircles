@@ -39,12 +39,21 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **Votes:** count around the circle, also with a clock, vote in secret, nominate on somebody's behalf,
   overrule the result or put any question to the vote.
 - **At night:** wake any people together in one room.
-- **Joining during a game:** whoever comes later gets a role from the game master and, if they like,
-  travels. Then everybody knows the role, and the group can exile the person.
+- **Joining during a game:** whoever comes later sits down from the gallery, gets a role from the game
+  master and, if they like, travels. Then everybody knows the role, and the group can exile the person.
 
 **Without a game master:** The server enforces the rules. Whoever opened the room picks the game and
 starts it, but plays along and learns nothing secret. If somebody loses the connection and everybody is
 waiting, the host can let the server make a random move for that person.
+
+**Gallery:** Whoever follows the invitation link watches from the gallery first. Voice connects right
+away, or asks for a click if the browser wants one or a permission. Visitors and spectators hear and see
+everybody, but send neither sound nor pictures. From the gallery people sit down on a free seat. Players
+can stand up during a game: their seat stays in the game, and somebody from the gallery can take it over
+with everything that belongs to it. The gallery has a chat of its own, which the game master reads and
+writes too, and can always write to the hosts. Visitors only see what players see openly. Whoever wants
+to see everything asks the host or game master, who can also take that back. Spectators who see
+everything cannot sit down while a game is running.
 
 **Chat and private talks:** The chat sits at the bottom left and can be folded away. It lists the game
 master and everybody who sits next to you. If you select somebody else in the circle, you can also write

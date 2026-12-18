@@ -23,11 +23,12 @@ import { Backdrop } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
 import { Invitations } from './contact/invitations';
 import { OpenMenu } from './menu';
+import { VoicePrompt } from './voice-prompt';
 
 /** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
-  imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink, TranslatePipe],
+  imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink, TranslatePipe, VoicePrompt],
   providers: [Contacts, OpenMenu, RoomStore, Voice],
   template: `
     <!-- The same picture as behind the circle, see board.ts, until a game shows it there. -->
@@ -49,6 +50,7 @@ import { OpenMenu } from './menu';
     <div
       class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center gap-2 px-4 xl:bottom-4"
     >
+      <app-voice-prompt />
       <app-invitations />
       <div role="status">
         @if (notice(); as notice) {
@@ -85,7 +87,12 @@ export class Table implements OnInit {
     effect(() => {
       const status = this.store.status();
       if (status === 'rejected') this.rejected.emit();
-      this.voice.follow(status === 'removed' ? undefined : this.store.state()?.you.space);
+      const you = this.store.state()?.you;
+      this.voice.follow(
+        status === 'removed' || !you
+          ? undefined
+          : { space: you.space, id: you.id, speaks: !you.listens },
+      );
     });
     effect(() => {
       const engine = this.store.kind()?.engine;

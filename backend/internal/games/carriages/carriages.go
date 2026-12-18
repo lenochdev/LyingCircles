@@ -380,8 +380,10 @@ func (g *Game) dropOffers() {
 }
 
 // Sees is about compartments. Who is in which carriage is known to everybody.
+// The gallery sees nobody's compartment, and nobody sees into the gallery.
 func (g *Game) Sees(viewer, p *table.Person) bool {
-	return g.player(viewer.ID).car == g.player(p.ID).car
+	me, o := g.player(viewer.ID), g.player(p.ID)
+	return me != nil && o != nil && me.car == o.car
 }
 
 // --- changing carriages ---

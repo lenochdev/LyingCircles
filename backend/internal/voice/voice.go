@@ -71,9 +71,9 @@ type grant struct {
 
 // JoinToken lets a person connect to one room. It only has to be valid while
 // connecting; LiveKit refreshes it for connected clients.
-func (s *Server) JoinToken(room, identity, name string) string {
+func (s *Server) JoinToken(room, identity, name string, speaks bool) string {
 	yes, no := true, false
-	return s.sign(identity, name, grant{Room: room, RoomJoin: true, CanPublish: &yes, CanSubscribe: &yes, CanData: &no})
+	return s.sign(identity, name, grant{Room: room, RoomJoin: true, CanPublish: &speaks, CanSubscribe: &yes, CanData: &no})
 }
 
 // sign creates a JWT (HS256).
@@ -116,8 +116,11 @@ func (s *Server) Nudge() {
 	}
 }
 
+// Allowed tells whether somebody may be in a room and speak there.
+type Allowed func(room, identity string) (in, speaks bool)
+
 // Run enforces memberships until ctx ends, on every nudge and periodically.
-func (s *Server) Run(ctx context.Context, allowed func(room, identity string) bool) {
+func (s *Server) Run(ctx context.Context, allowed Allowed) {
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	failing := false
@@ -143,8 +146,9 @@ func (s *Server) Run(ctx context.Context, allowed func(room, identity string) bo
 	}
 }
 
-// Enforce disconnects everybody who is in a room they do not belong to.
-func (s *Server) Enforce(ctx context.Context, allowed func(room, identity string) bool) error {
+// Enforce disconnects everybody who is in a room they do not belong to, or who
+// could speak where they may only listen. Their clients come back as listeners.
+func (s *Server) Enforce(ctx context.Context, allowed Allowed) error {
 	var rooms struct {
 		Rooms []struct {
 			Name string `json:"name"`
@@ -158,7 +162,8 @@ func (s *Server) Enforce(ctx context.Context, allowed func(room, identity string
 		admin := grant{RoomAdmin: true, Room: r.Name}
 		var people struct {
 			Participants []struct {
-				Identity string `json:"identity"`
+				Identity   string     `json:"identity"`
+				Permission permission `json:"permission"`
 			} `json:"participants"`
 		}
 		if err := s.call(ctx, "ListParticipants", admin, map[string]any{"room": r.Name}, &people); err != nil {
@@ -166,7 +171,7 @@ func (s *Server) Enforce(ctx context.Context, allowed func(room, identity string
 			continue
 		}
 		for _, p := range people.Participants {
-			if allowed(r.Name, p.Identity) {
+			if in, speaks := allowed(r.Name, p.Identity); in && (speaks || !p.Permission.publishes()) {
 				continue
 			}
 			err := s.call(ctx, "RemoveParticipant", admin, map[string]any{"room": r.Name, "identity": p.Identity}, nil)
@@ -177,6 +182,15 @@ func (s *Server) Enforce(ctx context.Context, allowed func(room, identity string
 	}
 	return errors.Join(errs...)
 }
+
+// permission is what LiveKit says a participant may do. Depending on its
+// version, the names come as in the protocol or in camel case, and false is left out.
+type permission struct {
+	CanPublish      bool `json:"can_publish"`
+	CanPublishCamel bool `json:"canPublish"`
+}
+
+func (p permission) publishes() bool { return p.CanPublish || p.CanPublishCamel }
 
 // call uses the JSON flavour of LiveKit's Twirp API. A 404 means that the room
 // or participant has gone in the meantime, which is fine here.

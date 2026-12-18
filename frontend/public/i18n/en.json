@@ -82,7 +82,9 @@
         "neighbors": "You can only write to those who sit next to you: {names}.",
         "notNow": "You cannot write to each other right now.",
         "inTalk": "You cannot write during a private talk.",
-        "busy": "{name} is in a private talk and gets no messages."
+        "busy": "{name} is in a private talk and gets no messages.",
+        "free": "Nobody sits here right now.",
+        "galleryHosts": "Between the gallery and the circle, only hosts can write."
       },
       "conversationList": {
         "list": "Conversations",
@@ -90,6 +92,10 @@
       },
       "dock": {
         "unread": "{count} new"
+      },
+      "gallery": {
+        "name": "Gallery",
+        "readers": "{led, select, true {Everybody in the gallery and the game master read this.} other {Everybody in the gallery reads this.}}"
       },
       "invitations": {
         "list": "Invitations",
@@ -170,7 +176,9 @@
       "unread": "new messages: {count}",
       "you": "you",
       "free": "free",
-      "sit": ", take seat {seat}"
+      "sit": ", take seat {seat}",
+      "freeSeat": "free seat",
+      "takeOver": ", take over this seat"
     },
     "hostPanel": {
       "start": "Start the game",
@@ -198,11 +206,22 @@
     "people": {
       "label": "Everybody at the table",
       "invite": "Invite more people",
-      "closed": "Nobody can join right now. It works again in the waiting room.",
       "leaders": "Game master",
       "players": "Players ({count})",
       "nobody": "Nobody is here yet.",
-      "neighbor": "sits next to you"
+      "neighbor": "sits next to you",
+      "inviteNote": "Whoever comes in watches from the gallery first.",
+      "yourSeat": "Your seat",
+      "standLobby": "Watch from the gallery and sit down again later.",
+      "standRunning": "Somebody from the gallery can then take over your seat, with your role.",
+      "stand": "Stand up",
+      "gallery": "Gallery ({count})",
+      "spectator": "sees everything",
+      "asking": "would like to see everything",
+      "show": "Show everything",
+      "showOne": "Let {name} see everything",
+      "hide": "Hide everything",
+      "hideOne": "Let {name} no longer see everything"
     },
     "results": {
       "votes": "Votes"
@@ -210,14 +229,16 @@
     "roomPage": {
       "invited": "You are invited to a group.",
       "home": "To the start page",
-      "join": "Take a seat",
-      "running": "A game is already running in this room."
+      "join": "Come in",
+      "gallery": "First you watch from the gallery. From there you take a free seat.",
+      "full": "This room is full."
     },
     "roomsMenu": {
       "rooms": "Rooms",
       "both": "Rooms and private talks",
       "talks": "Private talks",
-      "running": "{count, plural, one {one private talk going on} other {# private talks going on}}"
+      "running": "{count, plural, one {one private talk going on} other {# private talks going on}}",
+      "gallery": "From the gallery you stay where everybody meets."
     },
     "sameView": {
       "text": "Same view for everybody",
@@ -265,7 +286,9 @@
       "off": "off",
       "connectingStatus": "connecting",
       "micOn": "microphone on",
-      "muted": "muted"
+      "muted": "muted",
+      "listening": "You hear and see the others. As long as you watch from the gallery, nobody hears or sees you.",
+      "listeningStatus": "listening"
     },
     "lobby": {
       "gamePicker": {
@@ -298,6 +321,39 @@
         "remove": "Remove",
         "empty": "free"
       }
+    },
+    "gallery": {
+      "title": "Gallery",
+      "you": "You are watching from the gallery.",
+      "lobbyFree": "Click a free seat in the circle to play along.",
+      "lobbyFull": "All seats are taken. The host can add more.",
+      "takeOver": "A seat has become free. Click it in the circle to take it over, with everything that belongs to it.",
+      "join": "You can still join the game.",
+      "joinButton": "Join the game",
+      "wait": "You can sit down as soon as a seat becomes free.",
+      "listening": "You hear and see the circle, but nobody there hears or sees you.",
+      "ended": "The game is over. Back in the waiting room you can sit down.",
+      "seesAll": "You see everything, so you cannot sit down while the game is running.",
+      "seesAllLobby": "You see everything. If you sit down, that ends.",
+      "ask": "Ask to see everything",
+      "askNote": "You can ask to see all roles and secrets. Then you cannot sit down during a game.",
+      "asking": "You have asked to see everything.",
+      "withdraw": "Take back",
+      "requests": "Wishes from the gallery",
+      "requestsNote": "Spectators see all roles and secrets, but cannot sit down during a game.",
+      "wants": "{name} would like to see everything.",
+      "allow": "Allow",
+      "allowOne": "Let {name} see everything",
+      "decline": "Decline",
+      "declineOne": "Do not let {name} see everything"
+    },
+    "voicePrompt": {
+      "title": "Voice chat",
+      "speak": "Join the voice chat to talk with everybody here.",
+      "listen": "Hear and see the circle. Nobody there hears or sees you.",
+      "join": "Join",
+      "listenNow": "Listen",
+      "later": "Not now"
     }
   },
   "games": {
@@ -1096,9 +1152,15 @@
       "connected": "This person is connected and can play for themselves.",
       "doorLocked": "The door is locked.",
       "full": "All seats are taken. The host can add more.",
+      "galleryFull": "The room is full.",
+      "galleryNoTalks": "Nobody in the gallery can talk alone with somebody.",
+      "galleryOnly": "Only people in the gallery can do that.",
+      "galleryStays": "From the gallery you cannot go to other rooms.",
+      "galleryWritesHosts": "Between the gallery and the circle, only hosts can write.",
       "hostOnly": "Only the host may do that.",
       "leaderChatClosed": "You cannot write to the game master right now.",
       "leaderOnly": "Only the game master may do that.",
+      "leadersStand": "The game master does not sit in the circle.",
       "lockInside": "The lock only works from the inside.",
       "lockedByLeader": "The game master has locked this door.",
       "messageLength": "Messages must be 1 to {max} characters long.",
@@ -1126,6 +1188,7 @@
       "privateTalk": "Private talk",
       "running": "The game is already running.",
       "seatTaken": "This seat is already taken.",
+      "spectatorSits": "You see everything, so you cannot sit down while the game is running.",
       "talkPrivate": "This talk is private.",
       "talksNotNow": "Private talks are not possible right now.",
       "talksOff": "Private talks are turned off in this game.",

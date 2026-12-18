@@ -134,10 +134,15 @@ func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
-	name, space := rm.Whereabouts(id)
-	Reply(w, http.StatusOK, map[string]string{
-		"space": space,
-		"token": a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name),
+	name, space, speaks := rm.Whereabouts(id)
+	if space == "" {
+		failWith(w, room.ErrAuth)
+		return
+	}
+	Reply(w, http.StatusOK, map[string]any{
+		"space":  space,
+		"speaks": speaks,
+		"token":  a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name, speaks),
 	})
 }
 
@@ -191,7 +196,7 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 			if err := wsjson.Read(ctx, c, &cmd); err != nil {
 				return
 			}
-			if err := rm.Apply(id, cmd); err != nil {
+			if err := rm.Act(sub, cmd); err != nil {
 				msg, ok := table.RuleText(err)
 				if !ok {
 					msg = text.Key("common.failed")

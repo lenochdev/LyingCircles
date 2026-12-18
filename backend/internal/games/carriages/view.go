@@ -49,7 +49,12 @@ func (g *Game) View(viewer *table.Person) any {
 	me := g.player(viewer.ID)
 	v.Phase, v.Round, v.Rounds = g.phase, g.round, len(g.plan.minutes)
 	v.Swaps, v.Winner, v.Stowaway = g.swaps, g.winner, g.stowaway
-	v.Card = &me.card
+	if me != nil {
+		v.Card = &me.card
+	} else {
+		me = &player{Person: viewer, car: &car{}} // somebody in the gallery
+	}
+	all := stage == table.Ended || g.table.SeesAll(viewer)
 	v.Cars, v.Cards = map[string]string{}, map[string]Card{}
 	v.Shown, v.Offers, v.Offered = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, p := range g.players {
@@ -58,7 +63,7 @@ func (g *Game) View(viewer *table.Person) any {
 			v.Ready = append(v.Ready, p.ID)
 		}
 		switch {
-		case stage == table.Ended || me.seen[p.ID] == full:
+		case all || me.seen[p.ID] == full:
 			v.Cards[p.ID] = p.card
 		case me.seen[p.ID] == team:
 			v.Cards[p.ID] = Card{Team: p.card.Team}
