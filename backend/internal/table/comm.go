@@ -176,7 +176,12 @@ func (t *Table) SetDefaultComm(c Comm) {
 
 func (t *Table) useComm(c Comm) {
 	t.comm = c
-	// Talks the rules no longer allow end, others go on.
+	t.endForbiddenTalks()
+}
+
+// endForbiddenTalks ends the talks and invitations that the rules do not
+// allow any longer. The others go on.
+func (t *Table) endForbiddenTalks() {
 	for _, tk := range slices.Clone(t.talks) {
 		if t.talkAllowed(tk.peers) != nil {
 			t.endTalk(tk)
@@ -306,13 +311,6 @@ func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
 	}
 	p := t.Person(tk.peers[0])
 	return t.stage != Running || p != nil && t.game.Sees(viewer, p)
-}
-
-func (t *Table) clearCommState(clearChats bool) {
-	t.endTalks()
-	if clearChats {
-		t.chats = map[[2]string][]ChatMessage{}
-	}
 }
 
 // cleanMessage returns the text of a message or why it cannot be sent.
@@ -597,6 +595,7 @@ func (t *Table) leave(tk *privateTalk, id string) {
 	hall := t.spaces[0].ID
 	if p := t.Person(id); p != nil && p.Space == tk.space {
 		p.Space = hall
+		delete(t.called, p.ID)
 	}
 	inside := slices.ContainsFunc(tk.peers, func(peer string) bool {
 		p := t.Person(peer)
@@ -616,16 +615,10 @@ func (t *Table) endTalk(tk *privateTalk) {
 	for _, p := range t.people {
 		if p.Space == tk.space {
 			p.Space = hall
+			delete(t.called, p.ID)
 		}
 	}
 	t.unlockEmpty()
-}
-
-func (t *Table) endTalks() {
-	for _, tk := range slices.Clone(t.talks) {
-		t.endTalk(tk)
-	}
-	t.talkInvites = nil
 }
 
 // cleanupTalkAfterMove takes somebody out of a talk they have walked out of.
@@ -639,6 +632,7 @@ func (t *Table) cleanupTalkAfterMove(p *Person, prevSpace string) {
 }
 
 func (t *Table) cleanupPersonComm(id string) {
+	delete(t.called, id)
 	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
 		return inv.From == id || inv.To == id
 	})

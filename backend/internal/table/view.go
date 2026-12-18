@@ -30,6 +30,8 @@ type View struct {
 	// lobby, or on a new seat while the game is running.
 	Joinable bool        `json:"joinable,omitempty"`
 	Spaces   []SpaceView `json:"spaces"`
+	// Calls counts how often the gong has called people back to the first space.
+	Calls int `json:"calls,omitempty"`
 	// Waiting are the ids of the players the game is waiting for.
 	Waiting []string `json:"waiting,omitempty"`
 	Game    any      `json:"game"`
@@ -51,6 +53,8 @@ type You struct {
 	Notes map[string]string `json:"notes,omitempty"`
 	// Marks are the reminders you have put, by person.
 	Marks map[string][]Mark `json:"marks,omitempty"`
+	// Called is set if you have been asked back to the first space.
+	Called bool `json:"called,omitempty"`
 }
 
 type PersonView struct {
@@ -88,8 +92,9 @@ func (t *Table) ViewFor(id string) View {
 		You: You{
 			ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space,
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
-			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID),
+			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID), Called: t.called[viewer.ID],
 		},
+		Calls:     t.calls,
 		Stage:     t.stage,
 		Kind:      t.kind.ID,
 		Comm:      t.comm,

@@ -393,6 +393,11 @@
     "seatMarkers": {
       "marker": "Marker bei {name}: {marker}",
       "put": "Marker zu {name} legen"
+    },
+    "callBack": {
+      "text": "Der Gong ruft alle zurück auf den Hauptplatz.",
+      "back": "Zurückgehen",
+      "later": "Später"
     }
   },
   "games": {

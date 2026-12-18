@@ -102,6 +102,8 @@ export interface TableState {
     notes?: Record<string, string>;
     /** The reminders you have put, by person. Nobody else sees them either. */
     marks?: Record<string, { role?: string; text: string }[]>;
+    /** Whether the gong has asked you back to the first space. */
+    called?: boolean;
   };
   stage: Stage;
   kind: string;
@@ -122,6 +124,8 @@ export interface TableState {
   seats: string[];
   /** Whether the circle looks the same for everybody, instead of having the own seat at the bottom. */
   sameView?: boolean;
+  /** How often the gong has called people back to the first space. */
+  calls?: number;
   /** Whether people from the gallery can join the game: in the lobby, or on a new seat. */
   joinable?: boolean;
   spaces: Space[];

@@ -20,6 +20,7 @@ import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
 import { ENGINES, backdropOf } from '../games/registry';
 import { Backdrop } from '../home/backdrop';
+import { CallBack } from './call-back';
 import { Contacts } from './contact/contacts';
 import { Invitations } from './contact/invitations';
 import { OpenMenu } from './menu';
@@ -28,7 +29,15 @@ import { VoicePrompt } from './voice-prompt';
 /** Keeps the connection of a room and shows whatever is played in it. */
 @Component({
   selector: 'app-table',
-  imports: [Backdrop, Invitations, NgComponentOutlet, RouterLink, TranslatePipe, VoicePrompt],
+  imports: [
+    Backdrop,
+    CallBack,
+    Invitations,
+    NgComponentOutlet,
+    RouterLink,
+    TranslatePipe,
+    VoicePrompt,
+  ],
   providers: [Contacts, OpenMenu, RoomStore, Voice],
   template: `
     <!-- The same picture as behind the circle, see board.ts, until a game shows it there. -->
@@ -51,6 +60,7 @@ import { VoicePrompt } from './voice-prompt';
       class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center gap-2 px-4 xl:bottom-4"
     >
       <app-voice-prompt />
+      <app-call-back />
       <app-invitations />
       <div role="status">
         @if (notice(); as notice) {

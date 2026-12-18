@@ -136,7 +136,10 @@ type Table struct {
 	talks       []*privateTalk
 	// talkSerial numbers the spaces of talks, so that each has its own.
 	talkSerial int
-	handovers  []Handover
+	// calls counts how often the gong has sounded, called who it asks back.
+	calls     int
+	called    map[string]bool
+	handovers []Handover
 	// notes are the tokens each player has set, by player and then by person,
 	// and marks the reminders they have put, see notes.go.
 	notes map[string]map[string]string
@@ -428,8 +431,9 @@ func (t *Table) pick(id string) error {
 	t.kind = t.kinds[i]
 	t.game = t.kind.New(t)
 	t.comm = t.game.DefaultComm()
-	t.clearCommState(true)
-	t.Gather()
+	t.chats = map[[2]string][]ChatMessage{}
+	t.endForbiddenTalks()
+	t.gather(true, false, false)
 	return nil
 }
 
@@ -730,16 +734,19 @@ func (t *Table) start() error {
 	if err := t.game.Start(); err != nil {
 		return err
 	}
-	t.clearCommState(true)
+	t.chats = map[[2]string][]ChatMessage{}
 	t.clearNotes()
 	t.stage = Running
+	// Talks the game allows go on; the gong asks those in them to come. Where
+	// the game has put everybody stays as it is.
+	t.endForbiddenTalks()
+	t.gather(false, true, false)
 	return nil
 }
 
 // End is called by the game when it is over. Everybody meets to talk about it.
 func (t *Table) End() {
 	t.stage, t.frozen = Ended, nil
-	t.clearCommState(false)
 	t.Gather()
 }
 
@@ -752,7 +759,7 @@ func (t *Table) reset() error {
 	t.stage, t.frozen = Lobby, nil
 	t.clearNotes()
 	t.clearFree()
-	t.clearCommState(true)
+	t.chats = map[[2]string][]ChatMessage{}
 	t.game.Reset()
 	for _, s := range t.spaces {
 		s.locked, s.sealed = false, false

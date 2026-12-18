@@ -103,3 +103,31 @@ func TestTalksInGroups(t *testing.T) {
 		}
 	}
 }
+
+// Calling everybody together pulls nobody out of a talk or a side room. A gong
+// asks them to come, once, unless a leader calls again.
+func TestTheGongAsksPeopleBack(t *testing.T) {
+	tb := talking(t, 1, TalkByInvite)
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	tb.Gather()
+	if !tb.InPrivateTalk("p2") || !tb.Called("p2") || !tb.Called("p3") || tb.Called("p1") {
+		t.Fatal("those in the talk must be asked back, and only they")
+	}
+	tb.Gather()
+	if tb.ViewFor("p4").Calls != 1 {
+		t.Errorf("the gong sounded %d times for the same people", tb.ViewFor("p4").Calls)
+	}
+	tb.Call()
+	if tb.ViewFor("p4").Calls != 2 {
+		t.Error("a leader who calls again must sound the gong again")
+	}
+	do(t, tb, "p2", map[string]any{"type": "move", "space": Hall})
+	if tb.Called("p2") || tb.Called("p3") || tb.InPrivateTalk("p3") {
+		t.Error("who has come back, or whose talk has ended, is not asked any longer")
+	}
+	tb.Call()
+	if tb.ViewFor("p4").Calls != 2 {
+		t.Error("with everybody there, there is nobody to call")
+	}
+}

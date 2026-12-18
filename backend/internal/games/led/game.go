@@ -989,7 +989,8 @@ func (g *Game) CanEnter(_ *table.Person, space string) error {
 	switch {
 	case g.phase == Night || strings.HasPrefix(space, table.ChamberPrefix):
 		return text.Err("server.led.nightAlone")
-	case g.nominationsOpen || g.voting():
+	case space != table.Hall && (g.nominationsOpen || g.voting()):
+		// Whoever has been called back can always come.
 		return text.Err("server.led.voteTogether")
 	case g.talksLocked && space != table.Hall:
 		return text.Err("server.led.sideRoomsClosed")

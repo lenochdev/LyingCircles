@@ -203,15 +203,20 @@ func do(t *testing.T, tb *Table, actor string, c map[string]any) {
 	}
 }
 
-func TestTalksEndWhenTheGameStarts(t *testing.T) {
+// A talk the game allows goes on when it starts, and the gong asks those in it
+// to come. See talks_test.go for talks the game does not allow.
+func TestTheStartAsksPeopleOutOfTalks(t *testing.T) {
 	tb := talking(t, 1, TalkByInvite)
 	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
 	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
 	do(t, tb, "p1", map[string]any{"type": "start"})
 	for _, id := range []string{"p2", "p3"} {
-		if space := tb.Person(id).Space; space != Hall {
-			t.Errorf("%s is stuck in %q", id, space)
+		if !tb.InPrivateTalk(id) || !tb.ViewFor(id).You.Called {
+			t.Errorf("%s must still talk and be asked back", id)
 		}
+	}
+	if tb.ViewFor("p1").Calls != 1 || tb.ViewFor("p1").You.Called {
+		t.Error("the gong must sound once, and not ask who is there")
 	}
 }
 
@@ -343,8 +348,7 @@ func TestOnlyLeadersSeeTalksUnlessTheyShowThem(t *testing.T) {
 
 	talk()
 	check("lobby", false)
-	must(t, tb, "L", command{"type": "start"})
-	talk() // starting has ended the first one
+	must(t, tb, "L", command{"type": "start"}) // the talk goes on
 	check("running", false)
 
 	// A leader who comes along does not give the two away.

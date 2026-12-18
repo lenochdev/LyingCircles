@@ -342,8 +342,15 @@ func TestSpaces(t *testing.T) {
 		t.Error("leader must see the visits of the day")
 	}
 
-	// Calling everybody together empties the room, which opens the door again.
+	// Calling everybody together asks p1 back. Once the room is empty, the door opens again.
 	must(t, g, "L", Command{Type: "openNominations", On: true})
+	if g.space("p1") != "room-1" || !g.Called("p1") {
+		t.Error("p1 must be asked back, not pulled out")
+	}
+	must(t, g, "p1", Command{Type: "move", Space: table.Hall})
+	if g.Called("p1") {
+		t.Error("p1 has come back")
+	}
 	fails(t, g, "p2", Command{Type: "move", Space: "room-1"})
 	must(t, g, "L", Command{Type: "openNominations", On: false})
 	must(t, g, "p2", Command{Type: "move", Space: "room-1"})

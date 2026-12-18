@@ -393,6 +393,11 @@
     "seatMarkers": {
       "marker": "Reminder token by {name}: {marker}",
       "put": "Put a reminder token by {name}"
+    },
+    "callBack": {
+      "text": "The gong calls everybody back to the main place.",
+      "back": "Go back",
+      "later": "Later"
     }
   },
   "games": {

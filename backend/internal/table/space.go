@@ -51,6 +51,7 @@ func (t *Table) SetSpaces(list ...Space) {
 	for _, p := range t.people {
 		if !t.exists(p.Space) {
 			p.Space = list[0].ID
+			delete(t.called, p.ID)
 		}
 	}
 }
@@ -74,19 +75,57 @@ func (t *Table) exists(id string) bool {
 	return t.space(id) != nil
 }
 
-// Gather brings everybody to the first space and closes any active 1-on-1 talks.
-func (t *Table) Gather() {
-	t.clearCommState(false)
+// Gather calls everybody to the first space. Nobody is pulled out of a side
+// room or a talk: a gong sounds there and asks them to come. Only those who
+// are somewhere they cannot stay, such as a chamber at dawn, come at once.
+func (t *Table) Gather() { t.gather(true, true, false) }
+
+// Call is Gather when a leader asks for it: the gong sounds again for
+// everybody who is still away.
+func (t *Table) Call() { t.gather(true, true, true) }
+
+// gather, with move, brings those who cannot stay where they are to the first
+// space and, with ask, asks the others who are elsewhere to come. The gong
+// sounds if somebody is asked who was not asked yet, or with again if anybody
+// is away.
+func (t *Table) gather(move, ask, again bool) {
+	hall := t.spaces[0].ID
+	gong := false
 	for _, p := range t.people {
-		p.Space = t.spaces[0].ID
+		if p.Space == hall {
+			delete(t.called, p.ID)
+			continue
+		}
+		if s := t.space(p.Space); s != nil && !s.Hidden || t.talkBySpace(p.Space) != nil {
+			if ask {
+				gong = gong || again || !t.called[p.ID]
+				if t.called == nil {
+					t.called = map[string]bool{}
+				}
+				t.called[p.ID] = true
+			}
+			continue
+		}
+		if move {
+			p.Space = hall
+			delete(t.called, p.ID)
+		}
+	}
+	if gong {
+		t.calls++
 	}
 	t.unlockEmpty()
 }
+
+// Called tells whether somebody has been asked back to the first space and has
+// not gone anywhere since.
+func (t *Table) Called(id string) bool { return t.called[id] }
 
 // Put moves somebody by the rules of the game, whatever doors there are.
 func (t *Table) Put(p *Person, space string) {
 	prev := p.Space
 	p.Space = space
+	delete(t.called, p.ID)
 	t.cleanupTalkAfterMove(p, prev)
 	t.unlockEmpty()
 }

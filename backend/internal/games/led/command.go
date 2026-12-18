@@ -169,7 +169,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		if g.phase == Night {
 			return table.ErrPhase
 		}
-		g.table.Gather()
+		g.table.Call()
 		return nil
 	case "movePlayer":
 		p := g.player(c.Target)
