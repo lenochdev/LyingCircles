@@ -17,10 +17,10 @@ type View struct {
 	Neighbors []string     `json:"neighbors,omitempty"`
 	Chats     []ChatThread `json:"chats,omitempty"`
 	// Gallery are the messages between the gallery and the leaders, for them.
-	Gallery     []ChatMessage `json:"gallery,omitempty"`
-	TalkInvites []TalkInvite  `json:"talkInvites,omitempty"`
-	Talks       []TalkView    `json:"talks,omitempty"`
-	People      []PersonView  `json:"people"`
+	Gallery     []ChatMessage    `json:"gallery,omitempty"`
+	TalkInvites []TalkInviteView `json:"talkInvites,omitempty"`
+	Talks       []TalkView       `json:"talks,omitempty"`
+	People      []PersonView     `json:"people"`
 	// Seats are the ids of the players in the order they sit. In the lobby there
 	// are also empty seats, which have an empty id.
 	Seats []string `json:"seats"`
@@ -143,12 +143,12 @@ func (t *Table) ViewFor(id string) View {
 		v.Spaces = append(v.Spaces, sv)
 	}
 
-	// Visible 1-on-1 talks and their spaces.
+	// Visible private talks and their spaces.
 	for _, tk := range t.talks {
 		if !t.seesTalk(viewer, tk) {
 			continue
 		}
-		v.Talks = append(v.Talks, TalkView{Space: tk.space, Peers: tk.peers})
+		v.Talks = append(v.Talks, TalkView{Space: tk.space, Peers: slices.Clone(tk.peers)})
 		v.Spaces = append(v.Spaces, SpaceView{
 			ID:      tk.space,
 			Name:    text.Key("server.table.privateTalk"),
@@ -157,11 +157,21 @@ func (t *Table) ViewFor(id string) View {
 		})
 	}
 
-	// Pending 1-on-1 talk invites involving the viewer.
+	// Open invitations from or to the viewer. Whoever is asked into a talk
+	// learns who else is in it.
 	for _, inv := range t.talkInvites {
-		if inv.From == viewer.ID || inv.To == viewer.ID {
-			v.TalkInvites = append(v.TalkInvites, inv)
+		if inv.From != viewer.ID && inv.To != viewer.ID {
+			continue
 		}
+		iv := TalkInviteView{From: inv.From, To: inv.To}
+		if t.InPrivateTalk(inv.From) {
+			for _, id := range t.talkOf(inv.From).peers {
+				if id != inv.From && id != inv.To {
+					iv.With = append(iv.With, id)
+				}
+			}
+		}
+		v.TalkInvites = append(v.TalkInvites, iv)
 	}
 
 	// Private text chats visible to the viewer (and to leaders if configured).

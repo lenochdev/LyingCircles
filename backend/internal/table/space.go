@@ -98,11 +98,11 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	}
 	if !byLeader {
 		if tk := t.talkBySpace(to); tk != nil {
-			if tk.peers[0] != p.ID && tk.peers[1] != p.ID {
+			if !tk.has(p.ID) {
 				return text.Err("server.table.talkPrivate")
 			}
-			if !t.allowedWhen(t.comm.PrivateTalkWhen) {
-				return text.Err("server.table.talksNotNow")
+			if err := t.talkAllowed(tk.peers); err != nil {
+				return err
 			}
 		}
 		s := t.space(to)

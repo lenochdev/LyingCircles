@@ -113,7 +113,13 @@ export class CommSettings {
         'privateTalk',
         t('room.contact.commSettings.privateTalk'),
         this.options(MODES, MODE_TEXT),
-        this.mode(comm.privateTalk),
+        [
+          this.mode(comm.privateTalk),
+          t('room.contact.commSettings.outside'),
+          this.led() ? t('room.contact.commSettings.leadersTalk') : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
       ),
       ...(this.talks() && this.led()
         ? [

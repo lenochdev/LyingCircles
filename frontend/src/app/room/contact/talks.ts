@@ -80,7 +80,7 @@ export class Talks {
         space,
         here: state?.you.space === space,
         names: nameList(
-          (peers[1] === you ? [you, peers[0]] : peers).map((id) =>
+          [...peers.filter((id) => id === you), ...peers.filter((id) => id !== you)].map((id) =>
             id === you ? t('room.contact.talks.you') : this.store.name(id),
           ),
           this.i18n.lang(),

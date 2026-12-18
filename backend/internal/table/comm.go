@@ -3,6 +3,7 @@ package table
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -10,7 +11,7 @@ import (
 	"lyingcircles.com/internal/text"
 )
 
-// TalkPrefix identifies dynamic 1-on-1 private conversation spaces.
+// TalkPrefix identifies the spaces of private talks.
 const TalkPrefix = "talk-"
 
 const (
@@ -45,7 +46,7 @@ func (w CommWhen) Valid() bool {
 	return w == WhenNever || w == WhenAlways || w == WhenDay || w == WhenFree
 }
 
-// TalkMode controls how 1-on-1 private voice conversations work.
+// TalkMode controls how private voice talks begin.
 type TalkMode string
 
 const (
@@ -124,33 +125,42 @@ type ChatThread struct {
 	Messages []ChatMessage `json:"messages"`
 }
 
-// TalkInvite is a pending invitation to start a 1-on-1 voice conversation.
+// TalkInvite is a pending invitation to talk: into the talk the inviter is in,
+// or else into a new one with the two of them.
 type TalkInvite struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 }
 
-// TalkView describes an active 1-on-1 private voice conversation.
-type TalkView struct {
-	Space string    `json:"space"`
-	Peers [2]string `json:"peers"`
+// TalkInviteView is an invitation as those in it see it.
+type TalkInviteView struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+	// With are the others in the talk of the inviter, if there is one.
+	With []string `json:"with,omitempty"`
 }
 
+// TalkView describes a private voice talk.
+type TalkView struct {
+	Space string `json:"space"`
+	// Peers are the people in the talk and those it waits for.
+	Peers []string `json:"peers"`
+}
+
+// privateTalk is a voice room of its own for two or more people. Some of them
+// may not have come in yet: those it waits for.
 type privateTalk struct {
 	space string
-	peers [2]string
+	peers []string
 }
+
+func (tk *privateTalk) has(id string) bool { return slices.Contains(tk.peers, id) }
 
 func canonicalPeers(a, b string) [2]string {
 	if a > b {
 		a, b = b, a
 	}
 	return [2]string{a, b}
-}
-
-func talkSpaceID(a, b string) string {
-	p := canonicalPeers(a, b)
-	return TalkPrefix + p[0] + "-" + p[1]
 }
 
 // Comm returns the active communication configuration.
@@ -166,9 +176,15 @@ func (t *Table) SetDefaultComm(c Comm) {
 
 func (t *Table) useComm(c Comm) {
 	t.comm = c
-	if c.PrivateTalk == TalkOff {
-		t.endTalks()
+	// Talks the rules no longer allow end, others go on.
+	for _, tk := range slices.Clone(t.talks) {
+		if t.talkAllowed(tk.peers) != nil {
+			t.endTalk(tk)
+		}
 	}
+	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
+		return t.talkAllowed([]string{inv.From, inv.To}) != nil
+	})
 }
 
 func (t *Table) setComm(c *Comm) error {
@@ -242,7 +258,7 @@ func (t *Table) Neighbors(id string) []string {
 	return []string{left, right}
 }
 
-// InPrivateTalk reports whether id is currently inside an active 1-on-1 talk space.
+// InPrivateTalk reports whether id is inside a private talk right now.
 func (t *Table) InPrivateTalk(id string) bool {
 	tk := t.talkOf(id)
 	if tk == nil {
@@ -258,7 +274,7 @@ func (t *Table) talkOf(id string) *privateTalk {
 	var waiting *privateTalk
 	p := t.Person(id)
 	for _, tk := range t.talks {
-		if !slices.Contains(tk.peers[:], id) {
+		if !tk.has(id) {
 			continue
 		}
 		if p != nil && p.Space == tk.space {
@@ -282,7 +298,7 @@ func (t *Table) talkBySpace(space string) *privateTalk {
 
 // seesTalk reports whether somebody may know who is in a talk.
 func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
-	if t.SeesAll(viewer) || slices.Contains(tk.peers[:], viewer.ID) {
+	if t.SeesAll(viewer) || tk.has(viewer.ID) {
 		return true
 	}
 	if !t.comm.ShowTalks {
@@ -374,75 +390,105 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 	return nil
 }
 
+// talkAllowed tells whether these people may talk alone now: outside a game
+// everybody at the table, leaders among themselves always, and else as the
+// rules of the room say. The gallery only listens.
+func (t *Table) talkAllowed(ids []string) error {
+	leaders := true
+	for _, id := range ids {
+		p := t.Person(id)
+		if p == nil || p.Free {
+			return ErrPerson
+		}
+		if t.InGallery(p) {
+			return text.Err("server.table.galleryNoTalks")
+		}
+		leaders = leaders && t.Leads(p)
+	}
+	if t.stage != Running || leaders {
+		return nil
+	}
+	if t.comm.PrivateTalk == TalkOff {
+		return text.Err("server.table.talksOff")
+	}
+	if !t.allowedWhen(t.comm.PrivateTalkWhen) {
+		return text.Err("server.table.talksNotNow")
+	}
+	return nil
+}
+
+// talkMode is how a talk begins: as the rules of the room say, or by
+// invitation where the room has no talks but these people may talk anyway.
+func (t *Table) talkMode() TalkMode {
+	if t.comm.PrivateTalk == TalkOff {
+		return TalkByInvite
+	}
+	return t.comm.PrivateTalk
+}
+
+// inviteTalk asks somebody to talk: into the talk the actor is in, or else
+// into a new one. Several invitations can be open at a time.
 func (t *Table) inviteTalk(actor *Person, targetID string) error {
 	target := t.Person(targetID)
 	if target == nil || target.ID == actor.ID || target.Free {
 		return ErrPerson
 	}
-	if t.InGallery(actor) || t.InGallery(target) {
-		return text.Err("server.table.galleryNoTalks")
-	}
-	if t.comm.PrivateTalk == TalkOff {
-		return text.Err("server.table.talksOff")
-	}
-	if !t.allowedWhen(t.comm.PrivateTalkWhen) {
-		return text.Err("server.table.talksNotNow")
-	}
+	var own *privateTalk
 	if t.InPrivateTalk(actor.ID) {
-		return text.Err("server.table.alreadyInTalk")
+		own = t.talkOf(actor.ID)
+	}
+	if own != nil && own.has(target.ID) {
+		return nil
+	}
+	group := []string{actor.ID, target.ID}
+	if own != nil {
+		group = append(slices.Clone(own.peers), target.ID)
+	}
+	if err := t.talkAllowed(group); err != nil {
+		return err
 	}
 	if t.InPrivateTalk(target.ID) {
 		return text.Err("server.table.peerInTalk")
 	}
 
-	// Direct mode opens the private space immediately and puts the initiator in it.
-	if t.comm.PrivateTalk == TalkDirect {
+	if t.talkMode() == TalkDirect {
+		// The talk waits for the target, who comes with acceptTalk.
+		if own != nil {
+			own.peers = append(own.peers, target.ID)
+			return nil
+		}
 		return t.openTalk(actor, target, false)
 	}
 
-	// If target already invited actor, accept automatically!
-	if i := slices.IndexFunc(t.talkInvites, func(inv TalkInvite) bool {
-		return inv.From == target.ID && inv.To == actor.ID
-	}); i >= 0 {
+	// If the target has already asked the actor, they agree.
+	if own == nil && slices.Contains(t.talkInvites, TalkInvite{From: target.ID, To: actor.ID}) {
 		return t.openTalk(target, actor, true)
 	}
-
-	// Replace any previous outgoing invite from actor.
-	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
-		return inv.From == actor.ID
-	})
-	t.talkInvites = append(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID})
+	if !slices.Contains(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID}) {
+		t.talkInvites = append(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID})
+	}
 	return nil
 }
 
+// acceptTalk goes into a talk that waits for the actor, or takes up an
+// invitation: into the talk of the inviter, or into a new one with them.
 func (t *Table) acceptTalk(actor *Person, fromID string) error {
 	if t.InGallery(actor) {
 		return text.Err("server.table.galleryNoTalks")
-	}
-	if t.comm.PrivateTalk == TalkOff {
-		return text.Err("server.table.talksOff")
-	}
-	if !t.allowedWhen(t.comm.PrivateTalkWhen) {
-		return text.Err("server.table.talksNotNow")
 	}
 	if t.InPrivateTalk(actor.ID) {
 		return text.Err("server.table.alreadyInTalk")
 	}
 
-	// In direct mode, allow joining a talk that the other person already opened for us.
-	if t.comm.PrivateTalk == TalkDirect {
-		for _, tk := range t.talks {
-			other := ""
-			if tk.peers[0] == actor.ID {
-				other = tk.peers[1]
-			} else if tk.peers[1] == actor.ID {
-				other = tk.peers[0]
+	for _, tk := range t.talks {
+		if tk.has(actor.ID) && actor.Space != tk.space && (fromID == "" || tk.has(fromID)) {
+			if err := t.talkAllowed(tk.peers); err != nil {
+				return err
 			}
-			if other != "" && (fromID == "" || other == fromID) && actor.Space != tk.space {
-				t.Put(actor, tk.space)
-				t.game.Moved(actor)
-				return nil
-			}
+			t.dropInvitesTo(actor.ID)
+			t.Put(actor, tk.space)
+			t.game.Moved(actor)
+			return nil
 		}
 	}
 
@@ -467,35 +513,60 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 		return ErrPerson
 	}
 	if t.InPrivateTalk(from.ID) {
-		t.talkInvites = slices.Delete(t.talkInvites, idx, idx+1)
-		return text.Err("server.table.peerInTalk")
+		tk := t.talkOf(from.ID)
+		if err := t.talkAllowed(append(slices.Clone(tk.peers), actor.ID)); err != nil {
+			return err
+		}
+		t.dropInvitesTo(actor.ID)
+		tk.peers = append(tk.peers, actor.ID)
+		t.Put(actor, tk.space)
+		t.game.Moved(actor)
+		return nil
+	}
+	if err := t.talkAllowed([]string{from.ID, actor.ID}); err != nil {
+		return err
 	}
 	return t.openTalk(from, actor, true)
 }
 
+// openTalk starts a talk of two. Whoever is in it cannot be asked into
+// another one, but invitations from them stay: they bring others along.
 func (t *Table) openTalk(a, b *Person, moveBoth bool) error {
-	// Drop any pending invites involving either participant.
-	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
-		return inv.From == a.ID || inv.To == a.ID || inv.From == b.ID || inv.To == b.ID
-	})
-	space := talkSpaceID(a.ID, b.ID)
-	tk := &privateTalk{space: space, peers: canonicalPeers(a.ID, b.ID)}
+	t.dropInvitesTo(a.ID)
+	t.dropInvitesTo(b.ID)
+	t.talkSerial++
+	tk := &privateTalk{space: TalkPrefix + strconv.Itoa(t.talkSerial), peers: []string{a.ID, b.ID}}
 	t.talks = append(t.talks, tk)
-	t.Put(a, space)
+	t.Put(a, tk.space)
 	t.game.Moved(a)
 	if moveBoth {
-		t.Put(b, space)
+		t.Put(b, tk.space)
 		t.game.Moved(b)
 	}
 	return nil
 }
 
-// declineTalk takes an invitation back or turns it down, also that of somebody
-// who has already gone ahead.
+func (t *Table) dropInvitesTo(id string) {
+	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
+		return inv.To == id
+	})
+}
+
+// declineTalk turns down a talk that waits for the actor, takes back one that
+// waits for the other person, or withdraws or turns down an invitation.
 func (t *Table) declineTalk(actor *Person, otherID string) error {
-	if tk := t.talkBySpace(talkSpaceID(actor.ID, otherID)); tk != nil && actor.Space != tk.space {
-		t.endTalk(tk)
-		return nil
+	for _, tk := range slices.Clone(t.talks) {
+		if !tk.has(actor.ID) || otherID != "" && !tk.has(otherID) {
+			continue
+		}
+		if actor.Space != tk.space {
+			t.leave(tk, actor.ID)
+			return nil
+		}
+		if other := t.Person(otherID); other != nil && other.Space != tk.space {
+			t.leave(tk, otherID)
+			return nil
+		}
 	}
 	before := len(t.talkInvites)
 	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
@@ -515,11 +586,29 @@ func (t *Table) leaveTalk(actor *Person) error {
 	if tk == nil {
 		return text.Err("server.table.notInTalk")
 	}
-	t.endTalk(tk)
+	t.leave(tk, actor.ID)
 	return nil
 }
 
-// endTalk closes a 1-on-1 talk and returns everybody still inside it to the hall,
+// leave takes somebody out of a talk and back to the hall. A talk goes on as
+// long as two people are in it or on their way, and somebody is in it.
+func (t *Table) leave(tk *privateTalk, id string) {
+	tk.peers = slices.DeleteFunc(tk.peers, func(peer string) bool { return peer == id })
+	hall := t.spaces[0].ID
+	if p := t.Person(id); p != nil && p.Space == tk.space {
+		p.Space = hall
+	}
+	inside := slices.ContainsFunc(tk.peers, func(peer string) bool {
+		p := t.Person(peer)
+		return p != nil && p.Space == tk.space
+	})
+	if len(tk.peers) < 2 || !inside {
+		t.endTalk(tk)
+	}
+	t.unlockEmpty()
+}
+
+// endTalk closes a talk and returns everybody still inside it to the hall,
 // also leaders who came along.
 func (t *Table) endTalk(tk *privateTalk) {
 	t.talks = slices.DeleteFunc(t.talks, func(x *privateTalk) bool { return x == tk })
@@ -539,13 +628,13 @@ func (t *Table) endTalks() {
 	t.talkInvites = nil
 }
 
-// cleanupTalkAfterMove closes a 1-on-1 talk if one of its participants leaves it.
+// cleanupTalkAfterMove takes somebody out of a talk they have walked out of.
 func (t *Table) cleanupTalkAfterMove(p *Person, prevSpace string) {
 	if !strings.HasPrefix(prevSpace, TalkPrefix) || p.Space == prevSpace {
 		return
 	}
-	if tk := t.talkBySpace(prevSpace); tk != nil && (tk.peers[0] == p.ID || tk.peers[1] == p.ID) {
-		t.endTalk(tk)
+	if tk := t.talkBySpace(prevSpace); tk != nil && tk.has(p.ID) {
+		t.leave(tk, p.ID)
 	}
 }
 
@@ -554,8 +643,8 @@ func (t *Table) cleanupPersonComm(id string) {
 		return inv.From == id || inv.To == id
 	})
 	for _, tk := range slices.Clone(t.talks) {
-		if slices.Contains(tk.peers[:], id) {
-			t.endTalk(tk)
+		if tk.has(id) {
+			t.leave(tk, id)
 		}
 	}
 }

@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Contacts } from './contacts';
+import { nameList } from './conversations';
 
-/** Who wants to talk to you alone. It stays in view wherever you have scrolled. */
+/** Who wants to talk to you, alone or with others. It stays in view wherever you have scrolled. */
 @Component({
   selector: 'app-invitations',
   imports: [TranslatePipe],
@@ -13,13 +15,12 @@ import { Contacts } from './contacts';
       [attr.aria-label]="'room.contact.invitations.list' | translate"
       class="space-y-2"
     >
-      @for (person of contacts.invitations(); track person.id) {
+      @for (invitation of invitations(); track invitation.person.id) {
+        @let person = invitation.person;
         <li
           class="bg-ink text-night pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg px-4 py-2 shadow-lg"
         >
-          <span class="mr-auto font-medium text-pretty">{{
-            'room.contact.invitations.wants' | translate: { name: person.name }
-          }}</span>
+          <span class="mr-auto font-medium text-pretty">{{ invitation.text }}</span>
           <span class="flex gap-2">
             <button
               type="button"
@@ -51,5 +52,18 @@ import { Contacts } from './contacts';
 })
 export class Invitations {
   protected readonly store = inject(RoomStore);
-  protected readonly contacts = inject(Contacts);
+  private readonly contacts = inject(Contacts);
+  private readonly i18n = inject(I18n);
+
+  protected readonly invitations = computed(() =>
+    this.contacts.invitations().map(({ person, others }) => ({
+      person,
+      text: others.length
+        ? this.i18n.t('room.contact.invitations.join', {
+            name: person.name,
+            others: nameList(others, this.i18n.lang()),
+          })
+        : this.i18n.t('room.contact.invitations.wants', { name: person.name }),
+    })),
+  );
 }

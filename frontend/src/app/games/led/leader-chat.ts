@@ -15,6 +15,7 @@ import { chatKey, clockTime } from '../../room/contact/conversations';
 import { Dock } from '../../room/contact/dock';
 import { GalleryChat } from '../../room/contact/gallery-chat';
 import { Messages } from '../../room/contact/messages';
+import { TalkButton } from '../../room/contact/talk-button';
 import { Led } from './led';
 import { Thread } from './thread';
 
@@ -29,7 +30,7 @@ interface Chat extends Entry {
 /** For leaders: the chats with the players, with each other and between the players. */
 @Component({
   selector: 'app-leader-chat',
-  imports: [ConversationList, Dock, GalleryChat, Messages, Thread, TranslatePipe],
+  imports: [ConversationList, Dock, GalleryChat, Messages, TalkButton, Thread, TranslatePipe],
   template: `
     <app-dock title="Chat" [unread]="unread()">
       <app-conversation-list
@@ -51,6 +52,9 @@ interface Chat extends Entry {
             (sent)="contacts.send(entry.partner!, $event)"
             (read)="markRead()"
           />
+          @if (leader(); as leader) {
+            <app-talk-button [person]="leader" />
+          }
         }
       } @else {
         <p class="text-pretty">{{ 'games.led.leaderChat.pick' | translate }}</p>
@@ -114,6 +118,10 @@ export class LeaderChat {
     ];
   });
   protected readonly entry = computed(() => this.entries().find((e) => e.id === this.picked()));
+  /** The other leader you have picked, to talk with alone. */
+  protected readonly leader = computed(() =>
+    this.store.leaders().find(({ id }) => id === this.entry()?.partner),
+  );
   protected readonly unread = computed(() =>
     this.entries().reduce((sum, entry) => sum + entry.unread, 0),
   );

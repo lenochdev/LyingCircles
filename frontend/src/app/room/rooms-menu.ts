@@ -56,7 +56,7 @@ export class RoomsMenu {
     this.store.inGallery() ? this.i18n.t('room.roomsMenu.gallery') : this.confined(),
   );
   private readonly talking = computed(
-    () => seesTalks(this.store) || !!this.contacts.partner() || !!this.contacts.invited(),
+    () => seesTalks(this.store) || !!this.contacts.talk() || this.contacts.invited().length > 0,
   );
   protected readonly shown = computed(() => this.spaces() || this.talking());
   protected readonly label = computed(() => {

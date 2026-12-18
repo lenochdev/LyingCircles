@@ -134,7 +134,9 @@ type Table struct {
 	gallery     []ChatMessage
 	talkInvites []TalkInvite
 	talks       []*privateTalk
-	handovers   []Handover
+	// talkSerial numbers the spaces of talks, so that each has its own.
+	talkSerial int
+	handovers  []Handover
 	// notes are the tokens each player has set, by player and then by person,
 	// and marks the reminders they have put, see notes.go.
 	notes map[string]map[string]string

@@ -80,10 +80,10 @@ export interface Chat {
   messages: ChatMessage[];
 }
 
-/** Two people who talk alone, or one of them who waits for the other. */
+/** People who talk alone, two or more. Some of them may not have come in yet. */
 export interface Talk {
   space: string;
-  peers: Pair;
+  peers: string[];
 }
 
 export interface TableState {
@@ -114,8 +114,8 @@ export interface TableState {
   chats?: Chat[];
   /** The messages of the gallery and the leaders, for them. */
   gallery?: ChatMessage[];
-  /** Invitations to a talk from you or to you. */
-  talkInvites?: { from: string; to: string }[];
+  /** Invitations to a talk from you or to you, with the others already in the talk of the inviter. */
+  talkInvites?: { from: string; to: string; with?: string[] }[];
   talks?: Talk[];
   people: Person[];
   /** The ids of the players in the order they sit, '' for an empty seat. */

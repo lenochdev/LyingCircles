@@ -128,10 +128,10 @@ export class RoomStore implements OnDestroy {
     const state = this.state();
     const name = this.i18n.local(state?.spaces.find((s) => s.id === id)?.name);
     const talk = state?.talks?.find((t) => t.space === id);
-    const other = talk?.peers.find((peer) => peer !== state?.you.id);
-    return talk?.peers.includes(state?.you.id ?? '')
-      ? this.i18n.t('common.talkWith', { space: name, name: this.name(other) })
-      : name;
+    if (!talk?.peers.includes(state?.you.id ?? '')) return name;
+    const others = talk.peers.filter((peer) => peer !== state?.you.id).map((p) => this.name(p));
+    const names = new Intl.ListFormat(this.i18n.lang(), { type: 'conjunction' }).format(others);
+    return this.i18n.t('common.talkWith', { space: name, name: names });
   }
 
   ngOnDestroy(): void {

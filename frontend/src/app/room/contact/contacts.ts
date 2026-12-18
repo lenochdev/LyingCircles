@@ -10,7 +10,7 @@ export const GALLERY = 'gallery';
 /** How you and somebody else are about to talk alone. */
 export type Relation = 'talking' | 'invited' | 'invites you' | undefined;
 
-/** Messages and talks between two people, from your point of view. */
+/** Messages between two people and talks alone, from your point of view. */
 @Injectable()
 export class Contacts {
   private readonly store = inject(RoomStore);
@@ -40,35 +40,64 @@ export class Contacts {
     () => new Map(this.conversations().map((chat) => [chat.partner ?? chat.key, chat.unread])),
   );
 
-  /** The person you talk to alone, or wait for in a space of your own. */
-  readonly partner = computed(() => {
+  /** The talk you are in, also while you wait in it for the others. */
+  readonly talk = computed(() => {
     const state = this.store.state();
     const talk = state?.talks?.find((t) => t.space === state.you.space);
-    if (!talk?.peers.includes(this.you())) return undefined;
-    return this.store.person(talk.peers.find((peer) => peer !== this.you()));
+    return talk?.peers.includes(this.you()) ? talk : undefined;
   });
-  /** Who waits for your answer. */
+  /** Who else belongs to your talk, whether they have come yet or not. */
+  readonly company = computed(() =>
+    (this.talk()?.peers ?? [])
+      .filter((id) => id !== this.you())
+      .flatMap((id) => this.store.person(id) ?? []),
+  );
+  /** Who wants you in a talk, and who else is in it. */
   readonly invitations = computed(() => {
     const state = this.store.state();
-    const invited = (state?.talkInvites ?? []).filter((i) => i.to === this.you());
-    const ahead = (state?.talks ?? []).filter(
-      (t) => t.peers.includes(this.you()) && t.space !== state?.you.space,
-    );
-    const ids = [
-      ...invited.map((i) => i.from),
-      ...ahead.map((t) => t.peers.find((peer) => peer !== this.you())),
-    ];
-    return ids.map((id) => this.store.person(id)).filter((person) => person !== undefined);
+    const invited = (state?.talkInvites ?? [])
+      .filter((i) => i.to === this.you())
+      .map((i) => ({ from: i.from, with: i.with ?? [] }));
+    // A talk that waits for you, because the room lets people go ahead.
+    const ahead = (state?.talks ?? [])
+      .filter((t) => t.peers.includes(this.you()) && t.space !== state?.you.space)
+      .map((t) => {
+        const inside = t.peers.filter((id) => this.store.person(id)?.space === t.space);
+        const from = inside.at(0) ?? '';
+        return { from, with: t.peers.filter((id) => id !== from && id !== this.you()) };
+      });
+    return [...invited, ...ahead].flatMap(({ from, with: others }) => {
+      const person = this.store.person(from);
+      return person ? [{ person, others: others.map((id) => this.store.name(id)) }] : [];
+    });
   });
-  /** Whom you have invited. */
-  readonly invited = computed(() =>
-    this.store.person(this.store.state()?.talkInvites?.find((i) => i.from === this.you())?.to),
-  );
+  /** Whom you have asked into a talk and who has not come yet. */
+  readonly invited = computed(() => {
+    const state = this.store.state();
+    const asked = (state?.talkInvites ?? []).filter((i) => i.from === this.you()).map((i) => i.to);
+    const awaited = this.company()
+      .filter((person) => person.space !== state?.you.space)
+      .map((person) => person.id);
+    return [...asked, ...awaited].flatMap((id) => this.store.person(id) ?? []);
+  });
   /** Everybody who is known to be in a talk right now. */
   private readonly busy = computed(() => {
     const talks = this.store.state()?.talks ?? [];
     return new Set(
       talks.flatMap((t) => t.peers.filter((id) => this.store.person(id)?.space === t.space)),
+    );
+  });
+  /**
+   * Whether you can talk alone with anybody now: outside a game everybody at the
+   * table, leaders with each other always, and in a game as the room says.
+   */
+  readonly canTalk = computed(() => {
+    const state = this.store.state();
+    if (!state || this.store.inGallery()) return false;
+    return (
+      state.stage !== 'running' ||
+      state.allowed.privateTalk ||
+      (this.store.isLeader() && this.store.leaders().length > 1)
     );
   });
 
@@ -78,13 +107,28 @@ export class Contacts {
   }
 
   relation(id: string): Relation {
-    if (this.partner()?.id === id) return 'talking';
-    if (this.invitations().some((person) => person.id === id)) return 'invites you';
-    return this.invited()?.id === id ? 'invited' : undefined;
+    if (this.company().some((person) => person.id === id && person.space === this.talk()?.space)) {
+      return 'talking';
+    }
+    if (this.invitations().some(({ person }) => person.id === id)) return 'invites you';
+    return this.invited().some((person) => person.id === id) ? 'invited' : undefined;
   }
 
   isBusy(id: string): boolean {
     return this.busy().has(id);
+  }
+
+  /** Whether you may ask somebody to talk alone, or into the talk you are in. */
+  mayTalkWith(person: Person): boolean {
+    const state = this.store.state();
+    if (!state || !this.canTalk() || person.id === state.you.id || person.free) return false;
+    if (this.store.gallery().some((p) => p.id === person.id)) return false;
+    if (state.stage !== 'running' || state.allowed.privateTalk) return true;
+    // Otherwise only leaders talk, and only among themselves.
+    const leaders = new Set(this.store.leaders().map((p) => p.id));
+    return [state.you.id, person.id, ...this.company().map((p) => p.id)].every((id) =>
+      leaders.has(id),
+    );
   }
 
   /** Why you cannot write to another player right now, in the language of the page. */
@@ -103,7 +147,7 @@ export class Contacts {
       return t('room.contact.contacts.neighbors', { names: nameList(names, this.i18n.lang()) });
     }
     if (!this.allowed()?.playerChat) return t('room.contact.contacts.notNow');
-    if (comm.blockChatInTalk && this.partner()) return t('room.contact.contacts.inTalk');
+    if (comm.blockChatInTalk && this.talk()) return t('room.contact.contacts.inTalk');
     if (comm.blockChatInTalk && this.isBusy(person.id)) {
       return t('room.contact.contacts.busy', { name: person.name });
     }

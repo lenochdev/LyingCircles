@@ -76,7 +76,10 @@ export class ContactPanel {
   protected readonly gallery = GALLERY;
   protected readonly inGallery = this.store.inGallery;
   private readonly scope = computed(() => this.contacts.comm()?.playerChat ?? 'none');
-  private readonly talks = computed(() => (this.contacts.comm()?.privateTalk ?? 'off') !== 'off');
+  /** Whether the room has talks alone, or you can have one anyway. */
+  private readonly talks = computed(
+    () => (this.contacts.comm()?.privateTalk ?? 'off') !== 'off' || this.contacts.canTalk(),
+  );
   /** Old messages can still be read when the chat has been turned off. */
   protected readonly chats = computed(
     () => this.scope() !== 'none' || this.contacts.conversations().length > 0,
@@ -158,7 +161,7 @@ export class ContactPanel {
   protected readonly note = computed(() => {
     const t = (key: string) => this.i18n.t(key);
     const comm = this.contacts.comm();
-    const canTalk = this.contacts.allowed()?.privateTalk;
+    const canTalk = this.contacts.canTalk();
     if (this.inGallery()) return '';
     if (this.person()) {
       const reads = t(
@@ -194,8 +197,9 @@ export class ContactPanel {
     if (this.inGallery()) {
       return !!this.store.person(id)?.host || this.contacts.conversation(id) !== undefined;
     }
+    const person = this.store.person(id);
     return (
-      this.contacts.allowed()?.privateTalk ||
+      (person !== undefined && this.contacts.mayTalkWith(person)) ||
       this.scope() === 'anyone' ||
       (this.scope() === 'neighbors' && (state.neighbors ?? []).includes(id)) ||
       this.contacts.relation(id) !== undefined ||

@@ -27,11 +27,12 @@ func TestCommConfigurableForAllGames(t *testing.T) {
 		}
 	}
 
-	// Non-led game defaults to player chat and private talks disabled.
+	// Non-led game defaults to player chat and private talks disabled. Outside
+	// a game people can still ask each other to talk, see talks_test.go.
 	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p2", "text": "Hi"}); err == nil {
 		t.Fatal("default non-led chat should be disabled")
 	}
-	if err := applyCmd(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"}); err == nil {
+	if tb.Comm().PrivateTalk != TalkOff {
 		t.Fatal("default non-led private talk should be disabled")
 	}
 
@@ -347,7 +348,7 @@ func TestOnlyLeadersSeeTalksUnlessTheyShowThem(t *testing.T) {
 	check("running", false)
 
 	// A leader who comes along does not give the two away.
-	must(t, tb, "L", command{"type": "move", "space": talkSpaceID("p1", "p2")})
+	must(t, tb, "L", command{"type": "move", "space": tb.Person("p1").Space})
 	check("with a leader", false)
 
 	comm.ShowTalks = true

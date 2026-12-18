@@ -64,9 +64,11 @@
         "blockChatInTalk": "No chat during a private talk",
         "showTalks": "Everybody sees who is in a private talk",
         "showTalksLed": "Otherwise only the game master sees it.",
-        "showTalksFree": "Otherwise only the two of them know.",
+        "showTalksFree": "Otherwise only those in the talk know.",
         "invite": "As soon as the other person agrees, you are together in a room of your own.",
-        "direct": "Whoever asks somebody goes ahead and waits there."
+        "direct": "Whoever asks somebody goes ahead and waits there.",
+        "outside": "This applies during the game. Before and after it, everybody at the table can talk privately.",
+        "leadersTalk": "Game masters can always talk with each other."
       },
       "contactPanel": {
         "leaders": "Game master",
@@ -103,7 +105,8 @@
         "acceptWith": "Accept the talk with {name}",
         "declineWith": "Decline the talk with {name}",
         "accept": "Accept",
-        "decline": "Decline"
+        "decline": "Decline",
+        "join": "{name} asks you into the talk with {others}."
       },
       "messages": {
         "log": "Messages with {partner}",
@@ -117,14 +120,19 @@
         "accept": "Accept the invitation from {name}",
         "withdraw": "Take back the invitation to {name}",
         "invite": "Talk to {name} alone",
-        "busy": "{name} is in a private talk right now."
+        "busy": "{name} is in a private talk right now.",
+        "leave": "Leave the talk",
+        "bring": "Ask {name} into the talk"
       },
       "talkStatus": {
         "end": "End the talk",
-        "wants": "You want to talk to {name} alone.",
+        "wants": "You have asked {name} to talk.",
         "withdraw": "Take back the invitation",
         "notYet": "{name} is not here yet.",
-        "alsoHere": "{name} is here as well."
+        "alsoHere": "{name} is here as well.",
+        "with": "You are talking with {names}.",
+        "leave": "Leave the talk",
+        "withdrawFrom": "Take back the invitation to {name}"
       },
       "talks": {
         "title": "Private talks going on",
