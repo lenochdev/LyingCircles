@@ -178,7 +178,8 @@
       "free": "free",
       "sit": ", take seat {seat}",
       "freeSeat": "free seat",
-      "takeOver": ", take over this seat"
+      "takeOver": ", take over this seat",
+      "markers": "reminder tokens: {list}"
     },
     "hostPanel": {
       "start": "Start the game",
@@ -365,7 +366,25 @@
       "own": "Your token",
       "private": "Only you see the tokens you set. Without a note, a token shows what you know for sure.",
       "clear": "Remove note",
-      "close": "Close"
+      "close": "Close",
+      "shared": "All game masters see the same roles here.",
+      "unknown": "Unknown"
+    },
+    "markerPicker": {
+      "title": "Reminder tokens by {name}",
+      "own": "Reminder tokens by you",
+      "private": "Only you see the reminder tokens you put.",
+      "shared": "The game masters and spectators see these reminder tokens, the players only those for everybody.",
+      "remove": "Remove reminder token {marker}",
+      "forAll": "for everybody",
+      "share": "Put new ones for everybody to see",
+      "field": "New reminder token",
+      "example": "Your own text",
+      "put": "Put"
+    },
+    "seatMarkers": {
+      "marker": "Reminder token by {name}: {marker}",
+      "put": "Put a reminder token by {name}"
     }
   },
   "games": {
@@ -891,13 +910,12 @@
         "hideSide": "Does not know their own side"
       },
       "personRole": {
-        "role": "Role",
-        "none": "None",
         "shown": "Thinks they are",
-        "asLeft": "Same as left",
         "side": "Side",
         "shownSide": "Thinks they belong to",
-        "as": "Same as {role}"
+        "as": "Same as {role}",
+        "really": "What they really are",
+        "reallySide": "Where they really belong"
       },
       "roleCard": {
         "title": "Your role",
@@ -905,11 +923,8 @@
         "sideOnly": "You belong to: {side}. You do not know your role.",
         "none": "No role noted.",
         "allies": "Besides you, the group includes: {names}",
-        "change": "Change role",
-        "role": "Your role",
-        "noRole": "None",
         "side": "Your side",
-        "private": "This is only your own note. The game master and the others do not see it."
+        "token": "To note another role or side for yourself, choose your token in the circle."
       },
       "roleBook": {
         "title": "Rules and roles: {name}",
@@ -980,8 +995,7 @@
         "room": "Room",
         "swap": "Swap seats",
         "with": "With …",
-        "given": "{name} was given “{role}”. What you change here stays with the game master.",
-        "markers": "Reminder tokens",
+        "given": "{name} was given “{role}”. What you change on the role token stays with the game masters.",
         "remove": "Take out of the game",
         "leaves": "{name} leaves the room, and the seat disappears.",
         "removeName": "Remove {name}"
@@ -1176,6 +1190,8 @@
       "leadersStand": "The game master does not sit in the circle.",
       "lockInside": "The lock only works from the inside.",
       "lockedByLeader": "The game master has locked this door.",
+      "markLength": "Reminders must be 1 to {max} characters long.",
+      "marksFull": "No more reminders fit here.",
       "messageLength": "Messages must be 1 to {max} characters long.",
       "name": "The name must be 1 to {max} characters long.",
       "nameTaken": "Somebody here already has this name.",
@@ -1185,6 +1201,7 @@
       "noGame": "This game is not available here.",
       "noInvitation": "There is no open invitation.",
       "noLock": "This room has no lock.",
+      "noMark": "There is no such reminder.",
       "noMatchingInvitation": "There is no matching invitation.",
       "noPerson": "There is no such person.",
       "noSeat": "There is no such seat.",

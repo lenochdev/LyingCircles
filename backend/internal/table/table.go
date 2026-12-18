@@ -135,8 +135,10 @@ type Table struct {
 	talkInvites []TalkInvite
 	talks       []*privateTalk
 	handovers   []Handover
-	// notes are the tokens each player has set, by player and then by person.
+	// notes are the tokens each player has set, by player and then by person,
+	// and marks the reminders they have put, see notes.go.
 	notes map[string]map[string]string
+	marks map[string]map[string][]Mark
 }
 
 // New opens a room with its first host and picks the first kind of game.
@@ -371,6 +373,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.askToSee(actor, c.On)
 	case "note":
 		return t.note(actor, c.Target, c.Role)
+	case "mark":
+		return t.mark(actor, c.Target, c.Role, c.Text, c.On)
 	case "letSee":
 		run = func() error { return t.letSee(c.Target, c.On) }
 	case "setSeats":
@@ -725,7 +729,7 @@ func (t *Table) start() error {
 		return err
 	}
 	t.clearCommState(true)
-	t.notes = nil
+	t.clearNotes()
 	t.stage = Running
 	return nil
 }
@@ -744,7 +748,7 @@ func (t *Table) reset() error {
 		return ErrPhase
 	}
 	t.stage, t.frozen = Lobby, nil
-	t.notes = nil
+	t.clearNotes()
 	t.clearFree()
 	t.clearCommState(true)
 	t.game.Reset()

@@ -178,7 +178,8 @@
       "free": "frei",
       "sit": ", auf Platz {seat} setzen",
       "freeSeat": "freier Platz",
-      "takeOver": ", diesen Platz übernehmen"
+      "takeOver": ", diesen Platz übernehmen",
+      "markers": "Marker: {list}"
     },
     "hostPanel": {
       "start": "Partie beginnen",
@@ -365,7 +366,25 @@
       "own": "Dein Token",
       "private": "Nur du siehst die Tokens, die du setzt. Ohne Notiz zeigt ein Token, was du sicher weißt.",
       "clear": "Notiz entfernen",
-      "close": "Schließen"
+      "close": "Schließen",
+      "shared": "Alle in der Spielleitung sehen hier dieselben Rollen.",
+      "unknown": "Unbekannt"
+    },
+    "markerPicker": {
+      "title": "Marker bei {name}",
+      "own": "Marker bei dir",
+      "private": "Nur du siehst die Marker, die du legst.",
+      "shared": "Spielleitung und Zuschauer sehen diese Marker, die Spieler nur die für alle.",
+      "remove": "Marker {marker} entfernen",
+      "forAll": "für alle",
+      "share": "Neue Marker für alle sichtbar legen",
+      "field": "Neuer Marker",
+      "example": "Eigener Text",
+      "put": "Legen"
+    },
+    "seatMarkers": {
+      "marker": "Marker bei {name}: {marker}",
+      "put": "Marker zu {name} legen"
     }
   },
   "games": {
@@ -891,13 +910,12 @@
         "hideSide": "Kennt die eigene Seite nicht"
       },
       "personRole": {
-        "role": "Rolle",
-        "none": "Keine",
         "shown": "Hält sich für",
-        "asLeft": "Wie links",
         "side": "Seite",
         "shownSide": "Glaubt zu gehören zu",
-        "as": "Wie {role}"
+        "as": "Wie {role}",
+        "really": "Was sie wirklich sind",
+        "reallySide": "Wohin sie wirklich gehören"
       },
       "roleCard": {
         "title": "Deine Rolle",
@@ -905,11 +923,8 @@
         "sideOnly": "Du gehörst zu: {side}. Deine Rolle kennst du nicht.",
         "none": "Keine Rolle eingetragen.",
         "allies": "Außer dir gehören dazu: {names}",
-        "change": "Rolle ändern",
-        "role": "Deine Rolle",
-        "noRole": "Keine",
         "side": "Deine Seite",
-        "private": "Das ist nur deine Notiz. Die Spielleitung und die anderen sehen sie nicht."
+        "token": "Um dir eine andere Rolle oder Seite zu notieren, wähle dein Token im Kreis."
       },
       "roleBook": {
         "title": "Regeln und Rollen: {name}",
@@ -980,8 +995,7 @@
         "room": "Raum",
         "swap": "Platz tauschen",
         "with": "Mit …",
-        "given": "{name} hat „{role}“ bekommen. Was du hier änderst, bleibt bei der Spielleitung.",
-        "markers": "Marker",
+        "given": "{name} hat „{role}“ bekommen. Was du am Rollen-Token änderst, bleibt bei der Spielleitung.",
         "remove": "Aus der Partie nehmen",
         "leaves": "{name} verlässt den Raum, und der Platz verschwindet.",
         "removeName": "{name} entfernen"
@@ -1176,6 +1190,8 @@
       "leadersStand": "Die Spielleitung sitzt nicht im Kreis.",
       "lockInside": "Das Schloss lässt sich nur von innen bedienen.",
       "lockedByLeader": "Dieses Schloss hat die Spielleitung verriegelt.",
+      "markLength": "Marker müssen 1 bis {max} Zeichen lang sein.",
+      "marksFull": "Hier passen keine Marker mehr hin.",
       "messageLength": "Nachrichten dürfen 1 bis {max} Zeichen lang sein.",
       "name": "Der Name muss 1 bis {max} Zeichen lang sein.",
       "nameTaken": "Diesen Namen gibt es hier schon.",
@@ -1185,6 +1201,7 @@
       "noGame": "Dieses Spiel gibt es hier nicht.",
       "noInvitation": "Es gibt keine offene Einladung.",
       "noLock": "Dieser Raum hat kein Schloss.",
+      "noMark": "Diesen Marker gibt es nicht.",
       "noMatchingInvitation": "Es gibt keine passende Einladung.",
       "noPerson": "Diese Person gibt es nicht.",
       "noSeat": "Diesen Platz gibt es nicht.",

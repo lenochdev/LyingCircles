@@ -1,7 +1,6 @@
 package table
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
@@ -50,6 +49,8 @@ type You struct {
 	Listens bool `json:"listens,omitempty"`
 	// Notes are the tokens you have set, by person, see notes.go.
 	Notes map[string]string `json:"notes,omitempty"`
+	// Marks are the reminders you have put, by person.
+	Marks map[string][]Mark `json:"marks,omitempty"`
 }
 
 type PersonView struct {
@@ -87,7 +88,7 @@ func (t *Table) ViewFor(id string) View {
 		You: You{
 			ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space,
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
-			Notes: maps.Clone(t.notes[viewer.ID]),
+			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID),
 		},
 		Stage:     t.stage,
 		Kind:      t.kind.ID,

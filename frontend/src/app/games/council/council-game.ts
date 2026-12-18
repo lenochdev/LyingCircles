@@ -14,6 +14,7 @@ import { GalleryPanel } from '../../room/gallery-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { TokenChoice, tokenFor } from '../../room/role-token';
+import { marksFor } from '../../room/seat-markers';
 import { Result, Results } from '../../room/results';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
@@ -152,6 +153,7 @@ export class CouncilGame {
           ...(voted ? [LucideCheck] : []),
         ],
         token: tokenFor(this.store, person, known, choices),
+        markers: marksFor(this.store, person),
         note: vote,
       };
     };

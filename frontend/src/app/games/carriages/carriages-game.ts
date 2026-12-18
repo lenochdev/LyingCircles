@@ -13,6 +13,7 @@ import { GalleryPanel } from '../../room/gallery-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { TokenChoice, tokenFor } from '../../room/role-token';
+import { marksFor } from '../../room/seat-markers';
 import { Card } from './protocol';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
@@ -147,6 +148,7 @@ export class CarriagesGame {
         ],
         badges: leads ? [LucideStar] : ready.has(person.id) ? [LucideCheck] : [],
         token: tokenFor(this.store, person, card && this.cardChoice(card), choices),
+        markers: marksFor(this.store, person),
         note: compartment ? this.store.spaceName(person.space) : undefined,
       };
     };

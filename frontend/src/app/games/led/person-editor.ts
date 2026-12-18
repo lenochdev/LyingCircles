@@ -14,17 +14,15 @@ import { RoomStore } from '../../core/room-store';
 import { TalkButton } from '../../room/contact/talk-button';
 import { isWide } from '../../room/wide';
 import { Led, upperFirst } from './led';
-import { Markers } from './markers';
 import { Newcomer } from './newcomer';
 import { PersonKnowledge } from './person-knowledge';
-import { PersonRole } from './person-role';
 import { PersonVotes } from './person-votes';
 import { CHAMBER_PREFIX, Player } from './protocol';
 
 /** What the leader can do with one player. */
 @Component({
   selector: 'app-person-editor',
-  imports: [Markers, Newcomer, PersonKnowledge, PersonRole, PersonVotes, TalkButton, TranslatePipe],
+  imports: [Newcomer, PersonKnowledge, PersonVotes, TalkButton, TranslatePipe],
   template: `
     <section class="panel space-y-4" aria-labelledby="person-title">
       <div class="flex items-center justify-between gap-2">
@@ -77,11 +75,8 @@ import { CHAMBER_PREFIX, Player } from './protocol';
       @if (running() && !person().role) {
         <app-newcomer [person]="person()" />
       }
-      <div class="grid grid-cols-2 gap-2">
-        @if (!running() || person().role) {
-          <app-person-role [person]="person()" />
-        }
-        @if (running()) {
+      @if (running()) {
+        <div class="grid grid-cols-2 gap-2">
           <label class="block text-sm">
             <span class="mb-1 block">{{ 'games.led.personEditor.room' | translate }}</span>
             <select class="field" (change)="move($event)">
@@ -101,18 +96,14 @@ import { CHAMBER_PREFIX, Player } from './protocol';
               }
             </select>
           </label>
-        }
-      </div>
+        </div>
+      }
       @if (led.roleName(person().given); as given) {
         <p class="text-muted text-sm text-pretty">
           {{ 'games.led.personEditor.given' | translate: { name: person().name, role: given } }}
         </p>
       }
 
-      <div>
-        <h3 class="mb-2 font-medium">{{ 'games.led.personEditor.markers' | translate }}</h3>
-        <app-markers [target]="person().id" [markers]="person().markers ?? []" />
-      </div>
       <div class="flex flex-col gap-3">
         <app-person-knowledge [person]="person()" />
         @if (running()) {

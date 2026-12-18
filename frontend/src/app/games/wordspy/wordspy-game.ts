@@ -14,6 +14,7 @@ import { ContactPanel } from '../../room/contact/contact-panel';
 import { HostPanel } from '../../room/host-panel';
 import { People } from '../../room/people';
 import { TokenChoice, tokenFor } from '../../room/role-token';
+import { marksFor } from '../../room/seat-markers';
 import { Result, Results } from '../../room/results';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
@@ -123,6 +124,7 @@ export class WordspyGame {
         status: [out ? t.out : t.in, turn ? t.turn : '', voted ? t.voted : ''],
         badges: turn ? [LucideEllipsis] : voted ? [LucideCheck] : [],
         token: tokenFor(this.store, person, known, this.choices()),
+        markers: marksFor(this.store, person),
       };
     };
   });

@@ -1,6 +1,9 @@
 package table
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPlayersNoteWhomTheyTakeSomebodyFor(t *testing.T) {
 	tb := plainTable(t)
@@ -51,4 +54,50 @@ func TestLeadersTakeNoNotes(t *testing.T) {
 	must(t, tb, "H", command{"type": "start"})
 	fails(t, tb, "H", command{"type": "note", "target": "a", "role": "spy"})
 	must(t, tb, "b", command{"type": "note", "target": "a", "role": "spy"})
+}
+
+func TestPlayersPutMarksForThemselves(t *testing.T) {
+	tb := plainTable(t)
+	fails(t, tb, "a", command{"type": "mark", "target": "b", "text": "lied", "on": true}) // not before the game
+	must(t, tb, "H", command{"type": "start"})
+
+	must(t, tb, "a", command{"type": "mark", "target": "b", "text": " lied ", "on": true})
+	must(t, tb, "a", command{"type": "mark", "target": "b", "role": "seer", "text": "checked", "on": true})
+	if marks := tb.ViewFor("a").You.Marks["b"]; len(marks) != 2 || marks[0] != (Mark{Text: "lied"}) ||
+		marks[1] != (Mark{Role: "seer", Text: "checked"}) {
+		t.Errorf("marks of a: %v", marks)
+	}
+	for _, id := range []string{"b", "H", "v"} {
+		if marks := tb.ViewFor(id).You.Marks; marks != nil {
+			t.Errorf("%s sees marks: %v", id, marks)
+		}
+	}
+	fails(t, tb, "a", command{"type": "mark", "target": "b", "text": " ", "on": true})
+	fails(t, tb, "a", command{"type": "mark", "target": "b", "text": strings.Repeat("x", 41), "on": true})
+	fails(t, tb, "a", command{"type": "mark", "target": "b", "role": "<b>", "text": "x", "on": true})
+	fails(t, tb, "v", command{"type": "mark", "target": "b", "text": "x", "on": true}) // the gallery puts none
+	fails(t, tb, "a", command{"type": "mark", "target": "b", "text": "never put"})
+
+	must(t, tb, "a", command{"type": "mark", "target": "b", "text": "lied"})
+	if marks := tb.ViewFor("a").You.Marks["b"]; len(marks) != 1 || marks[0].Text != "checked" {
+		t.Errorf("a must have taken away one mark: %v", marks)
+	}
+	for range 11 {
+		must(t, tb, "a", command{"type": "mark", "target": "a", "text": "x", "on": true})
+	}
+	must(t, tb, "a", command{"type": "mark", "target": "a", "text": "x", "on": true})
+	fails(t, tb, "a", command{"type": "mark", "target": "a", "text": "x", "on": true}) // twelve at most
+
+	// The marks stay with the seat, for whoever takes it over.
+	must(t, tb, "a", command{"type": "stand"})
+	must(t, tb, "v", command{"type": "takeOver", "target": "a"})
+	if marks := tb.ViewFor("a").You.Marks["b"]; len(marks) != 1 {
+		t.Errorf("marks of the seat: %v", marks)
+	}
+
+	tb.End()
+	must(t, tb, "H", command{"type": "reset"})
+	if marks := tb.ViewFor("a").You.Marks; marks != nil {
+		t.Errorf("marks outlast the game: %v", marks)
+	}
 }

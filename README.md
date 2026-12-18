@@ -33,9 +33,11 @@ depending on the rules, when somebody is out) what the game master noted is reve
 
 So that the game master can handle unusual abilities too, there are tools for it:
 
-- **Per person** (select them in the circle): a side independent of the role, reminders that everybody may
-  see, voting rights of their own. The game master can keep somebody's own role or side from them, show a
-  role to everybody, or let a person look at the game master's notes until the morning.
+- **Per person:** on the role token in the circle the role, the role the person thinks they have, and a
+  side independent of the role; beside it reminder tokens, which everybody may see if the game master
+  likes. Selecting the person in the circle gives voting rights of their own, and the game master can keep
+  somebody's own role or side from them, show a role to everybody, or let a person look at the game
+  master's notes until the morning.
 - **Votes:** count around the circle, also with a clock, vote in secret, nominate on somebody's behalf,
   overrule the result or put any question to the vote.
 - **At night:** wake any people together in one room.
@@ -48,10 +50,12 @@ waiting, the host can let the server make a random move for that person.
 
 **Role tokens:** Beside every picture in the circle sits a round token with the role, or the sign of
 Lying Circles while it is unknown. During a game players set each token to the role they suspect,
-their own included. Only they see these notes, which have a dashed border and stay with the seat.
-With a game master, your own token is the role on your role card, and the game masters see the real
-roles, which they change for each person. Covering your secrets blanks all tokens. At the end every
-token shows the truth.
+their own included. Pointing at a seat shows empty places towards the middle of the circle, where they
+put reminder tokens, from the roles or in their own words. Only they see these notes, which have a
+dashed border and stay with the seat. With a game master, your own token is the role on your role card,
+and the game masters set the real roles on the tokens. Their reminder tokens are seen by the game
+masters and spectators, and by everybody if they say so. Covering your secrets blanks all tokens and
+hides the reminders. At the end every token shows the truth.
 
 **Gallery:** Whoever follows the invitation link watches from the gallery first. Voice connects right
 away, or asks for a click if the browser wants one or a permission. Visitors and spectators hear and see

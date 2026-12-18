@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
+  signal,
   inject,
   input,
   model,
@@ -17,9 +18,11 @@ import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
 import { Contacts } from './contact/contacts';
 import { Leaders } from './leaders';
-import { RoleToken, SeatToken, TokenChoice, visibleToken } from './role-token';
+import { MarkerPicker, MarkerTarget } from './marker-picker';
+import { RoleToken, SeatToken, TokenChoice } from './role-token';
+import { SeatMarkers, SeatMarks } from './seat-markers';
 import { seatDirections, seatSize } from './seating';
-import { TokenPicker } from './token-picker';
+import { TokenPicker, TokenTarget } from './token-picker';
 
 /** What a game wants to show at somebody's seat. */
 export interface SeatInfo {
@@ -31,6 +34,8 @@ export interface SeatInfo {
   badges?: LucideIcon[];
   /** The token beside the picture, in games with roles. */
   token?: SeatToken;
+  /** The reminders by the picture, in games with roles. */
+  markers?: SeatMarkers;
   note?: string;
   /** New messages from this person, apart from those in the chat. */
   unread?: number;
@@ -43,6 +48,11 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   return [
     first,
     tokenWords(info.token, i18n),
+    info.markers?.list.length
+      ? i18n.t('room.circle.markers', {
+          list: info.markers.list.map((marker) => marker.text).join(', '),
+        })
+      : '',
     person.free
       ? i18n.t('room.circle.freeSeat')
       : person.online
@@ -52,6 +62,12 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
     contacts.isBusy(person.id) ? i18n.t('room.circle.talking') : '',
     unread ? i18n.t('room.circle.unread', { count: unread }) : '',
   ].filter(Boolean);
+}
+
+/** While you cover your secrets, tokens are blank and reminders gone. */
+export function visibleInfo(store: RoomStore, info: SeatInfo): SeatInfo {
+  if (!store.covered() || store.state()?.stage !== 'running') return info;
+  return { ...info, token: info.token && {}, markers: undefined };
 }
 
 function tokenWords(token: SeatToken | undefined, i18n: I18n): string {
@@ -72,7 +88,9 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
     LucideDynamicIcon,
     LucideMail,
     LucideMessagesSquare,
+    MarkerPicker,
     RoleToken,
+    SeatMarks,
     TokenPicker,
     TranslatePipe,
   ],
@@ -102,7 +120,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
         <ul #list [attr.aria-label]="'room.circle.circle' | translate">
           @for (seat of seats(); track seat.person?.id ?? $index) {
             <li
-              class="absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] w-(--seat) -translate-1/2 transition-all duration-700"
+              class="group/seat absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] z-10 w-(--seat) -translate-1/2 transition-all duration-700"
               [style.--x]="seat.x"
               [style.--y]="seat.y"
             >
@@ -183,7 +201,7 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                                 role: token.name ?? ('room.token.unknown' | translate),
                               }
                       "
-                      (click)="picker.open(person.name, $index === own(), token)"
+                      (click)="picking.set({ id: person.id, what: 'token' })"
                     >
                       <app-role-token class="w-full" [token]="token" />
                     </button>
@@ -192,6 +210,19 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
                       class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)]"
                       aria-hidden="true"
                       [token]="token"
+                    />
+                  }
+                }
+                @if (seat.markers; as markers) {
+                  @if (markers.list.length || markers.add) {
+                    <app-seat-markers
+                      [markers]="markers"
+                      [name]="person.name"
+                      [x]="seat.x"
+                      [y]="seat.y"
+                      [token]="!!seat.token"
+                      [shown]="selected() === person.id"
+                      (opened)="picking.set({ id: person.id, what: 'markers' })"
                     />
                   }
                 }
@@ -223,7 +254,8 @@ function unreadFrom(person: Person, info: SeatInfo, contacts: Contacts): number 
         </div>
       </div>
     </div>
-    <app-token-picker #picker [choices]="choices()" />
+    <app-token-picker [target]="tokenTarget()" [choices]="choices()" (closed)="picking.set(null)" />
+    <app-marker-picker [target]="markerTarget()" (closed)="picking.set(null)" />
   `,
   host: {
     class: '@container relative flex flex-col justify-center xl:h-full',
@@ -261,16 +293,26 @@ export class Circle {
     const directions = seatDirections(seats.length, bottom);
     return seats.map((person, i) => {
       if (!person) return { ...directions[i], person };
-      const shown = this.info()(person);
-      const info = { ...shown, token: visibleToken(this.store, shown.token) };
+      const info = visibleInfo(this.store, this.info()(person));
       const unread = unreadFrom(person, info, this.contacts);
       const talking = this.contacts.isBusy(person.id);
       const words = describe(person, info, this.contacts, this.i18n);
       const you = i === this.own() ? [this.i18n.t('room.circle.you')] : [];
       const status = [...words, ...you].join(', ');
       const takeable = !!person.free && this.canTakeOver();
-      return { ...directions[i], person, ...info, unread, talking, status, takeable };
+      const own = i === this.own();
+      return { ...directions[i], person, ...info, unread, talking, status, takeable, own };
     });
+  });
+  /** Whose token or reminders are open in a dialog. */
+  protected readonly picking = signal<{ id: string; what: 'token' | 'markers' } | null>(null);
+  protected readonly tokenTarget = computed((): TokenTarget | null => {
+    const seat = this.picked('token');
+    return seat?.token?.set ? { name: seat.person.name, own: seat.own, token: seat.token } : null;
+  });
+  protected readonly markerTarget = computed((): MarkerTarget | null => {
+    const seat = this.picked('markers');
+    return seat?.markers ? { name: seat.person.name, own: seat.own, markers: seat.markers } : null;
   });
   /** The empty seat you are about to take. */
   private wanted?: number;
@@ -282,6 +324,14 @@ export class Circle {
       this.wanted = undefined;
       this.list().nativeElement.children[this.own()]?.querySelector('button')?.focus();
     });
+  }
+
+  /** The seat whose token or reminders are open, if any. */
+  private picked(what: 'token' | 'markers') {
+    const picking = this.picking();
+    if (picking?.what !== what) return undefined;
+    const seat = this.seats().find((seat) => seat.person?.id === picking.id);
+    return seat?.person ? { ...seat, person: seat.person } : undefined;
   }
 
   protected toggle(person: Person): void {

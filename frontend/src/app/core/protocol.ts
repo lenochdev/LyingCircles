@@ -100,6 +100,8 @@ export interface TableState {
     listens?: boolean;
     /** The tokens you have set, as role ids by person. Nobody else sees them. */
     notes?: Record<string, string>;
+    /** The reminders you have put, by person. Nobody else sees them either. */
+    marks?: Record<string, { role?: string; text: string }[]>;
   };
   stage: Stage;
   kind: string;
@@ -144,6 +146,7 @@ export type TableCommand =
   | { type: 'takeOver'; target: string }
   | { type: 'askToSee'; on: boolean }
   | { type: 'note'; target: string; role: string }
+  | { type: 'mark'; target: string; role?: string; text: string; on: boolean }
   | { type: 'letSee'; target: string; on: boolean }
   | { type: 'sendGallery'; text: string }
   | { type: 'setSeats'; count: number }

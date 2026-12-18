@@ -11,7 +11,6 @@ import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
 import { TalkButton } from '../../room/contact/talk-button';
 import { People } from '../../room/people';
-import { SeatToken, TokenChoice, tokenFor } from '../../room/role-token';
 import { Settings } from '../../room/settings';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { VoiceMenu } from '../../room/voice-menu';
@@ -22,6 +21,7 @@ import { DayLog } from './day-log';
 import { HouseRules } from './house-rules';
 import { LeaderChat } from './leader-chat';
 import { Led } from './led';
+import { LedTokens } from './led-tokens';
 import { NightList } from './night-list';
 import { Notes } from './notes';
 import { PersonEditor } from './person-editor';
@@ -68,10 +68,10 @@ import { isCounted, nextSeat } from './votes';
     Toolbox,
     VoiceMenu,
   ],
-  providers: [Catalog, Led, RoleChoice],
+  providers: [Catalog, Led, LedTokens, RoleChoice],
   template: `
     <app-board>
-      <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
+      <app-circle [info]="info()" [choices]="tokens.choices()" [(selected)]="selected">
         <app-led-center [selected]="selected()" />
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
@@ -141,34 +141,7 @@ export class LedGame {
   protected readonly selected = signal<string | null>(null);
   protected readonly selectedPlayer = computed(() => this.led.player(this.selected() ?? undefined));
 
-  /** The roles people can have, by group, for the tokens. */
-  protected readonly choices = computed<TokenChoice[]>(() =>
-    this.led.playable().flatMap((group) =>
-      group.roles.map((role) => ({
-        id: role.id,
-        name: this.i18n.local(role.name),
-        tone: group.side,
-        group: this.i18n.local(group.name),
-      })),
-    ),
-  );
-
-  /**
-   * The leaders' tokens are the roles, which they change in the person editor.
-   * During the game your own token is the role you note on your role card.
-   */
-  private readonly ownToken = computed<SeatToken | undefined>(() => {
-    const state = this.led.state();
-    if (this.store.state()?.stage !== 'running' || this.store.isLeader() || this.store.inGallery())
-      return undefined;
-    const role = this.led.role(state?.role);
-    return {
-      name: role && this.i18n.local(role.name),
-      tone: state?.side ?? this.led.roleSide(role),
-      chosen: role?.id,
-      set: (id) => this.led.send({ type: 'setOwnRole', role: id }),
-    };
-  });
+  protected readonly tokens = inject(LedTokens);
 
   protected readonly info = computed(() => {
     const vote = this.led.vote();
@@ -184,17 +157,13 @@ export class LedGame {
       exiled: this.i18n.t('games.led.ledGame.exiled'),
       travelling: this.i18n.t('games.led.ledGame.travelling'),
     };
-    const me = this.store.state()?.you.id;
-    const own = this.ownToken();
-    const choices = this.choices();
+    const seat = this.tokens.seat();
     return (person: Person): SeatInfo => {
       const player = this.led.player(person.id);
       const role = this.led.role(player?.role);
       const alive = player?.alive ?? true;
       const raised = hands.has(person.id);
       const side = player?.side ?? this.led.roleSide(role);
-      const known = role && { id: role.id, name: this.i18n.local(role.name), tone: side };
-      const token = person.id === me && own ? own : tokenFor(this.store, person, known, choices);
       return {
         lit: alive,
         status: [
@@ -211,13 +180,8 @@ export class LedGame {
           ...(raised ? [LucideHand] : voters.has(person.id) ? [LucideCheck] : []),
           ...(next === person.id ? [LucideHourglass] : []),
         ],
-        token,
-        note: [
-          player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
-          ...(player?.markers ?? []).map((marker) => marker.text),
-        ]
-          .filter(Boolean)
-          .join(', '),
+        ...seat(person),
+        note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
       };
     };

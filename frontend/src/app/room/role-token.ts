@@ -33,8 +33,29 @@ export interface SeatToken {
   noted?: boolean;
   /** The choice it is set to, if any. */
   chosen?: string;
-  /** Sets the token to a choice, or with '' back to what you know. Missing if you may not. */
+  /** Sets the token to a choice, or with '' back to unknown. Missing if you may not. */
   set?: (role: string) => void;
+  /** Whether it can be set back to unknown. */
+  clearable?: boolean;
+  /** Whether it is the same for all the leaders, rather than for you alone. */
+  shared?: boolean;
+  /** More about the role than its name, such as the side. */
+  fields?: TokenField[];
+}
+
+/** Something else to set with the token, such as the side. */
+export interface TokenField {
+  label: string;
+  choices: TokenChoice[];
+  chosen?: string;
+  /** What the empty choice means, if there is one. */
+  none?: string;
+  set: (id: string) => void;
+}
+
+/** Whether you can note things down about the others now: as a player, during the game. */
+export function mayNote(store: RoomStore): boolean {
+  return store.state()?.stage === 'running' && !store.isLeader() && !store.inGallery();
 }
 
 /**
@@ -48,9 +69,8 @@ export function tokenFor(
   known: TokenChoice | undefined,
   choices: readonly TokenChoice[],
 ): SeatToken {
-  const state = store.state();
-  const mayNote = state?.stage === 'running' && !store.isLeader() && !store.inGallery();
-  const id = mayNote ? state?.you.notes?.[person.id] : undefined;
+  const noting = mayNote(store);
+  const id = noting ? store.state()?.you.notes?.[person.id] : undefined;
   const note = id === undefined ? undefined : choices.find((choice) => choice.id === id);
   const shown = note ?? known;
   return {
@@ -58,17 +78,9 @@ export function tokenFor(
     tone: shown?.tone,
     noted: !!note,
     chosen: note?.id,
-    set: mayNote ? (role) => store.send({ type: 'note', target: person.id, role }) : undefined,
+    set: noting ? (role) => store.send({ type: 'note', target: person.id, role }) : undefined,
+    clearable: !!note,
   };
-}
-
-/** While you cover your secrets, every token is blank and stays as it is. */
-export function visibleToken(
-  store: RoomStore,
-  token: SeatToken | undefined,
-): SeatToken | undefined {
-  if (!token) return undefined;
-  return store.covered() && store.state()?.stage === 'running' ? {} : token;
 }
 
 /**
