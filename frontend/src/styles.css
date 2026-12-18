@@ -63,6 +63,44 @@
   }
 }
 
+/*
+ * Somebody speaks: a ring in the color of the lamp pulses around their
+ * avatar, with a gap, so it differs from the outline of whom you selected. Its
+ * size follows the text size of the avatar, which grows with the avatar. It
+ * keeps the glow of a lit lamp, and it is outside the layers so that it also
+ * wins over the transition of that glow: the ring comes at once and fades.
+ */
+@property --speak {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes speak {
+  from {
+    --speak: 0.1em;
+  }
+  to {
+    --speak: 0.28em;
+  }
+}
+
+.speaking {
+  box-shadow:
+    0 0 0 0.1em var(--color-night),
+    0 0 0 calc(0.1em + var(--speak)) var(--color-lamp),
+    var(--tw-shadow, 0 0 #0000);
+  transition-property: none;
+  animation: speak 0.6s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaking {
+    --speak: 0.2em;
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

@@ -1,8 +1,16 @@
 import { Injectable, OnDestroy, WritableSignal, signal } from '@angular/core';
-import type { LocalParticipant, Participant, RemoteTrack, Room, VideoTrack } from 'livekit-client';
+import type {
+  LocalParticipant,
+  Participant,
+  RemoteTrack,
+  Room,
+  TrackPublication,
+  VideoTrack,
+} from 'livekit-client';
 import { TextError } from './core-text';
 import { Text } from './i18n';
 import { RoomRef, request, roomUrl } from './sessions';
+import { Levels } from './voice-levels';
 
 type Device = 'mic' | 'camera';
 
@@ -34,6 +42,7 @@ export class Voice implements OnDestroy {
   readonly problem = signal<Text | null>(null);
   readonly micOn = signal(true);
   readonly cameraOn = signal(false);
+  /** Who sound comes from right now, by identity, yourself included. */
   readonly speaking = signal<ReadonlySet<string>>(new Set());
   readonly videos = signal<ReadonlyMap<string, VideoTrack>>(new Map());
   /** Whether you only hear and see the others, as the gallery does. */
@@ -50,6 +59,8 @@ export class Voice implements OnDestroy {
   private joined?: string;
   /** Holds the audio elements of the current room and is dropped with it. */
   private speakers?: HTMLElement;
+  /** Measures the sound of the current room and is dropped with it. */
+  private levels?: Levels;
   private busy = false;
   private retry?: ReturnType<typeof setTimeout>;
 
@@ -183,27 +194,48 @@ export class Voice implements OnDestroy {
     // track.detach() would no longer return them.
     const elements = new Map<RemoteTrack, HTMLElement>();
     const refreshVideos = () => this.videos.set(collectVideos(room));
+    const levels = new Levels((speaking) => this.speaking.set(speaking));
+    this.levels = levels;
+    const measure = (publication: TrackPublication, participant: Participant) => {
+      const track = publication.track;
+      if (track?.kind === 'audio') {
+        levels.add(publication.trackSid, participant.identity, track.mediaStreamTrack);
+      }
+    };
     room
-      .on(RoomEvent.TrackSubscribed, (track) => {
+      .on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
         if (track.kind === 'audio') {
           const element = track.attach();
           elements.set(track, element);
           speakers.append(element);
+          measure(publication, participant);
         }
         refreshVideos();
       })
-      .on(RoomEvent.TrackUnsubscribed, (track) => {
+      .on(RoomEvent.TrackUnsubscribed, (track, publication) => {
         elements.get(track)?.remove();
         elements.delete(track);
+        levels.remove(publication.trackSid);
         refreshVideos();
       })
-      .on(RoomEvent.LocalTrackPublished, refreshVideos)
-      .on(RoomEvent.LocalTrackUnpublished, refreshVideos)
+      .on(RoomEvent.LocalTrackPublished, (publication, participant) => {
+        measure(publication, participant);
+        refreshVideos();
+      })
+      .on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        levels.remove(publication.trackSid);
+        refreshVideos();
+      })
       .on(RoomEvent.TrackMuted, refreshVideos)
-      .on(RoomEvent.TrackUnmuted, refreshVideos)
-      .on(RoomEvent.ActiveSpeakersChanged, (speakers) =>
-        this.speaking.set(new Set(speakers.map((p) => p.identity))),
-      )
+      .on(RoomEvent.TrackUnmuted, (publication, participant) => {
+        // A microphone that had stopped comes back as a new track.
+        measure(publication, participant);
+        refreshVideos();
+      })
+      // Only if the browser does not let us measure the sound ourselves.
+      .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+        if (!levels.working) this.speaking.set(new Set(speakers.map((p) => p.identity)));
+      })
       .on(RoomEvent.Disconnected, (reason) => {
         if (this.room !== room) return; // we left on purpose
         this.clear();
@@ -246,6 +278,8 @@ export class Voice implements OnDestroy {
     this.listening.set(false);
     this.speakers?.remove();
     this.speakers = undefined;
+    this.levels?.close();
+    this.levels = undefined;
     this.speaking.set(new Set());
     this.videos.set(new Map());
   }

@@ -15,8 +15,9 @@ import { Voice } from '../core/voice';
 import { characterPicture } from './characters';
 
 /**
- * A person as a lamp: glowing, extinguished, speaking, or as live video. Without
- * video, and for everybody at night, it shows their character.
+ * A person as a lamp: glowing, extinguished, or as live video. Without video,
+ * and for everybody at night, it shows their character. While they speak, a
+ * ring pulses around it (see .speaking in styles.css).
  */
 @Component({
   selector: 'app-avatar',
@@ -48,7 +49,7 @@ import { characterPicture } from './characters';
       'relative flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 font-semibold transition-shadow duration-500',
     '[class]': 'look()',
     '[class.opacity-50]': '!person().online',
-    '[class.ring-4]': 'speaking()',
+    '[class.speaking]': 'speaking()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -71,8 +72,8 @@ export class Avatar {
   protected readonly isMe = computed(() => this.person().id === this.store.state()?.you.id);
   protected readonly look = computed(() =>
     this.lit()
-      ? 'border-lamp bg-lamp text-night ring-ink shadow-[0_0_1.75rem_-0.25rem_var(--color-lamp)]'
-      : 'border-line border-dashed bg-night text-muted ring-ink',
+      ? 'border-lamp bg-lamp text-night shadow-[0_0_1.75rem_-0.25rem_var(--color-lamp)]'
+      : 'border-line border-dashed bg-night text-muted',
   );
   protected readonly initials = computed(() =>
     this.person()
