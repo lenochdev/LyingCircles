@@ -107,7 +107,11 @@ export class ContactPanel implements ChatDock {
         if (host.id !== this.store.state()?.you.id) ids.add(host.id);
       }
     }
-    const people = [...ids].flatMap((id) => this.store.person(id) ?? []);
+    // Nobody sits on an empty seat to write to, also not after somebody stood up there.
+    const people = [...ids].flatMap((id) => {
+      const person = this.store.person(id);
+      return person && !person.free ? person : [];
+    });
     const fromLeaders = this.fromLeaders();
     return [
       ...(this.inGallery()
@@ -217,7 +221,8 @@ export class ContactPanel implements ChatDock {
   /** Whether you can write to somebody here, or read what you wrote. */
   private isReachable(id: string): boolean {
     const state = this.store.state();
-    if (!state || id === state.you.id) return false;
+    const person = this.store.person(id);
+    if (!state || id === state.you.id || !person || person.free) return false;
     if (this.inGallery()) {
       return (
         this.store.isHost() ||
