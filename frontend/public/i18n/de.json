@@ -182,6 +182,8 @@
     "circle": {
       "circle": "Kreis",
       "offline": "nicht verbunden",
+      "muted": "stummgeschaltet",
+      "noVoice": "nicht im Sprachchat",
       "talking": "in einem Privatgespräch",
       "away": "nicht da",
       "unread": "neue Nachrichten: {count}",

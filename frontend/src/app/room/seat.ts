@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LucideDynamicIcon, LucideMail, LucideMessagesSquare } from '@lucide/angular';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  LucideDynamicIcon,
+  LucideHeadphoneOff,
+  LucideMail,
+  LucideMessagesSquare,
+  LucideMicOff,
+  LucideWifiOff,
+} from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Person } from '../core/protocol';
+import { RoomStore } from '../core/room-store';
+import { Voice } from '../core/voice';
 import { Avatar } from './avatar';
 import { LeaveTalk } from './leave-talk';
 import type { SeatInfo } from './circle';
@@ -40,8 +49,11 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
     Avatar,
     LeaveTalk,
     LucideDynamicIcon,
+    LucideHeadphoneOff,
     LucideMail,
     LucideMessagesSquare,
+    LucideMicOff,
+    LucideWifiOff,
     RoleToken,
     SeatActions,
     SeatMarks,
@@ -68,6 +80,26 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
           [lit]="seat.lit"
           [priority]="true"
         />
+        <!-- Across from the badges of the game, and like them. -->
+        @if (presence(); as presence) {
+          <span
+            class="bg-ink text-night absolute -top-2 -left-2 flex rounded-full p-1 text-sm @lg:top-[4%] @lg:left-[4%] @lg:p-1.5 @lg:text-base"
+            [attr.title]="'room.circle.' + presence | translate"
+            aria-hidden="true"
+          >
+            @switch (presence) {
+              @case ('offline') {
+                <svg lucideWifiOff size="1em" strokeWidth="3"></svg>
+              }
+              @case ('muted') {
+                <svg lucideMicOff size="1em" strokeWidth="3"></svg>
+              }
+              @default {
+                <svg lucideHeadphoneOff size="1em" strokeWidth="3"></svg>
+              }
+            }
+          </span>
+        }
         @if (seat.badges?.length) {
           <span
             class="bg-ink text-night absolute -top-2 -right-2 flex gap-1 rounded-full p-1 text-sm @lg:top-[4%] @lg:right-[4%] @lg:p-1.5 @lg:text-base"
@@ -105,6 +137,10 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       >
       @if (seat.status) {
         <span class="sr-only">, {{ seat.status }}</span>
+      }
+      <!-- Being offline is in the status already. -->
+      @if (presence() === 'muted' || presence() === 'noVoice') {
+        <span class="sr-only">, {{ 'room.circle.' + presence() | translate }}</span>
       }
       @if (person.free) {
         <span
@@ -185,6 +221,9 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Seat {
+  private readonly store = inject(RoomStore);
+  private readonly voice = inject(Voice);
+
   readonly view = input.required<SeatView>();
   readonly selected = input(false);
   /** The picture was chosen: to select the person, or to take the seat over. */
@@ -193,4 +232,19 @@ export class Seat {
   readonly picked = output<'token' | 'markers'>();
   /** The menu of the game about the person is to be opened or closed. */
   readonly menuToggled = output<void>();
+
+  /**
+   * Whether somebody else is offline, always, and by day also whether they
+   * have muted or are not in the voice chat where you are. At night nobody is
+   * to notice who speaks where, so microphones are not shown then.
+   */
+  protected readonly presence = computed((): 'offline' | 'muted' | 'noVoice' | undefined => {
+    const { person, own } = this.view();
+    if (own || person.free) return undefined;
+    if (!person.online) return 'offline';
+    if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
+    const mic = this.voice.mics().get(person.id);
+    if (mic === undefined) return 'noVoice';
+    return mic ? undefined : 'muted';
+  });
 }

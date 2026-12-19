@@ -82,6 +82,8 @@ export class Voice implements OnDestroy {
   /** Who sound comes from right now, by identity, yourself included. */
   readonly speaking = signal<ReadonlySet<string>>(new Set());
   readonly videos = signal<ReadonlyMap<string, VideoTrack>>(new Map());
+  /** Who is in the voice room where you are, by identity, and whether their microphone is on. */
+  readonly mics = signal<ReadonlyMap<string, boolean>>(new Map());
   /** Whether you only hear and see the others, as the gallery does. */
   readonly listening = signal(false);
   /** Whether the person has turned voice off themselves, so that it stays off. */
@@ -277,6 +279,7 @@ export class Voice implements OnDestroy {
     this.micOn.set(line.micOn);
     this.listening.set(!line.speaks);
     this.videos.set(collectVideos(line.room));
+    this.mics.set(collectMics(line.room));
     void this.applyMic();
     void this.applyCamera();
   }
@@ -359,8 +362,10 @@ export class Voice implements OnDestroy {
     let connected = false;
     const isCurrent = () => this.line === line;
     const isOurs = () => isCurrent() || this.lingering === line;
-    const refreshVideos = () => {
-      if (isCurrent()) this.videos.set(collectVideos(room));
+    const refresh = () => {
+      if (!isCurrent()) return;
+      this.videos.set(collectVideos(room));
+      this.mics.set(collectMics(room));
     };
     const measure = (publication: TrackPublication, participant: Participant) => {
       const track = publication.track;
@@ -378,14 +383,14 @@ export class Voice implements OnDestroy {
           speakers.append(element);
           measure(publication, participant);
         }
-        refreshVideos();
+        refresh();
       })
       .on(RoomEvent.TrackUnsubscribed, (track, publication) => {
         if (!isOurs()) return;
         elements.get(track)?.remove();
         elements.delete(track);
         levels.remove(publication.trackSid);
-        refreshVideos();
+        refresh();
       })
       .on(RoomEvent.LocalTrackPublished, (publication, participant) => {
         if (!isOurs()) return;
@@ -394,19 +399,23 @@ export class Voice implements OnDestroy {
           if (line.silent) quiet(line);
         });
         measure(publication, participant);
-        refreshVideos();
+        refresh();
       })
       .on(RoomEvent.LocalTrackUnpublished, (publication) => {
         if (!isOurs()) return;
         levels.remove(publication.trackSid);
-        refreshVideos();
+        refresh();
       })
-      .on(RoomEvent.TrackMuted, refreshVideos)
+      .on(RoomEvent.TrackMuted, refresh)
+      .on(RoomEvent.TrackPublished, refresh)
+      .on(RoomEvent.TrackUnpublished, refresh)
+      .on(RoomEvent.ParticipantConnected, refresh)
+      .on(RoomEvent.ParticipantDisconnected, refresh)
       .on(RoomEvent.TrackUnmuted, (publication, participant) => {
         if (!isOurs()) return;
         // A microphone that had stopped comes back as a new track.
         measure(publication, participant);
-        refreshVideos();
+        refresh();
       })
       // Only if the browser does not let us measure the sound ourselves.
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
@@ -488,7 +497,7 @@ export class Voice implements OnDestroy {
     }
     this.connectedAt = Date.now();
     this.listening.set(!speaks);
-    refreshVideos();
+    refresh();
     // Devices take a moment to open. Nobody has to wait for them, least of all
     // somebody who is moved on in the meantime.
     void this.applyMic();
@@ -499,6 +508,7 @@ export class Voice implements OnDestroy {
     this.listening.set(false);
     this.speaking.set(new Set());
     this.videos.set(new Map());
+    this.mics.set(new Map());
   }
 
   private applyMic(): Promise<void> {
@@ -601,4 +611,18 @@ function collectVideos(room: Room): ReadonlyMap<string, VideoTrack> {
     }
   }
   return videos;
+}
+
+/**
+ * Whose microphone is on, for everybody in the room. Microphones are the only
+ * sound anybody sends here.
+ */
+function collectMics(room: Room): ReadonlyMap<string, boolean> {
+  const mics = new Map<string, boolean>();
+  const people: Participant[] = [room.localParticipant, ...room.remoteParticipants.values()];
+  for (const person of people) {
+    const on = [...person.audioTrackPublications.values()].some((p) => !p.isMuted);
+    mics.set(person.identity, on);
+  }
+  return mics;
 }

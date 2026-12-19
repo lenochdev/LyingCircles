@@ -104,7 +104,8 @@ compartments instead.
 Whoever is not where you are, in another room or a private talk, fades into fog in the circle, so
 that you see at once who is with you. That also holds for talks nobody tells you about: that somebody
 is away, everybody hears anyway. At night there is no fog: whoever is not speaking mutes, and nobody
-is to notice who is woken.
+is to notice who is woken. A symbol at the picture shows who is not connected, also at night, and by day
+who has muted or is not in the voice chat where you are.
 
 While you are in a private talk, the picture behind the circle turns gray and darker as well, so that
 you see at once that the table goes on without you. A line of light runs between the pictures of those

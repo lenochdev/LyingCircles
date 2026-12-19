@@ -182,6 +182,8 @@
     "circle": {
       "circle": "Circle",
       "offline": "not connected",
+      "muted": "muted",
+      "noVoice": "not in the voice chat",
       "talking": "in a private talk",
       "away": "not here",
       "unread": "new messages: {count}",
