@@ -229,3 +229,61 @@ func TestUnchangedViewsAreNotSent(t *testing.T) {
 		t.Fatal("a changed view must be sent")
 	}
 }
+
+// Messages disappear for everybody after a while, without keeping the room
+// from being swept.
+func TestMessagesFade(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := NewHub(Options{})
+		r, _, err := h.Create("Host")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.Join("Ada"); err != nil {
+			t.Fatal(err)
+		}
+		var ada string
+		for _, id := range r.tokens {
+			if r.table.Person(id).Name == "Ada" {
+				ada = id
+			}
+		}
+		sub := r.Subscribe(host(r))
+		write := func(text string) {
+			t.Helper()
+			if err := r.Apply(ada, json.RawMessage(`{"type":"sendGallery","text":"`+text+`"}`)); err != nil {
+				t.Fatal(err)
+			}
+			<-sub.Dirty
+		}
+		gallery := func() int {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			return len(r.table.ViewFor(ada).Gallery)
+		}
+		write("first")
+		time.Sleep(2 * time.Minute)
+		write("second")
+		active := r.lastActive
+
+		time.Sleep(table.MessageLife - 2*time.Minute + time.Second)
+		synctest.Wait()
+		if n := gallery(); n != 1 {
+			t.Fatalf("only the first message must be gone, %d left", n)
+		}
+		select {
+		case <-sub.Dirty:
+		default:
+			t.Error("clients must be told when a message is gone")
+		}
+		time.Sleep(2 * time.Minute)
+		synctest.Wait()
+		if n := gallery(); n != 0 || r.fade != nil {
+			t.Fatalf("all messages must be gone: %d left, timer %v", n, r.fade)
+		}
+		if !r.lastActive.Equal(active) {
+			t.Error("messages fading are no activity")
+		}
+		r.Unsubscribe(sub)
+	})
+}

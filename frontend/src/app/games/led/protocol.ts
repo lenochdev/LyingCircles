@@ -116,6 +116,8 @@ export interface Message {
   /** Empty in the lobby and after the end. */
   phase: Phase | '';
   round: number;
+  /** In milliseconds since 1970. It disappears after five minutes, like every message. */
+  at: number;
 }
 
 /** A reminder the leader puts on a person or on the table. */

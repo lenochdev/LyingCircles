@@ -71,6 +71,8 @@ type Room struct {
 	mu         sync.Mutex
 	table      *table.Table
 	deadline   *time.Timer         // nil if the game waits for nothing
+	fade       *time.Timer         // nil if there are no messages
+	fadeAt     time.Time           // when fade fires
 	tokens     map[[32]byte]string // hash of the token -> person id
 	epochs     map[string]string   // person id -> current occupancy nonce for voice
 	subs       map[*Sub]struct{}
@@ -148,6 +150,10 @@ func (h *Hub) Sweep(now time.Time) {
 			if r.deadline != nil {
 				r.deadline.Stop()
 				r.deadline = nil
+			}
+			if r.fade != nil {
+				r.fade.Stop()
+				r.fade = nil
 			}
 		}
 		r.mu.Unlock()
@@ -426,12 +432,49 @@ func (r *Room) WhereaboutsEpoch(personID string) Place {
 // changed wakes all clients; a client that is still busy gets one wake-up.
 func (r *Room) changed() {
 	r.lastActive = time.Now()
+	r.notify()
+	r.scheduleFade()
+}
+
+// notify tells every client that its view may have changed.
+func (r *Room) notify() {
 	for s := range r.subs {
 		select {
 		case s.Dirty <- struct{}{}:
 		default:
 		}
 	}
+}
+
+// scheduleFade sets the timer for when the oldest message disappears, see
+// table.MessageLife. Messages fading do not count as activity: a room
+// nobody uses is still swept.
+func (r *Room) scheduleFade() {
+	at := r.table.NextFade()
+	if r.closed || at.Equal(r.fadeAt) {
+		return
+	}
+	if r.fade != nil {
+		r.fade.Stop()
+		r.fade = nil
+	}
+	r.fadeAt = at
+	if at.IsZero() {
+		return
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(time.Until(at), func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.closed || r.fade != timer {
+			return // replaced or swept while waiting for the lock
+		}
+		r.fade, r.fadeAt = nil, time.Time{}
+		r.table.Fade(time.Now())
+		r.notify()
+		r.scheduleFade()
+	})
+	r.fade = timer
 }
 
 func (r *Room) issueToken(personID string) string {

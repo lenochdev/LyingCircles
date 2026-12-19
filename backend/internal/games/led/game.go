@@ -52,6 +52,9 @@ type Message struct {
 	Text  string `json:"text"`
 	Phase Phase  `json:"phase"`
 	Round int    `json:"round"`
+	// At is when it was written, in milliseconds since 1970. After
+	// table.MessageLife it disappears.
+	At int64 `json:"at"`
 }
 
 // Marker is a storyteller reminder token placed on a player or globally on the table.
@@ -127,6 +130,9 @@ type fate struct {
 	role       string
 	given      string
 }
+
+// The chat with the leaders fades like the other chats.
+var _ table.Messenger = (*Game)(nil)
 
 type Game struct {
 	table.Base
@@ -993,6 +999,28 @@ func (g *Game) whisper(p *player, from *table.Person, body string) error {
 	if len(p.messages) >= maxMessages {
 		p.messages = slices.Delete(p.messages, 0, 1)
 	}
-	p.messages = append(p.messages, Message{From: from.ID, Text: body, Phase: g.phase, Round: g.round})
+	p.messages = append(p.messages, Message{
+		From: from.ID, Text: body, Phase: g.phase, Round: g.round, At: time.Now().UnixMilli(),
+	})
 	return nil
+}
+
+// OldestMessage is when the oldest message with the leaders was written, see
+// table.Messenger.
+func (g *Game) OldestMessage() int64 {
+	var oldest int64
+	for _, p := range g.state {
+		if len(p.messages) > 0 && (oldest == 0 || p.messages[0].At < oldest) {
+			oldest = p.messages[0].At
+		}
+	}
+	return oldest
+}
+
+// DropMessages forgets the messages with the leaders written at or before
+// the time, see table.Messenger.
+func (g *Game) DropMessages(before int64) {
+	for _, p := range g.state {
+		p.messages = slices.DeleteFunc(p.messages, func(m Message) bool { return m.At <= before })
+	}
 }

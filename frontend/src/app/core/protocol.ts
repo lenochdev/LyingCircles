@@ -73,7 +73,7 @@ export interface ChatMessage {
   from: string;
   to: string;
   text: string;
-  /** In milliseconds since 1970. */
+  /** In milliseconds since 1970. The server drops it after five minutes. */
   at: number;
 }
 

@@ -102,7 +102,8 @@ during the game, the host decides who may write to whom and when, whether the ga
 how private talks begin during the game and whether everybody sees them. Games with side rooms come
 with this set up: everybody can write to the people next to them. In the other games both are off. Two
 Carriages does not offer it, because the carriages could otherwise make arrangements; it has
-compartments instead.
+compartments instead. Every message disappears for everybody after five minutes, in every chat, so
+that what counts is said aloud.
 
 Whoever is not where you are, in another room or a private talk, fades into fog in the circle, so
 that you see at once who is with you. That also holds for talks nobody tells you about: that somebody

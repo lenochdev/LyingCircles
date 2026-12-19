@@ -109,7 +109,7 @@
       },
       "messages": {
         "log": "Nachrichten mit {partner}",
-        "none": "Noch keine Nachrichten.",
+        "none": "Keine Nachrichten. Jede Nachricht verschwindet nach 5 Minuten.",
         "message": "Nachricht an {partner}",
         "to": "An {partner}",
         "send": "Senden"

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/table"
@@ -778,5 +779,21 @@ func TestNobodyKnowsTheirOwnRole(t *testing.T) {
 	must(t, g, "p1", Command{Type: "setOwnRole", Role: "kartografin", Side: "good"})
 	if v := g.ViewFor("p1").Game; v.Role != "kartografin" {
 		t.Errorf("p1 must keep the role noted for themselves, not %q", v.Role)
+	}
+}
+
+func TestTheChatWithTheLeadersFades(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "whisper", Target: "p1", Text: "erste"})
+	must(t, g, "p1", Command{Type: "whisper", Text: "zweite"})
+	if next := g.Table.NextFade(); next.IsZero() || next.After(time.Now().Add(table.MessageLife)) {
+		t.Fatalf("the first message fades at %v", next)
+	}
+	g.Table.Fade(time.Now().Add(table.MessageLife + time.Second))
+	if v := g.ViewFor("p1"); len(v.Game.Messages) != 0 {
+		t.Fatalf("the messages must be gone: %+v", v.Game.Messages)
+	}
+	if !g.Table.NextFade().IsZero() {
+		t.Error("nothing left to fade")
 	}
 }
