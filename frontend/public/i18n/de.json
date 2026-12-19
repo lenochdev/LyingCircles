@@ -428,6 +428,10 @@
     "seatActions": {
       "write": "An {name} schreiben"
     },
+    "board": {
+      "night": "Die Nacht bricht herein",
+      "day": "Der Tag bricht an"
+    },
     "callBack": {
       "text": "Der Gong ruft alle zurück auf den Hauptplatz.",
       "back": "Zurückgehen",

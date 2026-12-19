@@ -55,10 +55,13 @@ export class RoomStore implements OnDestroy {
   /** Those who sit in the circle, without the free seats. */
   readonly seated = computed(() => this.players().filter((p) => !p.free));
   readonly me = computed(() => this.person(this.state()?.you.id));
+  /** The phase of the game if it is called night or day, whatever its engine. */
+  readonly timeOfDay = computed(() => {
+    const phase = (this.state()?.game as { phase?: unknown } | null | undefined)?.phase;
+    return phase === 'night' || phase === 'day' ? phase : undefined;
+  });
   /** Whether the game is in a phase called night, whatever its engine. */
-  readonly night = computed(
-    () => (this.state()?.game as { phase?: unknown } | null | undefined)?.phase === 'night',
-  );
+  readonly night = computed(() => this.timeOfDay() === 'night');
   /** Whether you are in a private talk right now, also as a leader who came along. */
   readonly inTalk = computed(() => {
     const state = this.state();

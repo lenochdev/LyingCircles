@@ -428,6 +428,10 @@
     "seatActions": {
       "write": "Write to {name}"
     },
+    "board": {
+      "night": "Night falls",
+      "day": "Day breaks"
+    },
     "callBack": {
       "text": "The gong calls everybody back to the main place.",
       "back": "Go back",

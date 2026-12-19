@@ -160,6 +160,31 @@
   animation: talk-flow 1.4s linear infinite;
 }
 
+/*
+ * When night falls or day breaks, the board says so for a moment in the middle of
+ * the circle, see board.ts. With less motion it just stands there for that time.
+ */
+@keyframes dawn {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  15% {
+    opacity: 1;
+    scale: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.dawn {
+  animation: dawn 3s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .speaking {
     --speak: 0.2em;

@@ -130,6 +130,10 @@ any time. Everybody sees the raised hands with their place in line. Only the pla
 again, nobody else does. In a nomination the same button votes, and the circle shows the votes instead
 of the hands that ask for the word, which stay up meanwhile.
 
+In games with days and nights, the picture behind the circle is warm by day, with sunlight from
+above, and deep blue at night, almost without colors. When one begins, a disc in the middle of the
+circle says so for a moment.
+
 While you are in a private talk, the picture behind the circle turns gray and darker as well, so that
 you see at once that the table goes on without you. A line of light runs between the pictures of those
 in a talk, around what the game writes in the middle; in your own talk it shines in the color of the

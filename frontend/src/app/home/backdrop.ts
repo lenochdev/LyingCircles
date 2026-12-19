@@ -11,11 +11,25 @@ export interface Picture {
 /** All pictures are 16:9. */
 const RATIO = 16 / 9;
 
+/** The time of day in a game that has one, which colors the picture. */
+export type Mood = 'day' | 'night';
+
+/** What lies over the picture: warm by day, a deep blue at night. */
+const VEILS: Record<Mood | 'none', string> = {
+  none: 'var(--color-night)',
+  day: '#2a1c0e',
+  night: '#030a1c',
+};
+
 /**
  * A picture behind the page, under a layer of the page color. Its focus is in the middle
  * of the screen, or of the parent, which must then be positioned and keep it from
  * overflowing. It is as large as it must be to cover the screen from the middle, also when
  * --shift moves it aside.
+ *
+ * With a mood, day and night look different at first sight: by day the picture keeps its
+ * colors under a warm layer, and the sun shines in from above; at night it loses most of
+ * its colors under a deep blue, and the moon shines in. The change takes a moment.
  */
 @Component({
   selector: 'app-backdrop',
@@ -36,12 +50,28 @@ const RATIO = 16 / 9;
       [style.aspect-ratio]="ratio"
       [style.translate]="offset()"
     >
-      <img [ngSrc]="src()" fill priority alt="" class="object-cover" />
+      <img
+        [ngSrc]="src()"
+        fill
+        priority
+        alt=""
+        class="object-cover transition-[filter] duration-1000"
+        [style.filter]="mood() === 'night' ? 'saturate(0.3)' : null"
+      />
       <div
-        class="bg-night absolute inset-0 transition-opacity duration-700"
+        class="absolute inset-0 transition-[opacity,background-color] duration-1000"
+        [style.background-color]="veil()"
         [style.opacity]="dim()"
       ></div>
     </div>
+    <div
+      class="absolute inset-x-0 -top-24 bottom-0 bg-[radial-gradient(ellipse_75%_60%_at_50%_0%,rgb(255_200_87/0.22),transparent_70%)] transition-opacity duration-1000"
+      [style.opacity]="mood() === 'day' ? 1 : 0"
+    ></div>
+    <div
+      class="absolute inset-x-0 -top-24 bottom-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgb(150_180_255/0.16),transparent_70%)] transition-opacity duration-1000"
+      [style.opacity]="mood() === 'night' ? 1 : 0"
+    ></div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -52,9 +82,11 @@ export class Backdrop {
   readonly dim = input(0);
   /** Without colors, as if veiled. */
   readonly gray = input(false);
+  readonly mood = input<Mood | undefined>();
   readonly place = input<'screen' | 'parent'>('screen');
 
   protected readonly ratio = RATIO;
+  protected readonly veil = computed(() => VEILS[this.mood() ?? 'none']);
   private readonly point = computed(() => this.focus() ?? [0.5, 0.5]);
   protected readonly offset = computed(() => {
     const [x, y] = this.point();

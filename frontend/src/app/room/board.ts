@@ -1,7 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { LucideMoon, LucideSun } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 import { backdropOf } from '../games/registry';
-import { Backdrop } from '../home/backdrop';
+import { Backdrop, Mood } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
 import { TalkChat } from './contact/talk-chat';
 import { LanguageMenu } from './language-menu';
@@ -24,10 +35,13 @@ import { LanguageMenu } from './language-menu';
  *
  * While you talk alone with somebody, the picture turns gray and darker: the circle goes
  * on without you, and only those with you stand out, see circle.ts.
+ *
+ * In games with days and nights, the picture is warm by day and deep blue at night, and
+ * when one begins, the board says so for a moment in the middle of the circle.
  */
 @Component({
   selector: 'app-board',
-  imports: [Backdrop, LanguageMenu, TalkChat],
+  imports: [Backdrop, LanguageMenu, LucideMoon, LucideSun, TalkChat, TranslatePipe],
   template: `
     <main
       class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pr-18 xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
@@ -38,10 +52,29 @@ import { LanguageMenu } from './language-menu';
           place="parent"
           [src]="picture().src"
           [focus]="picture().focus"
-          [dim]="apart() ? 0.9 : 0.8"
+          [dim]="dim()"
           [gray]="apart()"
+          [mood]="mood()"
         />
         <ng-content select="app-circle" />
+        <div
+          class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+          role="status"
+        >
+          @for (dawn of dawns(); track dawn.key) {
+            <p
+              class="dawn bg-night/90 flex size-64 flex-col items-center justify-center gap-3 rounded-full p-8 text-center text-2xl font-semibold text-balance shadow-lg backdrop-blur-sm sm:size-80 sm:text-3xl"
+              [class.text-lamp]="dawn.mood === 'day'"
+            >
+              @if (dawn.mood === 'night') {
+                <svg lucideMoon size="48" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideSun size="48" aria-hidden="true"></svg>
+              }
+              {{ 'room.board.' + dawn.mood | translate }}
+            </p>
+          }
+        </div>
       </div>
       <!-- The circle spans the whole width and is positioned, so this has to be as well to lie above it and get clicks. -->
       <div
@@ -79,4 +112,32 @@ export class Board {
   protected readonly picture = computed(() => backdropOf(this.store.kind()));
   /** Whether you are in a talk alone with somebody, or have come along to one. */
   protected readonly apart = computed(() => !!this.contacts.room());
+  protected readonly mood = computed<Mood | undefined>(() => this.store.timeOfDay());
+  protected readonly dim = computed(() => {
+    if (this.apart()) return 0.9;
+    return this.mood() === 'night' ? 0.86 : 0.8;
+  });
+  /** The time of day that has just begun, while the board says so. */
+  protected readonly dawns = signal<{ mood: Mood; key: number }[]>([]);
+
+  constructor() {
+    // Not when the page has just been loaded: only a change is news.
+    let known = false;
+    let before: Mood | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      const mood = this.mood();
+      if (!this.store.state()) return;
+      const news = known && mood !== undefined && mood !== before;
+      known = true;
+      before = mood;
+      if (!news) return;
+      untracked(() => {
+        this.dawns.update((shown) => [{ mood, key: (shown[0]?.key ?? 0) + 1 }]);
+        clearTimeout(timer);
+        timer = setTimeout(() => this.dawns.set([]), 3000);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
 }
