@@ -123,8 +123,8 @@ type Table struct {
 	// seats has the same people in the order they sit, and nil for empty seats.
 	// Leaders keep theirs for games in which they play along, see around.
 	seats []*Person
-	// sameView shows the circle to everybody in the same way. Otherwise it is
-	// turned so that people see themselves at the bottom.
+	// sameView shows the circle to everybody in the same way, which new rooms
+	// do. Otherwise it is turned so that people see themselves at the bottom.
 	sameView bool
 	spaces   []*space // never empty, people gather in the first one
 	frozen   *frozen
@@ -156,7 +156,7 @@ func New(kinds []*Kind, hostID, hostName string, online func(id string) bool) (*
 		return nil, err
 	}
 	p := &Person{ID: hostID, Name: name, Host: true}
-	t := &Table{kinds: kinds, stage: Lobby, seats: make([]*Person, 1+startSeats), online: online}
+	t := &Table{kinds: kinds, stage: Lobby, seats: make([]*Person, 1+startSeats), sameView: true, online: online}
 	p.Character = t.freeCharacter()
 	t.people = []*Person{p}
 	t.seats[0] = p
