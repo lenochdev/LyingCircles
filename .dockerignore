@@ -1,6 +1,10 @@
 **/.git
 **/.idea
 **/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
 **/node_modules
 **/dist
 **/.angular
