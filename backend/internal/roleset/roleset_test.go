@@ -49,6 +49,41 @@ func TestBuiltin(t *testing.T) {
 	}
 }
 
+// The suggested splits keep evil a minority of a fifth to two fifths, as in
+// the games these sets follow, and the Clocktower table is the usual one.
+func TestSuggestionsAreBalanced(t *testing.T) {
+	tables := map[string]map[int]map[string]int{"botc": botcSetupTable()}
+	sides := map[string]map[string]Side{"botc": {"townsfolk": Good, "outsider": Good, "minion": Evil, "demon": Evil}}
+	for _, s := range Builtin() {
+		tables[s.ID] = s.Setup
+		sides[s.ID] = map[string]Side{}
+		for _, g := range s.Groups {
+			sides[s.ID][g.ID] = g.Side
+		}
+	}
+	for id, setup := range tables {
+		for n, counts := range setup {
+			evil := 0
+			for group, c := range counts {
+				if sides[id][group] == Evil {
+					evil += c
+				}
+			}
+			if share := float64(evil) / float64(n); share < 0.15 || share > 0.4 {
+				t.Errorf("%s with %d players: %d evil", id, n, evil)
+			}
+		}
+	}
+	if b := botcSetupTable(); b[5]["outsider"] != 0 || b[9]["outsider"] != 2 || b[10]["minion"] != 2 || b[13]["minion"] != 3 || len(b) != 11 {
+		t.Errorf("the Clocktower table: %v", b)
+	}
+	for _, s := range Builtin() {
+		if lo, hi := s.Players(); lo > 6 || hi < 15 {
+			t.Errorf("%s suggests roles for %d to %d players", s.ID, lo, hi)
+		}
+	}
+}
+
 // Sets from before there were other games do not know words and rules.
 func TestOldSetsStillWork(t *testing.T) {
 	b, _ := files.ReadFile("sternwarte.json")

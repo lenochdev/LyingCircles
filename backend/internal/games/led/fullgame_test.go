@@ -1,6 +1,7 @@
 package led
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -16,12 +17,56 @@ import (
 // talk lets the game master speak with a player alone and leave again.
 func talk(t *testing.T, g fixture, id, message string) {
 	t.Helper()
-	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": id})
-	must(t, g, id, map[string]any{"type": "acceptTalk", "target": "L"})
+	talkBy(t, g, "L", id, message)
+}
+
+// talkBy is talk for one of several game masters.
+func talkBy(t *testing.T, g fixture, leader, id, message string) {
+	t.Helper()
+	must(t, g, leader, map[string]any{"type": "inviteTalk", "target": id})
+	must(t, g, id, map[string]any{"type": "acceptTalk", "target": leader})
 	if message != "" {
-		must(t, g, "L", Command{Type: "whisper", Target: id, Text: message})
+		must(t, g, leader, Command{Type: "whisper", Target: id, Text: message})
 	}
-	must(t, g, "L", map[string]any{"type": "leaveTalk"})
+	must(t, g, leader, map[string]any{"type": "leaveTalk"})
+}
+
+// ballotVotes lets players vote in a ballot, given as "voter>target".
+func ballotVotes(t *testing.T, g fixture, votes ...string) {
+	t.Helper()
+	for _, v := range votes {
+		from, to, _ := strings.Cut(v, ">")
+		must(t, g, from, Command{Type: "cast", Target: to})
+	}
+}
+
+// dealt deals the roles and returns who got which, as the game master sees it.
+func dealt(t *testing.T, g fixture, roles []string) map[string][]string {
+	t.Helper()
+	must(t, g, "L", Command{Type: "deal", Roles: roles})
+	who := map[string][]string{}
+	for id, p := range g.ViewFor("L").Game.Players {
+		who[p.Role] = append(who[p.Role], id)
+	}
+	for _, ids := range who {
+		slices.Sort(ids)
+	}
+	return who
+}
+
+// suggested checks that the roles fit the set's suggestion for their number.
+func suggested(t *testing.T, g fixture, roles []string) {
+	t.Helper()
+	counts := map[string]int{}
+	for _, r := range roles {
+		counts[g.set.Role(r).Group]++
+	}
+	want := g.set.Setup[len(roles)]
+	for group, n := range want {
+		if counts[group] != n {
+			t.Fatalf("%d players: %d of %s, the set suggests %v", len(roles), counts[group], group, want)
+		}
+	}
 }
 
 // knows reports whether the view of id mentions any of the words.
@@ -243,6 +288,270 @@ func TestAFullGameOfWerewolves(t *testing.T) {
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
 	must(t, g, "L", Command{Type: "unveil"})
 	if v := g.ViewFor("p3").Game; v.Winner != roleset.Good || v.Players["p4"].Role != "heilerin" {
+		t.Fatalf("after the reveal: %+v", v)
+	}
+	must(t, g, "L", map[string]any{"type": "reset"})
+	if g.Stage() != table.Lobby {
+		t.Fatal("back in the lobby")
+	}
+}
+
+// A typical evening: two game masters, twelve players and somebody watching.
+func TestAFullGameOfTheObservatory(t *testing.T) {
+	g := newTable(t)
+	if err := g.Enter("M", "Mira"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, g, "L", Command{Type: "promote", Target: "M"})
+	var ids []string
+	for i := range 12 {
+		id := fmt.Sprintf("p%02d", i+1)
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if err := g.Enter("v", "Visitor"); err != nil {
+		t.Fatal(err)
+	}
+	roles := []string{
+		"kartografin", "protokollant", "huettenwirtin", "laternentraegerin", "linsenschleifer", "pendelleserin", "teemeister",
+		"schuldner", "glasblaeserin",
+		"sicherungsdieb", "souffleuse",
+		"vakuum",
+	}
+	suggested(t, g, roles)
+	who := dealt(t, g, roles)
+	void, thief, prompter := who["vakuum"][0], who["sicherungsdieb"][0], who["souffleuse"][0]
+	innkeeper, lantern := who["huettenwirtin"][0], who["laternentraegerin"][0]
+	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chronist", "bergfuehrerin", "brieftraeger"}})
+	must(t, g, "M", Command{Type: "start"})
+
+	secret := []string{"vakuum", "sicherungsdieb", "souffleuse", "evil", "chronist"}
+	for _, id := range []string{innkeeper, "v"} {
+		if w := knows(g, id, secret...); w != "" {
+			t.Fatalf("%s knows %q at the start", id, w)
+		}
+	}
+
+	// First night: one game master brings the darkness together, the other
+	// tells the observers what they learn. Nobody notices any of it.
+	quiet := g.ViewFor(innkeeper).json()
+	watching := g.ViewFor("v").json()
+	talkBy(t, g, "L", void, "Your obscurers: "+thief+", "+prompter+". Not in play: chronist, bergfuehrerin, brieftraeger.")
+	talkBy(t, g, "M", who["linsenschleifer"][0], "kartografin, teemeister, chronist")
+	talkBy(t, g, "L", thief, "The void: "+void)
+	talkBy(t, g, "M", who["pendelleserin"][0], "left")
+	talkBy(t, g, "L", prompter, "The void: "+void)
+	talkBy(t, g, "M", who["schuldner"][0], "You owe "+ids[0])
+	if g.ViewFor(innkeeper).json() != quiet || g.ViewFor("v").json() != watching {
+		t.Fatal("the night is noticed")
+	}
+	must(t, g, "M", Command{Type: "nextPhase", From: Night})
+
+	// Day 1: people meet in side rooms and talk alone; the game masters see
+	// who was where, the players do not.
+	must(t, g, innkeeper, map[string]any{"type": "move", "space": "room-1"})
+	must(t, g, void, map[string]any{"type": "move", "space": "room-1"})
+	must(t, g, thief, map[string]any{"type": "move", "space": "room-3"})
+	must(t, g, innkeeper, map[string]any{"type": "move", "space": table.Hall})
+	must(t, g, lantern, map[string]any{"type": "inviteTalk", "target": ids[0]})
+	must(t, g, ids[0], map[string]any{"type": "acceptTalk", "target": lantern})
+	must(t, g, lantern, map[string]any{"type": "sendTalk", "text": "Do you trust the cartographer?"})
+	must(t, g, ids[0], map[string]any{"type": "leaveTalk"})
+	if v := g.ViewFor("M").Game.Visits; len(v["room-1"]) != 2 || len(v["room-3"]) != 1 {
+		t.Fatalf("visits: %v", v)
+	}
+	if v := g.ViewFor(innkeeper).Game.Visits; v != nil {
+		t.Fatal("players must not see who was where")
+	}
+	must(t, g, ids[4], map[string]any{"type": "hand", "on": true})
+	must(t, g, "L", Command{Type: "openNominations", On: true})
+	// The gong calls back whoever is away; they come by themselves.
+	if !g.Called(void) || !g.Called(thief) || g.Called(innkeeper) {
+		t.Fatal("the nominations must call back those in side rooms")
+	}
+	fails(t, g, void, map[string]any{"type": "move", "space": "room-2"})
+	must(t, g, void, map[string]any{"type": "move", "space": table.Hall})
+	must(t, g, thief, map[string]any{"type": "move", "space": table.Hall})
+	must(t, g, "L", Command{Type: "nominate", By: ids[0], Target: thief})
+	for _, id := range ids[:5] {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "M", Command{Type: "nominate", By: thief, Target: ids[0]})
+	for _, id := range ids[:7] {
+		if id != ids[0] {
+			must(t, g, id, Command{Type: "raiseHand", On: true})
+		}
+	}
+	must(t, g, "M", Command{Type: "closeVote"})
+	if v := g.ViewFor("v").Game; v.VotesNeeded != 6 || v.Nominations[0].Votes != 5 || v.Candidate != ids[0] {
+		t.Fatalf("after the votes: need %d, %+v, candidate %q", v.VotesNeeded, v.Nominations, v.Candidate)
+	}
+	must(t, g, "L", Command{Type: "execute"})
+	if p := g.ViewFor(innkeeper).Game.Players[ids[0]]; p.Alive || p.GhostVotes != 1 || p.Role != "" {
+		t.Fatalf("the banished person keeps the role secret: %+v", p)
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+
+	// Night 2: the thief darkens a room, the void takes somebody. Both show
+	// only in the morning.
+	must(t, g, "L", map[string]any{"type": "lock", "space": "room-2", "on": true})
+	must(t, g, "M", Command{Type: "setAlive", Target: innkeeper, On: false})
+	if v := g.ViewFor(lantern); v.locked("room-2") || !v.Game.Players[innkeeper].Alive {
+		t.Fatal("the night shows before the morning")
+	}
+	talkBy(t, g, "M", who["protokollant"][0], "yes")
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if v := g.ViewFor(lantern); !v.locked("room-2") || v.Game.Players[innkeeper].Alive {
+		t.Fatal("in the morning the room is dark and the innkeeper is out")
+	}
+
+	// Day 2: the dark room stays shut; the dead spend their votes on the void.
+	fails(t, g, lantern, map[string]any{"type": "move", "space": "room-2"})
+	must(t, g, lantern, map[string]any{"type": "move", "space": "room-4"})
+	must(t, g, "L", Command{Type: "nominate", By: lantern, Target: void})
+	hands := []string{ids[0], innkeeper, lantern}
+	for _, id := range ids {
+		if len(hands) < 6 && !slices.Contains(hands, id) && id != void && id != thief && id != prompter {
+			hands = append(hands, id)
+		}
+	}
+	for _, id := range hands {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	if v := g.ViewFor(void).Game; v.VotesNeeded != 5 || v.Candidate != void || v.Players[ids[0]].GhostVotes != 0 {
+		t.Fatalf("the void must be the candidate: need %d, candidate %q", v.VotesNeeded, v.Candidate)
+	}
+	must(t, g, "L", Command{Type: "execute"})
+	must(t, g, "M", Command{Type: "end", Side: roleset.Good})
+
+	// The reveal, shared between both game masters.
+	if w := knows(g, lantern, secret...); w != "" || g.ViewFor(lantern).Game.Winner != "" {
+		t.Fatalf("the reveal gives away %q too early", w)
+	}
+	must(t, g, "M", Command{Type: "unveil", Target: void})
+	if g.ViewFor("v").Game.Players[void].Role != "vakuum" {
+		t.Fatal("the visitor sees the uncovered void")
+	}
+	must(t, g, "L", Command{Type: "unveil"})
+	if v := g.ViewFor("v").Game; v.Winner != roleset.Good || v.Players[thief].Side != roleset.Evil {
+		t.Fatalf("after the reveal: %+v", v)
+	}
+
+	// Another game with the same people.
+	must(t, g, "M", map[string]any{"type": "reset"})
+	who = dealt(t, g, roles)
+	must(t, g, "L", Command{Type: "start"})
+	if g.Stage() != table.Running || g.ViewFor(ids[0]).Game.Role == "" || len(who["vakuum"]) != 1 {
+		t.Fatal("the second game must start")
+	}
+}
+
+func TestAFullGameOfMafia(t *testing.T) {
+	g := newTable(t)
+	must(t, g, "L", map[string]string{"type": "pick", "game": "mafia"})
+	g.Game = g.Table.Game().(*Game)
+	for i := range 8 {
+		id := fmt.Sprintf("p%d", i+1)
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	roles := []string{"kommissarin", "aerztin", "leibwaechter", "buergerin", "buergerin", "buergerin", "mafioso", "patin"}
+	suggested(t, g, roles)
+	who := dealt(t, g, roles)
+	mob, boss, detective, doctor := who["mafioso"][0], who["patin"][0], who["kommissarin"][0], who["aerztin"][0]
+	citizens := who["buergerin"]
+	must(t, g, "L", Command{Type: "start"})
+
+	// Night 1: the mafia meets in secret and picks the doctor's patient, so
+	// nobody disappears; the detective is fooled by the godmother.
+	quiet := g.ViewFor(citizens[0]).json()
+	must(t, g, "L", Command{Type: "wake", Group: "mafia"})
+	if g.space(mob) != g.space(boss) || g.space(mob) == table.Hall {
+		t.Fatal("the mafia must meet in its den")
+	}
+	must(t, g, "L", Command{Type: "sleep", Group: "mafia"})
+	talk(t, g, doctor, "")
+	talk(t, g, detective, "Person "+boss+" belongs to the city.")
+	if g.ViewFor(citizens[0]).json() != quiet {
+		t.Fatal("the city notices the night")
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if v := g.ViewFor(mob).Game; !slices.Contains(v.Allies, boss) {
+		t.Fatal("the mafia knows each other")
+	}
+
+	// Day 1: talks in side rooms, then a vote that ends in a tie, and a second
+	// one that ends the same way. Nobody goes.
+	must(t, g, mob, map[string]any{"type": "move", "space": "room-2"})
+	must(t, g, citizens[0], map[string]any{"type": "move", "space": "room-2"})
+	must(t, g, "L", Command{Type: "openPoll"})
+	if !g.Called(mob) || !g.Called(citizens[0]) {
+		t.Fatal("the vote must call back those in side rooms")
+	}
+	must(t, g, mob, map[string]any{"type": "move", "space": table.Hall})
+	must(t, g, citizens[0], map[string]any{"type": "move", "space": table.Hall})
+	ballotVotes(t, g, mob+">"+citizens[0], boss+">"+citizens[0], citizens[0]+">"+mob, citizens[1]+">"+mob,
+		citizens[2]+">"+detective, detective+">"+citizens[2], doctor+">"+citizens[1], who["leibwaechter"][0]+">"+boss)
+	must(t, g, "L", Command{Type: "closeVote"})
+	if c := g.ViewFor(doctor).Game.Candidate; c != "" {
+		t.Fatalf("a tie saves everybody, not %q", c)
+	}
+	fails(t, g, "L", Command{Type: "execute"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+
+	// Night 2: the mafia takes a citizen.
+	must(t, g, "L", Command{Type: "wake", Group: "mafia"})
+	must(t, g, "L", Command{Type: "setAlive", Target: citizens[1], On: false})
+	must(t, g, "L", Command{Type: "sleep", Group: "mafia"})
+	talk(t, g, detective, "Person "+mob+" belongs to the mafia.")
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if p := g.ViewFor(doctor).Game.Players[citizens[1]]; p.Alive || p.Role != "buergerin" {
+		t.Fatalf("the victim is out and revealed: %+v", p)
+	}
+
+	// Day 2: the mafioso is voted out and revealed; the dead cannot vote.
+	must(t, g, "L", Command{Type: "openPoll"})
+	fails(t, g, citizens[1], Command{Type: "cast", Target: mob})
+	for id := range g.ViewFor("L").Game.Players {
+		if id == citizens[1] {
+			continue
+		}
+		target := mob
+		if id == mob {
+			target = detective
+		}
+		must(t, g, id, Command{Type: "cast", Target: target})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "execute"})
+	if p := g.ViewFor(doctor).Game.Players[mob]; p.Alive || p.Role != "mafioso" {
+		t.Fatalf("the mafioso is out and revealed: %+v", p)
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+
+	// Night 3 and day 3: the godmother alone, then caught.
+	must(t, g, "L", Command{Type: "wake", Group: "mafia"})
+	if g.space(mob) != table.Hall || g.space(boss) == table.Hall {
+		t.Fatal("only the living meet")
+	}
+	must(t, g, "L", Command{Type: "setAlive", Target: detective, On: false})
+	must(t, g, "L", Command{Type: "sleep", Group: "mafia"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "openPoll"})
+	for _, id := range []string{doctor, who["leibwaechter"][0], citizens[0], citizens[2]} {
+		must(t, g, id, Command{Type: "cast", Target: boss})
+	}
+	must(t, g, boss, Command{Type: "cast", Target: doctor})
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "execute"})
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "unveil"})
+	if v := g.ViewFor(citizens[0]).Game; v.Winner != roleset.Good || v.Players[boss].Role != "patin" {
 		t.Fatalf("after the reveal: %+v", v)
 	}
 	must(t, g, "L", map[string]any{"type": "reset"})
