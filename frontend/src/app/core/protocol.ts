@@ -125,6 +125,8 @@ export interface TableState {
   chats?: Chat[];
   /** The messages of the gallery and the leaders, for them. */
   gallery?: ChatMessage[];
+  /** The messages in the talk you are in, as far as you were there when they were written. */
+  talkChat?: ChatMessage[];
   /** Invitations to a talk from you or to you, with the others already in the talk of the inviter. */
   talkInvites?: { from: string; to: string; with?: string[] }[];
   talks?: Talk[];
@@ -161,7 +163,7 @@ export type TableCommand =
   | { type: 'note'; target: string; role: string }
   | { type: 'mark'; target: string; role?: string; text: string; on: boolean }
   | { type: 'letSee'; target: string; on: boolean }
-  | { type: 'sendGallery'; text: string }
+  | { type: 'sendGallery' | 'sendTalk'; text: string }
   | { type: 'setSeats'; count: number }
   | { type: 'setSameView'; on: boolean }
   | { type: 'setComm'; comm: Comm }

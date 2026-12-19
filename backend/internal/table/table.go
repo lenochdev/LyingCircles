@@ -391,6 +391,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.sendChat(actor, c.Target, c.Text)
 	case "sendGallery":
 		return t.sendGallery(actor, c.Text)
+	case "sendTalk":
+		return t.sendTalk(actor, c.Text)
 	case "inviteTalk":
 		return t.inviteTalk(actor, c.Target)
 	case "acceptTalk":

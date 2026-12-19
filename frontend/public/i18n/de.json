@@ -126,6 +126,10 @@
         "bring": "{name} ins Gespräch holen",
         "notNow": "Privatgespräche sind gerade nicht möglich."
       },
+      "talkChat": {
+        "title": "Privatgespräch",
+        "note": "Hier liest nur mit, wer gerade im Gespräch ist. Wer später dazukommt, sieht frühere Nachrichten nicht."
+      },
       "talkStatus": {
         "end": "Gespräch beenden",
         "wants": "Du hast {name} zum Gespräch eingeladen.",

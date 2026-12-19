@@ -17,7 +17,9 @@ type View struct {
 	Neighbors []string     `json:"neighbors,omitempty"`
 	Chats     []ChatThread `json:"chats,omitempty"`
 	// Gallery are the messages between the gallery and the leaders, for them.
-	Gallery     []ChatMessage    `json:"gallery,omitempty"`
+	Gallery []ChatMessage `json:"gallery,omitempty"`
+	// TalkChat are the messages in the talk you are in.
+	TalkChat    []ChatMessage    `json:"talkChat,omitempty"`
 	TalkInvites []TalkInviteView `json:"talkInvites,omitempty"`
 	Talks       []TalkView       `json:"talks,omitempty"`
 	People      []PersonView     `json:"people"`
@@ -224,6 +226,13 @@ func (t *Table) ViewFor(id string) View {
 
 	if leads || t.InGallery(viewer) {
 		v.Gallery = t.gallery
+	}
+	if tk := t.talkBySpace(viewer.Space); tk != nil {
+		for _, m := range tk.messages {
+			if slices.Contains(m.readers, viewer.ID) {
+				v.TalkChat = append(v.TalkChat, m)
+			}
+		}
 	}
 
 	return v

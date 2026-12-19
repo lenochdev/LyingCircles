@@ -94,7 +94,10 @@ talk. Before and after a game everybody at the table can talk privately. Game ma
 also at night: with each other, as they find each other in their chat, and with any player. Players can
 always ask a game master; when the rules do not let players talk, only a game master brings more people
 in. The game master always sees who is talking with whom and can join at any time, which those in the
-talk see. Spectators who see everything see the talks too, the others only if the host turns that on. In the lobby, and with a game master also
+talk see. Spectators who see everything see the talks too, the others only if the host turns that on.
+In a private talk a chat window of its own opens at the bottom right: everybody inside writes there,
+also where players may not write to each other otherwise, and reads what is written while they are
+inside, not what came before. The messages end with the talk. In the lobby, and with a game master also
 during the game, the host decides who may write to whom and when, whether the game master reads along,
 how private talks begin during the game and whether everybody sees them. Games with side rooms come
 with this set up: everybody can write to the people next to them. In the other games both are off. Two

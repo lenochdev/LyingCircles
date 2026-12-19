@@ -246,3 +246,51 @@ func TestChamberBlockedSameMoveKeepsCalledAndBringInChecksPeer(t *testing.T) {
 		t.Error("free seat must be rejected by Apply")
 	}
 }
+
+// Those in a talk write to each other there, even where players may not
+// write to each other otherwise. The messages end with the talk.
+func TestWritingInATalk(t *testing.T) {
+	tb := talking(t, 1, TalkDirect)
+	c := tb.Comm()
+	c.PlayerChat, c.BlockChatInTalk = ChatNone, true
+	do(t, tb, "p1", map[string]any{"type": "setComm", "comm": c})
+	if err := applyCmd(t, tb, "p2", map[string]any{"type": "sendTalk", "text": "hello"}); err == nil {
+		t.Fatal("p2 is in no talk")
+	}
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	do(t, tb, "p2", map[string]any{"type": "sendTalk", "text": " just us "})
+	do(t, tb, "p3", map[string]any{"type": "sendTalk", "text": "yes"})
+	for _, id := range []string{"p2", "p3"} {
+		chat := tb.ViewFor(id).TalkChat
+		if len(chat) != 2 || chat[0].From != "p2" || chat[0].Text != "just us" || chat[1].From != "p3" {
+			t.Fatalf("%s reads %+v", id, chat)
+		}
+	}
+	if chat := tb.ViewFor("p4").TalkChat; len(chat) != 0 {
+		t.Fatalf("p4 is outside: %+v", chat)
+	}
+
+	// Whoever is asked in later reads only what comes after.
+	do(t, tb, "p3", map[string]any{"type": "inviteTalk", "target": "p4"})
+	do(t, tb, "p4", map[string]any{"type": "acceptTalk", "target": "p3"})
+	do(t, tb, "p4", map[string]any{"type": "sendTalk", "text": "me too"})
+	if chat := tb.ViewFor("p4").TalkChat; len(chat) != 1 || chat[0].From != "p4" {
+		t.Fatalf("p4 has come in: %+v", chat)
+	}
+	if chat := tb.ViewFor("p2").TalkChat; len(chat) != 3 {
+		t.Fatalf("p2 reads everything: %+v", chat)
+	}
+	do(t, tb, "p4", map[string]any{"type": "leaveTalk"})
+	if chat := tb.ViewFor("p4").TalkChat; len(chat) != 0 {
+		t.Fatalf("p4 has left: %+v", chat)
+	}
+
+	// A new talk starts without the messages of the last one.
+	do(t, tb, "p2", map[string]any{"type": "leaveTalk"})
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	if chat := tb.ViewFor("p2").TalkChat; len(chat) != 0 {
+		t.Fatalf("a new talk: %+v", chat)
+	}
+}

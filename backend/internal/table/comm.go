@@ -117,6 +117,8 @@ type ChatMessage struct {
 	// private messages were written while the leaders did not read along. They
 	// stay so, even if the leaders turn that on later.
 	private bool
+	// readers of a message in a talk were inside when it was written.
+	readers []string
 }
 
 // ChatThread is the private message history between two people.
@@ -152,6 +154,9 @@ type TalkView struct {
 type privateTalk struct {
 	space string
 	peers []string
+	// messages are written in the talk, each for those inside it at the
+	// time, like what is said there. They end with the talk.
+	messages []ChatMessage
 }
 
 func (tk *privateTalk) has(id string) bool { return slices.Contains(tk.peers, id) }
@@ -776,6 +781,35 @@ func (t *Table) sendGallery(actor *Person, body string) error {
 	return nil
 }
 
+// sendTalk writes to everybody in the talk you are in, also to leaders who
+// have come along. Whoever comes in later does not read it, as they have not
+// heard what was said before either. What goes there stays there, so the
+// rules for messages between players do not apply: whoever is inside may
+// speak anyway.
+func (t *Table) sendTalk(actor *Person, body string) error {
+	tk := t.talkBySpace(actor.Space)
+	if tk == nil {
+		return text.Err("server.table.notInTalk")
+	}
+	body, err := cleanMessage(body)
+	if err != nil {
+		return err
+	}
+	if len(tk.messages) >= maxChatMessages {
+		tk.messages = slices.Delete(tk.messages, 0, 1)
+	}
+	var readers []string
+	for _, p := range t.people {
+		if p.Space == tk.space {
+			readers = append(readers, p.ID)
+		}
+	}
+	tk.messages = append(tk.messages, ChatMessage{
+		From: actor.ID, Text: body, At: time.Now().UnixMilli(), readers: readers,
+	})
+	return nil
+}
+
 // rekey gives the messages of one person to another, who is the same human.
 func (t *Table) rekey(from, to string) {
 	if from == to {
@@ -809,5 +843,14 @@ func (t *Table) rekey(from, to string) {
 	}
 	for i := range t.gallery {
 		t.gallery[i].From = swap(t.gallery[i].From)
+	}
+	for _, tk := range t.talks {
+		for i := range tk.messages {
+			m := &tk.messages[i]
+			m.From = swap(m.From)
+			for j := range m.readers {
+				m.readers[j] = swap(m.readers[j])
+			}
+		}
 	}
 }

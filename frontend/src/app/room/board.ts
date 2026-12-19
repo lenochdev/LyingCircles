@@ -3,6 +3,7 @@ import { RoomStore } from '../core/room-store';
 import { backdropOf } from '../games/registry';
 import { Backdrop } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
+import { TalkChat } from './contact/talk-chat';
 import { LanguageMenu } from './language-menu';
 
 /**
@@ -10,7 +11,7 @@ import { LanguageMenu } from './language-menu';
  * corner for the menus at the top right, which end with the language for everybody;
  * left-edge and right-edge for menus in the middle of the left and right edge, such as
  * the rooms and tools on the left and the rules on the right; and dock for the chat at
- * the bottom left. Everything else goes in the column of panels. On wide screens the
+ * the bottom left. While you are in a talk, its own chat is at the bottom right. Everything else goes in the column of panels. On wide screens the
  * menus at the top stay in one row, which may reach left beyond the column over the
  * empty top of the page. On smaller screens the menus of the edges join them.
  *
@@ -26,7 +27,7 @@ import { LanguageMenu } from './language-menu';
  */
 @Component({
   selector: 'app-board',
-  imports: [Backdrop, LanguageMenu],
+  imports: [Backdrop, LanguageMenu, TalkChat],
   template: `
     <main
       class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pr-18 xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
@@ -66,6 +67,7 @@ import { LanguageMenu } from './language-menu';
         </div>
       </div>
       <ng-content select="[dock]" />
+      <app-talk-chat />
     </main>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

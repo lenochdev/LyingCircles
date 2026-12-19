@@ -126,6 +126,10 @@
         "bring": "Ask {name} into the talk",
         "notNow": "Private talks are not possible right now."
       },
+      "talkChat": {
+        "title": "Private talk",
+        "note": "Only those in the talk right now read along. Whoever comes in later does not see earlier messages."
+      },
       "talkStatus": {
         "end": "End the talk",
         "wants": "You have asked {name} to talk.",
