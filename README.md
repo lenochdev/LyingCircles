@@ -31,6 +31,11 @@ Roles are dealt exactly once, when the game starts. After that, both sides keep 
 game master changes about the roles, the players do not learn, and the other way round. At the end (and,
 depending on the rules, when somebody is out) what the game master noted is revealed.
 
+When the game master has chosen who wins, the game ends with the reveal: nobody else sees the winner or
+any role yet. In the control panel the game master uncovers the roles one after another, and can tell
+what happened meanwhile, or all of them at once. As soon as every role is uncovered, everybody sees who
+has won.
+
 So that the game master can handle unusual abilities too, there are tools for it:
 
 - **Per person:** on the role token in the circle the role, the role the person thinks they have, and a

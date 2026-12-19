@@ -76,6 +76,15 @@ export class Led {
   );
   readonly byNomination = computed(() => this.state()?.rules.vote === 'nominations');
   readonly running = computed(() => this.state()?.phase !== undefined);
+  /**
+   * Whether the leaders still uncover the roles after the end. Until all are
+   * uncovered, nobody else learns who has won.
+   */
+  readonly unveiling = computed(
+    () => this.store.state()?.stage === 'ended' && !!this.state()?.unveiling,
+  );
+  /** Whether the game is over and everything is known. */
+  readonly over = computed(() => this.store.state()?.stage === 'ended' && !this.state()?.unveiling);
 
   /** The groups of the set with their roles. */
   readonly groups = computed(() =>

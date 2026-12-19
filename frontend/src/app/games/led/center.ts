@@ -263,6 +263,7 @@ export class Center {
       case 'day':
         return this.i18n.t('games.led.center.day', { round: state.round });
     }
+    if (this.led.unveiling()) return this.i18n.t('games.led.center.unveiling');
     return this.store.state()?.stage === 'ended'
       ? this.i18n.t('games.led.center.wins', { side: this.led.sideName(state?.winner ?? 'good') })
       : this.i18n.t('games.led.center.lobby');
@@ -274,6 +275,13 @@ export class Center {
         return this.awake() || this.i18n.t('games.led.center.asleep');
       case 'day':
         return this.dayHint();
+    }
+    if (this.led.unveiling()) {
+      if (this.store.isLeader()) return this.i18n.t('games.led.center.unveilLeader');
+      return this.i18n.t('games.led.center.unveilingHint', {
+        shown: this.led.state()?.unveiled?.length ?? 0,
+        all: this.led.players().length,
+      });
     }
     if (this.store.state()?.stage === 'ended') return this.i18n.t('games.led.center.revealed');
     return this.led.players().length === 0

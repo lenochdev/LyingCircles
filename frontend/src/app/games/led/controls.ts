@@ -28,7 +28,37 @@ import { lastBallot } from './votes';
           </p>
         }
         <div class="grid gap-2">
-          @if (!state.phase) {
+          @if (led.unveiling()) {
+            <p class="text-muted text-sm text-pretty">
+              {{
+                'games.led.controls.unveilHint'
+                  | translate: { side: led.sideName(state.winner ?? 'good') }
+              }}
+            </p>
+            <button type="button" class="btn btn-primary" (click)="send({ type: 'unveil' })">
+              {{ 'games.led.controls.unveilAll' | translate }}
+            </button>
+            <ul class="mt-1 space-y-1">
+              @for (person of covered(); track person.id) {
+                <li class="flex min-h-10 items-center gap-2">
+                  <span class="min-w-0 flex-1 truncate"
+                    >{{ person.name }}
+                    <span class="text-muted text-sm">{{ led.roleName(person.role) }}</span></span
+                  >
+                  <button
+                    type="button"
+                    class="btn text-sm"
+                    [attr.aria-label]="
+                      'games.led.controls.unveilOne' | translate: { name: person.name }
+                    "
+                    (click)="send({ type: 'unveil', target: person.id })"
+                  >
+                    {{ 'games.led.controls.unveil' | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (!state.phase) {
             <button type="button" class="btn btn-primary" (click)="store.send({ type: 'reset' })">
               {{ 'games.led.controls.lobby' | translate }}
             </button>
@@ -152,6 +182,13 @@ export class Controls {
   protected readonly newcomers = computed(() =>
     this.led.running() ? this.led.players().filter((person) => !person.role) : [],
   );
+  /** Whose role is still covered after the end. */
+  protected readonly covered = computed(() => {
+    const unveiled = new Set(this.led.state()?.unveiled);
+    return this.led.unveiling()
+      ? this.led.players().filter((person) => person.role && !unveiled.has(person.id))
+      : [];
+  });
   /** Who is to be banished and was not yet. */
   protected readonly condemned = computed(() => {
     const state = this.led.state();

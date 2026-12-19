@@ -247,7 +247,12 @@ export interface LedState {
   markers?: Marker[];
   votePolicy?: VotePolicy;
   talksLocked?: boolean;
+  /** Known once the game is over and every role is uncovered. */
   winner?: Side;
+  /** Set after the end while the leaders still uncover roles, one after another. */
+  unveiling?: boolean;
+  /** Those whose role is uncovered while unveiling. */
+  unveiled?: string[];
 
   // What follows is about you.
   mayVote?: boolean;
@@ -294,6 +299,8 @@ export type LedCommand =
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
+  /** Uncovers the role of somebody after the end, or without a target all roles. */
+  | { type: 'unveil'; target?: string }
   | { type: 'nextPhase'; from: Phase }
   | { type: 'openPoll'; text?: string; options?: string[]; allowDead?: boolean }
   | { type: 'startVote' | 'pauseVote' | 'stepVote' | 'closeVote' | 'cancelVote' }

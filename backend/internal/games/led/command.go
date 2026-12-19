@@ -172,6 +172,8 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.table.Move(p.Person, c.Space, true)
 	case "end":
 		return g.end(c.Side)
+	case "unveil":
+		return g.unveil(c.Target)
 	}
 	return table.ErrCommand
 }

@@ -166,7 +166,11 @@ type Game struct {
 	polls             []*poll
 	visits            map[string][]string // space id -> person ids, today
 	winner            roleset.Side
-	now               func() time.Time
+	// unveiling is set after the end until every role has been uncovered,
+	// one after another, as unveiled says. Only then is the winner known.
+	unveiling bool
+	unveiled  map[string]bool
+	now       func() time.Time
 }
 
 // Kind offers a roleset as a game of its own.
@@ -705,6 +709,7 @@ func (g *Game) Start() error {
 
 func (g *Game) Reset() {
 	g.phase, g.round, g.winner = None, 0, ""
+	g.unveiling, g.unveiled = false, nil
 	g.state = map[string]*player{}
 	if g.baseSet != nil {
 		g.set = g.baseSet
@@ -965,8 +970,44 @@ func (g *Game) end(winner roleset.Side) error {
 		p.grimoire = false
 	}
 	g.phase, g.winner, g.nominationsOpen = None, winner, false
+	// The game masters uncover the roles first, and tell what happened.
+	g.unveiling, g.unveiled = true, map[string]bool{}
+	g.finishUnveiling()
 	g.table.End()
 	return nil
+}
+
+// over reports whether the game is over and everything is known, after the
+// roles have been uncovered.
+func (g *Game) over() bool { return g.table.Stage() == table.Ended && !g.unveiling }
+
+// unveil uncovers the role of a player after the end, or with no target all
+// roles at once. Once all are uncovered, everybody learns who has won.
+func (g *Game) unveil(target string) error {
+	if g.table.Stage() != table.Ended || !g.unveiling {
+		return table.ErrPhase
+	}
+	if target == "" {
+		for _, p := range g.players() {
+			g.unveiled[p.ID] = true
+		}
+	} else {
+		p := g.player(target)
+		if p == nil || p.role == "" {
+			return table.ErrPerson
+		}
+		g.unveiled[p.ID] = true
+	}
+	g.finishUnveiling()
+	return nil
+}
+
+// finishUnveiling ends the unveiling once no role is left covered. Seats
+// without a role have nothing to uncover.
+func (g *Game) finishUnveiling() {
+	if !slices.ContainsFunc(g.players(), func(p *player) bool { return p.role != "" && !g.unveiled[p.ID] }) {
+		g.unveiling, g.unveiled = false, nil
+	}
 }
 
 // --- spaces ---

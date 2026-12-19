@@ -33,8 +33,13 @@ type View struct {
 	ExileNeeded     int               `json:"exileNeeded,omitempty"`
 	Candidate       string            `json:"candidate,omitempty"`
 	// CandidateSet tells leaders that one of them has overruled the votes.
-	CandidateSet bool         `json:"candidateSet,omitempty"`
-	Winner       roleset.Side `json:"winner,omitempty"`
+	CandidateSet bool `json:"candidateSet,omitempty"`
+	// Winner is known once the game is over and every role is uncovered.
+	Winner roleset.Side `json:"winner,omitempty"`
+	// Unveiling is set after the end while the game masters still uncover
+	// roles; Unveiled are the players whose role is uncovered.
+	Unveiling bool     `json:"unveiling,omitempty"`
+	Unveiled  []string `json:"unveiled,omitempty"`
 
 	// Everything from here on is about the viewer.
 	MayVote  bool          `json:"mayVote,omitempty"`
@@ -142,6 +147,9 @@ func (g *Game) view(viewer *table.Person) View {
 	// Spectators in the gallery see the same as the leaders once a game starts.
 	leads := g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
 	stage := g.table.Stage()
+	// Until every role is uncovered after the end, what the end reveals stays
+	// hidden.
+	over := g.over()
 	// asAtDusk hides changes made during the night until the morning.
 	asAtDusk := g.phase == Night && !leads
 
@@ -158,14 +166,21 @@ func (g *Game) view(viewer *table.Person) View {
 		Players:          map[string]PlayerView{},
 		NominationsOpen:  g.nominationsOpen,
 		Nominations:      []NominationView{},
-		Winner:           g.winner,
+		Unveiling:        g.unveiling,
 	}
+	if leads || !g.unveiling {
+		v.Winner = g.winner
+	}
+	for id := range g.unveiled {
+		v.Unveiled = append(v.Unveiled, id)
+	}
+	slices.Sort(v.Unveiled)
 	if leads {
 		v.Markers = slices.Clone(g.markers)
 	} else {
 		v.Markers = publicMarkers(g.markers)
 	}
-	if leads || stage == table.Ended {
+	if leads || over {
 		v.Bluffs = slices.Clone(g.bluffs)
 	}
 	if !asAtDusk {
@@ -192,12 +207,12 @@ func (g *Game) view(viewer *table.Person) View {
 			role, given = f.role, f.given
 		}
 		switch {
-		case leads || stage == table.Ended || (stage != table.Lobby && (pv.Revealed || g.rules.Reveal && !pv.Alive)):
+		case leads || over || g.unveiled[p.ID] || (stage != table.Lobby && (pv.Revealed || g.rules.Reveal && !pv.Alive)):
 			pv.Role = role
 		case stage == table.Running && pv.Traveller:
 			pv.Role = given
 		}
-		if leads || stage == table.Ended {
+		if leads || over || g.unveiled[p.ID] {
 			pv.Side = p.side
 		}
 		if leads {
@@ -238,7 +253,7 @@ func (g *Game) view(viewer *table.Person) View {
 		case n.open:
 			nv.Votes = 0
 		}
-		if n.blind && !leads && stage != table.Ended {
+		if n.blind && !leads && !over {
 			nv.Votes = 0
 			if n.hands[viewer.ID] {
 				nv.Hands = []string{viewer.ID}

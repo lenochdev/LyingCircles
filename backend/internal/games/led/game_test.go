@@ -150,6 +150,7 @@ func TestPlayersOnlySeeTheirOwnSecrets(t *testing.T) {
 		t.Error("leader must see roles and markers")
 	}
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "unveil"})
 	if v := g.ViewFor("p3"); v.Game.Players["p5"].Role != "vakuum" {
 		t.Error("roles must be revealed at the end")
 	}
@@ -196,6 +197,7 @@ func TestRolesAreHandedOutOnce(t *testing.T) {
 
 	// The end reveals what the leader has noted. The next game starts afresh.
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "unveil"})
 	if role := g.ViewFor("p2").Game.Players["p1"].Role; role != "vakuum" {
 		t.Errorf("p1 is revealed as %q", role)
 	}
@@ -640,6 +642,7 @@ func TestUncountedBallotStaysSecret(t *testing.T) {
 	must(t, g, "L", Command{Type: "openPoll"})
 	must(t, g, "p3", Command{Type: "cast", Target: "p1"})
 	must(t, g, "L", Command{Type: "end", Side: roleset.Evil})
+	must(t, g, "L", Command{Type: "unveil"})
 	if v := g.ViewFor("p1").Game; len(v.Polls) != 0 || v.Players["p3"].Role != "seherin" {
 		t.Errorf("at the end: %+v", v)
 	}
@@ -922,5 +925,55 @@ func TestMarkersChangeVotesWhenTheyAreCounted(t *testing.T) {
 	n := g.ViewFor("p5").Game.Nominations[0]
 	if n.Open || n.Votes != 3+1+1 {
 		t.Fatalf("result = %+v", n)
+	}
+}
+
+// After the end the game masters uncover the roles one by one, or all at
+// once. Nobody learns who has won before every role is uncovered.
+func TestRolesAreUncoveredAfterTheEnd(t *testing.T) {
+	g := newGame(t)
+	fails(t, g, "L", Command{Type: "unveil"}) // not before the end
+	must(t, g, "L", Command{Type: "end", Side: roleset.Evil})
+	if g.Stage() != table.Ended {
+		t.Fatalf("stage = %s", g.Stage())
+	}
+	v := g.ViewFor("p3")
+	if !v.Game.Unveiling || v.Game.Winner != "" || len(v.Game.Bluffs) != 0 {
+		t.Fatalf("nothing may be known yet: %+v", v.Game)
+	}
+	if raw := v.json(); strings.Contains(raw, "vakuum") || strings.Contains(raw, `"evil"`) {
+		t.Fatalf("the view of p3 leaks roles or the winner: %s", raw)
+	}
+	if v := g.ViewFor("L").Game; v.Winner != roleset.Evil || v.Players["p5"].Role != "vakuum" {
+		t.Fatalf("the game master knows everything: %+v", v)
+	}
+
+	fails(t, g, "p3", Command{Type: "unveil", Target: "p5"})
+	fails(t, g, "L", Command{Type: "unveil", Target: "L"})
+	must(t, g, "L", Command{Type: "unveil", Target: "p5"})
+	v = g.ViewFor("p3")
+	if p5 := v.Game.Players["p5"]; p5.Role != "vakuum" || p5.Side != roleset.Evil || v.Game.Players["p1"].Role != "" {
+		t.Fatalf("only p5 is uncovered: %+v", v.Game.Players)
+	}
+	if !slices.Equal(v.Game.Unveiled, []string{"p5"}) || v.Game.Winner != "" {
+		t.Fatalf("unveiled %q, winner %q", v.Game.Unveiled, v.Game.Winner)
+	}
+	for _, id := range []string{"p1", "p2", "p3"} {
+		must(t, g, "L", Command{Type: "unveil", Target: id})
+	}
+	if g.ViewFor("p3").Game.Winner != "" {
+		t.Fatal("p4 is still covered")
+	}
+	must(t, g, "L", Command{Type: "unveil", Target: "p4"})
+	v = g.ViewFor("p3")
+	if v.Game.Unveiling || v.Game.Winner != roleset.Evil || len(v.Game.Unveiled) != 0 {
+		t.Fatalf("once all are uncovered, the winner is known: %+v", v.Game)
+	}
+	fails(t, g, "L", Command{Type: "unveil"})
+
+	// The next game starts covered again.
+	must(t, g, "L", Command{Type: "reset"})
+	if v := g.ViewFor("p3").Game; v.Unveiling || v.Winner != "" {
+		t.Fatalf("after the reset: %+v", v)
 	}
 }

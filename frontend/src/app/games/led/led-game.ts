@@ -180,12 +180,16 @@ export class LedGame {
       voted: this.i18n.t('games.led.ledGame.voted'),
       exiled: this.i18n.t('games.led.ledGame.exiled'),
       travelling: this.i18n.t('games.led.ledGame.travelling'),
+      covered: this.i18n.t('games.led.ledGame.covered'),
     };
     const seat = this.tokens.seat();
     const editing = this.editing();
     const selected = this.selected();
     const covered = this.store.covered();
-    const ended = this.store.state()?.stage === 'ended';
+    const over = this.led.over();
+    // While the roles are uncovered after the end, the leaders see whose are left.
+    const unveiled = this.led.unveiling() ? new Set(this.led.state()?.unveiled) : undefined;
+    const leads = this.store.isLeader();
     const reveal = !!this.led.state()?.rules.reveal;
     const running = this.led.running();
     // In a nomination, the hand at your own picture votes, if you may.
@@ -206,7 +210,13 @@ export class LedGame {
       const raised = hands.has(person.id);
       const side = player?.side ?? this.led.roleSide(role);
       const showSide =
-        !!role && !!side && (!covered || ended || !!player?.revealed || (reveal && !alive));
+        !!role &&
+        !!side &&
+        (!covered ||
+          over ||
+          !!unveiled?.has(person.id) ||
+          !!player?.revealed ||
+          (reveal && !alive));
       return {
         lit: alive,
         status: [
@@ -224,7 +234,14 @@ export class LedGame {
           ...(next === person.id ? [LucideHourglass] : []),
         ],
         ...seat(person),
-        note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
+        note:
+          leads && unveiled && player?.role && !unveiled.has(person.id)
+            ? t.covered
+            : player?.exiled
+              ? t.exiled
+              : player?.traveller
+                ? t.travelling
+                : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
         hand: vote && person.id === me ? voteHand() : undefined,
         voteHand: vote ? raised : undefined,
