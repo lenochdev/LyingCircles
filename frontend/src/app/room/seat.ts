@@ -83,21 +83,36 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
           [lit]="seat.lit"
           [priority]="true"
         />
+        <!-- Like the button at your own picture, and where it is. -->
+        @if (raised(); as raised) {
+          <span
+            class="bg-lamp text-night border-lamp absolute top-[calc(var(--picture)*0.15-var(--act)/2)] left-[calc(var(--picture)*0.15-var(--act)/2)] flex aspect-square w-(--act) items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.5)] shadow-lg [--act:max(1.5rem,var(--picture)*0.3)]"
+            [attr.title]="
+              raised.place
+                ? ('room.circle.hand' | translate: { place: raised.place })
+                : ('room.circle.handUp' | translate)
+            "
+            aria-hidden="true"
+          >
+            <svg lucideHand size="1em"></svg>
+            @if (raised.place) {
+              <span
+                class="bg-night text-lamp border-lamp absolute -right-[0.35em] -bottom-[0.35em] min-w-[1.5em] rounded-full border px-[0.2em] text-[0.6em] leading-[1.4em] font-bold"
+                >{{ raised.place }}</span
+              >
+            }
+          </span>
+        }
         <!-- Across from the badges of the game, and like them. -->
         @if (presence(); as presence) {
           <span
-            class="absolute -top-2 -left-2 flex items-center gap-0.5 rounded-full p-1 text-sm @lg:top-[4%] @lg:left-[4%] @lg:p-1.5 @lg:text-base"
-            [class]="presence === 'hand' ? 'bg-lamp text-night font-bold' : 'bg-ink text-night'"
-            [attr.title]="'room.circle.' + presence | translate: { place: person.hand }"
+            class="bg-ink text-night absolute -top-2 -left-2 flex rounded-full p-1 text-sm @lg:top-[4%] @lg:left-[4%] @lg:p-1.5 @lg:text-base"
+            [attr.title]="'room.circle.' + presence | translate"
             aria-hidden="true"
           >
             @switch (presence) {
               @case ('offline') {
                 <svg lucideWifiOff size="1em" strokeWidth="3"></svg>
-              }
-              @case ('hand') {
-                <svg lucideHand size="1em" strokeWidth="3"></svg>
-                <span class="pr-0.5 text-xs leading-none @lg:text-sm">{{ person.hand }}</span>
               }
               @case ('muted') {
                 <svg lucideMicOff size="1em" strokeWidth="3"></svg>
@@ -265,19 +280,29 @@ export class Seat {
    * have muted or are not in the voice chat where you are. At night nobody is
    * to notice who speaks where, so microphones are not shown then.
    */
-  protected readonly presence = computed(
-    (): 'offline' | 'hand' | 'muted' | 'noVoice' | undefined => {
-      const { person, own, voteHand } = this.view();
-      if (own || person.free) return undefined;
-      if (!person.online) return 'offline';
-      // In a vote, the game shows the hands that count.
-      if (person.hand && voteHand === undefined) return 'hand';
-      if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
-      const mic = this.voice.mics().get(person.id);
-      if (mic === undefined) return 'noVoice';
-      return mic ? undefined : 'muted';
-    },
-  );
+  protected readonly presence = computed((): 'offline' | 'muted' | 'noVoice' | undefined => {
+    const { person, own } = this.view();
+    if (own || person.free) return undefined;
+    if (!person.online) return 'offline';
+    // A raised hand takes the place.
+    if (this.raised()) return undefined;
+    if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
+    const mic = this.voice.mics().get(person.id);
+    if (mic === undefined) return 'noVoice';
+    return mic ? undefined : 'muted';
+  });
+
+  /**
+   * The raised hand of somebody else who is online, with its place among
+   * those who ask for the word. In a vote by hands it is the vote, without a
+   * place, and the hands that ask for the word are not shown meanwhile.
+   */
+  protected readonly raised = computed((): { place: number } | undefined => {
+    const { person, own, voteHand } = this.view();
+    if (own || person.free || !person.online) return undefined;
+    if (voteHand !== undefined) return voteHand ? { place: 0 } : undefined;
+    return person.hand ? { place: person.hand } : undefined;
+  });
 
   /**
    * The hand at your own picture, for players: it asks for the word, unless

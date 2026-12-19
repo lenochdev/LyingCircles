@@ -183,6 +183,7 @@
       "circle": "Kreis",
       "offline": "nicht verbunden",
       "hand": "meldet sich ({place}.)",
+      "handUp": "Hand gehoben",
       "raiseHand": "Hand heben, um dich zu melden",
       "lowerHand": "Hand senken",
       "muted": "stummgeschaltet",

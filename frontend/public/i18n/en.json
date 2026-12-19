@@ -183,6 +183,7 @@
       "circle": "Circle",
       "offline": "not connected",
       "hand": "asks to speak ({place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}})",
+      "handUp": "hand raised",
       "raiseHand": "Raise your hand to ask to speak",
       "lowerHand": "Lower your hand",
       "muted": "muted",

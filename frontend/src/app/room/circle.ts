@@ -80,7 +80,9 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
       : person.online
         ? ''
         : i18n.t('room.circle.offline'),
-    person.hand ? i18n.t('room.circle.hand', { place: person.hand }) : '',
+    person.hand && info.voteHand === undefined
+      ? i18n.t('room.circle.hand', { place: person.hand })
+      : '',
     ...rest,
     contacts.isBusy(person.id)
       ? i18n.t('room.circle.talking')

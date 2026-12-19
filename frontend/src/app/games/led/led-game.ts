@@ -6,7 +6,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { LucideCheck, LucideHand, LucideHourglass } from '@lucide/angular';
+import { LucideCheck, LucideHourglass } from '@lucide/angular';
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
@@ -220,7 +220,7 @@ export class LedGame {
             : '',
         ],
         badges: [
-          ...(raised ? [LucideHand] : voters.has(person.id) ? [LucideCheck] : []),
+          ...(voters.has(person.id) ? [LucideCheck] : []),
           ...(next === person.id ? [LucideHourglass] : []),
         ],
         ...seat(person),
