@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, WritableSignal, signal } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import type {
   LocalParticipant,
   Participant,
@@ -27,15 +27,51 @@ export interface Place {
   space: string;
   id: string;
   speaks: boolean;
+  /**
+   * A space whose room stays connected while you are elsewhere, so that
+   * nobody there notices that you have left: you send silence to it and hear
+   * nothing from it.
+   */
+  linger?: string;
+  /** Whether you send pictures where you are, if your camera is on. */
+  pictures: boolean;
 }
 
-function placeKey({ space, id, speaks }: Place): string {
+function placeKey({ space, id, speaks }: Pick<Place, 'space' | 'id' | 'speaks'>): string {
   return `${space} ${id} ${speaks}`;
+}
+
+/** What the server lets you join. */
+interface Grant {
+  space: string;
+  speaks: boolean;
+  token: string;
+  /** The room to linger in, see Place.linger. */
+  linger?: { space: string; token: string };
+}
+
+/** A connection to the LiveKit room of one space. */
+interface Line {
+  room: Room;
+  space: string;
+  speaks: boolean;
+  /** The place it was joined as, see placeKey. */
+  key: string;
+  /** Holds the audio elements and is dropped with the line. */
+  speakers: HTMLElement;
+  /** Measures the sound and is dropped with the line. */
+  levels: Levels;
+  /** Whether you only linger in the room, see Place.linger. */
+  silent: boolean;
+  /** Whether your microphone was on here when you began to linger. */
+  micOn: boolean;
 }
 
 /**
  * Keeps the voice connection in the space the person is in. Each space is a
- * separate LiveKit room, so changing spaces means leaving one and joining another.
+ * separate LiveKit room, so changing spaces means leaving one and joining
+ * another; only the room you linger in (see Place.linger) stays connected,
+ * silent and unheard, until you come back or need it no longer.
  */
 @Injectable()
 export class Voice implements OnDestroy {
@@ -56,14 +92,15 @@ export class Voice implements OnDestroy {
   private enabled = false;
   private destroyed = false;
   private place?: Place;
-  private room?: Room;
-  /** The place of the room, see placeKey. */
-  private joined?: string;
-  /** Holds the audio elements of the current room and is dropped with it. */
-  private speakers?: HTMLElement;
-  /** Measures the sound of the current room and is dropped with it. */
-  private levels?: Levels;
+  /** The room of the space you are in. */
+  private line?: Line;
+  /** The room you linger in, see Place.linger. */
+  private lingering?: Line;
+  /** The line for which the room to linger in was last joined anew. */
+  private lingerTried?: Line;
   private busy = false;
+  /** Set when sync is asked for while it runs, so that it runs once more. */
+  private again = false;
   private disconnects = 0;
   private connectedAt = 0;
   private readonly applying: Record<Device, boolean> = { mic: false, camera: false };
@@ -128,8 +165,10 @@ export class Voice implements OnDestroy {
     const prev = this.place ? placeKey(this.place) : undefined;
     const next = place ? placeKey(place) : undefined;
     if (prev !== next) this.disconnects = 0;
+    const pictures = this.place?.pictures !== place?.pictures;
     this.place = place;
     void this.sync();
+    if (pictures) void this.applyCamera();
   }
 
   async toggleMic(): Promise<void> {
@@ -153,51 +192,139 @@ export class Voice implements OnDestroy {
   }
 
   private async sync(): Promise<void> {
-    if (this.busy) return;
+    if (this.busy) {
+      this.again = true;
+      return;
+    }
     this.busy = true;
     clearTimeout(this.retry);
     let attempts = 0;
     try {
-      while (this.goal() !== this.joined) {
-        const goal = this.goal();
-        await this.leave();
-        if (goal === undefined) continue;
-        try {
-          await this.join(goal);
-        } catch (error) {
-          // The server throws people out of a space they were sent away from,
-          // even while they are still connecting to it.
-          if (this.goal() !== goal) continue;
-          if (isPermanentVoiceError(error) || ++attempts === MAX_ATTEMPTS) throw error;
-          await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-          continue;
+      do {
+        this.again = false;
+        while (this.goal() !== this.line?.key) {
+          const goal = this.goal();
+          await this.leave(goal);
+          if (goal === undefined) continue;
+          // Back where you lingered: that room is still connected.
+          if (this.lingering?.key === goal) {
+            this.comeBack();
+            continue;
+          }
+          try {
+            await this.join(goal);
+          } catch (error) {
+            // The server throws people out of a space they were sent away from,
+            // even while they are still connecting to it.
+            if (this.goal() !== goal) continue;
+            if (isPermanentVoiceError(error) || ++attempts === MAX_ATTEMPTS) throw error;
+            await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+            continue;
+          }
+          // The server was ahead of us; the matching state is on its way.
+          if (this.goal() === goal && this.line?.key !== goal) break;
         }
-        // The server was ahead of us; the matching state is on its way.
-        if (this.goal() === goal && this.joined !== goal) break;
-      }
+        await this.keepLingering();
+      } while (this.again);
     } catch (error) {
       this.enabled = false;
-      await this.leave();
+      await this.leave(undefined);
+      await this.stopLingering();
       this.problem.set(error instanceof TextError ? error.text : { key: 'core.voice.failed' });
     } finally {
       this.busy = false;
-      this.status.set(this.room ? 'on' : this.enabled ? 'connecting' : 'off');
+      this.status.set(this.line ? 'on' : this.enabled ? 'connecting' : 'off');
     }
   }
 
   private async join(goal: string): Promise<void> {
     const ref = this.ref;
-    const id = this.place?.id;
-    if (!ref || !id) return;
+    if (!ref || !this.place) return;
     this.status.set('connecting');
-    const grant = await request<{ space: string; speaks: boolean; token: string }>(
-      `${roomUrl(ref)}/voice`,
-      {},
-      this.token,
-    );
+    const grant = await request<Grant>(`${roomUrl(ref)}/voice`, {}, this.token);
     if (this.goal() !== goal) return;
-    const { DisconnectReason, Room, RoomEvent, VideoPresets } = await import('livekit-client');
-    if (this.goal() !== goal) return;
+    await this.connect(grant.space, grant.token, grant.speaks, false, () => this.goal() === goal);
+  }
+
+  /**
+   * Leaves the room you are in. If you are going to another space while you
+   * must not be seen leaving this one, you linger in it instead.
+   */
+  private async leave(next: string | undefined): Promise<void> {
+    const line = this.line;
+    if (!line) return;
+    this.line = undefined;
+    this.clearSignals();
+    if (next !== undefined && this.place?.linger === line.space) {
+      await this.stopLingering();
+      line.micOn = this.micOn();
+      line.silent = true;
+      quiet(line);
+      this.lingering = line;
+      return;
+    }
+    await close(line);
+  }
+
+  /** Takes the room you lingered in back, with your microphone as you left it. */
+  private comeBack(): void {
+    const line = this.lingering;
+    if (!line) return;
+    this.lingering = undefined;
+    this.line = line;
+    line.silent = false;
+    quiet(line);
+    this.micOn.set(line.micOn);
+    this.listening.set(!line.speaks);
+    this.videos.set(collectVideos(line.room));
+    void this.applyMic();
+    void this.applyCamera();
+  }
+
+  /**
+   * Keeps the room you linger in for as long as you need it. After a reload or
+   * a lost connection, it is joined anew, silent from the start.
+   */
+  private async keepLingering(): Promise<void> {
+    const wanted = this.goal() !== undefined ? this.place?.linger : undefined;
+    if (this.lingering && this.lingering.space !== wanted) await this.stopLingering();
+    const ref = this.ref;
+    const line = this.line;
+    if (!ref || !wanted || !line || this.lingering || this.lingerTried === line) return;
+    this.lingerTried = line;
+    const stillWanted = () =>
+      this.line === line && this.goal() !== undefined && this.place?.linger === wanted;
+    try {
+      const grant = await request<Grant>(`${roomUrl(ref)}/voice`, {}, this.token);
+      if (grant.linger?.space !== wanted || !stillWanted() || this.lingering) return;
+      await this.connect(grant.linger.space, grant.linger.token, grant.speaks, true, stillWanted);
+    } catch {
+      // Then you are only missed where you have left.
+    }
+  }
+
+  private async stopLingering(): Promise<void> {
+    const line = this.lingering;
+    this.lingering = undefined;
+    if (line) await close(line);
+  }
+
+  /**
+   * Connects to the room of a space: as the room you are in or, with linger,
+   * as the room you linger in.
+   */
+  private async connect(
+    space: string,
+    token: string,
+    speaks: boolean,
+    linger: boolean,
+    stillWanted: () => boolean,
+  ): Promise<void> {
+    const id = this.place?.id;
+    if (!id) return;
+    const { DisconnectReason, Room, RoomEvent, Track, VideoPresets, createLocalAudioTrack } =
+      await import('livekit-client');
+    if (!stillWanted()) return;
     const room = new Room({
       // Faces are at most 200 CSS pixels high, so 320x180 is usually all that
       // gets sent, and 160x90 to phones. Counting CSS pixels keeps it so on
@@ -213,19 +340,28 @@ export class Voice implements OnDestroy {
     speakers.hidden = true;
     speakers.dataset['speakers'] = '';
     document.body.append(speakers);
-    this.speakers = speakers;
+    const levels = new Levels((speaking) => {
+      if (this.line?.levels === levels) this.speaking.set(speaking);
+    });
+    const line: Line = {
+      room,
+      space,
+      speaks,
+      key: placeKey({ space, id, speaks }),
+      speakers,
+      levels,
+      silent: linger,
+      micOn: this.micOn(),
+    };
     // LiveKit detaches elements before it reports the end of a track, so
     // track.detach() would no longer return them.
     const elements = new Map<RemoteTrack, HTMLElement>();
     let connected = false;
-    const isCurrent = () => this.room === room;
+    const isCurrent = () => this.line === line;
+    const isOurs = () => isCurrent() || this.lingering === line;
     const refreshVideos = () => {
       if (isCurrent()) this.videos.set(collectVideos(room));
     };
-    const levels = new Levels((speaking) => {
-      if (isCurrent()) this.speaking.set(speaking);
-    });
-    this.levels = levels;
     const measure = (publication: TrackPublication, participant: Participant) => {
       const track = publication.track;
       if (track?.kind === 'audio') {
@@ -234,9 +370,10 @@ export class Voice implements OnDestroy {
     };
     room
       .on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-        if (!isCurrent()) return;
+        if (!isOurs()) return;
         if (track.kind === 'audio') {
           const element = track.attach();
+          element.muted = line.silent;
           elements.set(track, element);
           speakers.append(element);
           measure(publication, participant);
@@ -244,25 +381,29 @@ export class Voice implements OnDestroy {
         refreshVideos();
       })
       .on(RoomEvent.TrackUnsubscribed, (track, publication) => {
-        if (!isCurrent()) return;
+        if (!isOurs()) return;
         elements.get(track)?.remove();
         elements.delete(track);
         levels.remove(publication.trackSid);
         refreshVideos();
       })
       .on(RoomEvent.LocalTrackPublished, (publication, participant) => {
-        if (!isCurrent()) return;
+        if (!isOurs()) return;
+        // LiveKit switches a microphone it restarts back on.
+        publication.track?.on('restarted', () => {
+          if (line.silent) quiet(line);
+        });
         measure(publication, participant);
         refreshVideos();
       })
       .on(RoomEvent.LocalTrackUnpublished, (publication) => {
-        if (!isCurrent()) return;
+        if (!isOurs()) return;
         levels.remove(publication.trackSid);
         refreshVideos();
       })
       .on(RoomEvent.TrackMuted, refreshVideos)
       .on(RoomEvent.TrackUnmuted, (publication, participant) => {
-        if (!isCurrent()) return;
+        if (!isOurs()) return;
         // A microphone that had stopped comes back as a new track.
         measure(publication, participant);
         refreshVideos();
@@ -274,8 +415,19 @@ export class Voice implements OnDestroy {
         }
       })
       .on(RoomEvent.Disconnected, (reason) => {
-        if (!connected || !isCurrent()) return; // we left on purpose or connect() is failing
-        this.clear();
+        if (!connected) return; // we left on purpose or connect() is failing
+        if (this.lingering === line) {
+          // keepLingering joins it anew if it is still needed.
+          this.lingering = undefined;
+          this.lingerTried = undefined;
+          void close(line);
+          void this.sync();
+          return;
+        }
+        if (!isCurrent()) return;
+        this.line = undefined;
+        this.clearSignals();
+        void close(line);
         if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
           this.enabled = false;
           this.status.set('off');
@@ -296,27 +448,46 @@ export class Voice implements OnDestroy {
         this.retry = setTimeout(() => void this.sync(), delay);
       });
 
+    const forget = () => {
+      if (this.line === line) {
+        this.line = undefined;
+        this.clearSignals();
+      }
+      if (this.lingering === line) this.lingering = undefined;
+    };
     // LiveKit names its own TURN server, for networks that block the direct way.
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    this.room = room;
+    if (linger) this.lingering = line;
+    else this.line = line;
     try {
-      await room.connect(`${scheme}://${location.host}`, grant.token);
+      await room.connect(`${scheme}://${location.host}`, token);
     } catch {
-      room.removeAllListeners();
-      this.clear();
-      await room.disconnect().catch(() => undefined);
+      forget();
+      await close(line);
       throw new TextError({ key: 'core.voice.unreachable' });
     }
-    if (this.goal() !== goal) {
-      room.removeAllListeners();
-      this.clear();
-      await room.disconnect().catch(() => undefined);
+    if (!isOurs() || !stillWanted()) {
+      forget();
+      await close(line);
       return;
     }
     connected = true;
+    if (linger) {
+      // As if the microphone had been on here all along, only silent.
+      if (!speaks || !line.micOn) return;
+      const track = await createLocalAudioTrack();
+      track.mediaStreamTrack.enabled = false;
+      if (this.lingering !== line) {
+        track.stop();
+        return;
+      }
+      await room.localParticipant
+        .publishTrack(track, { source: Track.Source.Microphone })
+        .catch(() => track.stop());
+      return;
+    }
     this.connectedAt = Date.now();
-    this.joined = placeKey({ space: grant.space, id, speaks: grant.speaks });
-    this.listening.set(!grant.speaks);
+    this.listening.set(!speaks);
     refreshVideos();
     // Devices take a moment to open. Nobody has to wait for them, least of all
     // somebody who is moved on in the meantime.
@@ -324,59 +495,83 @@ export class Voice implements OnDestroy {
     void this.applyCamera();
   }
 
-  private async leave(): Promise<void> {
-    const room = this.room;
-    room?.removeAllListeners();
-    this.clear();
-    await room?.disconnect();
-  }
-
-  private clear(): void {
-    this.room = undefined;
-    this.joined = undefined;
+  private clearSignals(): void {
     this.listening.set(false);
-    this.speakers?.remove();
-    this.speakers = undefined;
-    this.levels?.close();
-    this.levels = undefined;
     this.speaking.set(new Set());
     this.videos.set(new Map());
   }
 
   private applyMic(): Promise<void> {
-    return this.apply(this.micOn, 'mic', (local, on) => local.setMicrophoneEnabled(on));
+    return this.apply(
+      'mic',
+      () => this.micOn(),
+      () => this.micOn.set(false),
+      (local, on) => local.setMicrophoneEnabled(on),
+    );
   }
 
+  /**
+   * At night pictures are only sent in a private talk, so that nobody sees
+   * them anywhere else, not even in the browser's developer tools.
+   */
   private applyCamera(): Promise<void> {
-    return this.apply(this.cameraOn, 'camera', (local, on) => local.setCameraEnabled(on));
+    return this.apply(
+      'camera',
+      () => this.cameraOn() && !!this.place?.pictures,
+      () => this.cameraOn.set(false),
+      (local, on) => local.setCameraEnabled(on),
+    );
   }
 
   private async apply(
-    wanted: WritableSignal<boolean>,
     device: Device,
+    wanted: () => boolean,
+    failed: () => void,
     enable: (local: LocalParticipant, on: boolean) => Promise<unknown>,
   ): Promise<void> {
-    const room = this.room;
-    if (!room || this.listening() || this.applying[device]) return;
+    const line = this.line;
+    if (!line || this.listening() || this.applying[device]) return;
     this.applying[device] = true;
     try {
       let on: boolean;
       do {
         on = wanted();
-        await enable(room.localParticipant, on);
+        await enable(line.room.localParticipant, on);
+        // Whoever has gone on meanwhile only lingers here.
+        if (line.silent) quiet(line);
         // It may have been switched off while the device was still opening.
-      } while (this.room === room && wanted() !== on);
-      if (this.room === room && this.problem()?.key === 'core.voice.blocked') {
+      } while (this.line === line && wanted() !== on);
+      if (this.line === line && this.problem()?.key === 'core.voice.blocked') {
         this.problem.set(null);
       }
     } catch {
-      if (this.room !== room) return; // it only failed because we have left
-      wanted.set(false);
+      if (this.line !== line) return; // it only failed because we have left
+      failed();
       this.problem.set(deviceProblem(device));
     } finally {
       this.applying[device] = false;
     }
   }
+}
+
+/**
+ * Plays a room or not, and sends your microphone to it or silence, as the
+ * line lingers or not. Unlike muting, which LiveKit tells everybody in the
+ * room, a disabled track simply sends silence.
+ */
+function quiet(line: Line): void {
+  for (const element of line.speakers.querySelectorAll('audio')) element.muted = line.silent;
+  for (const publication of line.room.localParticipant.audioTrackPublications.values()) {
+    const track = publication.track;
+    if (track) track.mediaStreamTrack.enabled = !line.silent && !track.isMuted;
+  }
+}
+
+async function close(line: Line): Promise<void> {
+  line.room.removeAllListeners();
+  line.speakers.remove();
+  line.levels.close();
+  await line.room.disconnect().catch(() => undefined);
 }
 
 function isPermanentVoiceError(error: unknown): boolean {

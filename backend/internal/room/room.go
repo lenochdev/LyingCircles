@@ -2,6 +2,7 @@
 package room
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/rand"
 	"crypto/sha256"
@@ -85,10 +86,12 @@ type Sub struct {
 	Dirty    chan struct{}
 
 	greeted bool
-	content any // what was sent last
+	content any             // what was sent last
+	state   json.RawMessage // what was sent last
 }
 
-// Update is what a client needs to know after something has changed.
+// Update is what a client needs to know after something has changed. It is
+// empty if nothing has changed for this client.
 type Update struct {
 	State json.RawMessage
 	// Kinds is only set the first time.
@@ -219,17 +222,32 @@ func (r *Room) SubscribeToken(token string) (*Sub, error) {
 	return s, nil
 }
 
+// Place is where somebody is heard: their space, whether they speak there, and
+// the space whose voice room they keep without being there, see table.Lingers.
+type Place struct {
+	ID, Name, Space, Linger string
+	Speaks                  bool
+	// Epoch binds voice tokens to the current occupancy of a seat.
+	Epoch string
+}
+
 // WhereaboutsToken verifies token and returns the person's current voice
-// whereabouts and occupancy epoch atomically.
-func (r *Room) WhereaboutsToken(token string) (id, name, space string, speaks bool, epoch string, err error) {
+// place atomically.
+func (r *Room) WhereaboutsToken(token string) (Place, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	id, err = r.authLocked(token)
+	id, err := r.authLocked(token)
 	if err != nil {
-		return "", "", "", false, "", err
+		return Place{}, err
 	}
-	p := r.table.Person(id)
-	return id, p.Name, p.Space, !r.table.Listens(p), r.epochs[id], nil
+	return r.placeLocked(r.table.Person(id)), nil
+}
+
+func (r *Room) placeLocked(p *table.Person) Place {
+	return Place{
+		ID: p.ID, Name: p.Name, Space: p.Space, Linger: r.table.Lingers(p),
+		Speaks: !r.table.Listens(p), Epoch: r.epochs[p.ID],
+	}
 }
 
 func (r *Room) Apply(personID string, command json.RawMessage) error {
@@ -356,7 +374,8 @@ func (r *Room) Snapshot(s *Sub) (u Update, ok bool, err error) {
 	if p := r.table.Person(s.PersonID); p == nil || p.Free {
 		return u, false, nil
 	}
-	if u.State, err = json.Marshal(r.table.ViewFor(s.PersonID)); err != nil {
+	state, err := json.Marshal(r.table.ViewFor(s.PersonID))
+	if err != nil {
 		return u, true, err
 	}
 	if !s.greeted {
@@ -365,6 +384,12 @@ func (r *Room) Snapshot(s *Sub) (u Update, ok bool, err error) {
 	if cur := r.table.Game().Content(); cur != s.content {
 		s.content, u.Content = cur, cur
 	}
+	// The same state is not sent again: that something arrives at all would
+	// tell that something happened, such as somebody being woken at night.
+	if u.Kinds == nil && u.Content == nil && bytes.Equal(state, s.state) {
+		return u, true, nil
+	}
+	s.state, u.State = state, state
 	return u, true, nil
 }
 
@@ -380,21 +405,22 @@ func (r *Room) online(id string) bool {
 // Whereabouts returns the name and the current space of a person, and whether
 // they may speak there. Free seats are nowhere, as nobody sits there.
 func (r *Room) Whereabouts(personID string) (name, space string, speaks bool) {
-	name, space, speaks, _ = r.WhereaboutsEpoch(personID)
-	return name, space, speaks
+	p := r.WhereaboutsEpoch(personID)
+	return p.Name, p.Space, p.Speaks
 }
 
-// WhereaboutsEpoch is Whereabouts plus the current occupancy epoch for personID.
-func (r *Room) WhereaboutsEpoch(personID string) (name, space string, speaks bool, epoch string) {
+// WhereaboutsEpoch is the whole voice place of a person, with the space they
+// linger in and the current occupancy epoch. It is empty for nobody.
+func (r *Room) WhereaboutsEpoch(personID string) Place {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
-		return "", "", false, ""
+		return Place{}
 	}
 	if p := r.table.Person(personID); p != nil && !p.Free {
-		return p.Name, p.Space, !r.table.Listens(p), r.epochs[personID]
+		return r.placeLocked(p)
 	}
-	return "", "", false, ""
+	return Place{}
 }
 
 // changed wakes all clients; a client that is still busy gets one wake-up.

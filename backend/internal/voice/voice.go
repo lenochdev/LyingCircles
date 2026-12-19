@@ -1,7 +1,8 @@
 // Package voice connects spaces of a game to rooms on a LiveKit media server.
 // Every space is its own LiveKit room, so privacy does not depend on clients:
-// tokens are only issued for the space a person is in, and Enforce removes
-// everybody who stays connected to a space they have left.
+// tokens are only issued for the space a person is in, and for the one they
+// linger in at night (see table.Lingers), and Enforce removes everybody who
+// stays connected to a space they have left.
 package voice
 
 import (

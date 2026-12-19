@@ -57,6 +57,8 @@ export class RoomStore implements OnDestroy {
     const state = this.state();
     return !!state?.talks?.some((talk) => talk.space === state.you.space);
   });
+  /** Whether pictures are shown and sent where you are: at night only in a private talk. */
+  readonly pictures = computed(() => !this.night() || this.inTalk());
 
   private readonly people = computed(
     () => new Map((this.state()?.people ?? []).map((p) => [p.id, p])),

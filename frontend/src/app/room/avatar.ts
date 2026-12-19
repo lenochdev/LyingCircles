@@ -71,9 +71,7 @@ export class Avatar {
   readonly priority = input(false);
 
   protected readonly video = computed(() =>
-    this.store.night() && !this.store.inTalk()
-      ? undefined
-      : this.voice.videos().get(this.person().id),
+    this.store.pictures() ? this.voice.videos().get(this.person().id) : undefined,
   );
   protected readonly picture = computed(() => {
     const character = this.person().character;

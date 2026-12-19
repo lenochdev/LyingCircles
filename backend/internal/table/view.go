@@ -55,6 +55,9 @@ type You struct {
 	Marks map[string][]Mark `json:"marks,omitempty"`
 	// Called is set if you have been asked back to the first space.
 	Called bool `json:"called,omitempty"`
+	// Linger is the space whose voice room you keep without being there, see
+	// Table.Lingers.
+	Linger string `json:"linger,omitempty"`
 }
 
 type PersonView struct {
@@ -98,6 +101,7 @@ func (t *Table) ViewFor(id string) View {
 			ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space,
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
 			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID), Called: t.called[viewer.ID],
+			Linger: t.Lingers(viewer),
 		},
 		Calls:     t.calls,
 		Stage:     t.stage,

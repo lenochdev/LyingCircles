@@ -135,7 +135,8 @@ func (a *API) join(w http.ResponseWriter, r *http.Request) {
 	Reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
 }
 
-// joinVoice returns a token for the voice room of the space the person is in.
+// joinVoice returns a token for the voice room of the space the person is in,
+// and one for the room they keep without being there, see table.Lingers.
 func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 	if a.voice == nil {
 		Fail(w, http.StatusServiceUnavailable, text.Key("server.http.noVoice"))
@@ -151,20 +152,27 @@ func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 		failWith(w, room.ErrAuth)
 		return
 	}
-	id, name, space, speaks, epoch, err := rm.WhereaboutsToken(token)
+	p, err := rm.WhereaboutsToken(token)
 	if err != nil {
 		failWith(w, err)
 		return
 	}
-	if space == "" {
+	if p.Space == "" {
 		failWith(w, room.ErrAuth)
 		return
 	}
-	Reply(w, http.StatusOK, map[string]any{
-		"space":  space,
-		"speaks": speaks,
-		"token":  a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name, speaks, epoch),
-	})
+	grant := map[string]any{
+		"space":  p.Space,
+		"speaks": p.Speaks,
+		"token":  a.voice.JoinToken(voice.RoomName(rm.Code, p.Space), p.ID, p.Name, p.Speaks, p.Epoch),
+	}
+	if p.Linger != "" {
+		grant["linger"] = map[string]string{
+			"space": p.Linger,
+			"token": a.voice.JoinToken(voice.RoomName(rm.Code, p.Linger), p.ID, p.Name, p.Speaks, p.Epoch),
+		}
+	}
+	Reply(w, http.StatusOK, grant)
 }
 
 type serverMessage struct {
@@ -258,6 +266,9 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				slog.Error("encode state", "err", err)
 				return
+			}
+			if u.State == nil {
+				continue // nothing new for this person
 			}
 			out = serverMessage{Type: "state", State: u.State, Kinds: u.Kinds, Content: u.Content}
 		}

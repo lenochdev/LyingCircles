@@ -106,6 +106,11 @@ export interface TableState {
     marks?: Record<string, { role?: string; text: string }[]>;
     /** Whether the gong has asked you back to the first space. */
     called?: boolean;
+    /**
+     * The space whose voice room you keep without being there: at night, the
+     * first space, so that nobody there notices that you have left.
+     */
+    linger?: string;
   };
   stage: Stage;
   kind: string;

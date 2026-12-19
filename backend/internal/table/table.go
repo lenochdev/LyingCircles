@@ -317,6 +317,18 @@ func (t *Table) SeesAll(p *Person) bool { return t.Leads(p) || p.Spectator && t.
 // and spectators alike. Whoever sits down speaks.
 func (t *Table) Listens(p *Person) bool { return t.InGallery(p) }
 
+// Lingers is the space whose voice room somebody keeps without being there,
+// or empty. At night, whoever has gone from the first space into a talk or a
+// den stays connected to it, sending silence, so that nobody there notices
+// who leaves, not even in the browser's developer tools.
+func (t *Table) Lingers(p *Person) string {
+	hall := t.spaces[0].ID
+	if t.stage != Running || t.game.CommState().Day || p.Free || p.Space == hall {
+		return ""
+	}
+	return hall
+}
+
 // Handovers returns who has become somebody else since the last call.
 func (t *Table) Handovers() []Handover {
 	h := t.handovers

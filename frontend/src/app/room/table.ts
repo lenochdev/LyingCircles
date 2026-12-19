@@ -103,7 +103,13 @@ export class Table implements OnInit {
       this.voice.follow(
         status === 'removed' || !you
           ? undefined
-          : { space: you.space, id: you.id, speaks: !you.listens },
+          : {
+              space: you.space,
+              id: you.id,
+              speaks: !you.listens,
+              linger: you.linger,
+              pictures: this.store.pictures(),
+            },
       );
     });
     effect(() => {

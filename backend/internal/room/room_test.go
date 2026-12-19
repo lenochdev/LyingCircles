@@ -205,3 +205,27 @@ func TestTokensFollowWhoSitsWhere(t *testing.T) {
 		}
 	})
 }
+
+// A client only hears from the room when its view has changed: when something
+// arrives at all could tell that somebody is woken at night.
+func TestUnchangedViewsAreNotSent(t *testing.T) {
+	h := NewHub(Options{})
+	r, _, err := h.Create("Host")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := r.Subscribe(host(r))
+	defer r.Unsubscribe(sub)
+	if u, ok, err := r.Snapshot(sub); !ok || err != nil || u.State == nil {
+		t.Fatalf("the first view must be sent: %v %v", ok, err)
+	}
+	if u, ok, err := r.Snapshot(sub); !ok || err != nil || u.State != nil {
+		t.Fatalf("the same view must not be sent again: %s", u.State)
+	}
+	if _, err := r.Join("Ada"); err != nil {
+		t.Fatal(err)
+	}
+	if u, _, _ := r.Snapshot(sub); u.State == nil {
+		t.Fatal("a changed view must be sent")
+	}
+}

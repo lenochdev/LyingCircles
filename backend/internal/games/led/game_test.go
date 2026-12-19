@@ -486,7 +486,11 @@ func TestPackWakesUpInSecret(t *testing.T) {
 	g := newHunt(t)
 	fails(t, g, "p1", Command{Type: "wake", Group: "rudel"})
 	fails(t, g, "L", Command{Type: "wake", Group: "begabte"})
+	quiet := g.ViewFor("p3").json()
 	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	if g.ViewFor("p3").json() != quiet {
+		t.Error("the view of p3 must not change when the pack wakes up")
+	}
 	for _, id := range []string{"L", "p1", "p2"} {
 		if g.space(id) != "den-rudel" {
 			t.Errorf("%s is in %s", id, g.space(id))
@@ -689,9 +693,25 @@ func TestAtNightNobodySeesWhoIsAway(t *testing.T) {
 		}
 	}
 
+	// Not a single byte tells the others that somebody is woken.
+	before := map[string]string{"p2": g.ViewFor("p2").json(), "v": g.ViewFor("v").json()}
 	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"})
 	must(t, g, "p1", map[string]any{"type": "acceptTalk", "target": "L"})
 	talk := g.space("L")
+	for _, id := range []string{"p2", "v"} {
+		if after := g.ViewFor(id).json(); after != before[id] {
+			t.Errorf("the view of %s changes when the game master talks with p1:\n%s\n%s", id, before[id], after)
+		}
+	}
+	// Those in the talk keep a silent place in the voice room of the hall.
+	for _, id := range []string{"L", "p1"} {
+		if v := g.ViewFor(id); v.You.Linger != table.Hall {
+			t.Errorf("%s must linger in the hall: %q", id, v.You.Linger)
+		}
+	}
+	if v := g.ViewFor("p2"); v.You.Linger != "" {
+		t.Errorf("who is in the hall does not linger: %q", v.You.Linger)
+	}
 	for _, id := range []string{"p2", "v"} {
 		v := g.ViewFor(id)
 		for _, p := range v.People {
@@ -714,9 +734,12 @@ func TestAtNightNobodySeesWhoIsAway(t *testing.T) {
 		t.Fatalf("p1=%q L=%q", g.space("p1"), g.space("L"))
 	}
 
-	// By day everybody sees again who is away.
+	// By day everybody sees again who is away, and nobody lingers.
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "p2", map[string]any{"type": "move", "space": "room-1"})
+	if v := g.ViewFor("p2"); v.You.Linger != "" {
+		t.Errorf("by day nobody lingers: %q", v.You.Linger)
+	}
 	for _, p := range g.ViewFor("p3").People {
 		if p.ID == "p2" && (!p.Away || p.Space != "room-1") {
 			t.Errorf("by day p3 must see that p2 is away: %+v", p)

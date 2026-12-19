@@ -49,7 +49,9 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **At night:** everybody stays together in the hall and can talk there. Whoever is not speaking mutes,
   so that nobody notices who is woken: in the circle nobody sees who is away, and pictures only show
   in a private talk. The game master talks privately with any people, alone or together; they come
-  when they accept and go back to the hall afterwards.
+  when they accept and go back to the hall afterwards. Not even the browser's developer tools tell who
+  has gone: whoever leaves stays connected to the voice room of the hall, sending silence, and the
+  others receive no message about it.
 - **Joining during a game:** whoever comes later sits down from the gallery, gets a role from the game
   master and, if they like, travels. Then everybody knows the role, and the group can exile the person.
 
@@ -256,7 +258,10 @@ Three rules keep secrets secret and strangers out:
 - Clients only get what the person may know. The `view.go` of each game decides that. New secret fields
   also belong in its test (`TestPlayersOnlySeeTheirOwnSecrets` or `secrets`).
 - Every voice room is a LiveKit room of its own. The server only issues tokens for the current room and
-  throws out everybody who belongs elsewhere.
+  throws out everybody who belongs elsewhere. At night, whoever goes from the hall into a talk or a den
+  keeps the voice room of the hall as well (`Table.Lingers`): the client sends silence there by
+  disabling the microphone track, which LiveKit tells nobody, and plays nothing from it. Cameras send at
+  night only in private talks. A client only gets a new state when its view has changed.
 - TURN is only open to people in a voice room. LiveKit hands out the credentials with the voice token and
   checks them. Its TURN port only takes connections from the app, which tells it who is really calling.
 

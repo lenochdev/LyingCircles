@@ -59,11 +59,12 @@ type message struct {
 	Message struct{ Key string }
 	State   *struct {
 		You struct {
-			ID    string
-			Leads bool
+			ID, Space, Linger string
+			Leads             bool
 		}
-		Stage  string
-		People []struct {
+		TalkInvites []struct{ From string }
+		Stage       string
+		People      []struct {
 			ID           string
 			Host, Online bool
 		}
@@ -142,6 +143,7 @@ func TestRoomFlow(t *testing.T) {
 	type voiceGrant struct {
 		Space, Token string
 		Speaks       bool
+		Linger       *struct{ Space, Token string }
 	}
 	var listen voiceGrant
 	voiceURL := srv.URL + "/api/rooms/" + leader.Code + "/voice"
@@ -173,6 +175,27 @@ func TestRoomFlow(t *testing.T) {
 	}
 	if code := post(t, voiceURL, "wrong", nil, nil); code != http.StatusUnauthorized {
 		t.Errorf("voice without a valid token: %d", code)
+	}
+	if grant.Linger != nil {
+		t.Errorf("in the hall nobody lingers: %+v", grant.Linger)
+	}
+
+	// In a talk at night, Ada keeps a silent place in the voice room of the
+	// hall, so that nobody there notices that she has left.
+	l.send(map[string]any{"type": "inviteTalk", "target": adaID})
+	invited := a.until(func(m message) bool { return m.State != nil && len(m.State.TalkInvites) == 1 })
+	a.send(map[string]any{"type": "acceptTalk", "target": invited.State.TalkInvites[0].From})
+	m = a.until(func(m message) bool { return m.State != nil && strings.HasPrefix(m.State.You.Space, "talk-") })
+	if m.State.You.Linger != "hall" {
+		t.Errorf("Ada must linger in the hall: %+v", m.State.You)
+	}
+	grant = voiceGrant{}
+	if code := post(t, voiceURL, ada.Token, nil, &grant); code != http.StatusOK || grant.Space != m.State.You.Space || grant.Linger == nil || grant.Linger.Space != "hall" {
+		t.Fatalf("voice in a talk at night: %d %+v", code, grant)
+	}
+	claims, _ = base64.RawURLEncoding.DecodeString(strings.Split(grant.Linger.Token, ".")[1])
+	if !strings.Contains(string(claims), `"room":"`+leader.Code+`.hall"`) || !strings.Contains(string(claims), `"canPublish":true`) {
+		t.Errorf("the token to linger is for the wrong room: %s", claims)
 	}
 
 	// Who comes during a game listens in the hall.

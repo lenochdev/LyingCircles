@@ -205,8 +205,9 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 			if err != nil {
 				return false, false
 			}
-			_, cur, speaks, epoch := r.WhereaboutsEpoch(identity)
-			return cur == space && epoch != "" && metadata == epoch, speaks
+			p := r.WhereaboutsEpoch(identity)
+			at := p.Space == space || p.Linger == space
+			return at && p.Epoch != "" && metadata == p.Epoch, p.Speaks
 		})
 	}
 	go func() {
