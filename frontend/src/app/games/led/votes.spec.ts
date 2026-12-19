@@ -1,5 +1,5 @@
 import { Nomination, Poll } from './protocol';
-import { handVotes, hasOwnAnswers, isCounted, lastBallot, nextSeat } from './votes';
+import { hasOwnAnswers, isCounted, lastBallot, nextSeat } from './votes';
 
 const nomination = (part: Partial<Nomination>): Nomination => ({
   by: 'a',
@@ -14,14 +14,6 @@ const nomination = (part: Partial<Nomination>): Nomination => ({
 const poll = (part: Partial<Poll>): Poll => ({ open: false, voters: [], votes: {}, ...part });
 
 describe('votes', () => {
-  it('weighs hands, but not for an exile', () => {
-    const weight = (id: string) => ({ a: 3, b: -1 })[id] ?? 1;
-    expect(handVotes({ hands: ['a', 'b', 'c'] }, weight)).toBe(3);
-    expect(handVotes({ hands: ['a', 'b', 'c'], exile: true }, weight)).toBe(3);
-    expect(handVotes({ hands: ['a', 'c'], exile: true }, weight)).toBe(2);
-    expect(handVotes({ hands: ['b'] }, weight)).toBe(0);
-  });
-
   it('knows whose turn it is', () => {
     expect(nextSeat(nomination({}))).toBeUndefined();
     expect(nextSeat(nomination({ running: true }))).toBe('c');

@@ -161,9 +161,11 @@ export class Led {
     return ids.map((id) => this.role(id)).filter((role) => role !== undefined);
   }
 
+  /** The text of a marker, with how it changes a hand, such as "×3". */
   markerText(marker: Marker): string {
     const role = this.roleName(marker.role);
-    return role ? `${role}: ${marker.text}` : marker.text;
+    const text = role ? `${role}: ${marker.text}` : marker.text;
+    return marker.votes === undefined ? text : `${text} (×${marker.votes})`;
   }
 
   /** The side a role belongs to, if it always does. */

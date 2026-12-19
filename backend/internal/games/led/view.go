@@ -104,9 +104,15 @@ type NominationView struct {
 	Locked  int      `json:"locked,omitempty"`
 	Running bool     `json:"running,omitempty"`
 	// Left is how many milliseconds are left until the next seat is counted.
-	Left  int64 `json:"left,omitempty"`
-	Open  bool  `json:"open"`
-	Votes int   `json:"votes"`
+	Left int64 `json:"left,omitempty"`
+	Open bool  `json:"open"`
+	// Votes is the result. While the vote is open, only those who see
+	// everything get the votes counted so far: markers can still change what
+	// a hand is worth until its seat is counted.
+	Votes int `json:"votes"`
+	// Expected is what the open vote would come to if every hand were counted
+	// now, for those who see everything.
+	Expected int `json:"expected,omitempty"`
 }
 
 // PollView tells who has voted. Until it is counted, the viewer only sees the
@@ -225,6 +231,12 @@ func (g *Game) view(viewer *table.Person) View {
 		}
 		if !n.nextTick.IsZero() {
 			nv.Left = max(1, n.nextTick.Sub(g.clock()).Milliseconds())
+		}
+		switch {
+		case n.open && leads:
+			nv.Expected = g.expected(n)
+		case n.open:
+			nv.Votes = 0
 		}
 		if n.blind && !leads && stage != table.Ended {
 			nv.Votes = 0

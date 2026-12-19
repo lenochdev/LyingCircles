@@ -20,6 +20,8 @@ export interface SeatMarker {
 export interface MarkerText {
   role?: string;
   text: string;
+  /** How the hand of the person counts while it lies there, see SeatMarkers.weighs. */
+  votes?: number;
 }
 
 /** The reminders a role brings along. */
@@ -36,6 +38,8 @@ export interface SeatMarkers {
   add?: (marker: MarkerText, shared: boolean) => void;
   /** Whether new ones can be for everybody: those of the leaders. */
   sharable?: boolean;
+  /** Whether new ones can change how the hand of the person counts in a vote. */
+  weighs?: boolean;
   suggestions?: MarkerGroup[];
 }
 

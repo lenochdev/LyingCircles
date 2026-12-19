@@ -34,7 +34,9 @@ type nomination struct {
 	voteSeconds int       // seconds per seat when running (0 = manual step)
 	nextTick    time.Time // when order[locked] will lock automatically
 	open        bool
-	votes       int
+	// worths is how each raised hand counted when its seat was counted.
+	worths map[string]int
+	votes  int
 }
 
 // poll is a vote in which everybody names somebody (or a custom option) at the same time.
@@ -411,9 +413,10 @@ func (g *Game) stepVote() error {
 		return errNoVote
 	}
 	if v.locked < len(v.order) {
+		g.count(v, v.order[v.locked])
 		v.locked++
 	}
-	v.votes = g.countVotes(v, true)
+	v.votes = v.tally()
 	if v.locked >= len(v.order) {
 		g.finishNomination(v)
 		return nil
@@ -439,27 +442,53 @@ func (g *Game) Expire() {
 	}
 }
 
-func (g *Game) countVotes(v *nomination, lockedOnly bool) int {
-	total := 0
-	if lockedOnly {
-		limit := min(v.locked, len(v.order))
-		for _, id := range v.order[:limit] {
-			if !v.hands[id] {
-				continue
-			}
-			if v.exile {
-				total++
-			} else if p := g.player(id); p != nil {
-				total += p.voteWeight
-			}
-		}
-		return max(0, total)
+// count fixes how the hand of id counts, at the moment it is counted: what
+// changes the vote, such as a marker, is worked out only then.
+func (g *Game) count(v *nomination, id string) {
+	if !v.hands[id] {
+		return
 	}
+	if v.worths == nil {
+		v.worths = map[string]int{}
+	}
+	v.worths[id] = g.worth(v, id)
+}
+
+// worth is how the hand of id would count right now.
+func (g *Game) worth(v *nomination, id string) int {
+	if v.exile {
+		return 1
+	}
+	p := g.player(id)
+	if p == nil {
+		return 0
+	}
+	w := p.voteWeight
+	for _, m := range p.markers {
+		if m.Votes != nil {
+			w *= *m.Votes
+		}
+	}
+	return w
+}
+
+// tally adds up the hands counted so far.
+func (v *nomination) tally() int {
+	total := 0
+	for _, w := range v.worths {
+		total += w
+	}
+	return max(0, total)
+}
+
+// expected is what the vote would come to if all hands were counted now.
+func (g *Game) expected(v *nomination) int {
+	total := 0
 	for id := range v.hands {
-		if v.exile {
-			total++
-		} else if p := g.player(id); p != nil {
-			total += p.voteWeight
+		if w, ok := v.worths[id]; ok {
+			total += w
+		} else {
+			total += g.worth(v, id)
 		}
 	}
 	return max(0, total)
@@ -470,7 +499,12 @@ func (g *Game) finishNomination(v *nomination) {
 	v.running = false
 	v.nextTick = time.Time{}
 	v.open = false
-	v.votes = g.countVotes(v, false)
+	for id := range v.hands {
+		if _, ok := v.worths[id]; !ok {
+			g.count(v, id)
+		}
+	}
+	v.votes = v.tally()
 	if !v.exile {
 		g.candidateOverride = nil
 		for id := range v.hands {

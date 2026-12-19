@@ -1,14 +1,5 @@
 import { Nomination, Poll } from './protocol';
 
-/** What the raised hands are worth. Everybody counts once in a vote about an exile. */
-export function handVotes(
-  { hands, exile }: Pick<Nomination, 'hands' | 'exile'>,
-  weight: (id: string) => number,
-): number {
-  const sum = hands.reduce((votes, id) => votes + (exile ? 1 : weight(id)), 0);
-  return Math.max(0, sum);
-}
-
 /** Who is counted next, once the count has begun. */
 export function nextSeat({ order = [], locked = 0, running }: Nomination): string | undefined {
   return running || locked > 0 ? order[locked] : undefined;

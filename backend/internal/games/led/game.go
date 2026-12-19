@@ -63,6 +63,11 @@ type Marker struct {
 	Role   string `json:"role,omitempty"`
 	Text   string `json:"text"`
 	Public bool   `json:"public,omitempty"`
+	// Votes is how the hand of whoever has the marker counts while it lies
+	// there, such as 3 or -1. It is worked out when their seat is counted,
+	// so that a game master can still change it during the vote. Several
+	// markers multiply.
+	Votes *int `json:"votes,omitempty"`
 }
 
 // VotePolicy lets the storyteller adjust global voting mechanics without
@@ -885,7 +890,7 @@ func (g *Game) removeTraveller(target string) error {
 	return nil
 }
 
-func (g *Game) addMarker(target, role, label string, public bool) error {
+func (g *Game) addMarker(target, role, label string, public bool, votes *int) error {
 	label = strings.TrimSpace(label)
 	if label == "" || utf8.RuneCountInString(label) > maxMarkerLen {
 		return text.Err("server.led.markerLength").With("max", maxMarkerLen)
@@ -893,7 +898,13 @@ func (g *Game) addMarker(target, role, label string, public bool) error {
 	if role != "" && g.set.Role(role) == nil {
 		return text.Err("server.led.noRole")
 	}
-	m := Marker{Role: role, Text: label, Public: public}
+	if votes != nil && (*votes < minVoteWeight || *votes > maxVoteWeight) {
+		return text.Err("server.led.badVoteWeight")
+	}
+	if votes != nil && target == "" {
+		return text.Err("server.led.votesOnPerson")
+	}
+	m := Marker{Role: role, Text: label, Public: public, Votes: votes}
 	if target == "" {
 		if len(g.markers) >= maxGlobalMarker {
 			return text.Err("server.led.globalMarkersFull")

@@ -45,7 +45,11 @@ So that the game master can handle unusual abilities too, there are tools for it
   the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
   unless the game master changes that for a player.
 - **Votes:** count around the circle, also with a clock, vote in secret,
-  overrule the result or put any question to the vote.
+  overrule the result or put any question to the vote. A reminder token on a person can make their
+  hand count three times, twice, not at all or negatively, as long as it lies there. This is worked
+  out only when their seat is counted, so the game master can still change it during the vote. Until
+  the vote is over, only the game master sees how many votes there are; everybody else sees how many
+  are needed.
 - **At night:** everybody stays together in the hall and can talk there. Whoever is not speaking mutes,
   so that nobody notices who is woken: in the circle nobody sees who is away, and pictures only show
   in a private talk. The game master talks privately with any people, alone or together; they come

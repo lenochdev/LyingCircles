@@ -127,6 +127,11 @@ export interface Marker {
   text: string;
   /** Whether everybody sees it. */
   public?: boolean;
+  /**
+   * How the hand of whoever has it counts while it lies there, such as 3 or -1.
+   * It is worked out when their seat is counted. Several markers multiply.
+   */
+  votes?: number;
 }
 
 export interface Fate {
@@ -190,7 +195,13 @@ export interface Nomination {
   /** Milliseconds until the next seat is counted. */
   left?: number;
   open: boolean;
+  /**
+   * The result. While the vote is open, only those who see everything get the
+   * votes counted so far, because markers can still change what a hand is worth.
+   */
   votes: number;
+  /** What the open vote would come to if every hand were counted now, for those who see everything. */
+  expected?: number;
 }
 
 /** A vote in which everybody names somebody at the same time. */

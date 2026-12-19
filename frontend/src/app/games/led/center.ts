@@ -9,7 +9,7 @@ import { BallotBox } from '../../room/ballot-box';
 import { Clock } from '../../room/clock';
 import { Led } from './led';
 import { DEN_PREFIX } from './protocol';
-import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
+import { isCounted, lastBallot, nextSeat } from './votes';
 
 /** A piece of a sentence, of which the names are bold. */
 interface Part {
@@ -179,6 +179,10 @@ export class Center {
     const vote = this.vote();
     if (!vote) return '';
     if (vote.blind && !this.store.seesAll()) return this.i18n.t('games.led.center.blind');
+    // Markers can change what a hand is worth until its seat is counted, so
+    // only those who see everything get a count before the end.
+    if (!this.store.seesAll())
+      return this.i18n.t('games.led.center.needed', { needed: vote.needed });
     if (nextSeat(vote)) {
       return this.i18n.t('games.led.center.votesSoFar', { votes: vote.votes, needed: vote.needed });
     }
@@ -186,8 +190,7 @@ export class Center {
       hands: vote.hands.length,
       needed: vote.needed,
     });
-    // Only leaders know who has more or less than one vote.
-    const votes = handVotes(vote, (id) => this.led.player(id)?.voteWeight ?? 1);
+    const votes = vote.expected ?? vote.hands.length;
     return votes === vote.hands.length
       ? hands
       : this.i18n.t('games.led.center.worth', { hands, votes });
@@ -323,10 +326,7 @@ export class Center {
     const candidate = this.led.nominee(state?.candidate);
     if (candidate) return this.i18n.t('games.led.center.candidate', { name: candidate.name });
     if (state?.candidateSet) return this.i18n.t('games.led.center.noCandidate');
-    if (
-      state?.nominations.some((n) => !n.open && !n.exile && n.blind) &&
-      !this.store.seesAll()
-    ) {
+    if (state?.nominations.some((n) => !n.open && !n.exile && n.blind) && !this.store.seesAll()) {
       return this.i18n.t('games.led.center.secret');
     }
     const last = lastBallot(state?.polls ?? []);

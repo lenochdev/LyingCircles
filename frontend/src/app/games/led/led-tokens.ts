@@ -68,6 +68,7 @@ export class LedTokens {
             add: (mark, shared) =>
               this.led.send({ type: 'addMarker', target: person.id, ...mark, public: shared }),
             sharable: true,
+            weighs: true,
             suggestions,
           },
         };
@@ -181,7 +182,8 @@ export class LedTokens {
 
   private marker(person: Person, marker: Marker, leads: boolean): SeatMarker {
     return {
-      text: marker.text,
+      // How it changes the hand, which only matters to those who see it.
+      text: marker.votes === undefined ? marker.text : `${marker.text} (×${marker.votes})`,
       tone: this.led.roleSide(this.led.role(marker.role)),
       shared: leads && marker.public,
       remove: leads

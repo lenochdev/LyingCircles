@@ -885,3 +885,42 @@ func TestKickedPlayersLeaveTheirRole(t *testing.T) {
 		t.Fatalf("the seat of p1 must be free with its role: %+v", seat)
 	}
 }
+
+// Markers change how a hand counts, worked out when its seat is counted.
+func TestMarkersChangeVotesWhenTheyAreCounted(t *testing.T) {
+	g := newGame(t)
+	three, negative := 3, -1
+	fails(t, g, "L", Command{Type: "addMarker", Text: "3", Votes: &three}) // only on a person
+	big := 11
+	fails(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "11", Votes: &big})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "3 Stimmen", Votes: &three})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Text: "Negativ", Votes: &negative})
+	if v := g.ViewFor("p1").Game.Players["p1"]; len(v.Markers) != 0 {
+		t.Fatalf("a hidden marker must stay hidden: %+v", v.Markers)
+	}
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
+	for _, id := range []string{"p1", "p2", "p3"} {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	if n := g.ViewFor("L").Game.Nominations[0]; n.Expected != 3 {
+		t.Fatalf("3 - 1 + 1 = 3, got %+v", n)
+	}
+	// The count begins after p4: p5, p1, p2, p3, p4. Once p1 is counted, the
+	// marker no longer matters; until p2 is, it can still be taken away.
+	if o := g.ViewFor("L").Game.Nominations[0].Order; !slices.Equal(o, []string{"p5", "p1", "p2", "p3", "p4"}) {
+		t.Fatalf("order = %q", o)
+	}
+	must(t, g, "L", Command{Type: "stepVote"})
+	must(t, g, "L", Command{Type: "stepVote"})
+	if n := g.ViewFor("L").Game.Nominations[0]; n.Votes != 3 {
+		t.Fatalf("p1 must count 3: %+v", n)
+	}
+	must(t, g, "L", Command{Type: "removeMarker", Target: "p1", Text: "3 Stimmen"})
+	must(t, g, "L", Command{Type: "removeMarker", Target: "p2", Text: "Negativ"})
+	must(t, g, "L", Command{Type: "closeVote"})
+	n := g.ViewFor("p5").Game.Nominations[0]
+	if n.Open || n.Votes != 3+1+1 {
+		t.Fatalf("result = %+v", n)
+	}
+}

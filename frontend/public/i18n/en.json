@@ -417,6 +417,12 @@
       "share": "Put new ones for everybody to see",
       "field": "New reminder token",
       "example": "Your own text",
+      "votes": "While the marker lies there, the hand counts",
+      "usual": "as usual",
+      "triple": "three times",
+      "double": "twice",
+      "none": "not at all",
+      "negative": "negatively",
       "put": "Put"
     },
     "seatMarkers": {
@@ -756,6 +762,7 @@
         "whoNominates": "Who nominates?",
         "nominator": "Who nominates {name}?",
         "blind": "Secret vote: only the game master sees the hands.",
+        "needed": "{needed, plural, one {# vote is} other {# votes are}} needed. The result comes once everybody is counted.",
         "votesSoFar": "{votes} of {needed} votes needed so far",
         "hands": "{hands} of {needed} hands needed",
         "worth": "{hands}, worth {votes}",
@@ -1095,6 +1102,7 @@
       "badRoleChoice": "The choice of roles is invalid.",
       "badSet": "The role set is invalid.",
       "badVoteWeight": "Invalid vote weight.",
+      "votesOnPerson": "Only a marker on a person can change how their hand counts.",
       "cannotVoteFor": "You cannot vote for this person.",
       "chooseSomebody": "At least one person has to be chosen.",
       "exileTravellers": "Only living travellers can be exiled.",

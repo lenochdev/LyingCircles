@@ -417,6 +417,12 @@
       "share": "Neue Marker für alle sichtbar legen",
       "field": "Neuer Marker",
       "example": "Eigener Text",
+      "votes": "Solange der Marker liegt, zählt die Hand",
+      "usual": "wie sonst",
+      "triple": "dreifach",
+      "double": "doppelt",
+      "none": "gar nicht",
+      "negative": "negativ",
       "put": "Legen"
     },
     "seatMarkers": {
@@ -756,6 +762,7 @@
         "whoNominates": "Wer nominiert?",
         "nominator": "Wer nominiert {name}?",
         "blind": "Verdeckte Abstimmung: Nur die Spielleitung sieht die Hände.",
+        "needed": "{needed, plural, one {# Stimme ist} other {# Stimmen sind}} nötig. Das Ergebnis kommt, wenn alle gezählt sind.",
         "votesSoFar": "Bisher {votes} von {needed} nötigen Stimmen",
         "hands": "{hands} von {needed} nötigen Händen",
         "worth": "{hands}, sie zählen {votes}",
@@ -1095,6 +1102,7 @@
       "badRoleChoice": "Die Rollenauswahl ist ungültig.",
       "badSet": "Das Rollenset ist ungültig.",
       "badVoteWeight": "Ungültiges Stimmgewicht.",
+      "votesOnPerson": "Nur ein Marker an einer Person kann ändern, wie ihre Hand zählt.",
       "cannotVoteFor": "Für diese Person kannst du nicht stimmen.",
       "chooseSomebody": "Es muss mindestens eine Person gewählt sein.",
       "exileTravellers": "Nur lebende Reisende können ins Exil geschickt werden.",

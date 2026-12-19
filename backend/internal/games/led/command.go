@@ -40,6 +40,8 @@ type Command struct {
 	Set            json.RawMessage `json:"set"`
 	Rules          *roleset.Rules  `json:"rules"`
 	VotePolicy     *VotePolicy     `json:"votePolicy"`
+	// Votes is how the hand of somebody counts while a marker lies there.
+	Votes *int `json:"votes,omitempty"`
 }
 
 func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
@@ -131,7 +133,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	case "setVoteWeight":
 		return g.setVoteWeight(c.Target, c.Weight)
 	case "addMarker":
-		return g.addMarker(c.Target, c.Role, c.Text, c.Public)
+		return g.addMarker(c.Target, c.Role, c.Text, c.Public, c.Votes)
 	case "removeMarker":
 		return g.removeMarker(c.Target, c.Role, c.Text)
 	case "openNominations":

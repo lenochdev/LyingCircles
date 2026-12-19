@@ -94,6 +94,17 @@ const MAX_TEXT = 40;
               {{ 'room.markerPicker.share' | translate }}
             </label>
           }
+          @if (target.markers.weighs) {
+            <label class="mt-2 flex min-h-8 items-center gap-2 text-sm">
+              <span class="flex-1">{{ 'room.markerPicker.votes' | translate }}</span>
+              <select class="field w-auto" [formControl]="votes">
+                <option value="">{{ 'room.markerPicker.usual' | translate }}</option>
+                @for (option of voteOptions; track option.votes) {
+                  <option [value]="option.votes">{{ option.key | translate }}</option>
+                }
+              </select>
+            </label>
+          }
           @for (group of target.markers.suggestions; track group.name) {
             <section class="mt-3" [attr.aria-label]="group.name">
               <h3
@@ -144,6 +155,14 @@ export class MarkerPicker {
   protected readonly max = MAX_TEXT;
   protected readonly text = new FormControl('', { nonNullable: true });
   protected readonly shared = new FormControl(false, { nonNullable: true });
+  /** How the hand counts while the new marker lies there, '' for as usual. */
+  protected readonly votes = new FormControl('', { nonNullable: true });
+  protected readonly voteOptions = [
+    { votes: 3, key: 'room.markerPicker.triple' },
+    { votes: 2, key: 'room.markerPicker.double' },
+    { votes: 0, key: 'room.markerPicker.none' },
+    { votes: -1, key: 'room.markerPicker.negative' },
+  ];
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
@@ -151,22 +170,26 @@ export class MarkerPicker {
       const target = this.target();
       const dialog = this.dialog().nativeElement;
       if (target && !dialog.open) {
-        this.text.reset();
-        this.shared.reset();
+        this.reset();
         dialog.showModal();
       } else if (!target && dialog.open) {
         dialog.close();
       }
-      if (!target) {
-        this.text.reset();
-        this.shared.reset();
-      }
+      if (!target) this.reset();
     });
   }
 
   protected put(marker: MarkerText): void {
-    this.target()?.markers.add?.(marker, this.shared.value);
+    const markers = this.target()?.markers;
+    const votes = markers?.weighs && this.votes.value !== '' ? Number(this.votes.value) : undefined;
+    markers?.add?.(votes === undefined ? marker : { ...marker, votes }, this.shared.value);
     this.close();
+  }
+
+  private reset(): void {
+    this.text.reset();
+    this.shared.reset();
+    this.votes.reset();
   }
 
   protected write(event: Event): void {
