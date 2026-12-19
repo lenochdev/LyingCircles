@@ -54,7 +54,7 @@ func Kind() *table.Kind {
 		ID: "wortspion", Engine: "wordspy", Name: text.Key("server.wordspy.name"), Min: 3, Max: 20,
 		Text: text.Key("server.wordspy.text"),
 		New: func(t *table.Table) table.Game {
-			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.wordspy.table"), Open: true})
+			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.wordspy.table")})
 			return &Game{table: t, used: map[text.Text]bool{}}
 		},
 	}

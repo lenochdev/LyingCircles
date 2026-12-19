@@ -138,7 +138,7 @@ func Kind() *table.Kind {
 
 func (g *Game) Reset() {
 	g.phase, g.deadline = "", time.Time{}
-	g.table.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.carriages.platform"), Open: true})
+	g.table.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.carriages.platform")})
 }
 
 func (g *Game) AllowComm() bool { return false }
@@ -161,10 +161,10 @@ func (g *Game) Start() error {
 	}
 	spaces := []table.Space{
 		// Keep a neutral hidden platform at index 0 so the gallery is never placed inside a carriage.
-		{ID: table.Hall, Name: text.Key("server.carriages.platform"), Open: true, Hidden: true},
+		{ID: table.Hall, Name: text.Key("server.carriages.platform"), Hidden: true},
 	}
 	for _, c := range g.cars {
-		spaces = append(spaces, table.Space{ID: c.id, Name: c.name, Open: true})
+		spaces = append(spaces, table.Space{ID: c.id, Name: c.name})
 		for i := range compartments {
 			spaces = append(spaces, table.Space{
 				ID:   fmt.Sprintf("%s-%d", c.id, i+1),

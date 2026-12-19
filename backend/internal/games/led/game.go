@@ -251,7 +251,7 @@ func (g *Game) defaultFabled(set *roleset.Set) []string {
 
 // furnish creates the spaces as the roleset and the rules want them.
 func (g *Game) furnish() {
-	spaces := []table.Space{{ID: table.Hall, Name: g.set.Words.Hall, Open: true}}
+	spaces := []table.Space{{ID: table.Hall, Name: g.set.Words.Hall}}
 	if g.rules.Talks {
 		for i, name := range g.set.Words.Rooms {
 			spaces = append(spaces, table.Space{ID: "room-" + strconv.Itoa(i+1), Name: name})

@@ -26,7 +26,7 @@ func (g *plain) Skip(p *Person) error                 { g.skipped = append(g.ski
 func kinds() []*Kind {
 	create := func(rooms ...Space) func(*Table) Game {
 		return func(t *Table) Game {
-			t.SetSpaces(append([]Space{{ID: Hall, Name: text.Same("Hall"), Open: true}}, rooms...)...)
+			t.SetSpaces(append([]Space{{ID: Hall, Name: text.Same("Hall")}}, rooms...)...)
 			return &plain{}
 		}
 	}

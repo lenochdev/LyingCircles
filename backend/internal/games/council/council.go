@@ -160,7 +160,7 @@ func Kind() *table.Kind {
 		ID: "hafenrat", Engine: "council", Name: text.Key("server.council.name"), Min: 5, Max: 14,
 		Text: text.Key("server.council.text"),
 		New: func(t *table.Table) table.Game {
-			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.council.chamber"), Open: true})
+			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.council.chamber")})
 			return &Game{table: t}
 		},
 	}

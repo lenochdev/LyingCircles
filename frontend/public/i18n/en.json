@@ -276,12 +276,7 @@
       "view": "View"
     },
     "spaces": {
-      "title": "Rooms",
-      "locked": " (locked)",
-      "lockOne": "Lock {space}",
-      "unlockOne": "Unlock {space}",
-      "lock": "Lock",
-      "unlock": "Unlock"
+      "title": "Rooms"
     },
     "table": {
       "removed": "You are no longer in this room",
@@ -644,7 +639,7 @@
         "rulesTitle": "How Two Carriages works",
         "intro": "A courier is traveling on the night train, and an igniter is on her trail. The escort wins if the two of them sit in different carriages at the end. The sparks win if they sit in the same one.",
         "rules": {
-          "1": "You only hear who is in your carriage. For talks between two people there are compartments with a lock.",
+          "1": "You only hear who is in your carriage. For talks between two people there are compartments.",
           "2": "You show someone a card by choosing them in the circle. Cards that are shown are always true. What you only say does not have to be.",
           "3": "Each carriage chooses a leader. Whoever has the most votes at the moment leads, and that can change at any time.",
           "4": "When the clock runs out or everybody is ready, each carriage leader decides who changes carriages. The leader stays.",
@@ -981,7 +976,7 @@
         "night": "At night everybody stays together and mutes when not speaking. The game master fetches whoever may do something into a private talk.",
         "ballot": "During the day everybody votes at the same time. Whoever gets the most votes has to leave. If there is a tie, nobody does.",
         "nominations": "During the day you nominate one after another, by telling the game master, and raise your hands. It falls on whoever gets the most hands, but at least from half of those who are still in the game.",
-        "talks": "During the day you can withdraw into side rooms and lock the door.",
+        "talks": "During the day you can withdraw into side rooms.",
         "noTalks": "During the day everybody stays together.",
         "reveal": "Whoever is out shows their role.",
         "hide": "Whoever is out keeps their role to themselves.",
@@ -1223,7 +1218,6 @@
       "badTalksTime": "Invalid time for private talks.",
       "chooseInvitation": "Please choose which invitation you want to accept.",
       "connected": "This person is connected and can play for themselves.",
-      "doorLocked": "The door is locked.",
       "full": "All seats are taken. The host can add more.",
       "galleryFull": "The room is full.",
       "galleryNoTalks": "Nobody in the gallery can talk alone with somebody.",
@@ -1234,8 +1228,6 @@
       "leaderChatClosed": "You cannot write to the game master right now.",
       "leaderOnly": "Only the game master may do that.",
       "leadersStand": "The game master does not sit in the circle.",
-      "lockInside": "The lock only works from the inside.",
-      "lockedByLeader": "The game master has locked this door.",
       "markLength": "Reminders must be 1 to {max} characters long.",
       "marksFull": "No more reminders fit here.",
       "messageLength": "Messages must be 1 to {max} characters long.",
@@ -1246,7 +1238,6 @@
       "noCharacter": "There is no such character.",
       "noGame": "This game is not available here.",
       "noInvitation": "There is no open invitation.",
-      "noLock": "This room has no lock.",
       "noMark": "There is no such reminder.",
       "noMatchingInvitation": "There is no matching invitation.",
       "noPerson": "There is no such person.",

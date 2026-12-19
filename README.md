@@ -206,7 +206,7 @@ at the top right; the page starts in the language of the browser, or in English.
   [ngx-translate](https://github.com/ngx-translate/core) when it starts, so they can be changed without a
   new build; `TEXTS_URL` in `core/i18n.ts` says where they come from.
 - **Frontend:** templates show a text with `{{ 'room.contact.messages.send' | translate }}`, code with `I18n.t()`.
-- **Backend:** the server names a message by key, `text.Key("server.table.doorLocked")` or, for errors
+- **Backend:** the server names a message by key, `text.Key("server.table.talkPrivate")` or, for errors
   that people see, `text.Err(…)`, and adds values with `.With("name", value)`. It sends
   `{"key": "…", "args": {…}}`, and the page shows it with the `local` pipe.
 - **Role sets and words** bring their own translations in their JSON files, as `{"en": "…", "de": "…"}`.

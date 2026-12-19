@@ -265,12 +265,12 @@
       "firstNight": 51,
       "otherNights": 51,
       "ability": {
-        "en": "Each night, name a side room. It stays dark and locked the next day.",
-        "de": "Nenne jede Nacht einen Gesprächsraum. Er bleibt am nächsten Tag dunkel und verschlossen."
+        "en": "Once per game, at night: The next day, all side rooms stay dark. Nobody can withdraw.",
+        "de": "Einmal pro Spiel, nachts: Am nächsten Tag bleiben alle Gesprächsräume dunkel. Niemand kann sich zurückziehen."
       },
       "hint": {
-        "en": "Lock the room in the control panel and open it again in the evening.",
-        "de": "Raum im Leitstand verschließen und am Abend wieder öffnen."
+        "en": "In the morning, turn on “Everybody stays together” in the control panel, and off again in the evening.",
+        "de": "Am Morgen im Leitstand „Alle bleiben zusammen“ einschalten und am Abend wieder aus."
       }
     },
     {

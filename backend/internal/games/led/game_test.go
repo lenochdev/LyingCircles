@@ -49,15 +49,6 @@ func (f fixture) ViewFor(id string) views {
 
 func (f fixture) space(id string) string { return f.Person(id).Space }
 
-func (v views) locked(space string) bool {
-	for _, s := range v.Spaces {
-		if s.ID == space {
-			return s.Locked
-		}
-	}
-	return false
-}
-
 func (v views) spaceOf(id string) string {
 	for _, p := range v.People {
 		if p.ID == id {
@@ -273,12 +264,11 @@ func TestNightChangesBecomePublicInTheMorning(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
 	must(t, g, "L", swap{Type: "swapSeats", Target: "p1", Other: "p5"})
-	must(t, g, "L", Command{Type: "lock", Space: "room-1", On: true})
 	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"})
 	must(t, g, "p1", map[string]any{"type": "acceptTalk", "target": "L"})
 
 	v := g.ViewFor("p3")
-	if !v.Game.Players["p2"].Alive || v.Seats[0] != "p1" || v.locked("room-1") || v.Game.VotesNeeded != 0 {
+	if !v.Game.Players["p2"].Alive || v.Seats[0] != "p1" || v.Game.VotesNeeded != 0 {
 		t.Error("night changes must be hidden from players")
 	}
 	for _, p := range v.People {
@@ -292,7 +282,7 @@ func TestNightChangesBecomePublicInTheMorning(t *testing.T) {
 
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
 	v = g.ViewFor("p3")
-	if v.Game.Players["p2"].Alive || v.Seats[0] != "p5" || !v.locked("room-1") {
+	if v.Game.Players["p2"].Alive || v.Seats[0] != "p5" {
 		t.Error("night changes must be public in the morning")
 	}
 }
@@ -359,16 +349,18 @@ func TestSpaces(t *testing.T) {
 	fails(t, g, "p1", Command{Type: "move", Space: table.Hall}) // night
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
 
+	// Side rooms have no locks: whoever wants to be alone starts a private talk.
 	must(t, g, "p1", Command{Type: "move", Space: "room-1"})
-	must(t, g, "p1", Command{Type: "lock", Space: "room-1", On: true})
-	fails(t, g, "p2", Command{Type: "move", Space: "room-1"})
-	fails(t, g, "p2", Command{Type: "lock", Space: "room-1", On: false})
+	fails(t, g, "p1", Command{Type: "lock", Space: "room-1", On: true})
+	fails(t, g, "L", Command{Type: "lock", Space: "room-1", On: true})
+	must(t, g, "p2", Command{Type: "move", Space: "room-1"})
+	must(t, g, "p2", Command{Type: "move", Space: table.Hall})
 	fails(t, g, "p2", Command{Type: "move", Space: table.ChamberPrefix + "p1"})
-	if v := g.ViewFor("L"); len(v.Game.Visits["room-1"]) != 1 {
+	if v := g.ViewFor("L"); len(v.Game.Visits["room-1"]) != 2 {
 		t.Error("leader must see the visits of the day")
 	}
 
-	// Calling everybody together asks p1 back. Once the room is empty, the door opens again.
+	// Calling everybody together asks p1 back. Meanwhile nobody goes to a side room.
 	must(t, g, "L", Command{Type: "openNominations", On: true})
 	if g.space("p1") != "room-1" || !g.Called("p1") {
 		t.Error("p1 must be asked back, not pulled out")
@@ -380,11 +372,6 @@ func TestSpaces(t *testing.T) {
 	fails(t, g, "p2", Command{Type: "move", Space: "room-1"})
 	must(t, g, "L", Command{Type: "openNominations", On: false})
 	must(t, g, "p2", Command{Type: "move", Space: "room-1"})
-
-	// A door sealed by the leader stays shut.
-	must(t, g, "L", Command{Type: "lock", Space: "room-5", On: true})
-	must(t, g, "L", Command{Type: "gather"})
-	fails(t, g, "p1", Command{Type: "move", Space: "room-5"})
 }
 
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {

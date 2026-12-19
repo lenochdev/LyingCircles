@@ -90,8 +90,6 @@ type PersonView struct {
 type SpaceView struct {
 	ID      string    `json:"id"`
 	Name    text.Text `json:"name"`
-	Open    bool      `json:"open,omitempty"`
-	Locked  bool      `json:"locked"`
 	Private bool      `json:"private,omitempty"`
 }
 
@@ -161,11 +159,7 @@ func (t *Table) ViewFor(id string) View {
 		if s.Hidden && !sees && viewer.Space != s.ID {
 			continue
 		}
-		sv := SpaceView{ID: s.ID, Name: s.Name, Open: s.Open || s.Hidden, Locked: s.locked}
-		if past != nil {
-			sv.Locked = past.locked[s.ID]
-		}
-		v.Spaces = append(v.Spaces, sv)
+		v.Spaces = append(v.Spaces, SpaceView{ID: s.ID, Name: s.Name})
 	}
 
 	// Visible private talks and their spaces.
@@ -177,7 +171,6 @@ func (t *Table) ViewFor(id string) View {
 		v.Spaces = append(v.Spaces, SpaceView{
 			ID:      tk.space,
 			Name:    text.Key("server.table.privateTalk"),
-			Locked:  true,
 			Private: true,
 		})
 	}

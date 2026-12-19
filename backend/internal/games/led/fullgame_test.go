@@ -395,22 +395,22 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 
-	// Night 2: the thief darkens a room, the void takes somebody. Both show
-	// only in the morning.
-	must(t, g, "L", map[string]any{"type": "lock", "space": "room-2", "on": true})
+	// Night 2: the thief steals the fuses, the void takes somebody. The death
+	// shows only in the morning.
 	must(t, g, "M", Command{Type: "setAlive", Target: innkeeper, On: false})
-	if v := g.ViewFor(lantern); v.locked("room-2") || !v.Game.Players[innkeeper].Alive {
+	if v := g.ViewFor(lantern); !v.Game.Players[innkeeper].Alive {
 		t.Fatal("the night shows before the morning")
 	}
 	talkBy(t, g, "M", who["protokollant"][0], "yes")
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
-	if v := g.ViewFor(lantern); !v.locked("room-2") || v.Game.Players[innkeeper].Alive {
-		t.Fatal("in the morning the room is dark and the innkeeper is out")
+	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
+	if v := g.ViewFor(lantern); !v.Game.TalksLocked || v.Game.Players[innkeeper].Alive {
+		t.Fatal("in the morning the side rooms are dark and the innkeeper is out")
 	}
 
-	// Day 2: the dark room stays shut; the dead spend their votes on the void.
+	// Day 2: nobody can withdraw; the dead spend their votes on the void.
 	fails(t, g, lantern, map[string]any{"type": "move", "space": "room-2"})
-	must(t, g, lantern, map[string]any{"type": "move", "space": "room-4"})
+	fails(t, g, lantern, map[string]any{"type": "move", "space": "room-4"})
 	must(t, g, "L", Command{Type: "nominate", By: lantern, Target: void})
 	hands := []string{ids[0], innkeeper, lantern}
 	for _, id := range ids {

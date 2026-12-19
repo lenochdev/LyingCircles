@@ -21,24 +21,14 @@ var errNoSpace = text.Err("server.table.noSpace")
 type Space struct {
 	ID   string
 	Name text.Text
-	// Open spaces have no door to lock.
-	Open bool
 	// Hidden spaces are only known to the leaders and to those inside. Nobody
 	// can enter them without being sent.
 	Hidden bool
 }
 
-type space struct {
-	Space
-	locked bool
-	// sealed doors were locked by a leader and stay so when the space is empty.
-	sealed bool
-}
-
 // frozen is what everybody last knew about the table, see Freeze.
 type frozen struct {
-	seats  []*Person
-	locked map[string]bool
+	seats []*Person
 }
 
 // SetSpaces replaces all spaces. Whoever was in one that is gone moves to the
@@ -46,7 +36,7 @@ type frozen struct {
 func (t *Table) SetSpaces(list ...Space) {
 	t.spaces = nil
 	for _, s := range list {
-		t.spaces = append(t.spaces, &space{Space: s})
+		t.spaces = append(t.spaces, &s)
 	}
 	for _, p := range t.people {
 		if !t.exists(p.Space) {
@@ -56,7 +46,7 @@ func (t *Table) SetSpaces(list ...Space) {
 	}
 }
 
-func (t *Table) space(id string) *space {
+func (t *Table) space(id string) *Space {
 	for _, s := range t.spaces {
 		if s.ID == id {
 			return s
@@ -114,7 +104,6 @@ func (t *Table) gather(move, ask, again bool, only map[string]bool) {
 	if gong {
 		t.calls++
 	}
-	t.unlockEmpty()
 }
 
 // apart tells whether two people are each where people meet, but not in the
@@ -145,7 +134,6 @@ func (t *Table) Put(p *Person, space string) {
 	p.Space = space
 	delete(t.called, p.ID)
 	t.cleanupTalkAfterMove(p, prev)
-	t.unlockEmpty()
 }
 
 // Move is for people who go somewhere, or who are sent there by a leader.
@@ -177,9 +165,6 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 		if strings.HasPrefix(to, ChamberPrefix) {
 			return errNoSpace
 		}
-		if s != nil && s.locked && p.Space != to {
-			return text.Err("server.table.doorLocked")
-		}
 	}
 	if p.Space == to {
 		return nil
@@ -193,40 +178,8 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	return nil
 }
 
-// unlockEmpty opens doors that were locked from the inside by people who left.
-func (t *Table) unlockEmpty() {
-	for _, s := range t.spaces {
-		occupied := slices.ContainsFunc(t.people, func(p *Person) bool { return !p.Free && p.Space == s.ID })
-		if !s.sealed && !occupied {
-			s.locked = false
-		}
-	}
-}
-
-func (t *Table) lock(p *Person, id string, locked bool) error {
-	s := t.space(id)
-	if s == nil || s.Open || s.Hidden {
-		return text.Err("server.table.noLock")
-	}
-	byLeader := t.Leads(p)
-	if !byLeader && p.Space != id {
-		return text.Err("server.table.lockInside")
-	}
-	if s.sealed && !byLeader {
-		return text.Err("server.table.lockedByLeader")
-	}
-	s.locked, s.sealed = locked, locked && byLeader
-	return nil
-}
-
-// Freeze hides further changes of seats and doors from everybody but the
-// leaders until Unfreeze.
-func (t *Table) Freeze() {
-	f := &frozen{seats: slices.Clone(t.seats), locked: map[string]bool{}}
-	for _, s := range t.spaces {
-		f.locked[s.ID] = s.locked
-	}
-	t.frozen = f
-}
+// Freeze hides further changes of seats from everybody but the leaders until
+// Unfreeze.
+func (t *Table) Freeze() { t.frozen = &frozen{seats: slices.Clone(t.seats)} }
 
 func (t *Table) Unfreeze() { t.frozen = nil }

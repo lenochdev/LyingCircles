@@ -49,7 +49,7 @@ func TestDeadlines(t *testing.T) {
 		moves := 0
 		h := NewHub(Options{OnMove: func() { moves++ }, Kinds: []*table.Kind{{
 			ID: "clock", Min: 1, Max: 5, New: func(t *table.Table) table.Game {
-				t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall"), Open: true})
+				t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall")})
 				game = &clock{table: t}
 				return game
 			},
@@ -145,7 +145,7 @@ func TestTokensFollowWhoSitsWhere(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := NewHub(Options{Kinds: []*table.Kind{{
 			ID: "clock", Min: 1, Max: 5, New: func(t *table.Table) table.Game {
-				t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall"), Open: true})
+				t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall")})
 				return &clock{table: t}
 			},
 		}}})

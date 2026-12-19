@@ -726,7 +726,6 @@ func (t *Table) leave(tk *privateTalk, id string) {
 	if len(tk.peers) < 2 || !inside {
 		t.endTalk(tk)
 	}
-	t.unlockEmpty()
 }
 
 // endTalk closes a talk and returns everybody still inside it to the hall,
@@ -740,7 +739,6 @@ func (t *Table) endTalk(tk *privateTalk) {
 			delete(t.called, p.ID)
 		}
 	}
-	t.unlockEmpty()
 }
 
 // cleanupTalkAfterMove takes somebody out of a talk they have walked out of.

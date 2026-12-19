@@ -126,7 +126,7 @@ type Table struct {
 	// sameView shows the circle to everybody in the same way, which new rooms
 	// do. Otherwise it is turned so that people see themselves at the bottom.
 	sameView bool
-	spaces   []*space // never empty, people gather in the first one
+	spaces   []*Space // never empty, people gather in the first one
 	frozen   *frozen
 	online   func(id string) bool
 	comm     Comm
@@ -284,7 +284,6 @@ func (t *Table) RemovePlayer(id string) error {
 			t.Put(o, t.spaces[0].ID)
 		}
 	}
-	t.unlockEmpty()
 	return nil
 }
 
@@ -395,11 +394,6 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 			return text.Err("server.table.galleryStays")
 		}
 		return t.Move(actor, c.Space, t.Leads(actor))
-	case "lock":
-		if t.InGallery(actor) {
-			return text.Err("server.table.galleryStays")
-		}
-		return t.lock(actor, c.Space, c.On)
 	case "sendChat":
 		return t.sendChat(actor, c.Target, c.Text)
 	case "sendGallery":
@@ -522,7 +516,6 @@ func (t *Table) kick(target string) error {
 	}
 	t.cleanupPersonComm(p.ID)
 	t.deleteChatsOf(p.ID)
-	t.unlockEmpty()
 	return nil
 }
 
@@ -754,7 +747,6 @@ func (t *Table) stand(p *Person) error {
 	}
 	t.people = append(t.people, watcher)
 	t.handovers = append(t.handovers, Handover{From: p.ID, To: watcher.ID})
-	t.unlockEmpty()
 	return nil
 }
 
@@ -911,9 +903,6 @@ func (t *Table) reset() error {
 	t.clearFree()
 	t.chats = map[[2]string][]ChatMessage{}
 	t.game.Reset()
-	for _, s := range t.spaces {
-		s.locked, s.sealed = false, false
-	}
 	t.Gather()
 	return nil
 }

@@ -276,12 +276,7 @@
       "view": "Ansicht"
     },
     "spaces": {
-      "title": "Räume",
-      "locked": " (verschlossen)",
-      "lockOne": "{space} abschließen",
-      "unlockOne": "{space} aufschließen",
-      "lock": "Abschließen",
-      "unlock": "Aufschließen"
+      "title": "Räume"
     },
     "table": {
       "removed": "Du bist nicht mehr in diesem Raum",
@@ -644,7 +639,7 @@
         "rulesTitle": "So geht Zwei Waggons",
         "intro": "Im Nachtzug reist eine Kurierin, und ein Zündler ist ihr auf der Spur. Das Geleit gewinnt, wenn die beiden am Ende in verschiedenen Waggons sitzen. Die Funken gewinnen, wenn sie im selben sitzen.",
         "rules": {
-          "1": "Ihr hört nur, wer in eurem Waggon ist. Für Gespräche zu zweit gibt es Abteile mit Schloss.",
+          "1": "Ihr hört nur, wer in eurem Waggon ist. Für Gespräche zu zweit gibt es Abteile.",
           "2": "Eine Karte zeigt ihr euch, indem ihr jemanden im Kreis auswählt. Gezeigte Karten sind immer echt. Was ihr nur sagt, muss nicht stimmen.",
           "3": "Jeder Waggon wählt eine Leitung. Es führt, wer gerade die meisten Stimmen hat, und das kann sich jederzeit ändern.",
           "4": "Läuft die Uhr ab oder sind alle bereit, bestimmt jede Waggonleitung, wer umsteigt. Sie selbst bleibt.",
@@ -981,7 +976,7 @@
         "night": "Nachts bleiben alle beisammen und schalten stumm, wenn sie nichts sagen. Die Spielleitung holt, wer etwas tun darf, in ein Privatgespräch.",
         "ballot": "Am Tag wählen alle gleichzeitig. Wer die meisten Stimmen bekommt, muss gehen. Bei Gleichstand trifft es niemanden.",
         "nominations": "Am Tag nominiert ihr reihum, indem ihr es der Spielleitung sagt, und hebt die Hand. Es trifft, wer die meisten Hände bekommt, mindestens aber von der Hälfte derer, die noch im Spiel sind.",
-        "talks": "Tagsüber könnt ihr euch in Nebenräume zurückziehen und die Tür abschließen.",
+        "talks": "Tagsüber könnt ihr euch in Nebenräume zurückziehen.",
         "noTalks": "Tagsüber bleiben alle zusammen.",
         "reveal": "Wer ausscheidet, zeigt die eigene Rolle.",
         "hide": "Wer ausscheidet, behält die eigene Rolle für sich.",
@@ -1223,7 +1218,6 @@
       "badTalksTime": "Ungültiger Zeitpunkt für Privatgespräche.",
       "chooseInvitation": "Bitte wähle aus, welche Einladung du annehmen möchtest.",
       "connected": "Diese Person ist verbunden und kann selbst spielen.",
-      "doorLocked": "Die Tür ist verschlossen.",
       "full": "Alle Plätze sind besetzt. Die Leitung kann weitere dazustellen.",
       "galleryFull": "Der Raum ist voll.",
       "galleryNoTalks": "Im Zuschauerbereich gibt es keine Privatgespräche.",
@@ -1234,8 +1228,6 @@
       "leaderChatClosed": "Du kannst der Spielleitung gerade nicht schreiben.",
       "leaderOnly": "Das darf nur die Spielleitung.",
       "leadersStand": "Die Spielleitung sitzt nicht im Kreis.",
-      "lockInside": "Das Schloss lässt sich nur von innen bedienen.",
-      "lockedByLeader": "Dieses Schloss hat die Spielleitung verriegelt.",
       "markLength": "Marker müssen 1 bis {max} Zeichen lang sein.",
       "marksFull": "Hier passen keine Marker mehr hin.",
       "messageLength": "Nachrichten dürfen 1 bis {max} Zeichen lang sein.",
@@ -1246,7 +1238,6 @@
       "noCharacter": "Diesen Charakter gibt es nicht.",
       "noGame": "Dieses Spiel gibt es hier nicht.",
       "noInvitation": "Es gibt keine offene Einladung.",
-      "noLock": "Dieser Raum hat kein Schloss.",
       "noMark": "Diesen Marker gibt es nicht.",
       "noMatchingInvitation": "Es gibt keine passende Einladung.",
       "noPerson": "Diese Person gibt es nicht.",

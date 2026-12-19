@@ -47,9 +47,6 @@ export interface Person {
 export interface Space {
   id: string;
   name: Text;
-  /** Open spaces have no door to lock. */
-  open?: boolean;
-  locked: boolean;
   /** The space of a talk between two people, see Talk. */
   private?: boolean;
 }
@@ -158,7 +155,6 @@ export type ServerMessage =
 
 export type TableCommand =
   | { type: 'move'; space: string }
-  | { type: 'lock'; space: string; on: boolean }
   | { type: 'pick'; game: string }
   | { type: 'kick' | 'promote' | 'demote' | 'skip' | 'removeSeat'; target: string }
   | { type: 'swapSeats'; target: string; other: string }

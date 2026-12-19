@@ -94,7 +94,7 @@ func TestRandomGames(t *testing.T) {
 		tb := gametest.New(t, Kind(), n)
 		g := tb.Game().(*Game)
 		for range 100 / n {
-			gametest.Play(t, tb, []string{"move", "lock", "ready", "vote", "show", "offer", "choose", "setPace", "nonsense"}, secrets(t, tb, g))
+			gametest.Play(t, tb, []string{"move", "ready", "vote", "show", "offer", "choose", "setPace", "nonsense"}, secrets(t, tb, g))
 			where := map[Role]*car{}
 			for _, p := range g.players {
 				where[p.card.Role] = p.car
@@ -173,7 +173,9 @@ func TestExchange(t *testing.T) {
 	fails(t, tb, "p0", command{"type": "move", "space": "rear-1"})
 	fails(t, tb, "p0", command{"type": "move", "space": table.ChamberPrefix + "p0"})
 	must(t, tb, "p1", command{"type": "move", "space": "front-2"})
-	must(t, tb, "p1", command{"type": "lock", "space": "front-2", "on": true})
+	fails(t, tb, "p1", command{"type": "lock", "space": "front-2", "on": true}) // compartments have no locks
+	must(t, tb, "p0", command{"type": "move", "space": "front-2"})
+	must(t, tb, "p0", command{"type": "move", "space": "front"})
 
 	fails(t, tb, "p0", command{"type": "vote", "target": "p3"})
 	must(t, tb, "p0", command{"type": "vote", "target": "p0"})
