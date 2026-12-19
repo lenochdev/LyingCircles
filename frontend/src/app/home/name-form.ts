@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LocalPipe, Text } from '../core/i18n';
+import { readStorage, writeStorage } from '../core/storage';
 
 const NAME_KEY = 'lying-circles:name';
 
@@ -27,7 +28,7 @@ export class NameForm {
   readonly error = input<Text | null>(null);
   readonly named = output<string>();
 
-  protected readonly name = new FormControl(localStorage.getItem(NAME_KEY) ?? '', {
+  protected readonly name = new FormControl(readStorage(NAME_KEY) ?? '', {
     nonNullable: true,
     validators: [Validators.required, Validators.pattern(/\S/)],
   });
@@ -36,7 +37,7 @@ export class NameForm {
     event.preventDefault();
     if (this.name.invalid || this.busy()) return;
     const name = this.name.value.trim();
-    localStorage.setItem(NAME_KEY, name);
+    writeStorage(NAME_KEY, name);
     this.named.emit(name);
   }
 }

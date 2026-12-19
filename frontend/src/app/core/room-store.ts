@@ -63,27 +63,41 @@ export class RoomStore implements OnDestroy {
   private attempts = 0;
 
   connect(room: RoomRef, token: string): void {
+    clearTimeout(this.retry);
+    const previous = this.socket;
+    this.socket = undefined;
+    previous?.close();
+    this.status.set('connecting');
     this.room.set(room);
     this.link.set(location.origin + roomPath(room));
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(`${scheme}://${location.host}${roomUrl(room)}/ws`);
     this.socket = socket;
-    socket.onopen = () => socket.send(JSON.stringify({ token }));
-    socket.onmessage = (event: MessageEvent<string>) => this.receive(JSON.parse(event.data));
+    socket.onopen = () => {
+      if (this.socket === socket) socket.send(JSON.stringify({ token }));
+    };
+    socket.onmessage = (event: MessageEvent<string>) => {
+      if (this.socket !== socket) return;
+      try {
+        this.receive(JSON.parse(event.data));
+      } catch {
+        this.showError({ key: 'common.failed' });
+      }
+    };
     socket.onclose = (event) => {
       if (this.socket !== socket) return;
       if (event.code === CLOSE_AUTH) return this.status.set('rejected');
       if (event.code === CLOSE_REMOVED) return this.status.set('removed');
       this.status.set('lost');
       const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** this.attempts++);
-      this.retry = setTimeout(() => void this.reconnect(room, token), delay);
+      this.retry = setTimeout(() => void this.reconnect(socket, room, token), delay);
     };
   }
 
   /** A failed WebSocket does not say why, so ask whether the room still exists. */
-  private async reconnect(room: RoomRef, token: string): Promise<void> {
+  private async reconnect(socket: WebSocket, room: RoomRef, token: string): Promise<void> {
     const response = await fetch(roomUrl(room)).catch(() => null);
-    if (!this.socket) return; // the page was left in the meantime
+    if (this.socket !== socket) return; // left or replaced in the meantime
     if (response?.status === 404) return this.status.set('rejected');
     this.connect(room, token);
   }

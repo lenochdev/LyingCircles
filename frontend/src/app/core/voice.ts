@@ -10,6 +10,7 @@ import type {
 import { TextError } from './core-text';
 import { Text } from './i18n';
 import { RoomRef, request, roomUrl } from './sessions';
+import { readStorage, removeStorage, writeStorage } from './storage';
 import { Levels } from './voice-levels';
 
 type Device = 'mic' | 'camera';
@@ -48,11 +49,12 @@ export class Voice implements OnDestroy {
   /** Whether you only hear and see the others, as the gallery does. */
   readonly listening = signal(false);
   /** Whether the person has turned voice off themselves, so that it stays off. */
-  readonly turnedOff = signal(localStorage.getItem(OFF_KEY) !== null);
+  readonly turnedOff = signal(readStorage(OFF_KEY) !== null);
 
   private ref?: RoomRef;
   private token = '';
   private enabled = false;
+  private destroyed = false;
   private place?: Place;
   private room?: Room;
   /** The place of the room, see placeKey. */
@@ -62,6 +64,9 @@ export class Voice implements OnDestroy {
   /** Measures the sound of the current room and is dropped with it. */
   private levels?: Levels;
   private busy = false;
+  private disconnects = 0;
+  private connectedAt = 0;
+  private readonly applying: Record<Device, boolean> = { mic: false, camera: false };
   private retry?: ReturnType<typeof setTimeout>;
 
   configure(ref: RoomRef, token: string): void {
@@ -71,22 +76,26 @@ export class Voice implements OnDestroy {
 
   /** Must be called from a click, otherwise browsers block the audio. */
   enable(): Promise<void> {
+    if (this.destroyed) return Promise.resolve();
     this.enabled = true;
+    this.disconnects = 0;
     this.problem.set(null);
     this.turnedOff.set(false);
-    localStorage.removeItem(OFF_KEY);
+    removeStorage(OFF_KEY);
     return this.sync();
   }
 
   disable(): Promise<void> {
     this.enabled = false;
+    this.disconnects = 0;
+    clearTimeout(this.retry);
     return this.sync();
   }
 
   /** Turns voice off until it is turned on again, also in other rooms. */
   leaveForGood(): Promise<void> {
     this.turnedOff.set(true);
-    localStorage.setItem(OFF_KEY, '1');
+    writeStorage(OFF_KEY, '1');
     return this.disable();
   }
 
@@ -95,19 +104,30 @@ export class Voice implements OnDestroy {
    * the microphone without asking. Otherwise the person has to click.
    */
   async enableIfAllowed(speaks: boolean): Promise<boolean> {
-    if (this.enabled || this.turnedOff() || !navigator.userActivation?.hasBeenActive) return false;
+    if (
+      this.destroyed ||
+      this.enabled ||
+      this.turnedOff() ||
+      !navigator.userActivation?.hasBeenActive
+    ) {
+      return false;
+    }
     if (speaks) {
       const state = await navigator.permissions
         ?.query({ name: 'microphone' as PermissionName })
         .then((status) => status.state)
         .catch(() => 'prompt');
       if (state !== 'granted') return false;
+      if (this.destroyed || this.enabled || this.turnedOff()) return false;
     }
     await this.enable();
     return true;
   }
 
   follow(place: Place | undefined): void {
+    const prev = this.place ? placeKey(this.place) : undefined;
+    const next = place ? placeKey(place) : undefined;
+    if (prev !== next) this.disconnects = 0;
     this.place = place;
     void this.sync();
   }
@@ -123,11 +143,13 @@ export class Voice implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    clearTimeout(this.retry);
     void this.disable();
   }
 
   private goal(): string | undefined {
-    return this.enabled && this.place ? placeKey(this.place) : undefined;
+    return !this.destroyed && this.enabled && this.place ? placeKey(this.place) : undefined;
   }
 
   private async sync(): Promise<void> {
@@ -141,17 +163,17 @@ export class Voice implements OnDestroy {
         await this.leave();
         if (goal === undefined) continue;
         try {
-          await this.join();
+          await this.join(goal);
         } catch (error) {
           // The server throws people out of a space they were sent away from,
           // even while they are still connecting to it.
           if (this.goal() !== goal) continue;
-          if (++attempts === MAX_ATTEMPTS) throw error;
+          if (isPermanentVoiceError(error) || ++attempts === MAX_ATTEMPTS) throw error;
           await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
           continue;
         }
         // The server was ahead of us; the matching state is on its way.
-        if (this.joined !== goal) break;
+        if (this.goal() === goal && this.joined !== goal) break;
       }
     } catch (error) {
       this.enabled = false;
@@ -163,7 +185,7 @@ export class Voice implements OnDestroy {
     }
   }
 
-  private async join(): Promise<void> {
+  private async join(goal: string): Promise<void> {
     const ref = this.ref;
     const id = this.place?.id;
     if (!ref || !id) return;
@@ -173,7 +195,9 @@ export class Voice implements OnDestroy {
       {},
       this.token,
     );
+    if (this.goal() !== goal) return;
     const { DisconnectReason, Room, RoomEvent, VideoPresets } = await import('livekit-client');
+    if (this.goal() !== goal) return;
     const room = new Room({
       // Faces are at most 200 CSS pixels high, so 320x180 is usually all that
       // gets sent, and 160x90 to phones. Counting CSS pixels keeps it so on
@@ -193,8 +217,14 @@ export class Voice implements OnDestroy {
     // LiveKit detaches elements before it reports the end of a track, so
     // track.detach() would no longer return them.
     const elements = new Map<RemoteTrack, HTMLElement>();
-    const refreshVideos = () => this.videos.set(collectVideos(room));
-    const levels = new Levels((speaking) => this.speaking.set(speaking));
+    let connected = false;
+    const isCurrent = () => this.room === room;
+    const refreshVideos = () => {
+      if (isCurrent()) this.videos.set(collectVideos(room));
+    };
+    const levels = new Levels((speaking) => {
+      if (isCurrent()) this.speaking.set(speaking);
+    });
     this.levels = levels;
     const measure = (publication: TrackPublication, participant: Participant) => {
       const track = publication.track;
@@ -204,6 +234,7 @@ export class Voice implements OnDestroy {
     };
     room
       .on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        if (!isCurrent()) return;
         if (track.kind === 'audio') {
           const element = track.attach();
           elements.set(track, element);
@@ -213,31 +244,37 @@ export class Voice implements OnDestroy {
         refreshVideos();
       })
       .on(RoomEvent.TrackUnsubscribed, (track, publication) => {
+        if (!isCurrent()) return;
         elements.get(track)?.remove();
         elements.delete(track);
         levels.remove(publication.trackSid);
         refreshVideos();
       })
       .on(RoomEvent.LocalTrackPublished, (publication, participant) => {
+        if (!isCurrent()) return;
         measure(publication, participant);
         refreshVideos();
       })
       .on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        if (!isCurrent()) return;
         levels.remove(publication.trackSid);
         refreshVideos();
       })
       .on(RoomEvent.TrackMuted, refreshVideos)
       .on(RoomEvent.TrackUnmuted, (publication, participant) => {
+        if (!isCurrent()) return;
         // A microphone that had stopped comes back as a new track.
         measure(publication, participant);
         refreshVideos();
       })
       // Only if the browser does not let us measure the sound ourselves.
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
-        if (!levels.working) this.speaking.set(new Set(speakers.map((p) => p.identity)));
+        if (isCurrent() && !levels.working) {
+          this.speaking.set(new Set(speakers.map((p) => p.identity)));
+        }
       })
       .on(RoomEvent.Disconnected, (reason) => {
-        if (this.room !== room) return; // we left on purpose
+        if (!connected || !isCurrent()) return; // we left on purpose or connect() is failing
         this.clear();
         if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
           this.enabled = false;
@@ -245,21 +282,42 @@ export class Voice implements OnDestroy {
           this.problem.set({ key: 'core.voice.otherTab' });
           return;
         }
+        if (Date.now() - this.connectedAt >= 10_000) this.disconnects = 0;
+        if (++this.disconnects > MAX_ATTEMPTS) {
+          this.enabled = false;
+          this.status.set('off');
+          this.problem.set({ key: 'core.voice.unreachable' });
+          return;
+        }
         // Usually we were moved and the new state follows within moments.
         this.status.set('connecting');
-        this.retry = setTimeout(() => void this.sync(), RETRY_MS);
+        clearTimeout(this.retry);
+        const delay = Math.min(10_000, RETRY_MS * 2 ** (this.disconnects - 1));
+        this.retry = setTimeout(() => void this.sync(), delay);
       });
 
     // LiveKit names its own TURN server, for networks that block the direct way.
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    this.room = room;
     try {
       await room.connect(`${scheme}://${location.host}`, grant.token);
     } catch {
+      room.removeAllListeners();
+      this.clear();
+      await room.disconnect().catch(() => undefined);
       throw new TextError({ key: 'core.voice.unreachable' });
     }
-    this.room = room;
+    if (this.goal() !== goal) {
+      room.removeAllListeners();
+      this.clear();
+      await room.disconnect().catch(() => undefined);
+      return;
+    }
+    connected = true;
+    this.connectedAt = Date.now();
     this.joined = placeKey({ space: grant.space, id, speaks: grant.speaks });
     this.listening.set(!grant.speaks);
+    refreshVideos();
     // Devices take a moment to open. Nobody has to wait for them, least of all
     // somebody who is moved on in the meantime.
     void this.applyMic();
@@ -268,6 +326,7 @@ export class Voice implements OnDestroy {
 
   private async leave(): Promise<void> {
     const room = this.room;
+    room?.removeAllListeners();
     this.clear();
     await room?.disconnect();
   }
@@ -298,7 +357,8 @@ export class Voice implements OnDestroy {
     enable: (local: LocalParticipant, on: boolean) => Promise<unknown>,
   ): Promise<void> {
     const room = this.room;
-    if (!room || this.listening()) return;
+    if (!room || this.listening() || this.applying[device]) return;
+    this.applying[device] = true;
     try {
       let on: boolean;
       do {
@@ -306,12 +366,26 @@ export class Voice implements OnDestroy {
         await enable(room.localParticipant, on);
         // It may have been switched off while the device was still opening.
       } while (this.room === room && wanted() !== on);
+      if (this.room === room && this.problem()?.key === 'core.voice.blocked') {
+        this.problem.set(null);
+      }
     } catch {
       if (this.room !== room) return; // it only failed because we have left
       wanted.set(false);
       this.problem.set(deviceProblem(device));
+    } finally {
+      this.applying[device] = false;
     }
   }
+}
+
+function isPermanentVoiceError(error: unknown): boolean {
+  if (!(error instanceof TextError)) return false;
+  return (
+    error.text.key === 'server.http.noVoice' ||
+    error.text.key === 'server.http.notInRoom' ||
+    error.text.key === 'server.http.noRoom'
+  );
 }
 
 function deviceProblem(device: Device): Text {

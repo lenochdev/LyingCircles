@@ -8,8 +8,8 @@ describe('Room addresses', () => {
 
   it('keep the seats in different rooms apart', () => {
     const sessions = new Sessions();
-    localStorage.setItem('lying-circles:abc', 'one');
-    localStorage.setItem('lying-circles:xyz', 'other');
+    localStorage.setItem('lying-circles:room:abc', 'one');
+    localStorage.setItem('lying-circles:room:xyz', 'other');
     expect(sessions.token({ code: 'abc' })).toBe('one');
     sessions.forget({ code: 'abc' });
     expect(sessions.token({ code: 'abc' })).toBeNull();

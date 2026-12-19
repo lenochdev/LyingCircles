@@ -23,6 +23,7 @@ import {
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { TranslateMessageFormatCompiler } from 'ngx-translate-messageformat-compiler';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { readStorage, writeStorage } from './storage';
 
 /**
  * Every text of the page is in one file per language, public/i18n/<lang>.json, as ICU
@@ -77,19 +78,23 @@ export class I18n {
 
   /** Loads English, which fills gaps, and the language of the person. It never fails. */
   load(): Promise<unknown> {
-    return firstValueFrom(
-      forkJoin([this.translate.setFallbackLang('en'), this.translate.use(initialLang())]).pipe(
+    const safe = <T>(obs: ReturnType<TranslateService['use']>) =>
+      obs.pipe(
         catchError((error: unknown) => {
           console.error('The texts of the page could not be loaded.', error);
-          return of(null);
+          return of(null as T);
         }),
-      ),
+      );
+    return firstValueFrom(
+      forkJoin([safe(this.translate.setFallbackLang('en')), safe(this.translate.use(initialLang()))]),
     );
   }
 
   set(lang: Lang): void {
-    localStorage.setItem(KEY, lang);
-    this.translate.use(lang);
+    this.translate.use(lang).subscribe({
+      next: () => writeStorage(KEY, lang),
+      error: () => undefined,
+    });
   }
 
   /** The message key, filled in with args, in the language of the page. In computed() it follows the language. */
@@ -131,7 +136,7 @@ export function isLang(value: unknown): value is Lang {
 
 /** The saved language, else the first one of the browser that the page has, else English. */
 function initialLang(): Lang {
-  const saved = localStorage.getItem(KEY);
+  const saved = readStorage(KEY);
   if (isLang(saved)) return saved;
   const wanted = navigator.languages?.length ? navigator.languages : [navigator.language];
   return wanted.map((tag) => tag.slice(0, 2).toLowerCase()).find(isLang) ?? 'en';
