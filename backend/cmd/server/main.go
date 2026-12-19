@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -61,33 +62,56 @@ func run(ctx context.Context) error {
 	if dir := os.Getenv("STATIC_DIR"); dir != "" {
 		static = os.DirFS(dir)
 	}
-	l, turn, err := listen()
+	l, httpSrv, turn, err := listen()
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: httpapi.New(hub, v, static), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{
+		Handler:           httpapi.New(hub, v, static),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
+	}
+	serveDone := make(chan struct{})
+	shutdownDone := make(chan error, 1)
 	go func() {
-		<-ctx.Done()
-		timeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		srv.Shutdown(timeout)
+		select {
+		case <-ctx.Done():
+			timeout, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if httpSrv != nil {
+				_ = httpSrv.Shutdown(timeout)
+			}
+			shutdownDone <- srv.Shutdown(timeout)
+		case <-serveDone:
+			if httpSrv != nil {
+				_ = httpSrv.Close()
+			}
+			shutdownDone <- nil
+		}
 	}()
 	slog.Info("listening", "addr", l.Addr(), "https", os.Getenv("DOMAIN") != "", "turn", turn,
 		"voice", v != nil, "static", static != nil)
-	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {
+	err = srv.Serve(l)
+	close(serveDone)
+	shutdownErr := <-shutdownDone
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
-	return nil
+	return shutdownErr
 }
 
 // listen returns where the page is served. Without DOMAIN that is plain HTTP
 // on ADDR, for development. With it, it is HTTPS on port 443, and connections
 // for turn.<DOMAIN> go on to LiveKit at LIVEKIT_TURN, if that is set.
-func listen() (l net.Listener, turn bool, err error) {
-	domain := os.Getenv("DOMAIN")
+func listen() (l net.Listener, httpSrv *http.Server, turn bool, err error) {
+	domain := strings.TrimSpace(os.Getenv("DOMAIN"))
 	if domain == "" {
 		l, err = net.Listen("tcp", cmp.Or(os.Getenv("ADDR"), ":8080"))
-		return l, false, err
+		return l, nil, false, err
+	}
+	if strings.ContainsAny(domain, " \t/:\\") || strings.HasSuffix(domain, ".") {
+		return nil, nil, false, fmt.Errorf("DOMAIN must be a bare host name, not %q", domain)
 	}
 	turnAddr := os.Getenv("LIVEKIT_TURN")
 	turnDomain := "turn." + domain
@@ -101,19 +125,47 @@ func listen() (l net.Listener, turn bool, err error) {
 		Cache:      autocert.DirCache(cmp.Or(os.Getenv("DATA_DIR"), "/data")),
 	}
 	if l, err = net.Listen("tcp", ":443"); err != nil {
-		return nil, false, err
+		return nil, nil, false, err
+	}
+	l80, err := net.Listen("tcp", ":80")
+	if err != nil {
+		_ = l.Close()
+		return nil, nil, false, err
+	}
+	redirect := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "Use HTTPS", http.StatusBadRequest)
+			return
+		}
+		host := r.Host
+		if h, _, splitErr := net.SplitHostPort(host); splitErr == nil {
+			host = h
+		}
+		if !strings.EqualFold(host, domain) {
+			http.Error(w, "Misdirected Request", http.StatusMisdirectedRequest)
+			return
+		}
+		http.Redirect(w, r, "https://"+domain+r.URL.RequestURI(), http.StatusFound)
+	})
+	httpSrv = &http.Server{
+		Handler:           certs.HTTPHandler(redirect),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       30 * time.Second,
 	}
 	go func() {
 		// Answers the certificate authority and sends everybody else to HTTPS.
-		srv := &http.Server{Addr: ":80", Handler: certs.HTTPHandler(nil), ReadHeaderTimeout: 10 * time.Second}
-		slog.Error("port 80", "err", srv.ListenAndServe())
+		if err := httpSrv.Serve(l80); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("port 80", "err", err)
+		}
 	}()
 	if turnAddr == "" {
-		return tls.NewListener(l, certs.TLSConfig()), false, nil
+		return tls.NewListener(l, certs.TLSConfig()), httpSrv, false, nil
 	}
 	named, others := edge.Split(l, certs.TLSConfig(), turnDomain)
 	go edge.ForwardTURN(named, turnAddr)
-	return others, true, nil
+	return others, httpSrv, true, nil
 }
 
 // roomOptions limits how many rooms there can be and how long abandoned ones
@@ -144,7 +196,7 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 	}
 	hub := room.NewHub(opt)
 	if v != nil {
-		go v.Run(ctx, func(name, identity string) (in, speaks bool) {
+		go v.Run(ctx, func(name, identity, metadata string) (in, speaks bool) {
 			code, space, ok := voice.SplitRoomName(name)
 			if !ok {
 				return true, true // not one of our rooms
@@ -153,13 +205,20 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 			if err != nil {
 				return false, false
 			}
-			_, cur, speaks := r.Whereabouts(identity)
-			return cur == space, speaks
+			_, cur, speaks, epoch := r.WhereaboutsEpoch(identity)
+			return cur == space && epoch != "" && metadata == epoch, speaks
 		})
 	}
 	go func() {
-		for range time.Tick(time.Minute) {
-			hub.Sweep(time.Now())
+		tick := time.NewTicker(time.Minute)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-tick.C:
+				hub.Sweep(now)
+			}
 		}
 	}()
 	return hub

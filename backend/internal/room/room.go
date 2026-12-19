@@ -8,6 +8,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -52,7 +54,7 @@ func NewHub(opt Options) *Hub {
 	if opt.OnMove == nil {
 		opt.OnMove = func() {}
 	}
-	if opt.Kinds == nil {
+	if len(opt.Kinds) == 0 {
 		opt.Kinds = games.All()
 	}
 	opt.MaxRooms = cmp.Or(opt.MaxRooms, 500)
@@ -69,8 +71,10 @@ type Room struct {
 	table      *table.Table
 	deadline   *time.Timer         // nil if the game waits for nothing
 	tokens     map[[32]byte]string // hash of the token -> person id
+	epochs     map[string]string   // person id -> current occupancy nonce for voice
 	subs       map[*Sub]struct{}
 	lastActive time.Time
+	closed     bool
 }
 
 // Sub is one connected client. Dirty receives a value when there is a new view.
@@ -95,12 +99,13 @@ type Update struct {
 
 // Create opens a room and returns the token of its first host.
 func (h *Hub) Create(hostName string) (*Room, string, error) {
-	r := &Room{hub: h, tokens: map[[32]byte]string{}, subs: map[*Sub]struct{}{}, lastActive: time.Now()}
+	r := &Room{hub: h, tokens: map[[32]byte]string{}, epochs: map[string]string{}, subs: map[*Sub]struct{}{}, lastActive: time.Now()}
 	id := table.NewID()
 	var err error
 	if r.table, err = table.New(h.opt.Kinds, id, hostName, r.online); err != nil {
 		return nil, "", err
 	}
+	r.epochs[id] = newEpoch()
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if len(h.rooms) >= h.opt.MaxRooms {
@@ -135,8 +140,12 @@ func (h *Hub) Sweep(now time.Time) {
 			limit = h.opt.LobbyTime
 		}
 		idle := len(r.subs) == 0 && now.Sub(r.lastActive) > limit
-		if idle && r.deadline != nil {
-			r.deadline.Stop()
+		if idle {
+			r.closed = true
+			if r.deadline != nil {
+				r.deadline.Stop()
+				r.deadline = nil
+			}
 		}
 		r.mu.Unlock()
 		if idle {
@@ -150,10 +159,14 @@ func (h *Hub) Sweep(now time.Time) {
 func (r *Room) Join(name string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.closed {
+		return "", ErrNotFound
+	}
 	id := table.NewID()
 	if err := r.table.Enter(id, name); err != nil {
 		return "", err
 	}
+	r.epochs[id] = newEpoch()
 	token := r.issueToken(id)
 	r.changed()
 	return token, nil
@@ -176,11 +189,47 @@ func (r *Room) Joinable() bool {
 func (r *Room) Auth(token string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.authLocked(token)
+}
+
+func (r *Room) authLocked(token string) (string, error) {
+	if r.closed {
+		return "", ErrNotFound
+	}
 	id, ok := r.tokens[sha256.Sum256([]byte(token))]
-	if !ok || r.table.Person(id) == nil {
+	p := r.table.Person(id)
+	if !ok || p == nil || p.Free {
 		return "", ErrAuth
 	}
 	return id, nil
+}
+
+// SubscribeToken verifies token and registers a subscriber atomically so a
+// concurrent stand/takeOver cannot leave the client bound to a free or other seat.
+func (r *Room) SubscribeToken(token string) (*Sub, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	id, err := r.authLocked(token)
+	if err != nil {
+		return nil, err
+	}
+	s := &Sub{PersonID: id, Dirty: make(chan struct{}, 1)}
+	r.subs[s] = struct{}{}
+	r.changed()
+	return s, nil
+}
+
+// WhereaboutsToken verifies token and returns the person's current voice
+// whereabouts and occupancy epoch atomically.
+func (r *Room) WhereaboutsToken(token string) (id, name, space string, speaks bool, epoch string, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	id, err = r.authLocked(token)
+	if err != nil {
+		return "", "", "", false, "", err
+	}
+	p := r.table.Person(id)
+	return id, p.Name, p.Space, !r.table.Listens(p), r.epochs[id], nil
 }
 
 func (r *Room) Apply(personID string, command json.RawMessage) error {
@@ -198,17 +247,37 @@ func (r *Room) Act(s *Sub, command json.RawMessage) error {
 }
 
 func (r *Room) apply(personID string, command json.RawMessage) error {
+	if r.closed {
+		return ErrNotFound
+	}
 	if err := r.table.Apply(personID, command); err != nil {
 		return err
 	}
 	r.handOver()
+	r.prune()
 	r.played()
 	return nil
+}
+
+// prune drops tokens and voice epochs for people who are no longer active.
+func (r *Room) prune() {
+	for key, id := range r.tokens {
+		if p := r.table.Person(id); p == nil || p.Free {
+			delete(r.tokens, key)
+		}
+	}
+	for id := range r.epochs {
+		if p := r.table.Person(id); p == nil || p.Free {
+			delete(r.epochs, id)
+		}
+	}
 }
 
 // handOver lets tokens and clients follow those who have become somebody else.
 func (r *Room) handOver() {
 	for _, h := range r.table.Handovers() {
+		delete(r.epochs, h.From)
+		r.epochs[h.To] = newEpoch()
 		for key, id := range r.tokens {
 			if id == h.From {
 				r.tokens[key] = h.To
@@ -225,6 +294,9 @@ func (r *Room) handOver() {
 // played follows up on a change of the game, which may have moved people or
 // set another deadline.
 func (r *Room) played() {
+	if r.closed {
+		return
+	}
 	r.changed()
 	r.hub.opt.OnMove()
 	if r.deadline != nil {
@@ -239,8 +311,13 @@ func (r *Room) played() {
 	timer = time.AfterFunc(time.Until(at), func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
-		if r.deadline != timer {
-			return // replaced while waiting for the lock
+		defer func() {
+			if rec := recover(); rec != nil {
+				slog.Error("panic in game deadline", "room", r.Code, "err", rec, "stack", string(debug.Stack()))
+			}
+		}()
+		if r.closed || r.deadline != timer {
+			return // replaced or swept while waiting for the lock
 		}
 		r.table.Game().Expire()
 		r.played()
@@ -252,6 +329,10 @@ func (r *Room) Subscribe(personID string) *Sub {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	s := &Sub{PersonID: personID, Dirty: make(chan struct{}, 1)}
+	if r.closed {
+		s.Dirty <- struct{}{}
+		return s
+	}
 	r.subs[s] = struct{}{}
 	r.changed()
 	return s
@@ -269,7 +350,10 @@ func (r *Room) Unsubscribe(s *Sub) {
 func (r *Room) Snapshot(s *Sub) (u Update, ok bool, err error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.table.Person(s.PersonID) == nil {
+	if r.closed {
+		return u, false, nil
+	}
+	if p := r.table.Person(s.PersonID); p == nil || p.Free {
 		return u, false, nil
 	}
 	if u.State, err = json.Marshal(r.table.ViewFor(s.PersonID)); err != nil {
@@ -296,12 +380,21 @@ func (r *Room) online(id string) bool {
 // Whereabouts returns the name and the current space of a person, and whether
 // they may speak there. Free seats are nowhere, as nobody sits there.
 func (r *Room) Whereabouts(personID string) (name, space string, speaks bool) {
+	name, space, speaks, _ = r.WhereaboutsEpoch(personID)
+	return name, space, speaks
+}
+
+// WhereaboutsEpoch is Whereabouts plus the current occupancy epoch for personID.
+func (r *Room) WhereaboutsEpoch(personID string) (name, space string, speaks bool, epoch string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if p := r.table.Person(personID); p != nil && !p.Free {
-		return p.Name, p.Space, !r.table.Listens(p)
+	if r.closed {
+		return "", "", false, ""
 	}
-	return "", "", false
+	if p := r.table.Person(personID); p != nil && !p.Free {
+		return p.Name, p.Space, !r.table.Listens(p), r.epochs[personID]
+	}
+	return "", "", false, ""
 }
 
 // changed wakes all clients; a client that is still busy gets one wake-up.
@@ -321,6 +414,12 @@ func (r *Room) issueToken(personID string) string {
 	token := base64.RawURLEncoding.EncodeToString(b)
 	r.tokens[sha256.Sum256([]byte(token))] = personID
 	return token
+}
+
+func newEpoch() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
 }
 
 func newCode() string {

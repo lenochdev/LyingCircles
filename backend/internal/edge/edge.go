@@ -39,9 +39,11 @@ func forward(c net.Conn, addr string) {
 		return
 	}
 	defer up.Close()
+	_ = up.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	if _, err := up.Write(header); err != nil {
 		return
 	}
+	_ = up.SetWriteDeadline(time.Time{})
 	// When one side is done, so is the other.
 	done := make(chan struct{}, 2)
 	go func() { io.Copy(up, c); done <- struct{}{} }()
@@ -68,9 +70,12 @@ func proxyHeader(from, to net.Addr) ([]byte, error) {
 
 func addrPort(a net.Addr) (netip.AddrPort, bool) {
 	t, ok := a.(*net.TCPAddr)
-	if !ok {
+	if !ok || t == nil {
 		return netip.AddrPort{}, false
 	}
 	ap := t.AddrPort()
+	if !ap.IsValid() {
+		return netip.AddrPort{}, false
+	}
 	return netip.AddrPortFrom(ap.Addr().Unmap().WithZone(""), ap.Port()), true
 }

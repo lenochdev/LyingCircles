@@ -93,6 +93,9 @@ func (t Text) Map(f func(string) string) Text {
 	if t.De != "" {
 		t.De = f(t.De)
 	}
+	if t.En == "" {
+		t.En, t.De = t.De, ""
+	}
 	return t
 }
 
@@ -126,11 +129,13 @@ func (t *Text) UnmarshalJSON(data []byte) error {
 		if err := json.Unmarshal(w.Args, &args); err != nil {
 			return errors.New("the args of a text must be an object")
 		}
-		b, err := json.Marshal(args)
-		if err != nil {
-			return err
+		if len(args) > 0 {
+			b, err := json.Marshal(args)
+			if err != nil {
+				return err
+			}
+			t.args = string(b)
 		}
-		t.args = string(b)
 	}
 	return nil
 }

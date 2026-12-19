@@ -38,6 +38,7 @@ func post(t *testing.T, url, token string, in, out any) int {
 	t.Helper()
 	body, _ := json.Marshal(in)
 	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -310,5 +311,45 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	}
 	if !info.Joinable {
 		t.Fatal("running BotC room with travellers should report joinable=true")
+	}
+}
+
+func TestHTTPContentTypeAndBearerAndEpoch(t *testing.T) {
+	srv := newServer(t)
+	// Missing Content-Type -> 415
+	res, err := http.Post(srv.URL+"/api/rooms", "text/plain", strings.NewReader(`{"name":"Ada"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnsupportedMediaType {
+		t.Errorf("text/plain status = %d, want 415", res.StatusCode)
+	}
+	// Oversized body -> 413
+	big := `{"name":"` + strings.Repeat("a", maxBody) + `"}`
+	res, err = http.Post(srv.URL+"/api/rooms", "application/json", strings.NewReader(big))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Errorf("oversized status = %d, want 413", res.StatusCode)
+	}
+	// Raw Authorization header without Bearer -> 401
+	var host session
+	post(t, srv.URL+"/api/rooms", "", nameRequest{"Host"}, &host)
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/rooms/"+host.Code+"/voice", nil)
+	req.Header.Set("Authorization", host.Token)
+	res, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("missing Bearer status = %d, want 401", res.StatusCode)
+	}
+	// Security headers present
+	if res.Header.Get("X-Content-Type-Options") != "nosniff" || res.Header.Get("Referrer-Policy") != "no-referrer" {
+		t.Errorf("missing security headers: %v", res.Header)
 	}
 }

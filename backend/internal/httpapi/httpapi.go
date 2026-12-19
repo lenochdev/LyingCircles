@@ -7,7 +7,9 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -52,13 +54,29 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 		Fail(w, http.StatusNotFound, text.Key("server.http.notFound"))
 	})
 	if v != nil {
-		mux.Handle("/rtc", v.Proxy())
-		mux.Handle("/rtc/", v.Proxy())
+		proxy := v.Proxy()
+		mux.Handle("/rtc", proxy)
+		mux.Handle("/rtc/", proxy)
+	} else {
+		noVoice := func(w http.ResponseWriter, _ *http.Request) {
+			Fail(w, http.StatusServiceUnavailable, text.Key("server.http.noVoice"))
+		}
+		mux.HandleFunc("/rtc", noVoice)
+		mux.HandleFunc("/rtc/", noVoice)
 	}
 	if static != nil {
 		mux.Handle("/", SPA(static))
 	}
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("X-Frame-Options", "DENY")
+		if r.TLS != nil {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 type session struct {
@@ -128,13 +146,16 @@ func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
-	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	id, err := rm.Auth(token)
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || token == "" {
+		failWith(w, room.ErrAuth)
+		return
+	}
+	id, name, space, speaks, epoch, err := rm.WhereaboutsToken(token)
 	if err != nil {
 		failWith(w, err)
 		return
 	}
-	name, space, speaks := rm.Whereabouts(id)
 	if space == "" {
 		failWith(w, room.ErrAuth)
 		return
@@ -142,7 +163,7 @@ func (a *API) joinVoice(w http.ResponseWriter, r *http.Request) {
 	Reply(w, http.StatusOK, map[string]any{
 		"space":  space,
 		"speaks": speaks,
-		"token":  a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name, speaks),
+		"token":  a.voice.JoinToken(voice.RoomName(rm.Code, space), id, name, speaks, epoch),
 	})
 }
 
@@ -165,7 +186,7 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer c.CloseNow()
-	c.SetReadLimit(maxCommand)
+	c.SetReadLimit(maxBody)
 
 	// The first message carries the token, which keeps it out of URLs and logs.
 	var hello struct {
@@ -179,18 +200,22 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	id, err := rm.Auth(hello.Token)
+	sub, err := rm.SubscribeToken(hello.Token)
 	if err != nil {
 		c.Close(closeAuth, "invalid token")
 		return
 	}
-
-	sub := rm.Subscribe(id)
+	c.SetReadLimit(maxCommand)
 	defer rm.Unsubscribe(sub)
 
 	errs := make(chan text.Text, 8)
 	go func() {
 		defer cancel()
+		defer func() {
+			if rec := recover(); rec != nil {
+				slog.Error("panic in command", "room", rm.Code, "err", rec, "stack", string(debug.Stack()))
+			}
+		}()
 		for {
 			var cmd json.RawMessage
 			if err := wsjson.Read(ctx, c, &cmd); err != nil {
@@ -199,12 +224,12 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 			if err := rm.Act(sub, cmd); err != nil {
 				msg, ok := table.RuleText(err)
 				if !ok {
+					slog.Error("command failed", "room", rm.Code, "err", err)
 					msg = text.Key("common.failed")
 				}
 				select {
 				case errs <- msg:
-				case <-ctx.Done():
-					return
+				default:
 				}
 			}
 		}
@@ -268,7 +293,24 @@ func SPA(static fs.FS) http.Handler {
 }
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {
+	if ct := r.Header.Get("Content-Type"); ct != "" {
+		if media, _, err := mime.ParseMediaType(ct); err != nil || media != "application/json" {
+			Fail(w, http.StatusUnsupportedMediaType, text.Key("server.http.badRequest"))
+			return false
+		}
+	} else {
+		Fail(w, http.StatusUnsupportedMediaType, text.Key("server.http.badRequest"))
+		return false
+	}
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(writeTimeout))
+	defer func() { _ = rc.SetReadDeadline(time.Time{}) }()
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			Fail(w, http.StatusRequestEntityTooLarge, text.Key("server.http.badRequest"))
+			return false
+		}
 		Fail(w, http.StatusBadRequest, text.Key("server.http.badRequest"))
 		return false
 	}

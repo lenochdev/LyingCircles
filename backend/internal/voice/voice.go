@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	tokenTTL = time.Minute
+	tokenTTL = 30 * time.Second
 	// grace lets clients change rooms on their own before they are removed.
 	grace = time.Second
 )
@@ -70,19 +70,28 @@ type grant struct {
 }
 
 // JoinToken lets a person connect to one room. It only has to be valid while
-// connecting; LiveKit refreshes it for connected clients.
-func (s *Server) JoinToken(room, identity, name string, speaks bool) string {
+// connecting; LiveKit refreshes it for connected clients. An optional metadata
+// string binds the token to the current occupancy of a seat.
+func (s *Server) JoinToken(room, identity, name string, speaks bool, metadata ...string) string {
 	yes, no := true, false
-	return s.sign(identity, name, grant{Room: room, RoomJoin: true, CanPublish: &speaks, CanSubscribe: &yes, CanData: &no})
+	meta := ""
+	if len(metadata) > 0 {
+		meta = metadata[0]
+	}
+	return s.sign(identity, name, meta, grant{Room: room, RoomJoin: true, CanPublish: &speaks, CanSubscribe: &yes, CanData: &no})
 }
 
 // sign creates a JWT (HS256).
-func (s *Server) sign(identity, name string, g grant) string {
+func (s *Server) sign(identity, name, metadata string, g grant) string {
 	now := time.Now()
-	claims, err := json.Marshal(map[string]any{
+	payload := map[string]any{
 		"iss": s.key, "sub": identity, "name": name, "video": g,
 		"nbf": now.Add(-10 * time.Second).Unix(), "exp": now.Add(tokenTTL).Unix(),
-	})
+	}
+	if metadata != "" {
+		payload["metadata"] = metadata
+	}
+	claims, err := json.Marshal(payload)
 	if err != nil {
 		panic(err) // only plain strings and bools
 	}
@@ -95,12 +104,26 @@ func (s *Server) sign(identity, name string, g grant) string {
 
 // Proxy forwards the signalling connection, so clients only need one origin.
 func (s *Server) Proxy() http.Handler {
+	var transport http.RoundTripper
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		t := base.Clone()
+		t.ResponseHeaderTimeout = 10 * time.Second
+		transport = t
+	}
 	return &httputil.ReverseProxy{
+		Transport: transport,
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(s.url)
 			r.SetXForwarded()
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if errors.Is(err, context.Canceled) {
+				return
+			}
+			var ue *url.Error
+			if errors.As(err, &ue) && ue.Err != nil {
+				err = ue.Err
+			}
 			// The query contains a token, so only the path is logged.
 			slog.Warn("livekit proxy", "path", r.URL.Path, "err", err)
 			w.WriteHeader(http.StatusBadGateway)
@@ -117,7 +140,7 @@ func (s *Server) Nudge() {
 }
 
 // Allowed tells whether somebody may be in a room and speak there.
-type Allowed func(room, identity string) (in, speaks bool)
+type Allowed func(room, identity, metadata string) (in, speaks bool)
 
 // Run enforces memberships until ctx ends, on every nudge and periodically.
 func (s *Server) Run(ctx context.Context, allowed Allowed) {
@@ -159,10 +182,14 @@ func (s *Server) Enforce(ctx context.Context, allowed Allowed) error {
 	}
 	var errs []error
 	for _, r := range rooms.Rooms {
+		if _, _, ok := SplitRoomName(r.Name); !ok {
+			continue
+		}
 		admin := grant{RoomAdmin: true, Room: r.Name}
 		var people struct {
 			Participants []struct {
 				Identity   string     `json:"identity"`
+				Metadata   string     `json:"metadata"`
 				Permission permission `json:"permission"`
 			} `json:"participants"`
 		}
@@ -171,7 +198,7 @@ func (s *Server) Enforce(ctx context.Context, allowed Allowed) error {
 			continue
 		}
 		for _, p := range people.Participants {
-			if in, speaks := allowed(r.Name, p.Identity); in && (speaks || !p.Permission.publishes()) {
+			if in, speaks := allowed(r.Name, p.Identity, p.Metadata); in && (speaks || !p.Permission.publishes()) {
 				continue
 			}
 			err := s.call(ctx, "RemoveParticipant", admin, map[string]any{"room": r.Name, "identity": p.Identity}, nil)
@@ -205,12 +232,15 @@ func (s *Server) call(ctx context.Context, method string, g grant, in, out any) 
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+s.sign("", "", g))
+	req.Header.Set("Authorization", "Bearer "+s.sign("", "", "", g))
 	res, err := s.client.Do(req)
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() {
+		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+		res.Body.Close()
+	}()
 	switch {
 	case res.StatusCode == http.StatusNotFound:
 		return nil
@@ -220,5 +250,5 @@ func (s *Server) call(ctx context.Context, method string, g grant, in, out any) 
 	case out == nil:
 		return nil
 	}
-	return json.NewDecoder(res.Body).Decode(out)
+	return json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(out)
 }

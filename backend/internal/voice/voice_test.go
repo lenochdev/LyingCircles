@@ -24,7 +24,7 @@ func TestEnforceRemovesPeopleWhoLeftOrMayNotSpeak(t *testing.T) {
 		case "ListParticipants":
 			switch in.Room {
 			case "abc.library":
-				w.Write([]byte(`{"participants":[{"identity":"ada"},{"identity":"bob"}]}`))
+				w.Write([]byte(`{"participants":[{"identity":"ada","metadata":"e1"},{"identity":"bob","metadata":"e2"},{"identity":"old","metadata":"stale"}]}`))
 			case "abc.hall":
 				w.Write([]byte(`{"participants":[{"identity":"cem","permission":{"can_publish":true}},` +
 					`{"identity":"dan","permission":{"can_publish":true}},` +
@@ -44,18 +44,19 @@ func TestEnforceRemovesPeopleWhoLeftOrMayNotSpeak(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	where := map[string]string{"ada": "library", "bob": "hall", "cem": "hall", "dan": "hall", "eve": "hall", "fay": "hall"}
+	where := map[string]string{"ada": "library", "bob": "hall", "old": "library", "cem": "hall", "dan": "hall", "eve": "hall", "fay": "hall"}
+	epoch := map[string]string{"ada": "e1", "bob": "e2", "old": "fresh"}
 	// The gallery only listens.
 	listens := map[string]bool{"dan": true, "eve": true, "fay": true}
-	err = s.Enforce(t.Context(), func(room, identity string) (bool, bool) {
+	err = s.Enforce(t.Context(), func(room, identity, metadata string) (bool, bool) {
 		_, space, _ := SplitRoomName(room)
-		return where[identity] == space, !listens[identity]
+		return where[identity] == space && metadata == epoch[identity], !listens[identity]
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	slices.Sort(removed)
-	if !slices.Equal(removed, []string{"abc.hall/dan", "abc.hall/fay", "abc.library/bob"}) {
+	if !slices.Equal(removed, []string{"abc.hall/dan", "abc.hall/fay", "abc.library/bob", "abc.library/old"}) {
 		t.Errorf("removed %v", removed)
 	}
 }

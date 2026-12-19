@@ -25,8 +25,13 @@ func Split(l net.Listener, conf *tls.Config, name string) (named, others net.Lis
 			raw.Close()
 			return
 		}
+		state := c.ConnectionState()
+		if state.NegotiatedProtocol == "acme-tls/1" {
+			c.Close()
+			return
+		}
 		to := b
-		if strings.EqualFold(c.ConnectionState().ServerName, name) {
+		if strings.EqualFold(state.ServerName, name) {
 			to = a
 		}
 		select {
@@ -43,7 +48,11 @@ func Split(l net.Listener, conf *tls.Config, name string) (named, others net.Lis
 			case errors.Is(err, net.ErrClosed):
 				return
 			case err != nil: // e.g. too many open files, which passes
-				time.Sleep(100 * time.Millisecond)
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(100 * time.Millisecond):
+				}
 			default:
 				go sortIn(raw)
 			}
