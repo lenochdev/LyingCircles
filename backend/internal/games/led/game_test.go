@@ -257,17 +257,20 @@ func TestNightChangesBecomePublicInTheMorning(t *testing.T) {
 	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
 	must(t, g, "L", swap{Type: "swapSeats", Target: "p1", Other: "p5"})
 	must(t, g, "L", Command{Type: "lock", Space: "room-1", On: true})
-	must(t, g, "L", Command{Type: "move", Space: table.ChamberPrefix + "p1"})
+	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"})
+	must(t, g, "p1", map[string]any{"type": "acceptTalk", "target": "L"})
 
 	v := g.ViewFor("p3")
 	if !v.Game.Players["p2"].Alive || v.Seats[0] != "p1" || v.locked("room-1") || v.Game.VotesNeeded != 0 {
 		t.Error("night changes must be hidden from players")
 	}
-	if v.spaceOf("L") != "" || v.spaceOf("p1") != "" {
-		t.Error("players must not learn who is visited at night")
+	for _, p := range v.People {
+		if p.Away || p.Space != "" && p.ID != "p3" {
+			t.Errorf("players must not learn who is woken at night: %+v", p)
+		}
 	}
 	if v := g.ViewFor("p1"); v.spaceOf("L") != v.You.Space {
-		t.Error("p1 must see the leader in the own chamber")
+		t.Error("p1 must see the leader in the talk")
 	}
 
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
@@ -396,18 +399,23 @@ func TestSecondLeader(t *testing.T) {
 	}
 	fails(t, g, "L", Command{Type: "demote", Target: "p1"})
 
-	// Each leader visits somebody else; nobody learns about the other visit.
-	must(t, g, "L", Command{Type: "move", Space: table.ChamberPrefix + "p2"})
-	must(t, g, "p1", Command{Type: "move", Space: table.ChamberPrefix + "p3"})
+	// Each leader talks with somebody else; nobody learns about the other talk.
+	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p2"})
+	must(t, g, "p2", map[string]any{"type": "acceptTalk", "target": "L"})
+	must(t, g, "p1", map[string]any{"type": "inviteTalk", "target": "p3"})
+	must(t, g, "p3", map[string]any{"type": "acceptTalk", "target": "p1"})
 	if v := g.ViewFor("p2"); v.spaceOf("L") != v.You.Space || v.spaceOf("p1") != "" {
-		t.Errorf("p2 must only see the visiting leader: %+v", v.People)
+		t.Errorf("p2 must only see the leader in the own talk: %+v", v.People)
 	}
 	must(t, g, "p1", Command{Type: "whisper", Target: "p3", Text: "Hallo"})
 	if m := g.ViewFor("p3").Game.Messages; len(m) != 1 || m[0].From != "p1" {
 		t.Errorf("messages of p3: %+v", m)
 	}
 
-	// Both end the night at the same moment, which must not skip the day.
+	// Both end their talks and the night at the same moment, which must not
+	// skip the day.
+	must(t, g, "L", map[string]any{"type": "leaveTalk"})
+	must(t, g, "p1", map[string]any{"type": "leaveTalk"})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "p1", Command{Type: "nextPhase", From: Night})
 	if g.phase != Day || g.round != 1 {
@@ -497,8 +505,8 @@ func TestPackWakesUpInSecret(t *testing.T) {
 	}
 
 	must(t, g, "L", Command{Type: "sleep", Group: "rudel"})
-	if g.space("p1") != table.ChamberPrefix+"p1" || g.space("L") != table.Hall {
-		t.Error("everybody must go back to sleep")
+	if g.space("p1") != table.Hall || g.space("L") != table.Hall {
+		t.Error("everybody must go back to the hall")
 	}
 
 	// Out of the game means out of the pack, and no den by day.
@@ -659,8 +667,60 @@ func TestTheGallerySeesWhatIsPublicOrWhatTheLeadersSee(t *testing.T) {
 			t.Errorf("the spectator does not know the role of %s", id)
 		}
 	}
-	if visitor.spaceOf("p1") != "" || spectator.spaceOf("p1") != table.ChamberPrefix+"p1" {
+	if visitor.spaceOf("p1") != "" || spectator.spaceOf("p1") != table.Hall {
 		t.Error("at night only the spectator knows where everybody is")
+	}
+}
+
+// At night everybody stays in the hall and can talk, and nobody sees who is
+// woken: neither players nor visitors learn who is away. Spectators who see
+// everything see whom the game master talks with.
+func TestAtNightNobodySeesWhoIsAway(t *testing.T) {
+	g := newGame(t) // first night
+	for id, name := range map[string]string{"v": "Visitor", "s": "Spectator"} {
+		if err := g.Enter(id, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(t, g, "L", Command{Type: "letSee", Target: "s", On: true})
+	for _, id := range []string{"L", "p1", "p2", "v", "s"} {
+		if g.space(id) != table.Hall {
+			t.Fatalf("%s spends the night in %q", id, g.space(id))
+		}
+	}
+
+	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"})
+	must(t, g, "p1", map[string]any{"type": "acceptTalk", "target": "L"})
+	talk := g.space("L")
+	for _, id := range []string{"p2", "v"} {
+		v := g.ViewFor(id)
+		for _, p := range v.People {
+			if p.Away || p.Space != "" && p.ID != id {
+				t.Errorf("%s learns where %s is: %+v", id, p.ID, p)
+			}
+		}
+		if len(v.Talks) != 0 {
+			t.Errorf("%s sees talks: %+v", id, v.Talks)
+		}
+	}
+	spectator := g.ViewFor("s")
+	if spectator.spaceOf("L") != talk || spectator.spaceOf("p1") != talk || len(spectator.Talks) != 1 {
+		t.Errorf("the spectator must see whom the game master talks with: %+v", spectator.Talks)
+	}
+
+	// Whoever leaves the talk comes back to the hall.
+	must(t, g, "p1", map[string]any{"type": "leaveTalk"})
+	if g.space("p1") != table.Hall || g.space("L") != table.Hall {
+		t.Fatalf("p1=%q L=%q", g.space("p1"), g.space("L"))
+	}
+
+	// By day everybody sees again who is away.
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "p2", map[string]any{"type": "move", "space": "room-1"})
+	for _, p := range g.ViewFor("p3").People {
+		if p.ID == "p2" && (!p.Away || p.Space != "room-1") {
+			t.Errorf("by day p3 must see that p2 is away: %+v", p)
+		}
 	}
 }
 

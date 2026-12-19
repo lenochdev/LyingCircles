@@ -8,14 +8,15 @@ import { nameList } from './conversations';
 export function seesTalks(store: RoomStore): boolean {
   const state = store.state();
   return (
-    (store.isLeader() || (state?.comm.showTalks ?? false)) &&
+    (store.isLeader() || store.seesAll() || (state?.comm.showTalks ?? false)) &&
     (state?.comm.privateTalk !== 'off' || (state?.talks?.length ?? 0) > 0)
   );
 }
 
 /**
- * Who talks alone with whom right now. Leaders always see it, the others only if
- * the leaders show it to them. The server does not tell them otherwise.
+ * Who talks alone with whom right now. Leaders and spectators who see everything
+ * always see it, the others only if the leaders show it to them. The server does
+ * not tell them otherwise.
  */
 @Component({
   selector: 'app-talks',

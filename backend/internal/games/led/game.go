@@ -289,7 +289,6 @@ func (g *Game) Joined(person *table.Person) {
 	}
 	g.state[person.ID] = p
 	if g.phase == Night {
-		g.table.Put(person, table.ChamberPrefix+person.ID)
 		if g.dusk == nil {
 			g.dusk = map[string]fate{}
 		}
@@ -707,7 +706,9 @@ func (g *Game) toNight() {
 	// Whatever the leaders change at night becomes public in the morning.
 	g.dusk = map[string]fate{}
 	for _, p := range g.players() {
-		g.table.Put(p.Person, table.ChamberPrefix+p.ID)
+		// Everybody spends the night together in the hall, out of side rooms
+		// and talks. Who is woken, nobody sees; whoever does not speak mutes.
+		g.table.Put(p.Person, table.Hall)
 		g.dusk[p.ID] = fate{
 			alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled,
 			revealed: p.revealed, traveller: p.traveller, role: p.role, given: p.given,
@@ -742,19 +743,14 @@ func (g *Game) wake(leader *table.Person, group string) error {
 	return nil
 }
 
-// sleep sends everybody in a den back to where they were.
+// sleep sends everybody in a den back to the hall.
 func (g *Game) sleep(group string) error {
 	if g.phase != Night {
 		return table.ErrPhase
 	}
 	for _, p := range g.table.Everybody() {
-		if p.Space != denPrefix+group {
-			continue
-		}
-		if g.table.Leads(p) {
+		if p.Space == denPrefix+group {
 			g.table.Put(p, table.Hall)
-		} else {
-			g.table.Put(p, table.ChamberPrefix+p.ID)
 		}
 	}
 	return nil
@@ -969,14 +965,6 @@ func (g *Game) Moved(p *table.Person) {
 	if g.phase == Day && strings.HasPrefix(p.Space, "room-") && !g.table.Leads(p) && !slices.Contains(g.visits[p.Space], p.ID) {
 		g.visits[p.Space] = append(g.visits[p.Space], p.ID)
 	}
-}
-
-// AfterTalk sends players back to their chambers when a talk ends at night.
-func (g *Game) AfterTalk(p *table.Person) string {
-	if g.phase == Night && !g.table.Leads(p) && g.player(p.ID) != nil {
-		return table.ChamberPrefix + p.ID
-	}
-	return ""
 }
 
 // Sees keeps secret at night who is awake or talks with a leader, unless the

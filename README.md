@@ -46,8 +46,10 @@ So that the game master can handle unusual abilities too, there are tools for it
   unless the game master changes that for a player.
 - **Votes:** count around the circle, also with a clock, vote in secret,
   overrule the result or put any question to the vote.
-- **At night:** talk privately with any people, alone or together. They come from their chambers when
-  they accept and go back there afterwards; the others notice nothing.
+- **At night:** everybody stays together in the hall and can talk there. Whoever is not speaking mutes,
+  so that nobody notices who is woken: in the circle nobody sees who is away, and pictures only show
+  in a private talk. The game master talks privately with any people, alone or together; they come
+  when they accept and go back to the hall afterwards.
 - **Joining during a game:** whoever comes later sits down from the gallery, gets a role from the game
   master and, if they like, travels. Then everybody knows the role, and the group can exile the person.
 
@@ -70,7 +72,9 @@ shows the truth.
 
 **Gallery:** Whoever follows the invitation link watches from the gallery first. Voice connects right
 away, or asks for a click if the browser wants one or a permission. Visitors and spectators hear and see
-everybody, but send neither sound nor pictures. From the gallery people sit down on a free seat. Players
+everybody, but send neither sound nor pictures. At night visitors, like the players, do not see who is
+away; spectators who see everything see whom the game master talks with. From the gallery people sit
+down on a free seat. Players
 can stand up during a game: their seat stays in the game, and somebody from the gallery can take it over
 with everything that belongs to it. The gallery has a chat of its own, which the game master reads and
 writes too, and can always write to the hosts. Visitors only see what players see openly. Whoever wants
@@ -88,7 +92,7 @@ talk. Before and after a game everybody at the table can talk privately. Game ma
 also at night: with each other, as they find each other in their chat, and with any player. Players can
 always ask a game master; when the rules do not let players talk, only a game master brings more people
 in. The game master always sees who is talking with whom and can join at any time, which those in the
-talk see. The others only see it if the host turns that on. In the lobby, and with a game master also
+talk see. Spectators who see everything see the talks too, the others only if the host turns that on. In the lobby, and with a game master also
 during the game, the host decides who may write to whom and when, whether the game master reads along,
 how private talks begin during the game and whether everybody sees them. Games with side rooms come
 with this set up: everybody can write to the people next to them. In the other games both are off. Two
@@ -97,7 +101,8 @@ compartments instead.
 
 Whoever is not where you are, in another room or a private talk, fades into fog in the circle, so
 that you see at once who is with you. That also holds for talks nobody tells you about: that somebody
-is away, everybody hears anyway. At night, alone in the chambers, there is no fog.
+is away, everybody hears anyway. At night there is no fog: whoever is not speaking mutes, and nobody
+is to notice who is woken.
 
 While you are in a private talk, the picture behind the circle turns gray and darker as well, so that
 you see at once that the table goes on without you. A line of light runs between the pictures of those
@@ -108,7 +113,7 @@ of the other talks if the host lets everybody see who is talking with whom.
 When everybody is called together, for a vote, at the start or the end, or because the game master
 asks for it, nobody is pulled out of a side room or a private talk. A gong sounds, and whoever is
 elsewhere is asked to come back to the main place; only those who cannot stay where they are, such as
-in their own chamber in the morning, come at once.
+a hidden room in the morning, come at once.
 
 On the left, in the middle, a door symbol leads to the rooms and the private talks going on. A number on
 the symbol shows how many talks you can see. Above it, the game master finds a tool case with the tools

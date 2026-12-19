@@ -66,7 +66,8 @@ type PersonView struct {
 	Space string `json:"space,omitempty"`
 	// Away is set if the person is in another room or in a talk than the
 	// viewer, also a talk the viewer must not know of: that somebody is not
-	// there, everybody hears anyway.
+	// there, everybody hears anyway. At night only those who may know where the
+	// person is learn it, as whoever does not speak then mutes.
 	Away      bool   `json:"away,omitempty"`
 	Character string `json:"character,omitempty"`
 	// Free seats wait for somebody from the gallery to take them over.
@@ -109,13 +110,19 @@ func (t *Table) ViewFor(id string) View {
 		Joinable:  t.Joinable(),
 		Game:      t.game.View(viewer),
 	}
+	// At night nobody sees who is woken, unless they may know where everybody is.
+	night := t.stage == Running && !t.game.CommState().Day
 	for _, p := range t.people {
+		knows := sees || t.stage != Running || t.game.Sees(viewer, p)
 		pv := PersonView{
 			ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character,
 			Free: p.Free, Spectator: p.Spectator && t.InGallery(p),
-			Asking: p.Asking && t.InGallery(p) && (viewer.Host || viewer == p), Away: t.apart(viewer, p),
+			Asking: p.Asking && t.InGallery(p) && (viewer.Host || viewer == p),
+			Away:   t.apart(viewer, p) && (knows || !night),
 		}
-		if sees || t.stage != Running || p.Space == viewer.Space || t.game.Sees(viewer, p) {
+		// In the hall at night, who is still there would tell who is not.
+		together := p.Space == viewer.Space && (!night || p.Space != t.spaces[0].ID)
+		if knows || together || p == viewer {
 			// The space of a talk tells who is in it, also if a leader has come along.
 			if tk := t.talkBySpace(p.Space); tk == nil || t.seesTalk(viewer, tk) {
 				pv.Space = p.Space

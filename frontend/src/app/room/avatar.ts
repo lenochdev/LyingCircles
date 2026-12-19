@@ -15,8 +15,8 @@ import { Voice } from '../core/voice';
 import { characterPicture } from './characters';
 
 /**
- * A person, as live video or, without video and for everybody at night, as
- * their character. Only your own glows like a lamp, so that you find yourself
+ * A person, as live video or, without video and for everybody at night outside
+ * a private talk, as their character. Only your own glows like a lamp, so that you find yourself
  * at once. Whoever is not lit, such as somebody who is out, is drawn with a
  * dashed border and in grey. While somebody speaks, a ring pulses around them
  * (see .speaking in styles.css).
@@ -71,7 +71,9 @@ export class Avatar {
   readonly priority = input(false);
 
   protected readonly video = computed(() =>
-    this.store.night() ? undefined : this.voice.videos().get(this.person().id),
+    this.store.night() && !this.store.inTalk()
+      ? undefined
+      : this.voice.videos().get(this.person().id),
   );
   protected readonly picture = computed(() => {
     const character = this.person().character;

@@ -704,13 +704,13 @@ func (t *Table) leaveTalk(actor *Person) error {
 	return nil
 }
 
-// leave takes somebody out of a talk and back to where the game wants them,
-// usually the hall. A talk goes on as long as two people are in it or on their
-// way, and somebody is in it.
+// leave takes somebody out of a talk and back to the hall. A talk goes on as
+// long as two people are in it or on their way, and somebody is in it.
 func (t *Table) leave(tk *privateTalk, id string) {
 	tk.peers = slices.DeleteFunc(tk.peers, func(peer string) bool { return peer == id })
+	hall := t.spaces[0].ID
 	if p := t.Person(id); p != nil && p.Space == tk.space {
-		p.Space = t.afterTalk(p)
+		p.Space = hall
 		delete(t.called, p.ID)
 	}
 	inside := slices.ContainsFunc(tk.peers, func(peer string) bool {
@@ -723,26 +723,18 @@ func (t *Table) leave(tk *privateTalk, id string) {
 	t.unlockEmpty()
 }
 
-// endTalk closes a talk and sends everybody still inside it back, see leave,
+// endTalk closes a talk and returns everybody still inside it to the hall,
 // also leaders who came along.
 func (t *Table) endTalk(tk *privateTalk) {
 	t.talks = slices.DeleteFunc(t.talks, func(x *privateTalk) bool { return x == tk })
+	hall := t.spaces[0].ID
 	for _, p := range t.people {
 		if p.Space == tk.space {
-			p.Space = t.afterTalk(p)
+			p.Space = hall
 			delete(t.called, p.ID)
 		}
 	}
 	t.unlockEmpty()
-}
-
-// afterTalk is where somebody goes who leaves a talk: where the game says, or
-// else the first space.
-func (t *Table) afterTalk(p *Person) string {
-	if to := t.game.AfterTalk(p); to != "" && t.exists(to) {
-		return to
-	}
-	return t.spaces[0].ID
 }
 
 // cleanupTalkAfterMove takes somebody out of a talk they have walked out of.

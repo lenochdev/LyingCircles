@@ -164,11 +164,11 @@ func TestRoomFlow(t *testing.T) {
 	}
 
 	var grant voiceGrant
-	if code := post(t, voiceURL, ada.Token, nil, &grant); code != http.StatusOK || grant.Space != "chamber-"+adaID || !grant.Speaks {
+	if code := post(t, voiceURL, ada.Token, nil, &grant); code != http.StatusOK || grant.Space != "hall" || !grant.Speaks {
 		t.Errorf("voice: %d %+v", code, grant)
 	}
 	claims, _ := base64.RawURLEncoding.DecodeString(strings.Split(grant.Token, ".")[1])
-	if !strings.Contains(string(claims), `"room":"`+leader.Code+`.chamber-`+adaID+`"`) {
+	if !strings.Contains(string(claims), `"room":"`+leader.Code+`.hall"`) {
 		t.Errorf("token is for the wrong room: %s", claims)
 	}
 	if code := post(t, voiceURL, "wrong", nil, nil); code != http.StatusUnauthorized {

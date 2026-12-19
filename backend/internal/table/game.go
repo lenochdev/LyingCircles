@@ -43,9 +43,6 @@ type Game interface {
 	Moved(p *Person)
 	// Sees says whether the viewer may know where somebody in another space is.
 	Sees(viewer, p *Person) bool
-	// AfterTalk is where somebody goes who leaves a private talk, or empty for
-	// the first space.
-	AfterTalk(p *Person) string
 	// Demoted is called in the lobby when a former host becomes a normal player.
 	Demoted()
 	// Reset is called on the way back to the lobby.
@@ -77,7 +74,6 @@ func (Base) Content() any                   { return nil }
 func (Base) CanEnter(*Person, string) error { return nil }
 func (Base) Moved(*Person)                  {}
 func (Base) Sees(_, _ *Person) bool         { return true }
-func (Base) AfterTalk(*Person) string       { return "" }
 func (Base) Demoted()                       {}
 func (Base) Reset()                         {}
 func (Base) CanJoin() bool                  { return false }

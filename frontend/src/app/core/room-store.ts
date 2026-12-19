@@ -52,6 +52,11 @@ export class RoomStore implements OnDestroy {
   readonly night = computed(
     () => (this.state()?.game as { phase?: unknown } | null | undefined)?.phase === 'night',
   );
+  /** Whether you are in a private talk right now, also as a leader who came along. */
+  readonly inTalk = computed(() => {
+    const state = this.state();
+    return !!state?.talks?.some((talk) => talk.space === state.you.space);
+  });
 
   private readonly people = computed(
     () => new Map((this.state()?.people ?? []).map((p) => [p.id, p])),
