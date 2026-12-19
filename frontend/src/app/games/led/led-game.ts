@@ -110,11 +110,11 @@ import { isCounted, nextSeat } from './votes';
         </app-settings>
       }
       <app-gallery-panel />
+      <app-question-card />
       @if (store.isLeader()) {
         @if (store.state()?.stage !== 'lobby') {
           <app-controls (picked)="open($event)" />
         }
-        <app-question-card />
         @if (editedPlayer(); as person) {
           <app-person-editor [person]="person" (closed)="editing.set(false)" />
         }
@@ -122,7 +122,6 @@ import { isCounted, nextSeat } from './votes';
           <app-night-list (picked)="open($event)" />
         }
       } @else if (!store.inGallery()) {
-        <app-question-card />
         <app-role-card />
         <app-notes />
       }
@@ -161,9 +160,10 @@ export class LedGame {
     source: this.selected,
     computation: (selected, previous) => !!selected && !!previous?.value,
   });
-  protected readonly editedPlayer = computed(() =>
-    this.editing() ? this.selectedPlayer() : undefined,
-  );
+  protected readonly editedPlayer = computed(() => {
+    const player = this.editing() ? this.selectedPlayer() : undefined;
+    return player && (this.led.running() || !!player.given) ? player : undefined;
+  });
 
   protected readonly tokens = inject(LedTokens);
 
@@ -184,12 +184,18 @@ export class LedGame {
     const seat = this.tokens.seat();
     const editing = this.editing();
     const selected = this.selected();
+    const covered = this.store.covered();
+    const ended = this.store.state()?.stage === 'ended';
+    const reveal = !!this.led.state()?.rules.reveal;
+    const running = this.led.running();
     return (person: Person): SeatInfo => {
       const player = this.led.player(person.id);
       const role = this.led.role(player?.role);
       const alive = player?.alive ?? true;
       const raised = hands.has(person.id);
       const side = player?.side ?? this.led.roleSide(role);
+      const showSide =
+        !!role && !!side && (!covered || ended || !!player?.revealed || (reveal && !alive));
       return {
         lit: alive,
         status: [
@@ -198,7 +204,7 @@ export class LedGame {
           next === person.id ? t.nextCounted : '',
           vote && isCounted(vote, person.id) ? t.counted : '',
           voters.has(person.id) ? t.voted : '',
-          role && side
+          showSide
             ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
             : '',
         ],
@@ -210,7 +216,7 @@ export class LedGame {
         note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
         menu:
-          this.store.isLeader() && player
+          this.store.isLeader() && player && (running || !!player.given)
             ? {
                 label: this.i18n.t('games.led.ledGame.menu', { name: person.name }),
                 open: editing && selected === person.id,

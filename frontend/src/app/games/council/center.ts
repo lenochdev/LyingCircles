@@ -135,7 +135,7 @@ export class CouncilCenter {
     if (!state || !id || !this.game.isChair()) return undefined;
     const name = this.store.name(id);
     if (state.phase === 'nominate') {
-      return state.barred?.includes(id)
+      return !this.game.inCouncil().includes(id) || state.barred?.includes(id)
         ? undefined
         : { id, text: this.i18n.t('games.council.center.propose', { name }) };
     }

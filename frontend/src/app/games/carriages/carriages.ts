@@ -23,7 +23,8 @@ export class Carriages {
   );
 
   isHere(id: string): boolean {
-    return this.state()?.cars?.[id] === this.car();
+    const car = this.car();
+    return !!car && this.state()?.cars?.[id] === car;
   }
 
   send(command: CarriagesCommand): void {

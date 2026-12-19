@@ -36,26 +36,28 @@ import { Led } from './led';
           "
         >
           @for (group of groups(); track group.id) {
-            <h3
-              class="font-semibold not-first:mt-4"
-              [class.text-evil]="group.side === 'evil'"
-              [class.text-good]="group.side === 'good'"
-            >
-              {{ group.name | local }}
-            </h3>
-            <dl class="mt-1 space-y-2">
-              @for (role of group.roles; track role.id) {
-                <div>
-                  <dt class="font-medium">
-                    {{ role.name | local }}
-                    @if ((role.max ?? 1) > 1) {
-                      {{ 'games.led.roleBook.several' | translate }}
-                    }
-                  </dt>
-                  <dd class="text-muted text-sm text-pretty">{{ role.ability | local }}</dd>
-                </div>
-              }
-            </dl>
+            @if (group.roles.length) {
+              <h3
+                class="font-semibold not-first:mt-4"
+                [class.text-evil]="group.side === 'evil'"
+                [class.text-good]="group.side === 'good'"
+              >
+                {{ group.name | local }}
+              </h3>
+              <dl class="mt-1 space-y-2">
+                @for (role of group.roles; track role.id) {
+                  <div>
+                    <dt class="font-medium">
+                      {{ role.name | local }}
+                      @if ((role.max ?? 1) > 1) {
+                        {{ 'games.led.roleBook.several' | translate }}
+                      }
+                    </dt>
+                    <dd class="text-muted text-sm text-pretty">{{ role.ability | local }}</dd>
+                  </div>
+                }
+              </dl>
+            }
           }
           @if (jinxes().length) {
             <h3 class="mt-4 font-semibold">{{ 'games.led.roleBook.jinxes' | translate }}</h3>

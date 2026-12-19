@@ -140,7 +140,7 @@ export class CarriagesGame {
       const leads = leaders.has(person.id);
       const compartment = car && person.space?.startsWith(`${car}-`);
       return {
-        lit: !car || (ended ? car === 'front' : this.game.isHere(person.id)),
+        lit: !car || (ended ? car === 'front' : !this.game.car() || this.game.isHere(person.id)),
         status: [
           car ? (car === 'front' ? t.front : t.rear) : '',
           leads ? t.leads : '',

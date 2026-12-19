@@ -98,7 +98,7 @@ interface Entry {
       @if (visits().length) {
         <h3 class="mt-4 font-semibold">{{ 'games.led.nightList.rooms' | translate }}</h3>
         <dl class="text-sm">
-          @for (visit of visits(); track visit.space) {
+          @for (visit of visits(); track visit.id) {
             <div class="mt-1">
               <dt class="inline font-medium">{{ visit.space }}:</dt>
               <dd class="text-muted inline">{{ visit.people }}</dd>
@@ -123,7 +123,10 @@ export class NightList {
 
   protected readonly visits = computed(() =>
     Object.entries(this.led.state()?.visits ?? {}).map(([space, people]) => ({
-      space: this.led.spaceName(space),
+      id: space,
+      space:
+        this.led.spaceName(space) ||
+        (space.startsWith('talk-') ? this.i18n.t('server.table.privateTalk') : space),
       people: people.map((id) => this.store.name(id)).join(', '),
     })),
   );

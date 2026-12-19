@@ -148,7 +148,7 @@ export class RoleSetup {
   protected readonly residents = computed(
     () => this.players().length - this.travellers().reduce((sum, [, count]) => sum + count, 0),
   );
-  private readonly split = computed(() => this.led.set()?.setup[this.residents()]);
+  private readonly split = computed(() => this.led.set()?.setup?.[this.residents()]);
   protected readonly hasSuggestion = computed(() => this.split() !== undefined);
   protected readonly groups = computed(() =>
     this.led.playable().map((group) => ({

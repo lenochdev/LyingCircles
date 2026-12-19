@@ -14,7 +14,7 @@ export interface RoleSet {
   rules: Rules;
   sides: Record<Side, Text>;
   groups: RoleGroup[];
-  setup: Record<string, Record<string, number>>;
+  setup?: Record<string, Record<string, number>> | null;
   roles: Role[];
   /** A script whose roles come from the catalog of the server. */
   botc?: boolean;

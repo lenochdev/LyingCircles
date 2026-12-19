@@ -163,7 +163,7 @@ export class Controls {
     const last = this.led.state()?.nominations.at(-1);
     if (!last?.exile || last.votes < last.needed) return undefined;
     const person = this.led.player(last.target);
-    return person?.alive ? person : undefined;
+    return person?.alive && person.traveller ? person : undefined;
   });
   protected readonly voted = computed(() => lastBallot(this.led.state()?.polls ?? []));
   protected readonly hasTalks = computed(

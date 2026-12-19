@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { errorText } from '../../core/core-text';
 import { RoomStore } from '../../core/room-store';
 import { request } from '../../core/sessions';
@@ -15,24 +15,37 @@ export class Catalog {
 
   readonly travellers = signal<Role[]>([]);
   readonly fabled = signal<Role[]>([]);
+  private loading = false;
 
   constructor() {
     effect(() => {
       const set = this.led.set();
-      if (set?.botc && this.store.isLeader()) void this.load();
+      const leads = this.store.isLeader();
+      untracked(() => {
+        if (set?.botc && leads) void this.load();
+        else if (this.travellers().length || this.fabled().length) {
+          this.travellers.set([]);
+          this.fabled.set([]);
+        }
+      });
     });
   }
 
   private async load(): Promise<void> {
-    if (this.travellers().length) return;
+    if (this.loading || this.travellers().length) return;
+    this.loading = true;
     try {
       const [travellers, fabled, loric] = await Promise.all(
         (['traveller', 'fabled', 'loric'] as const).map((team) => this.fetch(team)),
       );
-      this.travellers.set(travellers);
-      this.fabled.set([...fabled, ...loric]);
+      if (this.led.set()?.botc && this.store.isLeader()) {
+        this.travellers.set(travellers);
+        this.fabled.set([...fabled, ...loric]);
+      }
     } catch (error) {
       this.store.showError(errorText(error));
+    } finally {
+      this.loading = false;
     }
   }
 

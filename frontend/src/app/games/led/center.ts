@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -178,7 +178,7 @@ export class Center {
   protected readonly count = computed(() => {
     const vote = this.vote();
     if (!vote) return '';
-    if (vote.blind && !this.store.isLeader()) return this.i18n.t('games.led.center.blind');
+    if (vote.blind && !this.store.seesAll()) return this.i18n.t('games.led.center.blind');
     if (nextSeat(vote)) {
       return this.i18n.t('games.led.center.votesSoFar', { votes: vote.votes, needed: vote.needed });
     }
@@ -218,6 +218,22 @@ export class Center {
   );
   protected readonly by = new FormControl('', { nonNullable: true });
   protected readonly nominator = toSignal(this.by.valueChanges, { initialValue: '' });
+
+  constructor() {
+    let lastNominee: string | undefined;
+    effect(() => {
+      const nomineeId = this.nominee()?.id;
+      const eligible = this.nominators();
+      if (nomineeId !== lastNominee) {
+        lastNominee = nomineeId;
+        if (this.by.value) this.by.reset();
+        return;
+      }
+      if (this.by.value && !eligible.some((person) => person.id === this.by.value)) {
+        this.by.reset();
+      }
+    });
+  }
 
   /** The selected person, if you could ask for their exile right now. */
   protected readonly exile = computed(() => {
@@ -276,7 +292,9 @@ export class Center {
 
   protected nominate(event: Event, target: string): void {
     event.preventDefault();
-    this.led.send({ type: 'nominate', by: this.by.value, target });
+    const by = this.by.value;
+    if (!by || !this.nominators().some((person) => person.id === by)) return;
+    this.led.send({ type: 'nominate', by, target });
     this.by.reset();
   }
 
@@ -319,8 +337,12 @@ export class Center {
     const candidate = this.led.nominee(state?.candidate);
     if (candidate) return this.i18n.t('games.led.center.candidate', { name: candidate.name });
     if (state?.candidateSet) return this.i18n.t('games.led.center.noCandidate');
-    const nomination = state?.nominations.at(-1);
-    if (nomination?.blind && !this.store.isLeader()) return this.i18n.t('games.led.center.secret');
+    if (
+      state?.nominations.some((n) => !n.open && !n.exile && n.blind) &&
+      !this.store.seesAll()
+    ) {
+      return this.i18n.t('games.led.center.secret');
+    }
     const last = lastBallot(state?.polls ?? []);
     if (last && !this.led.byNomination()) {
       return this.i18n.t(last.voters.length ? 'games.led.center.tie' : 'games.led.center.noVotes');

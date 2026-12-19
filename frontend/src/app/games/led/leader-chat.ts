@@ -35,7 +35,7 @@ interface Chat extends Entry {
   selector: 'app-leader-chat',
   imports: [ConversationList, Dock, GalleryChat, Messages, TalkButton, Thread, TranslatePipe],
   template: `
-    <app-dock title="Chat" [unread]="unread()">
+    <app-dock [title]="'room.contact.contactPanel.chat' | translate" [unread]="unread()">
       <app-conversation-list
         [entries]="entries()"
         [selected]="entry()?.id ?? null"

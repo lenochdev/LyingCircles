@@ -12,18 +12,15 @@ import { WordspyCommand, WordspyState } from './protocol';
   template: `
     @if (state(); as state) {
       @if (options(); as options) {
-        <section class="panel" aria-labelledby="guess-title">
-          <h2 id="guess-title" class="panel-title">
-            {{ 'games.wordspy.wordCard.which' | translate }}
-          </h2>
-          <div class="grid grid-cols-2 gap-2">
+        <app-secret-card [title]="'games.wordspy.wordCard.which' | translate">
+          <div class="mt-2 grid grid-cols-2 gap-2">
             @for (option of options; track option.index) {
               <button type="button" class="btn" (click)="guess(option.index)">
                 {{ option.word }}
               </button>
             }
           </div>
-        </section>
+        </app-secret-card>
       } @else if (state.phase && (state.spy || state.word)) {
         <app-secret-card
           [title]="

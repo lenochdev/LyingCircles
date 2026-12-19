@@ -10,9 +10,19 @@ export class RoleChoice {
   /** How often each role is in the game. Starts empty with every other set. */
   readonly chosen = linkedSignal<RoleSet | null, ReadonlyMap<string, number>>({
     source: this.led.set,
-    // The set also changes when something is added to it.
-    computation: (set, previous) =>
-      new Map(set?.id === previous?.source?.id ? previous?.value : undefined),
+    // The set also changes when something is added to it; drop roles no longer present.
+    computation: (set, previous) => {
+      if (!set || set.id !== previous?.source?.id || !previous.value.size) return new Map();
+      const fabled = new Set(set.groups.filter((g) => g.kind === 'fabled').map((g) => g.id));
+      const roles = new Map(set.roles.filter((r) => !fabled.has(r.group)).map((r) => [r.id, r]));
+      const next = new Map<string, number>();
+      for (const [id, count] of previous.value) {
+        const role = roles.get(id);
+        if (!role || count <= 0) continue;
+        next.set(id, set.botc ? count : Math.min(count, role.max ?? 1));
+      }
+      return next;
+    },
   });
   readonly total = computed(() => [...this.chosen().values()].reduce((sum, n) => sum + n, 0));
   readonly canDeal = computed(

@@ -112,6 +112,7 @@ import { CHAMBER_PREFIX, Player } from './protocol';
             <button
               type="button"
               class="btn w-full"
+              [disabled]="!!led.vote() || !!led.poll()"
               (click)="led.send({ type: 'removeTraveller', target: person().id })"
             >
               {{ 'games.led.personEditor.removeName' | translate: { name: person().name } }}

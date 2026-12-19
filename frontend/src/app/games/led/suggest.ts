@@ -9,7 +9,7 @@ export function suggestRoles(
   players: number,
   random: () => number = Math.random,
 ): string[] {
-  const counts = set.setup[players];
+  const counts = set.setup?.[players];
   if (!counts) return [];
   return set.groups.flatMap((group) => {
     const pool = set.roles

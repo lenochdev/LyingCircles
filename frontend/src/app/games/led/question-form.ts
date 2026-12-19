@@ -79,6 +79,12 @@ export class QuestionForm {
     if (answers !== 'alive' && options.length < 2) {
       return this.problem.set({ key: 'games.led.questionForm.twoAnswers' });
     }
+    if (options.length > 20) {
+      return this.problem.set({ key: 'server.led.tooManyOptions' });
+    }
+    if (options.some((option) => [...option].length > 60)) {
+      return this.problem.set({ key: 'server.led.badOption' });
+    }
     this.problem.set(null);
     this.led.send({ type: 'openPoll', text, options, allowDead });
     this.form.reset();
@@ -88,13 +94,19 @@ export class QuestionForm {
   private options(): string[] {
     const { answers, own } = this.form.getRawValue();
     switch (answers) {
-      case 'people':
-        return [...this.people()];
+      case 'people': {
+        const active = new Set(this.led.players().map((player) => player.id));
+        return [...this.people()].filter((id) => active.has(id));
+      }
       case 'own':
-        return own
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean);
+        return [
+          ...new Set(
+            own
+              .split('\n')
+              .map((line) => line.trim())
+              .filter(Boolean),
+          ),
+        ];
       case 'alive':
         return [];
     }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Catalog } from './catalog';
@@ -20,7 +20,7 @@ import { RoleOptions } from './role-options';
       </p>
       <label class="block text-sm">
         <span class="mb-1 block">{{ 'games.led.newcomer.role' | translate }}</span>
-        <select appRoleOptions class="field" formControlName="role" [more]="catalog.travellers()">
+        <select appRoleOptions class="field" formControlName="role" [more]="more()">
           <option value="">{{ 'games.led.newcomer.pick' | translate }}</option>
         </select>
       </label>
@@ -39,7 +39,7 @@ import { RoleOptions } from './role-options';
         />
         <span>{{ 'games.led.newcomer.traveller' | translate }}</span>
       </label>
-      <button class="btn btn-primary col-span-2">
+      <button class="btn btn-primary col-span-2" [disabled]="!form.controls.role.value">
         {{ 'games.led.newcomer.give' | translate }}
       </button>
     </form>
@@ -53,11 +53,29 @@ export class Newcomer {
 
   readonly person = input.required<Player>();
 
+  protected readonly more = computed(() => {
+    const set = this.led.set();
+    if (!set?.botc) return [];
+    const present = new Set(set.roles.map((role) => role.id));
+    return this.catalog.travellers().filter((role) => !present.has(role.id));
+  });
+
   protected readonly form = new FormGroup({
     role: new FormControl('', { nonNullable: true }),
     side: new FormControl<Side>('good', { nonNullable: true }),
     traveller: new FormControl(true, { nonNullable: true }),
   });
+
+  constructor() {
+    let lastId: string | undefined;
+    effect(() => {
+      const id = this.person().id;
+      if (lastId !== undefined && id !== lastId) {
+        this.form.reset({ role: '', side: 'good', traveller: true });
+      }
+      lastId = id;
+    });
+  }
 
   protected give(event: Event): void {
     event.preventDefault();

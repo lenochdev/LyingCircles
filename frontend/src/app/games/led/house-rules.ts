@@ -28,8 +28,11 @@ import { Rules } from './protocol';
         <label class="mt-1 flex items-center gap-3">
           <span class="flex-1">{{ 'games.led.houseRules.seconds' | translate }}</span>
           <select class="field w-auto" (change)="setSeconds($event)">
-            @for (seconds of times; track seconds) {
-              <option [value]="seconds" [selected]="seconds === led.state()?.rules?.voteSeconds">
+            @for (seconds of times(); track seconds) {
+              <option
+                [value]="seconds"
+                [selected]="seconds === (led.state()?.rules?.voteSeconds ?? 0)"
+              >
                 {{
                   seconds
                     ? ('games.led.houseRules.secondsValue' | translate: { n: seconds })
@@ -48,7 +51,11 @@ export class HouseRules {
   protected readonly led = inject(Led);
   private readonly i18n = inject(I18n);
 
-  protected readonly times = [0, 2, 3, 4, 5, 7, 10, 15, 20];
+  protected readonly times = computed(() => {
+    const base = [0, 2, 3, 4, 5, 7, 10, 15, 20];
+    const current = this.led.state()?.rules?.voteSeconds ?? 0;
+    return base.includes(current) ? base : [...base, current].sort((a, b) => a - b);
+  });
 
   protected readonly rules = computed(() => {
     const rules = this.led.state()?.rules;

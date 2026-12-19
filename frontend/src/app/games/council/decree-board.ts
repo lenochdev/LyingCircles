@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { Council } from './council';
-import { LIGHT_TO_WIN, MAX_FAILED, Power } from './protocol';
+import { LIGHT_TO_WIN, MAX_FAILED } from './protocol';
 
 /** The decrees in force, and what is still to come. */
 @Component({

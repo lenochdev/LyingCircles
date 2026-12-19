@@ -24,10 +24,12 @@ import { Carriages } from './carriages';
           {{ title() }}
         </h1>
         @if (state.phase) {
-          <app-clock class="text-2xl font-semibold sm:text-4xl" [left]="state.left ?? 0" />
+          @for (tick of [clockKey()]; track tick) {
+            <app-clock class="text-2xl font-semibold sm:text-4xl" [left]="state.left ?? 0" />
+          }
         }
         <p class="text-muted text-sm text-pretty sm:text-base">{{ hint() }}</p>
-        @if (state.phase === 'talk') {
+        @if (state.phase === 'talk' && !store.inGallery()) {
           <button type="button" class="btn" [attr.aria-pressed]="ready()" (click)="toggleReady()">
             {{
               (ready() ? 'games.carriages.center.notReady' : 'games.carriages.center.ready')
@@ -41,10 +43,14 @@ import { Carriages } from './carriages';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CarriagesCenter {
-  private readonly store = inject(RoomStore);
+  protected readonly store = inject(RoomStore);
   protected readonly game = inject(Carriages);
 
   private readonly i18n = inject(I18n);
+  protected readonly clockKey = computed(() => {
+    const state = this.game.state();
+    return `${state?.round ?? 0}-${state?.phase ?? ''}`;
+  });
   protected readonly ready = computed(
     () => this.game.state()?.ready?.includes(this.game.me()) ?? false,
   );
@@ -52,7 +58,10 @@ export class CarriagesCenter {
   protected readonly title = computed(() => {
     const state = this.game.state();
     if (state?.phase === 'exchange') return this.i18n.t('games.carriages.center.exchange');
-    if (state?.phase) return this.game.carName(this.game.car() === 'front' ? 'front' : 'rear');
+    if (state?.phase) {
+      const car = this.game.car();
+      return car ? this.game.carName(car) : this.i18n.t('server.carriages.platform');
+    }
     if (state?.winner === 'escort') return this.i18n.t('games.carriages.center.escortWins');
     if (state?.winner === 'sparks') return this.i18n.t('games.carriages.center.sparksWin');
     return this.i18n.t('games.carriages.center.waiting');
@@ -63,14 +72,18 @@ export class CarriagesCenter {
     switch (state?.phase) {
       case 'talk': {
         const leader = this.game.leader();
-        const who = leader
-          ? this.i18n.t('games.carriages.center.leader', { name: this.store.name(leader) })
-          : this.i18n.t('games.carriages.center.noLeader');
-        return this.i18n.t('games.carriages.center.readyCount', {
-          who,
-          ready: state.ready?.length ?? 0,
-          all: this.store.players().length,
-        });
+        const who = !this.game.car()
+          ? ''
+          : leader
+            ? this.i18n.t('games.carriages.center.leader', { name: this.store.name(leader) })
+            : this.i18n.t('games.carriages.center.noLeader');
+        return this.i18n
+          .t('games.carriages.center.readyCount', {
+            who,
+            ready: state.ready?.length ?? 0,
+            all: this.store.players().length,
+          })
+          .trim();
       }
       case 'exchange': {
         const waiting = this.store.state()?.waiting ?? [];

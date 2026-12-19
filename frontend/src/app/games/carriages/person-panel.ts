@@ -78,7 +78,7 @@ import { Carriages } from './carriages';
           <p class="text-muted mt-2 text-sm text-pretty">
             {{ 'games.carriages.personPanel.howShowing' | translate }}
           </p>
-        } @else {
+        } @else if (person.id !== game.me()) {
           <p class="text-muted mt-3 text-sm text-pretty">
             {{ 'games.carriages.personPanel.sameRoom' | translate }}
           </p>
