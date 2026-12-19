@@ -53,6 +53,8 @@ type Game interface {
 	Joined(p *Person)
 	// DefaultComm returns the game's default communication policy.
 	DefaultComm() Comm
+	// AllowComm reports whether hosts may change the communication settings.
+	AllowComm() bool
 	// CommState describes what communication is currently allowed by the game's phase.
 	CommState() CommState
 	// Deadline is when Expire has to be called, or zero for never.
@@ -88,6 +90,7 @@ func (Base) DefaultComm() Comm {
 		PrivateTalkWhen: WhenNever,
 	}
 }
+func (Base) AllowComm() bool      { return true }
 func (Base) CommState() CommState { return CommState{Day: true, Free: true} }
 func (Base) Deadline() time.Time  { return time.Time{} }
 func (Base) Expire()              {}

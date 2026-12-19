@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"lyingcircles.com/internal/text"
@@ -179,8 +180,27 @@ func (t *Table) setCharacter(p *Person, character string) error {
 	return nil
 }
 
+func sanitize(s string, allowNewline bool) (string, bool) {
+	if !utf8.ValidString(s) {
+		return "", false
+	}
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Cf, r) {
+			return -1
+		}
+		if unicode.IsControl(r) && !(allowNewline && r == '\n') {
+			return -1
+		}
+		return r
+	}, s), true
+}
+
 func cleanName(s string) (string, error) {
-	s = strings.Join(strings.Fields(s), " ")
+	clean, ok := sanitize(s, false)
+	if !ok {
+		return "", ErrName
+	}
+	s = strings.Join(strings.Fields(clean), " ")
 	if n := utf8.RuneCountInString(s); n < 1 || n > maxNameLen {
 		return "", ErrName
 	}
@@ -247,6 +267,14 @@ func (t *Table) RemovePlayer(id string) error {
 		t.frozen.seats = slices.DeleteFunc(t.frozen.seats, func(o *Person) bool { return o == p })
 	}
 	t.cleanupPersonComm(p.ID)
+	t.deleteChatsOf(p.ID)
+	t.deleteNotesOf(p.ID)
+	chamber := ChamberPrefix + p.ID
+	for _, o := range t.people {
+		if o.Space == chamber {
+			t.Put(o, t.spaces[0].ID)
+		}
+	}
 	t.unlockEmpty()
 	return nil
 }
@@ -309,7 +337,7 @@ func find(people []*Person, id string) *Person {
 // up to the game.
 func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	actor := t.Person(actorID)
-	if actor == nil {
+	if actor == nil || actor.Free {
 		return ErrPerson
 	}
 	var c struct {
@@ -381,7 +409,7 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	case "mark":
 		return t.mark(actor, c.Target, c.Role, c.Text, c.On)
 	case "letSee":
-		run = func() error { return t.letSee(c.Target, c.On) }
+		run = func() error { return t.letSee(actor, c.Target, c.On) }
 	case "setSeats":
 		run = func() error { return t.setSeats(c.Count) }
 	case "setSameView":
@@ -433,7 +461,13 @@ func (t *Table) pick(id string) error {
 	t.comm = t.game.DefaultComm()
 	t.chats = map[[2]string][]ChatMessage{}
 	t.endForbiddenTalks()
-	t.gather(true, false, false)
+	t.gather(true, false, false, nil)
+	for _, p := range t.people {
+		if t.InGallery(p) && p.Space != t.spaces[0].ID {
+			t.cleanupPersonComm(p.ID)
+			t.Put(p, t.spaces[0].ID)
+		}
+	}
 	return nil
 }
 
@@ -450,6 +484,7 @@ func (t *Table) kick(target string) error {
 		t.seats[i] = nil
 	}
 	t.cleanupPersonComm(p.ID)
+	t.deleteChatsOf(p.ID)
 	t.unlockEmpty()
 	return nil
 }
@@ -468,7 +503,7 @@ func (t *Table) promote(target string) error {
 		return text.Err("server.table.tooManyLeaders")
 	}
 	seats := len(t.around(t.seats))
-	p.Host = true
+	p.Host, p.Spectator, p.Asking = true, false, false
 	t.resize(seats)
 	return nil
 }
@@ -487,6 +522,12 @@ func (t *Table) demote(target string) error {
 	seats := len(t.around(t.seats))
 	p.Host = false
 	t.resize(seats)
+	if t.InGallery(p) {
+		t.cleanupPersonComm(p.ID)
+		t.Put(p, t.spaces[0].ID)
+	} else if !t.Leads(p) && !t.meets(p.Space) {
+		t.Put(p, t.spaces[0].ID)
+	}
 	t.game.Demoted()
 	return nil
 }
@@ -509,7 +550,11 @@ func (t *Table) setSeats(n int) error {
 	if n < len(t.Players()) {
 		return text.Err("server.table.tooFewSeats")
 	}
-	if most := MaxPeople - (len(t.seats) - len(t.around(t.seats))); n > most {
+	reserved := 0
+	if t.kind.Led {
+		reserved = t.hosts()
+	}
+	if most := MaxPeople - reserved; n > most {
 		return text.Err("server.table.tooManySeats").With("most", most)
 	}
 	t.resize(n)
@@ -565,13 +610,16 @@ func (t *Table) sit(p *Person, seat int) error {
 	if !t.game.CanJoin() {
 		return ErrRunning
 	}
-	i := slices.Index(t.seats, nil)
-	if i < 0 {
-		if len(t.seats) >= MaxPeople {
-			return ErrFull
-		}
+	var i int
+	if len(t.seats) < MaxPeople {
 		t.seats = append(t.seats, nil)
 		i = len(t.seats) - 1
+	} else if hole := slices.Index(t.seats, nil); hole >= 0 {
+		t.seats = slices.Delete(t.seats, hole, hole+1)
+		t.seats = append(t.seats, nil)
+		i = len(t.seats) - 1
+	} else {
+		return ErrFull
 	}
 	t.seats[i], p.Asking = p, false
 	if t.frozen != nil {
@@ -639,6 +687,7 @@ func (t *Table) stand(p *Person) error {
 	p.Free, p.Host = true, false
 	t.people = append(t.people, watcher)
 	t.handovers = append(t.handovers, Handover{From: p.ID, To: watcher.ID})
+	t.unlockEmpty()
 	return nil
 }
 
@@ -689,10 +738,13 @@ func (t *Table) askToSee(p *Person, on bool) error {
 }
 
 // letSee lets somebody in the gallery see everything, or no longer.
-func (t *Table) letSee(target string, on bool) error {
+func (t *Table) letSee(actor *Person, target string, on bool) error {
 	p := t.Person(target)
 	if p == nil || !t.InGallery(p) {
 		return ErrPerson
+	}
+	if on && t.stage == Running && !t.kind.Led && actor == p {
+		return ErrPhase
 	}
 	p.Spectator, p.Asking = on, false
 	return nil
@@ -705,13 +757,15 @@ func (t *Table) clearFree() {
 			t.seats[i] = nil
 			t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
 			t.cleanupPersonComm(p.ID)
+			t.deleteChatsOf(p.ID)
+			t.deleteNotesOf(p.ID)
 		}
 	}
 }
 
 // swapSeats is also possible during a led game, where some roles need it.
 func (t *Table) swapSeats(a, b string) error {
-	if t.stage != Lobby && !t.kind.Led {
+	if t.stage == Ended || t.stage != Lobby && !t.kind.Led {
 		return ErrPhase
 	}
 	p, q := t.Player(a), t.Player(b)
@@ -731,16 +785,26 @@ func (t *Table) start() error {
 	if n := len(t.Players()); !t.kind.Led && (n < t.kind.Min || n > t.kind.Max) {
 		return text.Err("server.table.wrongCount").With("min", t.kind.Min).With("max", t.kind.Max).With("count", n)
 	}
+	before := make(map[string]string, len(t.people))
+	for _, p := range t.people {
+		before[p.ID] = p.Space
+	}
 	if err := t.game.Start(); err != nil {
 		return err
 	}
 	t.chats = map[[2]string][]ChatMessage{}
 	t.clearNotes()
 	t.stage = Running
-	// Talks the game allows go on; the gong asks those in them to come. Where
-	// the game has put everybody stays as it is.
+	// Talks the game allows go on; the gong asks those still in them to come.
+	// Where the game has just put everybody stays as it is.
 	t.endForbiddenTalks()
-	t.gather(false, true, false)
+	unmoved := make(map[string]bool, len(t.people))
+	for _, p := range t.people {
+		if p.Space == before[p.ID] {
+			unmoved[p.ID] = true
+		}
+	}
+	t.gather(false, true, false, unmoved)
 	return nil
 }
 

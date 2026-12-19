@@ -193,6 +193,9 @@ func (t *Table) endForbiddenTalks() {
 }
 
 func (t *Table) setComm(c *Comm) error {
+	if !t.game.AllowComm() {
+		return ErrPhase
+	}
 	if t.stage != Lobby && !(t.stage == Running && t.kind.Led) {
 		return ErrPhase
 	}
@@ -309,13 +312,28 @@ func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
 	if !t.comm.ShowTalks {
 		return false
 	}
-	p := t.Person(tk.peers[0])
-	return t.stage != Running || p != nil && t.game.Sees(viewer, p)
+	if t.stage != Running {
+		return true
+	}
+	if len(tk.peers) == 0 {
+		return false
+	}
+	for _, id := range tk.peers {
+		p := t.Person(id)
+		if p == nil || !t.game.Sees(viewer, p) {
+			return false
+		}
+	}
+	return true
 }
 
 // cleanMessage returns the text of a message or why it cannot be sent.
 func cleanMessage(body string) (string, error) {
-	body = strings.TrimSpace(body)
+	clean, ok := sanitize(body, true)
+	if !ok {
+		return "", text.Err("server.table.messageLength").With("max", maxChatMessageLen)
+	}
+	body = strings.TrimSpace(clean)
 	if body == "" || utf8.RuneCountInString(body) > maxChatMessageLen {
 		return "", text.Err("server.table.messageLength").With("max", maxChatMessageLen)
 	}
@@ -412,6 +430,14 @@ func (t *Table) talkAllowed(ids []string) error {
 	if !t.allowedWhen(t.comm.PrivateTalkWhen) {
 		return text.Err("server.table.talksNotNow")
 	}
+	for _, id := range ids {
+		p := t.Person(id)
+		if !t.Leads(p) {
+			if err := t.game.CanEnter(p, TalkPrefix); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -455,6 +481,7 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 	if t.talkMode() == TalkDirect && !busy {
 		// The talk waits for the target, who comes with acceptTalk.
 		if own != nil {
+			t.dropInvitesBetween(target.ID, own.peers)
 			own.peers = append(own.peers, target.ID)
 			return nil
 		}
@@ -487,6 +514,7 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 				return err
 			}
 			t.dropInvitesTo(actor.ID)
+			t.dropInvitesBetween(actor.ID, tk.peers)
 			t.Put(actor, tk.space)
 			t.game.Moved(actor)
 			return nil
@@ -519,6 +547,7 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 			return err
 		}
 		t.dropInvitesTo(actor.ID)
+		t.dropInvitesBetween(actor.ID, tk.peers)
 		tk.peers = append(tk.peers, actor.ID)
 		t.Put(actor, tk.space)
 		t.game.Moved(actor)
@@ -542,7 +571,7 @@ func (t *Table) bringIn(actor *Person, fromID string) error {
 	asked := slices.Contains(t.talkInvites, TalkInvite{From: fromID, To: actor.ID})
 	var waiting *privateTalk
 	for _, tk := range t.talks {
-		if tk != own && tk.has(actor.ID) && from != nil && from.Space == tk.space {
+		if tk != own && tk.has(actor.ID) && from != nil && tk.has(from.ID) && from.Space == tk.space {
 			waiting = tk
 		}
 	}
@@ -552,9 +581,7 @@ func (t *Table) bringIn(actor *Person, fromID string) error {
 	if err := t.talkAllowed(append(slices.Clone(own.peers), from.ID)); err != nil {
 		return err
 	}
-	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
-		return inv == TalkInvite{From: from.ID, To: actor.ID} || inv == TalkInvite{From: actor.ID, To: from.ID}
-	})
+	t.dropInvitesBetween(from.ID, own.peers)
 	t.dropInvitesTo(from.ID)
 	if waiting != nil {
 		t.leave(waiting, actor.ID)
@@ -574,7 +601,10 @@ func (t *Table) bringIn(actor *Person, fromID string) error {
 // another one, but invitations from them stay: they bring others along.
 func (t *Table) openTalk(a, b *Person, moveBoth bool) error {
 	t.dropInvitesTo(a.ID)
-	t.dropInvitesTo(b.ID)
+	t.dropInvitesBetween(a.ID, []string{b.ID})
+	if moveBoth {
+		t.dropInvitesTo(b.ID)
+	}
 	t.talkSerial++
 	tk := &privateTalk{space: TalkPrefix + strconv.Itoa(t.talkSerial), peers: []string{a.ID, b.ID}}
 	t.talks = append(t.talks, tk)
@@ -593,20 +623,36 @@ func (t *Table) dropInvitesTo(id string) {
 	})
 }
 
+func (t *Table) dropInvitesBetween(id string, peers []string) {
+	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
+		return inv.From == id && slices.Contains(peers, inv.To) || inv.To == id && slices.Contains(peers, inv.From)
+	})
+}
+
+func (t *Table) deleteChatsOf(id string) {
+	for pair := range t.chats {
+		if pair[0] == id || pair[1] == id {
+			delete(t.chats, pair)
+		}
+	}
+}
+
 // declineTalk turns down a talk that waits for the actor, takes back one that
 // waits for the other person, or withdraws or turns down an invitation.
 func (t *Table) declineTalk(actor *Person, otherID string) error {
+	removed := false
 	for _, tk := range slices.Clone(t.talks) {
 		if !tk.has(actor.ID) || otherID != "" && !tk.has(otherID) {
 			continue
 		}
 		if actor.Space != tk.space {
 			t.leave(tk, actor.ID)
-			return nil
+			removed = true
+			continue
 		}
 		if other := t.Person(otherID); other != nil && other.Space != tk.space {
 			t.leave(tk, otherID)
-			return nil
+			removed = true
 		}
 	}
 	before := len(t.talkInvites)
@@ -616,7 +662,7 @@ func (t *Table) declineTalk(actor *Person, otherID string) error {
 		}
 		return (inv.From == actor.ID && inv.To == otherID) || (inv.From == otherID && inv.To == actor.ID)
 	})
-	if len(t.talkInvites) == before {
+	if !removed && len(t.talkInvites) == before {
 		return text.Err("server.table.noMatchingInvitation")
 	}
 	return nil
@@ -704,16 +750,23 @@ func (t *Table) sendGallery(actor *Person, body string) error {
 
 // rekey gives the messages of one person to another, who is the same human.
 func (t *Table) rekey(from, to string) {
+	if from == to {
+		return
+	}
 	swap := func(id string) string {
 		if id == from {
 			return to
 		}
 		return id
 	}
-	for pair, msgs := range t.chats {
-		if pair[0] != from && pair[1] != from {
-			continue
+	var matching [][2]string
+	for pair := range t.chats {
+		if pair[0] == from || pair[1] == from {
+			matching = append(matching, pair)
 		}
+	}
+	for _, pair := range matching {
+		msgs := t.chats[pair]
 		delete(t.chats, pair)
 		for i := range msgs {
 			msgs[i].From, msgs[i].To = swap(msgs[i].From), swap(msgs[i].To)
@@ -721,6 +774,9 @@ func (t *Table) rekey(from, to string) {
 		key := canonicalPeers(swap(pair[0]), swap(pair[1]))
 		merged := append(t.chats[key], msgs...)
 		slices.SortStableFunc(merged, func(a, b ChatMessage) int { return cmp.Compare(a.At, b.At) })
+		if len(merged) > maxChatMessages {
+			merged = merged[len(merged)-maxChatMessages:]
+		}
 		t.chats[key] = merged
 	}
 	for i := range t.gallery {

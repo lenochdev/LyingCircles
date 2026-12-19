@@ -78,17 +78,17 @@ func (t *Table) exists(id string) bool {
 // Gather calls everybody to the first space. Nobody is pulled out of a side
 // room or a talk: a gong sounds there and asks them to come. Only those who
 // are somewhere they cannot stay, such as a chamber at dawn, come at once.
-func (t *Table) Gather() { t.gather(true, true, false) }
+func (t *Table) Gather() { t.gather(true, true, false, nil) }
 
 // Call is Gather when a leader asks for it: the gong sounds again for
 // everybody who is still away.
-func (t *Table) Call() { t.gather(true, true, true) }
+func (t *Table) Call() { t.gather(true, true, true, nil) }
 
 // gather, with move, brings those who cannot stay where they are to the first
-// space and, with ask, asks the others who are elsewhere to come. The gong
-// sounds if somebody is asked who was not asked yet, or with again if anybody
-// is away.
-func (t *Table) gather(move, ask, again bool) {
+// space and, with ask, asks the others who are elsewhere to come. If only is
+// non-nil, only the listed ids are asked. The gong sounds if somebody is asked
+// who was not asked yet, or with again if anybody is away.
+func (t *Table) gather(move, ask, again bool, only map[string]bool) {
 	hall := t.spaces[0].ID
 	gong := false
 	for _, p := range t.people {
@@ -97,7 +97,7 @@ func (t *Table) gather(move, ask, again bool) {
 			continue
 		}
 		if s := t.space(p.Space); s != nil && !s.Hidden || t.talkBySpace(p.Space) != nil {
-			if ask {
+			if ask && !p.Free && (only == nil || only[p.ID]) {
 				gong = gong || again || !t.called[p.ID]
 				if t.called == nil {
 					t.called = map[string]bool{}
@@ -139,6 +139,9 @@ func (t *Table) Called(id string) bool { return t.called[id] }
 // Put moves somebody by the rules of the game, whatever doors there are.
 func (t *Table) Put(p *Person, space string) {
 	prev := p.Space
+	if prev == space {
+		return
+	}
 	p.Space = space
 	delete(t.called, p.ID)
 	t.cleanupTalkAfterMove(p, prev)
@@ -150,6 +153,7 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	if !t.exists(to) {
 		return errNoSpace
 	}
+	var joinedTalk *privateTalk
 	if !byLeader {
 		if tk := t.talkBySpace(to); tk != nil {
 			if !tk.has(p.ID) {
@@ -158,6 +162,7 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 			if err := t.talkAllowed(tk.peers); err != nil {
 				return err
 			}
+			joinedTalk = tk
 		}
 		s := t.space(to)
 		if s != nil && s.Hidden {
@@ -166,9 +171,19 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 		if err := t.game.CanEnter(p, to); err != nil {
 			return err
 		}
+		if strings.HasPrefix(to, ChamberPrefix) {
+			return errNoSpace
+		}
 		if s != nil && s.locked && p.Space != to {
 			return text.Err("server.table.doorLocked")
 		}
+	}
+	if p.Space == to {
+		return nil
+	}
+	if joinedTalk != nil {
+		t.dropInvitesTo(p.ID)
+		t.dropInvitesBetween(p.ID, joinedTalk.peers)
 	}
 	t.Put(p, to)
 	t.game.Moved(p)
@@ -178,7 +193,7 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 // unlockEmpty opens doors that were locked from the inside by people who left.
 func (t *Table) unlockEmpty() {
 	for _, s := range t.spaces {
-		occupied := slices.ContainsFunc(t.people, func(p *Person) bool { return p.Space == s.ID })
+		occupied := slices.ContainsFunc(t.people, func(p *Person) bool { return !p.Free && p.Space == s.ID })
 		if !s.sealed && !occupied {
 			s.locked = false
 		}

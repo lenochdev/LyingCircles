@@ -64,7 +64,11 @@ func (t *Table) mark(actor *Person, target, role, label string, on bool) error {
 	if err := t.mayNote(actor, target); err != nil {
 		return err
 	}
-	label = strings.TrimSpace(label)
+	clean, ok := sanitize(label, false)
+	if !ok {
+		return text.Err("server.table.markLength").With("max", maxMarkText)
+	}
+	label = strings.TrimSpace(clean)
 	if !on {
 		marks := t.marks[actor.ID][target]
 		i := slices.Index(marks, Mark{Role: role, Text: label})
@@ -110,6 +114,17 @@ func (t *Table) mayNote(actor *Person, target string) error {
 // clearNotes forgets all notes and marks, as a new game starts.
 func (t *Table) clearNotes() {
 	t.notes, t.marks = nil, nil
+}
+
+func (t *Table) deleteNotesOf(id string) {
+	delete(t.notes, id)
+	delete(t.marks, id)
+	for _, m := range t.notes {
+		delete(m, id)
+	}
+	for _, m := range t.marks {
+		delete(m, id)
+	}
 }
 
 // marksOf is a copy of what viewer has put by everybody.

@@ -211,3 +211,24 @@ func TestWhoIsAway(t *testing.T) {
 		t.Errorf("from a chamber, nobody is away: %v", a)
 	}
 }
+
+func TestChamberBlockedSameMoveKeepsCalledAndBringInChecksPeer(t *testing.T) {
+	tb := talking(t, 1, TalkDirect)
+	if err := applyCmd(t, tb, "p2", map[string]any{"type": "move", "space": ChamberPrefix + "p2"}); err == nil {
+		t.Error("players must not enter unlisted chambers")
+	}
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	talk := tb.Person("p2").Space
+	tb.Gather()
+	do(t, tb, "p2", map[string]any{"type": "move", "space": talk})
+	if !tb.Called("p2") {
+		t.Error("same-space move must not clear Called")
+	}
+	// Free seat during a running game cannot keep acting.
+	do(t, tb, "p1", map[string]any{"type": "start"})
+	do(t, tb, "p2", map[string]any{"type": "stand"})
+	if err := applyCmd(t, tb, "p2", map[string]any{"type": "setCharacter", "character": Characters[0]}); err == nil {
+		t.Error("free seat must be rejected by Apply")
+	}
+}
