@@ -69,6 +69,12 @@ func TestOldSetsStillWork(t *testing.T) {
 	if !reflect.DeepEqual(s.Words, sternwarte.Words) || *s.Rules != *sternwarte.Rules {
 		t.Errorf("completed with %+v %+v", s.Words, s.Rules)
 	}
+	if s.Setup == nil {
+		t.Error("Complete must initialize Setup so it does not serialize as null")
+	}
+	if s.Rules == sternwarte.Rules {
+		t.Error("Complete must clone Rules instead of sharing sternwarte's pointer")
+	}
 }
 
 func TestValidate(t *testing.T) {
@@ -88,6 +94,10 @@ func TestValidate(t *testing.T) {
 		{"incomplete", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Ability = text.Text{} }},
 		// There are only 8.
 		{"15 people", "server.roleset.badSplit", 15, func(s *Set) { s.Setup = map[int]map[string]int{15: {"begabte": 15}} }},
+		{"zero setup", "server.roleset.badSplit", 0, func(s *Set) { s.Setup = map[int]map[string]int{0: {}} }},
+		{"huge max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = 1 << 62 }},
+		{"negative max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = -1 }},
+		{"unknown side", "server.roleset.needSides", 0, func(s *Set) { s.Sides["neutral"] = text.Same("Neutral") }},
 	} {
 		s := load("werwoelfe")
 		c.change(s)
@@ -96,5 +106,8 @@ func TestValidate(t *testing.T) {
 		if !errors.As(err, &e) || e.Key != c.key || c.count != 0 && e.Text().Args()["count"] != c.count {
 			t.Errorf("%s: got %v", c.name, err)
 		}
+	}
+	if got := CatalogRoles("not-a-team"); got == nil || len(got) != 0 {
+		t.Errorf("CatalogRoles unknown team = %v, want empty slice", got)
 	}
 }

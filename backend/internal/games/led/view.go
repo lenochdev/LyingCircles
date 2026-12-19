@@ -133,8 +133,8 @@ func publicMarkers(in []Marker) []Marker {
 }
 
 func (g *Game) view(viewer *table.Person) View {
-	// Spectators in the gallery see the same as the leaders.
-	leads := g.table.SeesAll(viewer)
+	// Spectators in the gallery see the same as the leaders once a game starts.
+	leads := g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
 	stage := g.table.Stage()
 	// asAtDusk hides changes made during the night until the morning.
 	asAtDusk := g.phase == Night && !leads
@@ -168,7 +168,7 @@ func (g *Game) view(viewer *table.Person) View {
 		if leads || !candBlind {
 			v.Candidate = cand
 		}
-		if g.rules.Travellers {
+		if g.rules.Travellers || slices.ContainsFunc(g.players(), func(p *player) bool { return p.traveller }) {
 			v.ExileNeeded = g.exileNeeded()
 		}
 		v.Executed = slices.Clone(g.executed)
@@ -179,15 +179,17 @@ func (g *Game) view(viewer *table.Person) View {
 		if leads || stage != table.Lobby {
 			pv.Traveller = p.traveller
 		}
+		role, given := p.role, p.given
 		if asAtDusk {
 			f := g.dusk[p.ID]
 			pv.Alive, pv.GhostVotes, pv.Exiled, pv.Revealed, pv.Traveller = f.alive, f.ghostVotes, f.exiled, f.revealed, f.traveller
+			role, given = f.role, f.given
 		}
 		switch {
-		case leads || stage == table.Ended || pv.Revealed || g.rules.Reveal && !pv.Alive:
-			pv.Role = p.role
+		case leads || stage == table.Ended || (stage != table.Lobby && (pv.Revealed || g.rules.Reveal && !pv.Alive)):
+			pv.Role = role
 		case stage == table.Running && pv.Traveller:
-			pv.Role = p.given
+			pv.Role = given
 		}
 		if leads || stage == table.Ended {
 			pv.Side = p.side
@@ -224,17 +226,16 @@ func (g *Game) view(viewer *table.Person) View {
 		if !n.nextTick.IsZero() {
 			nv.Left = max(1, n.nextTick.Sub(g.clock()).Milliseconds())
 		}
-		if n.blind && !leads {
+		if n.blind && !leads && stage != table.Ended {
 			nv.Votes = 0
 			if n.hands[viewer.ID] {
 				nv.Hands = []string{viewer.ID}
 			}
 		} else {
-			for _, p := range players {
-				if n.hands[p.ID] {
-					nv.Hands = append(nv.Hands, p.ID)
-				}
+			for id := range n.hands {
+				nv.Hands = append(nv.Hands, id)
 			}
+			slices.Sort(nv.Hands)
 		}
 		v.Nominations = append(v.Nominations, nv)
 	}

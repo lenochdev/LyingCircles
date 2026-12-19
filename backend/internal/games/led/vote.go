@@ -117,10 +117,10 @@ func (g *Game) cast(p *player, target string) error {
 	if v == nil {
 		return errNoVote
 	}
-	if err := g.pollError(v, p); err != nil {
-		return err
-	}
 	if target != "" {
+		if err := g.pollError(v, p); err != nil {
+			return err
+		}
 		if len(v.options) > 0 {
 			if !slices.Contains(v.options, target) {
 				return text.Err("server.led.noOption")
@@ -147,7 +147,7 @@ func (g *Game) openNominations(open bool) error {
 	if g.phase != Day || g.rules.Vote != roleset.Nominations {
 		return table.ErrPhase
 	}
-	if g.vote() != nil {
+	if g.voting() {
 		return errVoteOpen
 	}
 	g.nominationsOpen = open
@@ -497,6 +497,9 @@ func (g *Game) closeVote() error {
 	if v := g.poll(); v != nil {
 		voters := v.votes.Voters()
 		v.open = false
+		if v.text == "" && len(v.options) == 0 {
+			g.candidateOverride = nil
+		}
 		if !v.allowDead {
 			for _, id := range voters {
 				if p := g.player(id); p != nil && !p.alive && p.ghostVotes > 0 {
@@ -570,7 +573,7 @@ func (g *Game) candidateResult() (id string, blind bool) {
 	}
 	if g.rules.Vote == roleset.Ballot {
 		for _, v := range slices.Backward(g.polls) {
-			if v.text == "" && !v.open {
+			if v.text == "" && len(v.options) == 0 && !v.open {
 				return v.votes.Winner(), false
 			}
 		}
@@ -578,7 +581,7 @@ func (g *Game) candidateResult() (id string, blind bool) {
 	}
 	best := 0
 	for _, n := range g.nominations {
-		if n.exile || n.open {
+		if n.exile || n.open || (g.player(n.target) == nil && g.leader(n.target) == nil) {
 			continue
 		}
 		needed := n.needed
@@ -624,7 +627,7 @@ func (g *Game) banish() error {
 // executeLeader records the execution of a game master, if it hits one. Nobody
 // dies; what follows, as good winning with the Atheist, the game master decides.
 func (g *Game) executeLeader(id string) bool {
-	if g.leader(id) == nil {
+	if g.leader(id) == nil || !g.leadersNominable() {
 		return false
 	}
 	g.nominationsOpen = false

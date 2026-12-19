@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 
 	"lyingcircles.com/internal/text"
 )
@@ -153,10 +154,13 @@ type Role struct {
 }
 
 const (
-	maxRoles       = 200
-	maxRooms       = 9
-	maxWordLen     = 30
-	maxVoteSeconds = 60
+	maxRoles        = 200
+	maxRooms        = 9
+	maxWordLen      = 30
+	maxVoteSeconds  = 60
+	maxRoleCopies   = 100
+	maxSetupPlayers = 100
+	maxIDLen        = 64
 )
 
 // Complete fills in what a set does not say. Sets used to be written for the
@@ -170,10 +174,14 @@ func (s *Set) Complete() {
 		*f.word = f.word.Or(*f.def)
 	}
 	if w.Rooms == nil {
-		w.Rooms = def.Rooms
+		w.Rooms = slices.Clone(def.Rooms)
 	}
 	if s.Rules == nil {
-		s.Rules = sternwarte.Rules
+		r := *sternwarte.Rules
+		s.Rules = &r
+	}
+	if s.Setup == nil {
+		s.Setup = map[int]map[string]int{}
 	}
 }
 
@@ -194,11 +202,16 @@ func (s *Set) Players() (lo, hi int) {
 // Validate checks everything the engine and the UI rely on. Its errors are
 // text.Error, because they tell game masters what is wrong with their set.
 func (s *Set) Validate() error {
-	if s.ID == "" || s.Name.IsZero() {
+	if strings.TrimSpace(s.ID) == "" || len(s.ID) > maxIDLen || s.Name.IsZero() {
 		return text.Err("server.roleset.needIdAndName")
 	}
 	if s.Sides[Good].IsZero() || s.Sides[Evil].IsZero() {
 		return text.Err("server.roleset.needSides")
+	}
+	for side := range s.Sides {
+		if !side.Valid() {
+			return text.Err("server.roleset.needSides")
+		}
 	}
 	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
 		return text.Err("server.roleset.voteRule")
@@ -215,12 +228,12 @@ func (s *Set) Validate() error {
 			return text.Err("server.roleset.wordLength").With("max", maxWordLen)
 		}
 	}
-	if len(s.Roles) == 0 || len(s.Roles) > maxRoles {
+	if len(s.Roles) == 0 || len(s.Roles) > maxRoles || len(s.Groups) > maxRoles {
 		return text.Err("server.roleset.roleCount").With("max", maxRoles)
 	}
 	groups := map[string]GroupKind{}
 	for _, g := range s.Groups {
-		if g.ID == "" || g.Name.IsZero() || !g.Kind.Valid() {
+		if strings.TrimSpace(g.ID) == "" || len(g.ID) > maxIDLen || g.Name.IsZero() || !g.Kind.Valid() {
 			return text.Err("server.roleset.groupIncomplete").With("id", g.ID)
 		}
 		if g.Kind == GroupNormal && !g.Side.Valid() {
@@ -239,7 +252,10 @@ func (s *Set) Validate() error {
 	}
 	roles, available := map[string]bool{}, map[string]int{}
 	for _, r := range s.Roles {
-		if r.ID == "" || r.Name.IsZero() || r.Ability.IsZero() {
+		if strings.TrimSpace(r.ID) == "" || len(r.ID) > maxIDLen || r.Name.IsZero() || r.Ability.IsZero() {
+			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
+		}
+		if r.Max < 0 || r.Max > maxRoleCopies || r.FirstNight < 0 || r.OtherNights < 0 {
 			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
 		}
 		if roles[r.ID] {
@@ -252,6 +268,9 @@ func (s *Set) Validate() error {
 		available[r.Group] += r.Limit()
 	}
 	for n, counts := range s.Setup {
+		if n < 1 || n > maxSetupPlayers {
+			return text.Err("server.roleset.badSplit").With("count", n)
+		}
 		sum := 0
 		for id, c := range counts {
 			kind, ok := groups[id]

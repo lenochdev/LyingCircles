@@ -128,11 +128,14 @@ type fate struct {
 	exiled     bool
 	revealed   bool
 	traveller  bool
+	role       string
+	given      string
 }
 
 type Game struct {
 	table.Base
 	table             *table.Table
+	baseSet           *roleset.Set
 	set               *roleset.Set
 	rules             roleset.Rules
 	phase             Phase
@@ -177,7 +180,7 @@ func (g *Game) clock() time.Time {
 
 // use switches to a roleset.
 func (g *Game) use(set *roleset.Set) {
-	g.set, g.rules = set, *set.Rules
+	g.baseSet, g.set, g.rules = set, set, *set.Rules
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(set)
 	g.markers = nil
@@ -276,25 +279,28 @@ func (g *Game) running() bool { return g.phase != None }
 
 // CanJoin allows players to join a running game as travellers when enabled.
 func (g *Game) CanJoin() bool {
-	return g.rules.Travellers && g.running() && len(g.players()) < maxPlayers
+	return g.rules.Travellers && g.running() && !g.voting() && len(g.players()) < maxPlayers
 }
 
 // Joined initializes a player who joined a running game as a traveller.
 func (g *Game) Joined(person *table.Person) {
-	p := g.of(person)
-	p.traveller = true
-	p.alive = true
-	p.exiled = false
-	p.ghostVotes = 0
-	p.voteWeight = 1
-	p.maxNominations = -1
-	p.side = roleset.Good
+	p := &player{
+		Person:         person,
+		traveller:      true,
+		alive:          true,
+		voteWeight:     1,
+		maxNominations: -1,
+		side:           roleset.Good,
+	}
+	g.state[person.ID] = p
 	if g.phase == Night {
 		g.table.Put(person, table.ChamberPrefix+person.ID)
 		if g.dusk == nil {
 			g.dusk = map[string]fate{}
 		}
-		g.dusk[person.ID] = fate{alive: true, traveller: true}
+		// Keep traveller hidden until dawn so assigning a non-traveller newcomer
+		// cannot leak their role during the night.
+		g.dusk[person.ID] = fate{alive: true}
 	}
 }
 
@@ -309,7 +315,11 @@ func (g *Game) clearRoles() {
 }
 
 // Demoted takes the roles back, because a former leader has seen them.
-func (g *Game) Demoted() { g.clearRoles() }
+func (g *Game) Demoted() {
+	g.clearRoles()
+	g.bluffs = nil
+	g.markers = nil
+}
 
 func (g *Game) setRoleset(raw json.RawMessage) error {
 	if g.table.Stage() != table.Lobby {
@@ -375,6 +385,7 @@ func (g *Game) deal(roles []string) error {
 	for i, p := range players {
 		id := roles[i]
 		p.role, p.shown, p.shownSide = id, "", ""
+		p.hideRole, p.hideSide = false, false
 		p.traveller = g.set.IsTraveller(id)
 		if side := g.set.RoleSide(id); side.Valid() {
 			p.side = side
@@ -390,21 +401,22 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	if p == nil {
 		return table.ErrPerson
 	}
-	if g.set.Role(role) == nil {
-		if g.rules.Travellers || g.set.BotC {
-			next, r, err := g.set.WithCatalogRole(role, roleset.GroupTraveller)
+	nextSet := g.set
+	if nextSet.Role(role) == nil {
+		if g.rules.Travellers || nextSet.BotC {
+			next, r, err := nextSet.WithCatalogRole(role, roleset.GroupTraveller)
 			if err != nil {
-				return text.Err("server.led.noRole")
+				return setError(err)
 			}
-			g.set, role = next, r.ID
+			nextSet, role = next, r.ID
 		} else {
 			return text.Err("server.led.noRole")
 		}
 	}
-	if g.set.IsFabled(role) {
+	if nextSet.IsFabled(role) {
 		return text.Err("server.led.fabledNotDealt")
 	}
-	if shown != "" && (g.set.Role(shown) == nil || g.set.IsFabled(shown)) {
+	if shown != "" && (nextSet.Role(shown) == nil || nextSet.IsFabled(shown)) {
 		return text.Err("server.led.noRole")
 	}
 	if side != "" && !side.Valid() {
@@ -413,6 +425,7 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	if shownSide != "" && !shownSide.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
+	g.set = nextSet
 	if shown == role {
 		shown = ""
 	}
@@ -590,8 +603,13 @@ func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, trave
 	}
 	if traveller != nil {
 		p.traveller = *traveller
-		if p.traveller && g.running() && p.role != "" {
+		if p.traveller && g.running() && p.role != "" && !p.hideRole {
 			p.given = p.believed()
+		}
+		if g.phase == Night && !p.traveller && !p.handed {
+			f := g.dusk[p.ID]
+			f.traveller = false
+			g.dusk[p.ID] = f
 		}
 	}
 	return nil
@@ -638,7 +656,9 @@ func (g *Game) Start() error {
 			return text.Err("server.led.rolesMissing")
 		}
 	}
+	active := make(map[string]*player, len(players))
 	for _, p := range players {
+		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
 		p.revealed, p.grimoire, p.seesNight = false, false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
@@ -652,6 +672,7 @@ func (g *Game) Start() error {
 		}
 		g.handOut(p)
 	}
+	g.state = active
 	g.markers = nil
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
@@ -665,6 +686,9 @@ func (g *Game) Start() error {
 func (g *Game) Reset() {
 	g.phase, g.round, g.winner = None, 0, ""
 	g.state = map[string]*player{}
+	if g.baseSet != nil {
+		g.set = g.baseSet
+	}
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(g.set)
 	g.markers = nil
@@ -689,7 +713,10 @@ func (g *Game) toNight() {
 	g.dusk = map[string]fate{}
 	for _, p := range g.players() {
 		g.table.Put(p.Person, table.ChamberPrefix+p.ID)
-		g.dusk[p.ID] = fate{alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled, revealed: p.revealed, traveller: p.traveller}
+		g.dusk[p.ID] = fate{
+			alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled,
+			revealed: p.revealed, traveller: p.traveller, role: p.role, given: p.given,
+		}
 	}
 	g.table.Freeze()
 }
@@ -781,11 +808,15 @@ func (g *Game) sleepPlayers(targets []string) error {
 		}
 		return nil
 	}
+	chosen := make([]*player, 0, len(targets))
 	for _, id := range targets {
 		p := g.player(id)
 		if p == nil {
 			return table.ErrPerson
 		}
+		chosen = append(chosen, p)
+	}
+	for _, p := range chosen {
 		if p.Space == meetingSpace {
 			g.table.Put(p.Person, table.ChamberPrefix+p.ID)
 		}
@@ -905,8 +936,14 @@ func (g *Game) removeTraveller(target string) error {
 		g.left = map[string]string{}
 	}
 	g.left[target] = name
+	if g.candidateOverride != nil && *g.candidateOverride == target {
+		g.candidateOverride = nil
+	}
 	delete(g.state, target)
 	delete(g.dusk, target)
+	for _, o := range g.state {
+		o.allies = slices.DeleteFunc(o.allies, func(id string) bool { return id == target })
+	}
 	return nil
 }
 
@@ -938,6 +975,7 @@ func (g *Game) addMarker(target, role, label string, public bool) error {
 }
 
 func (g *Game) removeMarker(target, role, label string) error {
+	label = strings.TrimSpace(label)
 	list := &g.markers
 	if target != "" {
 		p := g.player(target)
@@ -984,8 +1022,11 @@ func (g *Game) end(winner roleset.Side) error {
 
 // --- spaces ---
 
-func (g *Game) CanEnter(_ *table.Person, space string) error {
+func (g *Game) CanEnter(p *table.Person, space string) error {
 	if strings.HasPrefix(space, table.TalkPrefix) {
+		if g.phase == Night && !g.table.Leads(p) {
+			return text.Err("server.led.nightAlone")
+		}
 		return nil // governed by table.Comm.PrivateTalkWhen
 	}
 	switch {
@@ -1002,7 +1043,7 @@ func (g *Game) CanEnter(_ *table.Person, space string) error {
 
 // Moved remembers who was where during the day, for the leaders.
 func (g *Game) Moved(p *table.Person) {
-	if g.phase == Day && p.Space != table.Hall && !g.table.Leads(p) && !slices.Contains(g.visits[p.Space], p.ID) {
+	if g.phase == Day && strings.HasPrefix(p.Space, "room-") && !g.table.Leads(p) && !slices.Contains(g.visits[p.Space], p.ID) {
 		g.visits[p.Space] = append(g.visits[p.Space], p.ID)
 	}
 }
@@ -1013,7 +1054,7 @@ func (g *Game) Sees(viewer, _ *table.Person) bool {
 	if g.phase != Night {
 		return true
 	}
-	if p := g.state[viewer.ID]; p != nil && p.seesNight {
+	if p := g.player(viewer.ID); p != nil && p.seesNight {
 		return true
 	}
 	return false

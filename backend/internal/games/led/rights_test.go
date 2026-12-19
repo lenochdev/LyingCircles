@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"lyingcircles.com/internal/roleset"
 )
 
 // The page only offers what the server says is possible, so both have to agree.
@@ -142,5 +144,48 @@ func TestTravellersAppearInTheMorning(t *testing.T) {
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	if p := g.ViewFor("p2").Game.Players["p1"]; !p.Traveller || p.Role == "" {
 		t.Errorf("unknown in the morning: %+v", p)
+	}
+}
+
+func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
+	// Lobby spectator must not see dealt roles before Start.
+	g, _ := newBotCGame(t)
+	tb := newTable(t)
+	if err := tb.Join("p1", "Ada"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tb.Enter("s", "Spec"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, tb, "L", Command{Type: "letSee", Target: "s", On: true})
+	must(t, tb, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	if role := tb.ViewFor("s").Game.Players["p1"].Role; role != "" {
+		t.Errorf("lobby spectator saw role %q", role)
+	}
+	// Non-traveller newcomer assigned at night must not leak their role during the night.
+	if err := g.Join("p6", "New"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, g, "L", Command{Type: "setVisibility", Target: "p6", Traveller: ptrBool(false)})
+	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "imp", Side: roleset.Evil})
+	if role := g.ViewFor("p2").Game.Players["p6"].Role; role != "" {
+		t.Errorf("night non-traveller newcomer leaked role %q", role)
+	}
+	// Joining mid-vote must be blocked.
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	if g.CanJoin() {
+		t.Error("CanJoin must be false while a vote is open")
+	}
+	must(t, g, "p1", Command{Type: "raiseHand", On: true})
+	must(t, g, "p3", Command{Type: "raiseHand", On: true})
+	must(t, g, "L", Command{Type: "closeVote"})
+	// Night seat swap must not leak through NominationView.Hands order.
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+	before := slices.Clone(g.ViewFor("p2").Game.Nominations[0].Hands)
+	must(t, g, "L", map[string]any{"type": "swapSeats", "target": "p1", "other": "p3"})
+	after := g.ViewFor("p2").Game.Nominations[0].Hands
+	if !slices.Equal(before, after) {
+		t.Errorf("hands order changed after night swap: %v -> %v", before, after)
 	}
 }
