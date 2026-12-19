@@ -80,6 +80,9 @@ type PersonView struct {
 	// Asking is set for somebody who wants to see everything, for the hosts
 	// and the person.
 	Asking bool `json:"asking,omitempty"`
+	// Hand is the place of the person among those who ask for the word, from
+	// 1, or 0 if their hand is down. Everybody sees it, also at night.
+	Hand int `json:"hand,omitempty"`
 }
 
 type SpaceView struct {
@@ -120,7 +123,7 @@ func (t *Table) ViewFor(id string) View {
 		knows := sees || t.stage != Running || t.game.Sees(viewer, p)
 		pv := PersonView{
 			ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character,
-			Free: p.Free, Spectator: p.Spectator && t.InGallery(p),
+			Free: p.Free, Spectator: p.Spectator && t.InGallery(p), Hand: t.handOf(p.ID),
 			Asking: p.Asking && t.InGallery(p) && (viewer.Host || viewer == p),
 			Away:   t.apart(viewer, p) && (knows || !night),
 		}

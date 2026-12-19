@@ -182,6 +182,9 @@
     "circle": {
       "circle": "Kreis",
       "offline": "nicht verbunden",
+      "hand": "meldet sich ({place}.)",
+      "raiseHand": "Hand heben, um dich zu melden",
+      "lowerHand": "Hand senken",
       "muted": "stummgeschaltet",
       "noVoice": "nicht im Sprachchat",
       "talking": "in einem Privatgespräch",
@@ -399,7 +402,8 @@
       "put": "Marker zu {name} legen"
     },
     "seatActions": {
-      "write": "An {name} schreiben"
+      "write": "An {name} schreiben",
+      "lowerHand": "Hand von {name} senken"
     },
     "callBack": {
       "text": "Der Gong ruft alle zurück auf den Hauptplatz.",
@@ -699,6 +703,8 @@
       },
       "ledGame": {
         "handUp": "Hand gehoben",
+        "raiseVote": "Hand heben, um zu stimmen",
+        "lowerVote": "Hand senken und die Stimme zurücknehmen",
         "nextCounted": "wird als Nächstes gezählt",
         "counted": "schon gezählt",
         "voted": "hat gewählt",
@@ -706,7 +712,7 @@
         "exiled": "im Exil",
         "travelling": "auf Reisen",
         "menu": "Optionen für {name}",
-        "night": "Nachts bleibst du für dich, bis dich die Spielleitung besucht.",
+        "night": "Nachts bleiben alle auf dem Hauptplatz, bis die Spielleitung jemanden holt.",
         "vote": "Während der Abstimmung bleiben alle zusammen.",
         "locked": "Die Spielleitung hält gerade alle zusammen."
       },
@@ -936,7 +942,7 @@
         "script": "Skript: {name}",
         "several": "(mehrfach möglich)",
         "jinxes": "Wenn zwei Rollen zusammentreffen",
-        "night": "Nachts sind alle für sich. Die Spielleitung weckt, wer etwas tun darf.",
+        "night": "Nachts bleiben alle beisammen und schalten stumm, wenn sie nichts sagen. Die Spielleitung holt, wer etwas tun darf, in ein Privatgespräch.",
         "ballot": "Am Tag wählen alle gleichzeitig. Wer die meisten Stimmen bekommt, muss gehen. Bei Gleichstand trifft es niemanden.",
         "nominations": "Am Tag nominiert ihr reihum, indem ihr es der Spielleitung sagt, und hebt die Hand. Es trifft, wer die meisten Hände bekommt, mindestens aber von der Hälfte derer, die noch im Spiel sind.",
         "talks": "Tagsüber könnt ihr euch in Nebenräume zurückziehen und die Tür abschließen.",

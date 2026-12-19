@@ -44,6 +44,18 @@ export interface SeatInfo {
   unread?: number;
   /** A menu of the game about the person, by a button at the picture while selected. */
   menu?: { label: string; open: boolean };
+  /**
+   * What the hand at your own picture does if not ask for the word: in a vote
+   * by hands it votes, and null takes it away.
+   */
+  hand?: HandAction | null;
+}
+
+/** The hand at your own picture. */
+export interface HandAction {
+  up: boolean;
+  label: string;
+  toggle: () => void;
 }
 
 /** What is going on with somebody in words, beginning with the state in the game. */
@@ -63,6 +75,7 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
       : person.online
         ? ''
         : i18n.t('room.circle.offline'),
+    person.hand ? i18n.t('room.circle.hand', { place: person.hand }) : '',
     ...rest,
     contacts.isBusy(person.id)
       ? i18n.t('room.circle.talking')

@@ -34,6 +34,8 @@ export interface Person {
   spectator?: boolean;
   /** Wants to see everything. Only the hosts and the person know. */
   asking?: boolean;
+  /** The place among those who ask for the word, from 1. Missing while the hand is down. */
+  hand?: number;
 }
 
 export interface Space {
@@ -155,7 +157,8 @@ export type TableCommand =
   | { type: 'sit'; target?: string; seat: number }
   | { type: 'stand'; target?: string }
   | { type: 'takeOver'; target: string }
-  | { type: 'askToSee'; on: boolean }
+  | { type: 'askToSee' | 'hand'; on: boolean }
+  | { type: 'lowerHand'; target: string }
   | { type: 'note'; target: string; role: string }
   | { type: 'mark'; target: string; role?: string; text: string; on: boolean }
   | { type: 'letSee'; target: string; on: boolean }

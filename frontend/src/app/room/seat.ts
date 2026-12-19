@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import {
   LucideDynamicIcon,
+  LucideHand,
   LucideHeadphoneOff,
   LucideMail,
   LucideMessagesSquare,
@@ -8,12 +9,13 @@ import {
   LucideWifiOff,
 } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Voice } from '../core/voice';
 import { Avatar } from './avatar';
 import { LeaveTalk } from './leave-talk';
-import type { SeatInfo } from './circle';
+import type { HandAction, SeatInfo } from './circle';
 import { RoleToken } from './role-token';
 import { SeatActions } from './seat-actions';
 import { SeatMarks } from './seat-markers';
@@ -49,6 +51,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
     Avatar,
     LeaveTalk,
     LucideDynamicIcon,
+    LucideHand,
     LucideHeadphoneOff,
     LucideMail,
     LucideMessagesSquare,
@@ -83,13 +86,18 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
         <!-- Across from the badges of the game, and like them. -->
         @if (presence(); as presence) {
           <span
-            class="bg-ink text-night absolute -top-2 -left-2 flex rounded-full p-1 text-sm @lg:top-[4%] @lg:left-[4%] @lg:p-1.5 @lg:text-base"
-            [attr.title]="'room.circle.' + presence | translate"
+            class="absolute -top-2 -left-2 flex items-center gap-0.5 rounded-full p-1 text-sm @lg:top-[4%] @lg:left-[4%] @lg:p-1.5 @lg:text-base"
+            [class]="presence === 'hand' ? 'bg-lamp text-night font-bold' : 'bg-ink text-night'"
+            [attr.title]="'room.circle.' + presence | translate: { place: person.hand }"
             aria-hidden="true"
           >
             @switch (presence) {
               @case ('offline') {
                 <svg lucideWifiOff size="1em" strokeWidth="3"></svg>
+              }
+              @case ('hand') {
+                <svg lucideHand size="1em" strokeWidth="3"></svg>
+                <span class="pr-0.5 text-xs leading-none @lg:text-sm">{{ person.hand }}</span>
               }
               @case ('muted') {
                 <svg lucideMicOff size="1em" strokeWidth="3"></svg>
@@ -156,6 +164,24 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
         <span class="bg-night text-lamp max-w-full truncate rounded px-1">{{ seat.note }}</span>
       }
     </button>
+    <!-- Up on the left of your picture, where others show their hand. -->
+    @if (ownHand(); as hand) {
+      <button
+        type="button"
+        class="absolute top-[calc(var(--picture)*0.15-var(--act)/2)] left-[calc(50%-var(--picture)*0.35-var(--act)/2)] flex aspect-square w-(--act) items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.5)] shadow-lg transition-colors [--act:max(1.5rem,var(--picture)*0.3)]"
+        [class]="
+          hand.up
+            ? 'bg-lamp text-night border-lamp'
+            : 'bg-night text-lamp border-lamp hover:bg-lamp hover:text-night'
+        "
+        [attr.aria-pressed]="hand.up"
+        [attr.aria-label]="hand.label"
+        [title]="hand.label"
+        (click)="hand.toggle()"
+      >
+        <svg lucideHand size="1em"></svg>
+      </button>
+    }
     <!-- While you are in a talk, down on the left of your picture, across from the role token. -->
     @if (seat.own) {
       <app-leave-talk
@@ -163,10 +189,11 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       />
     }
     <!-- In a row with the role token, to its left, on the picture. -->
-    @if (selected() && (seat.reachable || seat.menu)) {
+    @if (selected() && (seat.reachable || seat.menu || lowersHand())) {
       <app-seat-actions
         class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
         [person]="person"
+        [lowersHand]="lowersHand()"
         [reachable]="seat.reachable"
         [unread]="seat.unread"
         [menu]="seat.menu"
@@ -223,6 +250,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
 export class Seat {
   private readonly store = inject(RoomStore);
   private readonly voice = inject(Voice);
+  private readonly i18n = inject(I18n);
 
   readonly view = input.required<SeatView>();
   readonly selected = input(false);
@@ -238,13 +266,40 @@ export class Seat {
    * have muted or are not in the voice chat where you are. At night nobody is
    * to notice who speaks where, so microphones are not shown then.
    */
-  protected readonly presence = computed((): 'offline' | 'muted' | 'noVoice' | undefined => {
+  protected readonly presence = computed(
+    (): 'offline' | 'hand' | 'muted' | 'noVoice' | undefined => {
+      const { person, own } = this.view();
+      if (own || person.free) return undefined;
+      if (!person.online) return 'offline';
+      if (person.hand) return 'hand';
+      if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
+      const mic = this.voice.mics().get(person.id);
+      if (mic === undefined) return 'noVoice';
+      return mic ? undefined : 'muted';
+    },
+  );
+
+  /**
+   * The hand at your own picture, for players: it asks for the word, unless
+   * the game gives it another meaning, such as a vote.
+   */
+  protected readonly ownHand = computed((): HandAction | undefined => {
+    const seat = this.view();
+    if (!seat.own || seat.person.free || this.store.isLeader() || this.store.inGallery()) {
+      return undefined;
+    }
+    if (seat.hand !== undefined) return seat.hand ?? undefined;
+    const up = !!seat.person.hand;
+    return {
+      up,
+      label: this.i18n.t(up ? 'room.circle.lowerHand' : 'room.circle.raiseHand'),
+      toggle: () => this.store.send({ type: 'hand', on: !up }),
+    };
+  });
+
+  /** Hosts, and so game masters, lower a hand once its turn has come. */
+  protected readonly lowersHand = computed(() => {
     const { person, own } = this.view();
-    if (own || person.free) return undefined;
-    if (!person.online) return 'offline';
-    if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
-    const mic = this.voice.mics().get(person.id);
-    if (mic === undefined) return 'noVoice';
-    return mic ? undefined : 'muted';
+    return !own && !!person.hand && !!this.store.state()?.you.host;
   });
 }

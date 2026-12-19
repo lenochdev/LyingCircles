@@ -137,6 +137,8 @@ type Table struct {
 	talks       []*privateTalk
 	// talkSerial numbers the spaces of talks, so that each has its own.
 	talkSerial int
+	// hands are those who ask for the word, in the order they asked, see hands.go.
+	hands []string
 	// calls counts how often the gong has sounded, called who it asks back.
 	calls     int
 	called    map[string]bool
@@ -416,6 +418,10 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.takeOver(actor, c.Target)
 	case "askToSee":
 		return t.askToSee(actor, c.On)
+	case "hand":
+		return t.hand(actor, c.On)
+	case "lowerHand":
+		run = func() error { t.lowerHand(c.Target); return nil }
 	case "note":
 		return t.note(actor, c.Target, c.Role)
 	case "mark":
@@ -806,6 +812,7 @@ func (t *Table) start() error {
 	}
 	t.chats = map[[2]string][]ChatMessage{}
 	t.clearNotes()
+	t.LowerHands()
 	t.stage = Running
 	// Talks the game allows go on; the gong asks those still in them to come.
 	// Where the game has just put everybody stays as it is.
@@ -834,6 +841,7 @@ func (t *Table) reset() error {
 	}
 	t.stage, t.frozen = Lobby, nil
 	t.clearNotes()
+	t.LowerHands()
 	t.clearFree()
 	t.chats = map[[2]string][]ChatMessage{}
 	t.game.Reset()

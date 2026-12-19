@@ -749,6 +749,7 @@ func (t *Table) cleanupTalkAfterMove(p *Person, prevSpace string) {
 
 func (t *Table) cleanupPersonComm(id string) {
 	delete(t.called, id)
+	t.lowerHand(id)
 	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool {
 		return inv.From == id || inv.To == id
 	})

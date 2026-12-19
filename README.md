@@ -107,6 +107,12 @@ is away, everybody hears anyway. At night there is no fog: whoever is not speaki
 is to notice who is woken. A symbol at the picture shows who is not connected, also at night, and by day
 who has muted or is not in the voice chat where you are.
 
+Players raise their hand by the button at their own picture to ask for the word, in every game and at
+any time. Everybody sees the raised hands with their place in line; the game master, or the host in
+games without one, selects the person and lowers the hand once they have had the word. In a nomination
+the same button votes; hands that asked for the word go down when it begins, so that nobody takes them
+for votes.
+
 While you are in a private talk, the picture behind the circle turns gray and darker as well, so that
 you see at once that the table goes on without you. A line of light runs between the pictures of those
 in a talk, around what the game writes in the middle; in your own talk it shines in the color of the

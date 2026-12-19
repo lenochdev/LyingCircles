@@ -12,7 +12,7 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { CharacterMenu } from '../../room/character-menu';
-import { Circle, SeatInfo } from '../../room/circle';
+import { Circle, HandAction, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
@@ -188,6 +188,17 @@ export class LedGame {
     const ended = this.store.state()?.stage === 'ended';
     const reveal = !!this.led.state()?.rules.reveal;
     const running = this.led.running();
+    // In a nomination, the hand at your own picture votes, if you may.
+    const me = this.store.state()?.you.id;
+    const voteHand = (): HandAction | null => {
+      if (!this.led.state()?.mayVote) return null;
+      const up = !!me && hands.has(me);
+      return {
+        up,
+        label: this.i18n.t(up ? 'games.led.ledGame.lowerVote' : 'games.led.ledGame.raiseVote'),
+        toggle: () => this.led.send({ type: 'raiseHand', on: !up }),
+      };
+    };
     return (person: Person): SeatInfo => {
       const player = this.led.player(person.id);
       const role = this.led.role(player?.role);
@@ -215,6 +226,7 @@ export class LedGame {
         ...seat(person),
         note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
+        hand: vote && person.id === me ? voteHand() : undefined,
         menu:
           this.store.isLeader() && player && (running || !!player.given)
             ? {

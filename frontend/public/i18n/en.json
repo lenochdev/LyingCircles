@@ -182,6 +182,9 @@
     "circle": {
       "circle": "Circle",
       "offline": "not connected",
+      "hand": "asks to speak ({place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}})",
+      "raiseHand": "Raise your hand to ask to speak",
+      "lowerHand": "Lower your hand",
       "muted": "muted",
       "noVoice": "not in the voice chat",
       "talking": "in a private talk",
@@ -399,7 +402,8 @@
       "put": "Put a reminder token by {name}"
     },
     "seatActions": {
-      "write": "Write to {name}"
+      "write": "Write to {name}",
+      "lowerHand": "Lower {name}'s hand"
     },
     "callBack": {
       "text": "The gong calls everybody back to the main place.",
@@ -699,6 +703,8 @@
       },
       "ledGame": {
         "handUp": "hand raised",
+        "raiseVote": "Raise your hand to vote",
+        "lowerVote": "Lower your hand and take the vote back",
         "nextCounted": "is counted next",
         "counted": "already counted",
         "voted": "has voted",
@@ -706,7 +712,7 @@
         "exiled": "in exile",
         "travelling": "travelling",
         "menu": "Options for {name}",
-        "night": "At night you stay on your own until the game master visits you.",
+        "night": "At night everybody stays on the main place until the game master fetches somebody.",
         "vote": "During the vote everybody stays together.",
         "locked": "The game master is keeping everybody together right now."
       },
@@ -936,7 +942,7 @@
         "script": "Script: {name}",
         "several": "(more than one possible)",
         "jinxes": "When two roles meet",
-        "night": "At night everybody is on their own. The game master wakes whoever may do something.",
+        "night": "At night everybody stays together and mutes when not speaking. The game master fetches whoever may do something into a private talk.",
         "ballot": "During the day everybody votes at the same time. Whoever gets the most votes has to leave. If there is a tie, nobody does.",
         "nominations": "During the day you nominate one after another, by telling the game master, and raise your hands. It falls on whoever gets the most hands, but at least from half of those who are still in the game.",
         "talks": "During the day you can withdraw into side rooms and lock the door.",
