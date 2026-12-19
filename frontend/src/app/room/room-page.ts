@@ -69,6 +69,7 @@ export class RoomPage implements OnInit {
   protected forget(): void {
     this.sessions.forget(this.room());
     this.token.set(null);
+    this.blocked.set(null);
     void this.check();
   }
 

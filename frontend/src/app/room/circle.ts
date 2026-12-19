@@ -192,7 +192,8 @@ function point({ x, y }: Point): string {
         <ul #list [attr.aria-label]="'room.circle.circle' | translate">
           @for (seat of seats(); track seat.view?.person?.id ?? $index) {
             <li
-              class="group/seat absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] z-10 w-(--seat) -translate-1/2 transition-all duration-700"
+              class="group/seat absolute top-[calc(50%+var(--y)*var(--radius))] left-[calc(50%+var(--x)*var(--radius))] z-10 w-(--seat) -translate-1/2 transition-all duration-700 focus-within:z-20 hover:z-20"
+              [class.z-20]="selected() === seat.view?.person?.id"
               [class.scale-85]="seat.view?.person?.away"
               [style.--x]="seat.x"
               [style.--y]="seat.y"

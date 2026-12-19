@@ -131,6 +131,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       <app-seat-actions
         class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
         [person]="person"
+        [reachable]="seat.reachable"
         [unread]="seat.unread"
         [menu]="seat.menu"
         (menuToggled)="menuToggled.emit()"

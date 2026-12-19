@@ -72,7 +72,7 @@ export interface TokenTarget {
             @for (field of target.token.fields; track field.label) {
               <label class="block text-sm">
                 <span class="mb-1 block">{{ field.label }}</span>
-                <select class="field" (change)="field.set(value($event))">
+                <select class="field" [value]="field.chosen ?? ''" (change)="field.set(value($event))">
                   @if (field.none !== undefined) {
                     <option value="" [selected]="!field.chosen">{{ field.none }}</option>
                   }

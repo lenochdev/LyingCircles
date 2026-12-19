@@ -31,8 +31,9 @@ import { characterPicture } from './characters';
         autoplay
         playsinline
         muted
-        class="size-full object-cover"
+        class="size-full object-cover transition-[filter] duration-500"
         [class.-scale-x-100]="isMe()"
+        [class.grayscale]="!lit()"
       ></video>
     } @else if (picture(); as picture) {
       <img
@@ -91,7 +92,8 @@ export class Avatar {
   });
   protected readonly initials = computed(() =>
     this.person()
-      .name.split(' ')
+      .name.split(/\s+/)
+      .filter(Boolean)
       .slice(0, 2)
       .map((word) => [...word][0].toUpperCase())
       .join(''),

@@ -84,6 +84,7 @@ export class Spaces {
   });
 
   protected enter(space: string): void {
+    if (this.store.state()?.you.space === space) return;
     this.store.send({ type: 'move', space });
   }
 

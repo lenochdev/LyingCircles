@@ -90,9 +90,13 @@ export class Contacts {
         const from = inside.at(0) ?? '';
         return { from, with: t.peers.filter((id) => id !== from && id !== this.you()) };
       });
+    const seen = new Set<string>();
     return [...invited, ...ahead].flatMap(({ from, with: others }) => {
+      if (seen.has(from)) return [];
       const person = this.store.person(from);
-      return person ? [{ person, others: others.map((id) => this.store.name(id)) }] : [];
+      if (!person) return [];
+      seen.add(from);
+      return [{ person, others: others.map((id) => this.store.name(id)) }];
     });
   });
   /** Whom you have asked into a talk and who has not come yet. */
@@ -102,7 +106,7 @@ export class Contacts {
     const awaited = this.company()
       .filter((person) => person.space !== state?.you.space)
       .map((person) => person.id);
-    return [...asked, ...awaited].flatMap((id) => this.store.person(id) ?? []);
+    return [...new Set([...asked, ...awaited])].flatMap((id) => this.store.person(id) ?? []);
   });
   /** Everybody who is known to be in a talk right now. */
   private readonly busy = computed(() => {
@@ -158,6 +162,7 @@ export class Contacts {
   /** Why you cannot write to another player right now, in the language of the page. */
   chatProblem(person: Person): string | null {
     const t = (key: string, args?: Record<string, string>) => this.i18n.t(key, args);
+    if (person.id === this.you()) return t('room.contact.contacts.off');
     if (person.free) return t('room.contact.contacts.free');
     const gallery = new Set(this.store.gallery().map((p) => p.id));
     if (gallery.has(this.you()) || gallery.has(person.id)) {

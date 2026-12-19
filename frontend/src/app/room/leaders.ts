@@ -16,7 +16,12 @@ import { Seat, SeatView } from './seat';
       <div class="w-fit text-center text-sm leading-tight">
         <ul class="flex gap-2" [attr.aria-label]="'room.leaders.leaders' | translate">
           @for (seat of seats(); track seat.person.id) {
-            <li class="group/seat relative" [style.width]="width()" [style.--picture]="width()">
+            <li
+              class="group/seat relative focus-within:z-20 hover:z-20"
+              [class.z-20]="selected() === seat.person.id"
+              [style.width]="width()"
+              [style.--picture]="width()"
+            >
               <app-seat
                 [view]="seat"
                 [selected]="selected() === seat.person.id"

@@ -34,12 +34,14 @@ import { RoomStore } from '../core/room-store';
         </details>
       }
       @case ('ended') {
+        <p class="text-muted mb-2 text-sm text-pretty empty:hidden">{{ problem() }}</p>
         <div class="flex flex-col gap-2">
           <button
             type="button"
             class="btn btn-primary"
             popovertarget="settings"
             popovertargetaction="hide"
+            [disabled]="!!problem()"
             (click)="again()"
           >
             {{ 'room.hostPanel.again' | translate }}
@@ -61,7 +63,7 @@ export class HostPanel {
   /** Why the game cannot start yet. */
   protected readonly problem = computed(() => {
     const kind = this.store.kind();
-    const players = this.store.players().length;
+    const players = this.store.players().filter((p) => !p.free).length;
     if (!kind) return '';
     if (players < kind.min) return this.i18n.t('room.hostPanel.tooFew', { players, min: kind.min });
     if (players > kind.max)

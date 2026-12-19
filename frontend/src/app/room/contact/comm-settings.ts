@@ -208,11 +208,13 @@ export class CommSettings {
     if (!old) return;
     const comm = { ...old, ...part };
     // What has just been turned on should work.
-    if (part.playerChat && comm.playerChatWhen === 'never') comm.playerChatWhen = 'always';
-    if (part.privateTalk && comm.privateTalkWhen === 'never') {
+    if (part.playerChat && part.playerChat !== 'none' && comm.playerChatWhen === 'never') {
+      comm.playerChatWhen = 'always';
+    }
+    if (part.privateTalk && part.privateTalk !== 'off' && comm.privateTalkWhen === 'never') {
       comm.privateTalkWhen = this.led() ? 'free' : 'always';
     }
-    this.comm.set(comm);
+    if (this.store.status() === 'open') this.comm.set(comm);
     this.store.send({ type: 'setComm', comm });
   }
 

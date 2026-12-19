@@ -93,14 +93,19 @@ export class SeatActions {
   private readonly i18n = inject(I18n);
 
   readonly person = input.required<Person>();
+  /** Whether the person can be written to or invited to a talk. */
+  readonly reachable = input(true);
   /** New messages from the person. */
   readonly unread = input(0);
   /** The menu of the game about the person, if it has one. */
   readonly menu = input<{ label: string; open: boolean }>();
   readonly menuToggled = output<void>();
 
-  protected readonly writable = computed(() => !!this.contacts.dock()?.reaches(this.person()));
+  protected readonly writable = computed(
+    () => this.reachable() && !!this.contacts.dock()?.reaches(this.person()),
+  );
   protected readonly talk = computed((): TalkAction | null => {
+    if (!this.reachable()) return null;
     const person = this.person();
     const t = (key: string) => this.i18n.t(`room.contact.talkButton.${key}`, { name: person.name });
     const send = (type: 'inviteTalk' | 'acceptTalk' | 'declineTalk') => () =>

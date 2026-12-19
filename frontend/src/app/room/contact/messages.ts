@@ -101,10 +101,21 @@ export class Messages {
       untracked(() => this.text.setValue(this.drafts.get(id) ?? ''));
       onCleanup(() => this.drafts.set(id, this.text.value));
     });
+    let lastConversation: string | undefined;
+    let wasOnScreen = false;
     effect(() => {
+      const id = this.conversation();
+      const visible = this.onScreen();
       this.lines();
       const element = this.log().nativeElement;
-      queueMicrotask(() => (element.scrollTop = element.scrollHeight));
+      const switched = id !== lastConversation || (visible && !wasOnScreen);
+      lastConversation = id;
+      wasOnScreen = visible;
+      if (!visible) return;
+      const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+      if (switched || nearBottom) {
+        queueMicrotask(() => (element.scrollTop = element.scrollHeight));
+      }
     });
     effect(() => {
       if (this.lines().length && this.onScreen()) untracked(() => this.read.emit());

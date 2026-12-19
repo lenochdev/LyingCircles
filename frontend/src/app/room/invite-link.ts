@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 
@@ -25,12 +25,18 @@ import { RoomStore } from '../core/room-store';
 export class InviteLink {
   protected readonly store = inject(RoomStore);
   protected readonly copied = signal(false);
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
 
   protected async copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.store.link());
       this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.copied.set(false), 2000);
     } catch {
       this.store.showError({ key: 'room.inviteLink.failed' });
     }

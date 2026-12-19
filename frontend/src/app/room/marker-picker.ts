@@ -148,9 +148,19 @@ export class MarkerPicker {
 
   constructor() {
     afterRenderEffect(() => {
+      const target = this.target();
       const dialog = this.dialog().nativeElement;
-      if (this.target() && !dialog.open) dialog.showModal();
-      else if (!this.target() && dialog.open) dialog.close();
+      if (target && !dialog.open) {
+        this.text.reset();
+        this.shared.reset();
+        dialog.showModal();
+      } else if (!target && dialog.open) {
+        dialog.close();
+      }
+      if (!target) {
+        this.text.reset();
+        this.shared.reset();
+      }
     });
   }
 

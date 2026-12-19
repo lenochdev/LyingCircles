@@ -219,7 +219,11 @@ export class ContactPanel implements ChatDock {
     const state = this.store.state();
     if (!state || id === state.you.id) return false;
     if (this.inGallery()) {
-      return !!this.store.person(id)?.host || this.contacts.conversation(id) !== undefined;
+      return (
+        this.store.isHost() ||
+        !!this.store.person(id)?.host ||
+        this.contacts.conversation(id) !== undefined
+      );
     }
     return (
       this.scope() === 'anyone' ||

@@ -60,8 +60,10 @@ import { VoicePrompt } from './voice-prompt';
       class="pointer-events-none fixed inset-x-0 bottom-20 z-20 flex flex-col items-center gap-2 px-4 xl:bottom-4"
     >
       <app-voice-prompt />
-      <app-call-back />
-      <app-invitations />
+      @if (store.status() === 'open') {
+        <app-call-back />
+        <app-invitations />
+      }
       <div role="status">
         @if (notice(); as notice) {
           <p class="bg-ink text-night rounded-lg px-4 py-2 font-medium shadow-lg">{{ notice }}</p>
@@ -118,7 +120,9 @@ export class Table implements OnInit {
   private async load(engine: string): Promise<void> {
     if (this.loaded()?.engine === engine) return;
     try {
-      const view = await ENGINES[engine]();
+      const loader = ENGINES[engine];
+      if (!loader) throw new Error(`Unknown engine: ${engine}`);
+      const view = await loader();
       if (this.store.kind()?.engine === engine) this.loaded.set({ engine, view });
     } catch {
       this.store.showError({ key: 'room.table.broken' });
