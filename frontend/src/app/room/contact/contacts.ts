@@ -142,6 +142,19 @@ export class Contacts {
     return this.busy().has(id);
   }
 
+  /**
+   * Leaves the talk you are in. Game masters who have come along go back to
+   * the first room.
+   */
+  leaveRoom(): void {
+    const first = this.store.state()?.spaces[0]?.id;
+    if (this.talk()) {
+      this.store.send({ type: 'leaveTalk' });
+    } else if (this.room() && first) {
+      this.store.send({ type: 'move', space: first });
+    }
+  }
+
   /** Whether you may ask somebody to talk alone, or into the talk you are in. */
   mayTalkWith(person: Person): boolean {
     const state = this.store.state();

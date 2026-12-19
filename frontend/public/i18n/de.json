@@ -368,6 +368,18 @@
       "decline": "Ablehnen",
       "declineOne": "{name} nicht alles sehen lassen"
     },
+    "keys": {
+      "with": "{action} ({key})",
+      "key": "Taste: {key}",
+      "space": "Leertaste",
+      "backspace": "Rücktaste",
+      "choose": "Klicke auf die Person, mit der du allein sprechen willst. Esc bricht ab.",
+      "cannotTalk": "Mit {name} ist gerade kein Privatgespräch möglich.",
+      "micOn": "Mikrofon an",
+      "micOff": "Mikrofon aus",
+      "cameraOn": "Kamera an",
+      "cameraOff": "Kamera aus"
+    },
     "voicePrompt": {
       "title": "Sprachchat",
       "speak": "Tritt dem Sprachchat bei, um mit allen hier zu sprechen.",

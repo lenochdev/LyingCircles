@@ -23,6 +23,7 @@ import { Backdrop } from '../home/backdrop';
 import { CallBack } from './call-back';
 import { Contacts } from './contact/contacts';
 import { Invitations } from './contact/invitations';
+import { Keyboard, Shortcuts } from './keyboard';
 import { OpenMenu } from './menu';
 import { VoicePrompt } from './voice-prompt';
 
@@ -33,12 +34,13 @@ import { VoicePrompt } from './voice-prompt';
     Backdrop,
     CallBack,
     Invitations,
+    Keyboard,
     NgComponentOutlet,
     RouterLink,
     TranslatePipe,
     VoicePrompt,
   ],
-  providers: [Contacts, OpenMenu, RoomStore, Voice],
+  providers: [Contacts, OpenMenu, RoomStore, Shortcuts, Voice],
   template: `
     <!-- The same picture as behind the circle, see board.ts, until a game shows it there. -->
     @if (store.status() === 'removed') {
@@ -63,6 +65,7 @@ import { VoicePrompt } from './voice-prompt';
       @if (store.status() === 'open') {
         <app-call-back />
         <app-invitations />
+        <app-keyboard />
       }
       <div role="status">
         @if (notice(); as notice) {

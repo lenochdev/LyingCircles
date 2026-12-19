@@ -140,6 +140,11 @@ Once you have joined the voice chat, you cannot leave it: the game lives on it. 
 breaks, it is tried again and again until it works. After the page is loaded anew, the first click or
 key anywhere connects you again, because browsers play sound only after one.
 
+Keys, while you are not writing: Space raises or lowers your hand, and in a nomination your vote. Enter
+and then a click on somebody asks them to talk alone, or accepts if they have asked you; Esc cancels.
+Backspace leaves the talk you are in. The full stop turns the microphone on and off, the comma the
+camera. Whoever moves through the page with Tab still presses buttons with Space and Enter.
+
 ## Development
 
 Requirements: Go 1.27, Node 24, Docker (for voice only).

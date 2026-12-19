@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideLogOut } from '@lucide/angular';
 import { I18n } from '../core/i18n';
-import { RoomStore } from '../core/room-store';
+import { TranslatePipe } from '@ngx-translate/core';
 import { Contacts } from './contact/contacts';
 
 /**
@@ -10,15 +10,18 @@ import { Contacts } from './contact/contacts';
  */
 @Component({
   selector: 'app-leave-talk',
-  imports: [LucideLogOut],
+  imports: [LucideLogOut, TranslatePipe],
   template: `
     @if (contacts.room()) {
       <button
         type="button"
         class="bg-night text-lamp border-lamp hover:bg-lamp hover:text-night flex aspect-square w-(--act) items-center justify-center rounded-full border-2 shadow-lg transition-colors"
         [attr.aria-label]="label()"
-        [title]="label()"
-        (click)="leave()"
+        aria-keyshortcuts="Backspace"
+        [title]="
+          'room.keys.with' | translate: { action: label(), key: 'room.keys.backspace' | translate }
+        "
+        (click)="contacts.leaveRoom()"
       >
         <svg lucideLogOut size="1em"></svg>
       </button>
@@ -31,7 +34,6 @@ import { Contacts } from './contact/contacts';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveTalk {
-  private readonly store = inject(RoomStore);
   protected readonly contacts = inject(Contacts);
   private readonly i18n = inject(I18n);
 
@@ -42,13 +44,4 @@ export class LeaveTalk {
       ? this.i18n.t('room.contact.talkButton.end', { name: other.name })
       : this.i18n.t('room.contact.talkButton.leave');
   });
-
-  protected leave(): void {
-    const first = this.store.state()?.spaces[0]?.id;
-    if (this.contacts.talk()) {
-      this.store.send({ type: 'leaveTalk' });
-    } else if (first) {
-      this.store.send({ type: 'move', space: first });
-    }
-  }
 }

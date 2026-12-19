@@ -368,6 +368,18 @@
       "decline": "Decline",
       "declineOne": "Do not let {name} see everything"
     },
+    "keys": {
+      "with": "{action} ({key})",
+      "key": "Key: {key}",
+      "space": "Space",
+      "backspace": "Backspace",
+      "choose": "Click the person you want to talk with alone. Esc cancels.",
+      "cannotTalk": "A private talk with {name} is not possible right now.",
+      "micOn": "Microphone on",
+      "micOff": "Microphone off",
+      "cameraOn": "Camera on",
+      "cameraOff": "Camera off"
+    },
     "voicePrompt": {
       "title": "Voice chat",
       "speak": "Join the voice chat to talk with everybody here.",

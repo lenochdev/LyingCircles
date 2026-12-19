@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import {
   LucideDynamicIcon,
   LucideHand,
@@ -16,6 +25,7 @@ import { Voice } from '../core/voice';
 import { Avatar } from './avatar';
 import { LeaveTalk } from './leave-talk';
 import type { HandAction, SeatInfo } from './circle';
+import { Shortcuts } from './keyboard';
 import { RoleToken } from './role-token';
 import { SeatActions } from './seat-actions';
 import { SeatMarks } from './seat-markers';
@@ -69,8 +79,9 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       type="button"
       class="flex w-full flex-col items-center rounded-xl text-xs leading-tight @lg:text-sm"
       [class.group]="seat.takeable"
+      [class.cursor-copy]="shortcuts.inviting() && !seat.own"
       [attr.aria-pressed]="seat.takeable ? null : selected()"
-      (click)="pressed.emit()"
+      (click)="press()"
     >
       <!-- The circle draws who talks with whom from here. -->
       <span class="relative w-(--picture)" [attr.data-picture]="person.id">
@@ -191,7 +202,10 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
         "
         [attr.aria-pressed]="hand.up"
         [attr.aria-label]="hand.label"
-        [title]="hand.label"
+        aria-keyshortcuts="Space"
+        [title]="
+          'room.keys.with' | translate: { action: hand.label, key: 'room.keys.space' | translate }
+        "
         (click)="hand.toggle()"
       >
         <svg lucideHand size="1em"></svg>
@@ -265,6 +279,7 @@ export class Seat {
   private readonly store = inject(RoomStore);
   private readonly voice = inject(Voice);
   private readonly i18n = inject(I18n);
+  protected readonly shortcuts = inject(Shortcuts);
 
   readonly view = input.required<SeatView>();
   readonly selected = input(false);
@@ -321,4 +336,28 @@ export class Seat {
       toggle: () => this.store.send({ type: 'hand', on: !up }),
     };
   });
+
+  constructor() {
+    // Space does what the hand at your own picture does, see Shortcuts.
+    let registered = false;
+    effect(() => {
+      const own = this.view().own;
+      if (own || registered) this.shortcuts.hand.set(own ? this.ownHand() : undefined);
+      registered = own;
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (registered) this.shortcuts.hand.set(undefined);
+    });
+  }
+
+  /** After Enter, a click on somebody asks them to talk alone, see Shortcuts. */
+  protected press(): void {
+    const { person, own, takeable } = this.view();
+    if (this.shortcuts.inviting() && !takeable) {
+      if (own) this.shortcuts.inviting.set(false);
+      else this.shortcuts.talkTo(person);
+      return;
+    }
+    this.pressed.emit();
+  }
 }
