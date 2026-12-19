@@ -199,6 +199,7 @@
       "you": "you",
       "free": "free",
       "sit": ", take seat {seat}",
+      "seatName": "Seat {seat}",
       "freeSeat": "free seat",
       "takeOver": ", take over this seat",
       "markers": "reminder tokens: {list}"
@@ -336,9 +337,12 @@
         "taken": "{taken} of {all, plural, one {# seat} other {# seats}} taken",
         "count": "Number of seats",
         "free": "Whoever joins waits in the gallery first and can take a free seat or move. Seats that are empty at the start are only gone during the game.",
+        "freeLed": "Whoever joins waits in the gallery first and can sit down on a free seat or move to one. Free seats stay in the circle when the game starts and can get roles. Take out the ones you do not need before the start.",
+        "running": "New seats are added for travellers. From the gallery, people take over a free seat by clicking it in the circle. A seat goes again when its traveller leaves the game.",
         "up": "Move {name} up",
         "down": "Move {name} down",
         "removeOne": "Remove {name}",
+        "removeSeat": "Take {name} out of the circle",
         "remove": "Remove",
         "empty": "free"
       }
@@ -1243,6 +1247,7 @@
       "privateTalk": "Private talk",
       "running": "The game is already running.",
       "seatTaken": "This seat is already taken.",
+      "seatsStay": "During the game seats are only added. Whoever leaves takes their seat along, as travellers do.",
       "spectatorSits": "You see everything, so you cannot sit down while the game is running.",
       "talkPrivate": "This talk is private.",
       "talksNotNow": "Private talks are not possible right now.",

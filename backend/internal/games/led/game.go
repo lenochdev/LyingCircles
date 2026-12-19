@@ -131,8 +131,12 @@ type fate struct {
 	given      string
 }
 
-// The chat with the leaders fades like the other chats.
-var _ table.Messenger = (*Game)(nil)
+// The chat with the leaders fades like the other chats, and empty seats can
+// have roles.
+var (
+	_ table.Messenger  = (*Game)(nil)
+	_ table.SeatKeeper = (*Game)(nil)
+)
 
 type Game struct {
 	table.Base
@@ -281,6 +285,17 @@ func (g *Game) running() bool { return g.phase != None }
 // CanJoin allows players to join a running game as travellers when enabled.
 func (g *Game) CanJoin() bool {
 	return g.rules.Travellers && g.running() && !g.voting() && len(g.players()) < maxPlayers
+}
+
+// SeatPassed hands the role of a seat in the lobby to the next person on it, see
+// table.SeatKeeper.
+func (g *Game) SeatPassed(from, to *table.Person) {
+	p := g.state[from.ID]
+	delete(g.state, from.ID)
+	if p != nil {
+		p.Person = to
+		g.state[to.ID] = p
+	}
 }
 
 // Joined initializes a player who joined a running game as a traveller.

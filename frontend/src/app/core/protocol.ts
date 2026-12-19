@@ -28,8 +28,14 @@ export interface Person {
   away?: boolean;
   /** See room/characters.ts. */
   character?: string;
-  /** A seat that somebody left during the game, for somebody from the gallery to take over. */
+  /**
+   * A seat without a person, for somebody to take over: one that somebody left
+   * during the game, or in games with a game master an empty seat, which can
+   * have a role.
+   */
   free?: boolean;
+  /** Set by RoomStore: a free seat nobody has sat on. It is named by its number. */
+  empty?: boolean;
   /** Watches from the gallery and sees everything. */
   spectator?: boolean;
   /** Wants to see everything. Only the hosts and the person know. */
@@ -154,7 +160,7 @@ export type TableCommand =
   | { type: 'move'; space: string }
   | { type: 'lock'; space: string; on: boolean }
   | { type: 'pick'; game: string }
-  | { type: 'kick' | 'promote' | 'demote' | 'skip'; target: string }
+  | { type: 'kick' | 'promote' | 'demote' | 'skip' | 'removeSeat'; target: string }
   | { type: 'swapSeats'; target: string; other: string }
   | { type: 'sit'; target?: string; seat: number }
   | { type: 'stand'; target?: string }

@@ -160,7 +160,11 @@ func New(kinds []*Kind, hostID, hostName string, online func(id string) bool) (*
 	p.Character = t.freeCharacter()
 	t.people = []*Person{p}
 	t.seats[0] = p
-	return t, t.pick(kinds[0].ID)
+	if err := t.pick(kinds[0].ID); err != nil {
+		return t, err
+	}
+	t.settleSeats()
+	return t, nil
 }
 
 // freeCharacter picks a character nobody in the room has, or any once all are taken.
@@ -262,7 +266,10 @@ func (t *Table) RemovePlayer(id string) error {
 		return ErrPerson
 	}
 	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
-	if i := slices.Index(t.seats, p); i >= 0 {
+	if i := slices.Index(t.seats, p); i >= 0 && t.keepsEmptySeats() {
+		// Their seat goes with them, as a traveller's does.
+		t.seats = slices.Delete(t.seats, i, i+1)
+	} else if i >= 0 {
 		t.seats[i] = nil
 	}
 	if t.frozen != nil {
@@ -350,6 +357,12 @@ func find(people []*Person, id string) *Person {
 // Apply runs a command on behalf of a person. What the table does not know is
 // up to the game.
 func (t *Table) Apply(actorID string, raw json.RawMessage) error {
+	err := t.apply(actorID, raw)
+	t.settleSeats()
+	return err
+}
+
+func (t *Table) apply(actorID string, raw json.RawMessage) error {
 	actor := t.Person(actorID)
 	if actor == nil || actor.Free {
 		return ErrPerson
@@ -436,6 +449,8 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		run = func() error { return t.pick(c.Game) }
 	case "kick":
 		run = func() error { return t.kick(c.Target) }
+	case "removeSeat":
+		run = func() error { return t.removeSeat(c.Target) }
 	case "promote":
 		run = func() error { return t.promote(c.Target) }
 	case "demote":
@@ -498,7 +513,11 @@ func (t *Table) kick(target string) error {
 		return ErrPerson
 	}
 	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
-	if i := slices.Index(t.seats, p); i >= 0 {
+	if i := slices.Index(t.seats, p); i >= 0 && t.keepsEmptySeats() {
+		// The seat stays with its role, under a new id: the old one is theirs.
+		t.seats[i] = t.newEmptySeat()
+		t.passSeat(p, t.seats[i])
+	} else if i >= 0 {
 		t.seats[i] = nil
 	}
 	t.cleanupPersonComm(p.ID)
@@ -560,13 +579,19 @@ func (t *Table) hosts() int {
 	return n
 }
 
-// setSeats changes how many people can sit in the circle.
+// setSeats changes how many people can sit in the circle: in the lobby, and
+// during games whose empty seats belong to them, see keepsEmptySeats. Only
+// empty and free seats go.
 func (t *Table) setSeats(n int) error {
-	if t.stage != Lobby {
+	if t.stage != Lobby && (t.stage != Running || !t.keepsEmptySeats()) {
 		return ErrPhase
 	}
-	if n < len(t.Players()) {
+	if n < t.occupied() {
 		return text.Err("server.table.tooFewSeats")
+	}
+	if t.stage == Running && n < len(t.around(t.seats)) {
+		// What is left of a seat in the game goes with it, as a traveller does.
+		return text.Err("server.table.seatsStay")
 	}
 	reserved := 0
 	if t.kind.Led {
@@ -582,12 +607,27 @@ func (t *Table) setSeats(n int) error {
 // resize gets as close as it can to n seats in the circle. New ones come last,
 // and nobody has to stand up.
 func (t *Table) resize(n int) {
+	keep := t.keepsEmptySeats()
 	for len(t.around(t.seats)) < n && len(t.seats) < MaxPeople {
-		t.seats = append(t.seats, nil)
+		var p *Person
+		if keep {
+			p = t.newEmptySeat()
+			if t.frozen != nil {
+				t.frozen.seats = append(t.frozen.seats, p)
+			}
+		}
+		t.seats = append(t.seats, p)
+		if p != nil && t.stage == Running {
+			// A seat added during the game is one for a traveller.
+			t.game.Joined(p)
+		}
 	}
 	for i := len(t.seats) - 1; i >= 0 && len(t.around(t.seats)) > n; i-- {
-		if t.seats[i] == nil {
+		if p := t.seats[i]; p == nil || keep && p.Free {
 			t.seats = slices.Delete(t.seats, i, i+1)
+			if p != nil {
+				t.dropPerson(p)
+			}
 		}
 	}
 }
@@ -653,8 +693,9 @@ func (t *Table) sitInLobby(p *Person, seat int) error {
 		if o != nil && t.Leads(o) {
 			continue
 		}
-		if seat < 0 && o == nil || seat == 0 {
-			if o != nil {
+		free := o == nil || o.Free
+		if seat < 0 && free || seat == 0 {
+			if !free {
 				return text.Err("server.table.seatTaken")
 			}
 			empty = i
@@ -667,6 +708,9 @@ func (t *Table) sitInLobby(p *Person, seat int) error {
 			return ErrFull
 		}
 		return errNoSeat
+	}
+	if o := t.seats[empty]; o != nil {
+		return t.takeOverInLobby(p, o)
 	}
 	if i := slices.Index(t.seats, p); i >= 0 {
 		t.seats[i] = nil
@@ -689,13 +733,14 @@ func (t *Table) stand(p *Person) error {
 	if i < 0 || p.Free {
 		return ErrPerson
 	}
-	switch t.stage {
-	case Lobby:
+	lobby := t.stage == Lobby
+	switch {
+	case lobby && !t.keepsEmptySeats():
 		t.seats[i] = nil
 		t.cleanupPersonComm(p.ID)
 		t.Put(p, t.spaces[0].ID)
 		return nil
-	case Running:
+	case lobby, t.stage == Running:
 	default:
 		return ErrPhase
 	}
@@ -703,6 +748,10 @@ func (t *Table) stand(p *Person) error {
 	t.cleanupPersonComm(p.ID)
 	t.rekey(p.ID, watcher.ID)
 	p.Free, p.Host = true, false
+	if lobby {
+		// In the lobby the seat is simply empty again, with whatever role it got.
+		p.Name, p.Character = "", ""
+	}
 	t.people = append(t.people, watcher)
 	t.handovers = append(t.handovers, Handover{From: p.ID, To: watcher.ID})
 	t.unlockEmpty()
@@ -725,6 +774,12 @@ func (t *Table) send(target string) error {
 // with everything that belongs to it.
 func (t *Table) takeOver(p *Person, target string) error {
 	seat := t.Person(target)
+	if seat == nil || !seat.Free || !slices.Contains(t.seats, seat) {
+		return text.Err("server.table.seatTaken")
+	}
+	if t.stage == Lobby && t.keepsEmptySeats() {
+		return t.takeOverInLobby(p, seat)
+	}
 	if t.stage != Running {
 		return ErrPhase
 	}
@@ -734,14 +789,27 @@ func (t *Table) takeOver(p *Person, target string) error {
 	if p.Spectator {
 		return ErrSpectator
 	}
-	if seat == nil || !seat.Free {
-		return text.Err("server.table.seatTaken")
+	t.takeSeat(p, seat)
+	return nil
+}
+
+// takeOverInLobby sits somebody down on a free seat in the lobby. Players
+// change places with it; whoever comes from the gallery takes it over with
+// what the game keeps for it, see SeatKeeper.
+func (t *Table) takeOverInLobby(p, seat *Person) error {
+	if t.Leads(p) {
+		return text.Err("server.table.leadersStand")
 	}
-	t.cleanupPersonComm(p.ID)
-	t.rekey(p.ID, seat.ID)
-	seat.Name, seat.Host, seat.Character, seat.Free = p.Name, p.Host, p.Character, false
-	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
-	t.handovers = append(t.handovers, Handover{From: p.ID, To: seat.ID})
+	j := slices.Index(t.seats, seat)
+	if i := slices.Index(t.seats, p); i >= 0 {
+		t.seats[i], t.seats[j] = seat, p
+		return nil
+	}
+	// There is nothing to see in the lobby, so nobody has to forget anything.
+	p.Spectator, p.Asking = false, false
+	t.seats[j] = p
+	t.passSeat(seat, p)
+	t.dropPerson(seat)
 	return nil
 }
 
@@ -772,11 +840,9 @@ func (t *Table) letSee(actor *Person, target string, on bool) error {
 func (t *Table) clearFree() {
 	for i, p := range t.seats {
 		if p != nil && p.Free {
+			// Where the game keeps empty seats, settleSeats sets a new one.
 			t.seats[i] = nil
-			t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
-			t.cleanupPersonComm(p.ID)
-			t.deleteChatsOf(p.ID)
-			t.deleteNotesOf(p.ID)
+			t.dropPerson(p)
 		}
 	}
 }

@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideArmchair, LucideArrowDown, LucideArrowUp } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MAX_PEOPLE } from '../../core/protocol';
+import { MAX_PEOPLE, Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Menu } from '../menu';
 import { SameView } from '../same-view';
 
-/** The menu for how many people can sit in the circle, and in which order they do. */
+/**
+ * The menu for how many people can sit in the circle, and in which order they do.
+ * In games with a game master it is there during the game too, to add seats.
+ */
 @Component({
   selector: 'app-seats',
   imports: [LucideArrowDown, LucideArrowUp, Menu, SameView, TranslatePipe],
@@ -24,12 +27,18 @@ import { SameView } from '../same-view';
             }
           </select>
         </label>
-        @if (taken() < seats().length) {
+        @if (running()) {
           <p class="text-muted mt-2 text-sm text-pretty">
-            {{ 'room.lobby.seats.free' | translate }}
+            {{ 'room.lobby.seats.running' | translate }}
+          </p>
+        } @else if (taken() < seats().length) {
+          <p class="text-muted mt-2 text-sm text-pretty">
+            {{ (led() ? 'room.lobby.seats.freeLed' : 'room.lobby.seats.free') | translate }}
           </p>
         }
-        <app-same-view class="mt-3" />
+        @if (!running()) {
+          <app-same-view class="mt-3" />
+        }
         <ol class="mt-3 space-y-1">
           @for (
             person of seats();
@@ -38,7 +47,12 @@ import { SameView } from '../same-view';
           ) {
             <li class="flex min-h-10 items-center gap-1">
               @if (person) {
-                <span class="min-w-0 flex-1 truncate">{{ person.name }}</span>
+                <span class="min-w-0 flex-1 truncate" [class.text-muted]="person.free"
+                  >{{ person.name }}
+                  @if (person.free) {
+                    <span class="text-sm">({{ 'room.lobby.seats.empty' | translate }})</span>
+                  }
+                </span>
                 <button
                   type="button"
                   class="btn btn-quiet"
@@ -57,14 +71,16 @@ import { SameView } from '../same-view';
                 >
                   <svg lucideArrowDown size="20"></svg>
                 </button>
-                @if (!person.host) {
+                <!-- During the game seats go as travellers do, by the game master's tools. -->
+                @if (!person.host && !running()) {
                   <button
                     type="button"
                     class="btn btn-quiet text-sm"
                     [attr.aria-label]="
-                      'room.lobby.seats.removeOne' | translate: { name: person.name }
+                      (person.free ? 'room.lobby.seats.removeSeat' : 'room.lobby.seats.removeOne')
+                        | translate: { name: person.name }
                     "
-                    (click)="store.send({ type: 'kick', target: person.id })"
+                    (click)="remove(person)"
                   >
                     {{ 'room.lobby.seats.remove' | translate }}
                   </button>
@@ -85,11 +101,16 @@ export class Seats {
 
   protected readonly icon = LucideArmchair;
   protected readonly seats = this.store.seats;
-  protected readonly taken = computed(() => this.store.players().length);
+  protected readonly taken = computed(() => this.store.seated().length);
+  protected readonly led = computed(() => !!this.store.kind()?.led);
+  protected readonly running = computed(() => this.store.state()?.stage === 'running');
 
-  /** Nobody has to stand up, so there are at least as many seats as people. */
+  /**
+   * Nobody has to stand up, so there are at least as many seats as people. During
+   * the game seats are only added.
+   */
   protected readonly counts = computed(() => {
-    const least = Math.max(1, this.taken());
+    const least = this.running() ? this.seats().length : Math.max(1, this.taken());
     const most = MAX_PEOPLE - this.store.leaders().length;
     return Array.from({ length: most - least + 1 }, (_, i) => least + i);
   });
@@ -97,6 +118,11 @@ export class Seats {
   protected resize(event: Event): void {
     const count = Number((event.target as HTMLSelectElement).value);
     this.store.send({ type: 'setSeats', count });
+  }
+
+  /** Sends somebody away, or takes out a free seat with whatever role it got. */
+  protected remove(person: Person): void {
+    this.store.send({ type: person.free ? 'removeSeat' : 'kick', target: person.id });
   }
 
   protected move(target: string, seat: number): void {

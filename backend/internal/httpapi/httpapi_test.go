@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -64,12 +65,9 @@ type message struct {
 		}
 		TalkInvites []struct{ From string }
 		Stage       string
-		People      []struct {
-			ID           string
-			Host, Online bool
-		}
-		Seats []string
-		Game  struct{ Phase, Role string }
+		People      []person
+		Seats       []string
+		Game        struct{ Phase, Role string }
 	}
 	Kinds   []struct{ ID string }
 	Content json.RawMessage
@@ -99,6 +97,14 @@ func (c client) send(v any) {
 		c.t.Fatal(err)
 	}
 }
+
+// person is somebody in a state; free seats have no name.
+type person struct {
+	ID, Name           string
+	Host, Online, Free bool
+}
+
+func isAda(p person) bool { return p.Name == "Ada" }
 
 // until reads messages until one matches.
 func (c client) until(match func(message) bool) message {
@@ -136,8 +142,12 @@ func TestRoomFlow(t *testing.T) {
 		t.Fatal("the first state must include the games, the roleset and identify the player")
 	}
 	adaID := first.State.You.ID
-	l.until(func(m message) bool { return m.State != nil && m.State.People[1].Online })
-	if first.State.Seats[0] != "" {
+	l.until(func(m message) bool {
+		return m.State != nil && slices.ContainsFunc(m.State.People, func(p person) bool {
+			return p.ID == adaID && p.Online
+		})
+	})
+	if slices.Contains(first.State.Seats, adaID) {
 		t.Fatal("newcomers watch from the gallery")
 	}
 	type voiceGrant struct {
@@ -152,6 +162,9 @@ func TestRoomFlow(t *testing.T) {
 	}
 	a.send(map[string]any{"type": "sit", "seat": 0})
 	l.until(func(m message) bool { return m.State != nil && m.State.Seats[0] == adaID })
+	// The other seats would need roles.
+	l.send(map[string]any{"type": "setSeats", "count": 1})
+	l.until(func(m message) bool { return m.State != nil && len(m.State.Seats) == 1 })
 
 	a.send(map[string]any{"type": "start"})
 	if m := a.until(func(m message) bool { return m.Type == "error" }); !strings.HasPrefix(m.Message.Key, "server.table.") {
@@ -301,17 +314,19 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
 	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
 	lc := dial(t, srv, leader)
-	st := lc.until(func(m message) bool { return m.State != nil && len(m.State.People) == 2 })
+	st := lc.until(func(m message) bool { return m.State != nil && slices.ContainsFunc(m.State.People, isAda) })
 
 	adaID := ""
 	for _, p := range st.State.People {
-		if !p.Host {
+		if isAda(p) {
 			adaID = p.ID
 		}
 	}
 
 	lc.send(map[string]any{"type": "sit", "target": adaID, "seat": 0})
 	lc.until(func(m message) bool { return m.State != nil && m.State.Seats[0] == adaID })
+	lc.send(map[string]any{"type": "setSeats", "count": 1})
+	lc.until(func(m message) bool { return m.State != nil && len(m.State.Seats) == 1 })
 
 	script := json.RawMessage(`["washerwoman","imp"]`)
 	lc.send(map[string]any{"type": "setRoleset", "set": script})

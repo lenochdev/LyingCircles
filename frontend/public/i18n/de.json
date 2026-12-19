@@ -199,6 +199,7 @@
       "you": "du",
       "free": "frei",
       "sit": ", auf Platz {seat} setzen",
+      "seatName": "Platz {seat}",
       "freeSeat": "freier Platz",
       "takeOver": ", diesen Platz übernehmen",
       "markers": "Marker: {list}"
@@ -336,9 +337,12 @@
         "taken": "{taken} von {all, plural, one {# Platz} other {# Plätzen}} besetzt",
         "count": "Anzahl der Plätze",
         "free": "Wer beitritt, wartet zuerst auf der Galerie und kann sich auf einen freien Platz setzen oder umsetzen. Plätze, die beim Start leer sind, fehlen nur während der Partie.",
+        "freeLed": "Wer beitritt, wartet zuerst im Zuschauerbereich und kann sich auf einen freien Platz setzen oder umsetzen. Freie Plätze bleiben beim Start im Kreis und können Rollen bekommen. Nimm die, die ihr nicht braucht, vor dem Start heraus.",
+        "running": "Neue Plätze kommen für Reisende dazu. Aus dem Zuschauerbereich übernimmt man einen freien Platz, indem man ihn im Kreis anklickt. Ein Platz verschwindet wieder, wenn sein Reisender das Spiel verlässt.",
         "up": "{name} nach oben",
         "down": "{name} nach unten",
         "removeOne": "{name} entfernen",
+        "removeSeat": "{name} aus dem Kreis nehmen",
         "remove": "Entfernen",
         "empty": "frei"
       }
@@ -1243,6 +1247,7 @@
       "privateTalk": "Privatgespräch",
       "running": "Die Partie läuft bereits.",
       "seatTaken": "Dieser Platz ist schon besetzt.",
+      "seatsStay": "Während der Partie kommen nur Plätze hinzu. Wer geht, nimmt seinen Platz mit, wie Reisende.",
       "spectatorSits": "Du siehst alles und kannst dich deshalb nicht setzen, solange die Partie läuft.",
       "talkPrivate": "Dieses Privatgespräch ist privat.",
       "talksNotNow": "Privatgespräche sind gerade nicht möglich.",

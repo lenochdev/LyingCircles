@@ -10,7 +10,7 @@ import { SameView } from './same-view';
 
 /**
  * The menus of the hosts. In the lobby they choose the game and the seats in menus
- * of their own, and a game can add one that is marked with menu. The last one has
+ * of their own, and in games with a game master the seats during the game too, and a game can add one that is marked with menu. The last one has
  * everything else and the buttons to start and end a game, which are marked with
  * foot. Its other content is what only the current game has.
  */
@@ -22,7 +22,7 @@ import { SameView } from './same-view';
       <app-game-picker />
     }
     <ng-content select="[menu]" />
-    @if (inLobby()) {
+    @if (seats()) {
       <app-seats />
     }
     <app-menu name="settings" [label]="'room.settings.label' | translate" [icon]="icon">
@@ -46,4 +46,8 @@ export class Settings {
 
   protected readonly icon = LucideAsterisk;
   protected readonly inLobby = computed(() => this.store.state()?.stage === 'lobby');
+  /** In games with a game master, seats are added during the game too. */
+  protected readonly seats = computed(
+    () => this.inLobby() || (this.store.state()?.stage === 'running' && !!this.store.kind()?.led),
+  );
 }

@@ -143,9 +143,16 @@ func TestHostsSetTheNumberOfSeats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// In games with a game master, empty seats are free seats without a name.
 	seats := func(want ...string) {
 		t.Helper()
-		if got := tb.ViewFor("H").Seats; !slices.Equal(got, want) {
+		got := slices.Clone(tb.ViewFor("H").Seats)
+		for i, id := range got {
+			if p := tb.Person(id); p != nil && p.Free && p.Name == "" {
+				got[i] = ""
+			}
+		}
+		if !slices.Equal(got, want) {
 			t.Errorf("seats are %q, want %q", got, want)
 		}
 	}

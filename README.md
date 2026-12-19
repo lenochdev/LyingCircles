@@ -78,7 +78,11 @@ everybody, but send neither sound nor pictures. At night visitors, like the play
 away; spectators who see everything see whom the game master talks with. From the gallery people sit
 down on a free seat. Players
 can stand up during a game: their seat stays in the game, and somebody from the gallery can take it over
-with everything that belongs to it. The gallery has a chat of its own, which the game master reads and
+with everything that belongs to it. In games with a game master, empty seats are free seats too: they
+get roles like any other, stay in the circle when the game starts, and whoever sits down there, in the
+lobby as well, takes them over with their role. The game master takes out the seats they do not want
+before the start, and adds seats during the game, for instance for a traveller; such a seat goes again
+when its traveller leaves. The gallery has a chat of its own, which the game master reads and
 writes too, and can always write to the hosts. Visitors only see what players see openly. Whoever wants
 to see everything asks the host or game master, who can also take that back. Spectators who see
 everything cannot sit down while a game is running.
@@ -134,7 +138,7 @@ a game master a script beside it lists all roles. The menus are at the top right
 overview of the people with the invitation link, voice (its symbol shows whether the microphone is on),
 the character and the language; for the host also the settings of the game. In the lobby the host also
 has menus of their own there for choosing the game, the seats and, in games with a game master, the
-roles. On narrow screens the symbols of the edges are with the other menus.
+roles; with a game master the seats stay in the menu during the game. On narrow screens the symbols of the edges are with the other menus.
 
 Once you have joined the voice chat, you cannot leave it: the game lives on it. If the connection
 breaks, it is tried again and again until it works. After the page is loaded anew, the first click or

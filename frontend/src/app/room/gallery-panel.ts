@@ -103,7 +103,7 @@ export class GalleryPanel {
       !this.store.freeSeats().length,
   );
   protected readonly hint = computed(() => {
-    const free = this.store.seats().some((seat) => seat === undefined);
+    const free = this.store.seats().some((seat) => seat === undefined || seat.free);
     switch (this.stage()) {
       case 'lobby':
         if (this.me()?.spectator) return 'room.gallery.seesAllLobby';

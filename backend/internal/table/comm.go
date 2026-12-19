@@ -252,9 +252,10 @@ func (t *Table) visiblePlayers() []*Person {
 	return slices.DeleteFunc(t.around(seats), func(p *Person) bool { return p == nil })
 }
 
-// Neighbors returns the IDs of the direct seat neighbors of id in the circle.
+// Neighbors returns the IDs of the direct seat neighbors of id in the circle,
+// to write to. Free seats lie in between: nobody sits there to answer.
 func (t *Table) Neighbors(id string) []string {
-	players := t.visiblePlayers()
+	players := slices.DeleteFunc(t.visiblePlayers(), func(p *Person) bool { return p.Free && p.ID != id })
 	n := len(players)
 	if n <= 1 {
 		return nil

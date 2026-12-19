@@ -31,6 +31,17 @@ func (f fixture) Apply(actor string, c any) error {
 	return f.Table.Apply(actor, raw)
 }
 
+// Join seats somebody. In the lobby they get a seat of their own, so that no
+// seat is left empty, which would need a role.
+func (f fixture) Join(id, name string) error {
+	if f.Stage() == table.Lobby {
+		if err := f.Apply("L", map[string]any{"type": "setSeats", "count": len(f.Players()) + 1}); err != nil {
+			return err
+		}
+	}
+	return f.Table.Join(id, name)
+}
+
 func (f fixture) ViewFor(id string) views {
 	v := f.Table.ViewFor(id)
 	return views{v, v.Game.(View)}
@@ -79,7 +90,10 @@ func newTable(t *testing.T) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return fixture{tb, tb.Game().(*Game)}
+	f := fixture{tb, tb.Game().(*Game)}
+	// Empty seats would need roles; Join adds seats as people come.
+	must(t, f, "L", map[string]any{"type": "setSeats", "count": 0})
+	return f
 }
 
 // newGame returns a started game with players p1..p5 in their first night.
@@ -396,6 +410,8 @@ func TestSecondLeader(t *testing.T) {
 	fails(t, g, "L", Command{Type: "demote", Target: "L"}) // somebody has to lead
 	must(t, g, "L", Command{Type: "promote", Target: "p1"})
 	fails(t, g, "L", Command{Type: "promote", Target: "p2"})
+	// The seat p1 has left would need a role.
+	must(t, g, "L", Command{Type: "setSeats", Count: 4})
 	roles := []string{"teemeister", "doppelbelichtung", "souffleuse", "vakuum"}
 	must(t, g, "p1", Command{Type: "deal", Roles: roles})
 	must(t, g, "p1", Command{Type: "start"})
@@ -440,6 +456,7 @@ func TestFormerLeaderDoesNotKnowTheRoles(t *testing.T) {
 	_ = g.Join("p1", "Ada")
 	_ = g.Join("p2", "Bela")
 	must(t, g, "L", Command{Type: "promote", Target: "p1"})
+	must(t, g, "L", Command{Type: "setSeats", Count: 1})
 	must(t, g, "L", Command{Type: "deal", Roles: []string{"vakuum"}})
 	must(t, g, "p1", Command{Type: "demote", Target: "L"})
 	if v := g.ViewFor("L"); v.You.Leads || !slices.Contains(v.Seats, "L") {
@@ -795,5 +812,76 @@ func TestTheChatWithTheLeadersFades(t *testing.T) {
 	}
 	if !g.Table.NextFade().IsZero() {
 		t.Error("nothing left to fade")
+	}
+}
+
+// Empty seats belong to the game: they get roles, stay when it starts and are
+// taken over with their role. Game masters add seats during the game too.
+func TestEmptySeatsBelongToTheGame(t *testing.T) {
+	g := newTable(t)
+	for _, id := range []string{"p1", "p2", "p3"} {
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(t, g, "L", Command{Type: "setSeats", Count: 5})
+	seats := g.ViewFor("L").Seats
+	empty := seats[3]
+	if len(seats) != 5 || !g.Person(empty).Free || g.Person(seats[4]).Name != "" {
+		t.Fatalf("two empty seats must be free seats: %q", seats)
+	}
+	fails(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "vakuum"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	role := g.player(empty).role
+	if role == "" {
+		t.Fatal("the empty seat must get a role")
+	}
+
+	// Whoever sits down there keeps who they are and gets the role.
+	if err := g.Enter("v", "Vera"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, g, "v", map[string]any{"type": "sit", "seat": 3})
+	if s := g.ViewFor("L").Seats; s[3] != "v" || g.player("v").role != role || g.Person(empty) != nil {
+		t.Fatalf("v must sit on the seat with its role: %q, role %q", s, g.player("v").role)
+	}
+	// Who stands up leaves the seat with its role.
+	p1role := g.player("p1").role
+	must(t, g, "p1", map[string]any{"type": "stand"})
+	if seat := g.Person(g.ViewFor("L").Seats[0]); seat == nil || !seat.Free || seat.Name != "" || g.player(seat.ID).role != p1role {
+		t.Fatalf("the seat of p1 must be free with its role: %+v", seat)
+	}
+
+	// The seats stay when the game starts, and more come for travellers.
+	must(t, g, "L", Command{Type: "start"})
+	if s := g.ViewFor("p2").Seats; len(s) != 5 {
+		t.Fatalf("all seats must stay: %q", s)
+	}
+	must(t, g, "L", Command{Type: "setSeats", Count: 6})
+	added := g.ViewFor("L").Seats[5]
+	if !g.Person(added).Free || !g.player(added).alive || !g.player(added).traveller {
+		t.Fatalf("a new seat must be free and for a traveller: %+v", g.Person(added))
+	}
+	// Seats go with what the game knows of them, as travellers do.
+	fails(t, g, "L", Command{Type: "setSeats", Count: 5})
+	must(t, g, "L", Command{Type: "removeTraveller", Target: added})
+	if s := g.ViewFor("L").Seats; len(s) != 5 || g.Person(added) != nil {
+		t.Fatalf("the new seat must be gone: %q", s)
+	}
+}
+
+func TestKickedPlayersLeaveTheirRole(t *testing.T) {
+	g := newTable(t)
+	for _, id := range []string{"p1", "p2"} {
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "vakuum"}})
+	role := g.player("p1").role
+	must(t, g, "L", map[string]any{"type": "kick", "target": "p1"})
+	seat := g.Person(g.ViewFor("L").Seats[0])
+	if seat == nil || seat.ID == "p1" || !seat.Free || g.player(seat.ID).role != role || g.Person("p1") != nil {
+		t.Fatalf("the seat of p1 must be free with its role: %+v", seat)
 	}
 }

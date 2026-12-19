@@ -14,7 +14,9 @@ const MAX_RETRY_MS = 10_000;
 export class RoomStore implements OnDestroy {
   private readonly i18n = inject(I18n);
 
-  readonly state = signal<TableState | null>(null);
+  private readonly received = signal<TableState | null>(null);
+  /** The state as the server sent it, but with names for the empty seats. */
+  readonly state = computed(() => this.named(this.received()));
   readonly kinds = signal<Kind[]>([]);
   /** Large things a game sends only once, e.g. all roles. */
   readonly content = signal<unknown>(null);
@@ -35,7 +37,10 @@ export class RoomStore implements OnDestroy {
   readonly seesAll = computed(() => this.state()?.you.seesAll ?? false);
   readonly hosts = computed(() => (this.state()?.people ?? []).filter((p) => p.host));
   readonly leaders = computed(() => (this.kind()?.led ? this.hosts() : []));
-  /** All seats in their order. Empty ones only exist in the lobby. */
+  /**
+   * All seats in their order. Empty ones only exist in the lobby; in games with a
+   * game master they are free seats.
+   */
   readonly seats = computed(() => (this.state()?.seats ?? []).map((id) => this.people().get(id)));
   /** In the order they sit. */
   readonly players = computed(() => this.seats().filter((person) => person !== undefined));
@@ -45,8 +50,10 @@ export class RoomStore implements OnDestroy {
     const leaders = new Set(this.leaders().map((p) => p.id));
     return (this.state()?.people ?? []).filter((p) => !seated.has(p.id) && !leaders.has(p.id));
   });
-  /** Seats left during the game, which somebody from the gallery can take over. */
+  /** Seats without a person, which somebody can take over. */
   readonly freeSeats = computed(() => this.players().filter((p) => p.free));
+  /** Those who sit in the circle, without the free seats. */
+  readonly seated = computed(() => this.players().filter((p) => !p.free));
   readonly me = computed(() => this.person(this.state()?.you.id));
   /** Whether the game is in a phase called night, whatever its engine. */
   readonly night = computed(
@@ -169,6 +176,21 @@ export class RoomStore implements OnDestroy {
     this.status.set('open');
     if (message.kinds) this.kinds.set(message.kinds);
     if (message.content) this.content.set(message.content);
-    this.state.set(message.state);
+    this.received.set(message.state);
+  }
+
+  /** Gives each empty seat the name of its number, in the language of the page. */
+  private named(state: TableState | null): TableState | null {
+    if (!state?.people.some((p) => p.free && !p.name)) return state;
+    const people = state.people.map((p) =>
+      p.free && !p.name
+        ? {
+            ...p,
+            empty: true,
+            name: this.i18n.t('room.circle.seatName', { seat: state.seats.indexOf(p.id) + 1 }),
+          }
+        : p,
+    );
+    return { ...state, people };
   }
 }

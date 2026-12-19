@@ -118,7 +118,8 @@ func TestSweep(t *testing.T) {
 	if err := running.Apply(ada, json.RawMessage(`{"type":"sit","seat":0}`)); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range []string{`{"type":"deal","roles":["chronist"]}`, `{"type":"start"}`} {
+	// The other seats would need roles.
+	for _, c := range []string{`{"type":"setSeats","count":1}`, `{"type":"deal","roles":["chronist"]}`, `{"type":"start"}`} {
 		if err := running.Apply(host(running), json.RawMessage(c)); err != nil {
 			t.Fatal(err)
 		}

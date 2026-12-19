@@ -1,4 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
+import { LucideArmchair } from '@lucide/angular';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,12 +19,12 @@ import { characterPicture } from './characters';
  * A person, as live video or, without video and for everybody at night outside
  * a private talk, as their character. Only your own glows like a lamp, so that you find yourself
  * at once. Whoever is not lit, such as somebody who is out, is drawn with a
- * dashed border and in grey. While somebody speaks, a ring pulses around them
+ * dashed border and in grey, as an empty seat is with a chair. While somebody speaks, a ring pulses around them
  * (see .speaking in styles.css).
  */
 @Component({
   selector: 'app-avatar',
-  imports: [NgOptimizedImage],
+  imports: [LucideArmchair, NgOptimizedImage],
   template: `
     @if (video()) {
       <video
@@ -44,6 +45,8 @@ import { characterPicture } from './characters';
         class="object-cover transition-[filter] duration-500"
         [class.grayscale]="!lit()"
       />
+    } @else if (person().empty) {
+      <svg lucideArmchair class="size-1/3" aria-hidden="true"></svg>
     } @else {
       <span aria-hidden="true">{{ initials() }}</span>
     }
@@ -86,7 +89,7 @@ export class Avatar {
         ? `${glow} bg-lamp text-night`
         : `${glow} border-dashed bg-night text-muted`;
     }
-    return this.lit()
+    return this.lit() && !this.person().empty
       ? 'border-muted bg-raised text-ink'
       : 'border-line border-dashed bg-night text-muted';
   });

@@ -287,11 +287,20 @@ export class Circle {
   protected readonly size = computed(() => seatSize(this.store.seats().length));
   /** Empty seats only exist in the lobby, where everybody but the leaders can take one. */
   protected readonly canSit = computed(() => !this.store.isLeader());
-  /** Free seats are for those in the gallery who do not know everything. */
-  private readonly canTakeOver = computed(
-    () =>
-      this.store.inGallery() && !this.store.seesAll() && this.store.state()?.stage === 'running',
-  );
+  /**
+   * Free seats are for those in the gallery who do not know everything, and in the
+   * lobby for everybody but the leaders, as empty seats are.
+   */
+  private readonly canTakeOver = computed(() => {
+    switch (this.store.state()?.stage) {
+      case 'lobby':
+        return this.canSit();
+      case 'running':
+        return this.store.inGallery() && !this.store.seesAll();
+      default:
+        return false;
+    }
+  });
   protected readonly own = computed(() =>
     this.store.seats().findIndex((p) => p && p.id === this.store.state()?.you.id),
   );
@@ -473,7 +482,7 @@ export class Circle {
     this.store.send({ type: 'sit', target: you, seat });
   }
 
-  /** Sits down on a seat that somebody has left during the game. */
+  /** Sits down on a free seat, with everything that belongs to it. */
   protected takeOver(person: Person): void {
     this.wanted = this.store.seats().indexOf(person);
     this.store.send({ type: 'takeOver', target: person.id });
