@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { Led } from './led';
 import { Rules } from './protocol';
+import { decimal } from './votes';
 
 /** What leaders can change about a game before it starts. */
 @Component({
@@ -35,7 +36,8 @@ import { Rules } from './protocol';
               >
                 {{
                   seconds
-                    ? ('games.led.houseRules.secondsValue' | translate: { n: seconds })
+                    ? ('games.led.houseRules.secondsValue'
+                      | translate: { n: decimal(seconds, i18n.lang()) })
                     : ('games.led.houseRules.noClock' | translate)
                 }}
               </option>
@@ -49,10 +51,12 @@ import { Rules } from './protocol';
 })
 export class HouseRules {
   protected readonly led = inject(Led);
-  private readonly i18n = inject(I18n);
+  protected readonly i18n = inject(I18n);
+  protected readonly decimal = decimal;
 
+  /** By hand, or a time per seat; the leaders can change it during the game as well. */
   protected readonly times = computed(() => {
-    const base = [0, 2, 3, 4, 5, 7, 10, 15, 20];
+    const base = [0, 1, 1.5, 2, 2.5, 3];
     const current = this.led.state()?.rules?.voteSeconds ?? 0;
     return base.includes(current) ? base : [...base, current].sort((a, b) => a - b);
   });
@@ -86,7 +90,7 @@ export class HouseRules {
     const old = this.led.state()?.rules;
     if (!old) return;
     const rules = { ...old, ...part };
-    if (part.clockwise && rules.voteSeconds === undefined) rules.voteSeconds = 3;
+    if (part.clockwise && rules.voteSeconds === undefined) rules.voteSeconds = 2;
     this.led.send({ type: 'setRules', rules });
   }
 }

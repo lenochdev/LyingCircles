@@ -161,6 +161,161 @@
 }
 
 /*
+ * A vote by hands, see seat.ts and circle.ts. Raised hands are large and shine,
+ * and wave until they are counted; a counted hand shows how far the count has
+ * come with it. The seat counted next pulses, and the hand of a clock goes
+ * around the ring from seat to seat. An arrow points from who nominates to whom.
+ */
+.vote-hand {
+  --act: max(2rem, calc(var(--picture) * 0.42));
+  box-shadow:
+    0 0 0 0.12em var(--color-night),
+    0 0 1.1em 0.3em rgb(255 200 87 / 0.7);
+  animation: hand-up 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes hand-up {
+  from {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+
+.vote-hand-waiting svg {
+  transform-origin: 50% 90%;
+  animation: hand-wave 1.4s ease-in-out infinite;
+}
+
+@keyframes hand-wave {
+  0%,
+  100% {
+    rotate: -12deg;
+  }
+  50% {
+    rotate: 12deg;
+  }
+}
+
+.vote-count {
+  animation: vote-count 0.9s ease-out;
+}
+
+@keyframes vote-count {
+  from {
+    scale: 2.4;
+    box-shadow: 0 0 1.4em 0.5em var(--color-ink);
+  }
+  55% {
+    scale: 1;
+  }
+}
+
+.vote-turn::after {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  border: 3px solid var(--color-lamp);
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: vote-turn 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes vote-turn {
+  from {
+    opacity: 0.35;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1.04;
+  }
+}
+
+/* The ring and the hand are in a view box of 100 units, which turns about its middle. */
+.sweep-arc {
+  fill: none;
+  stroke: var(--color-lamp);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-dasharray: 360 360;
+  opacity: 0.8;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition-property: stroke-dashoffset;
+  transition-timing-function: linear;
+}
+
+.sweep-hand {
+  fill: var(--color-lamp);
+  stroke: var(--color-lamp);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 0.8px var(--color-lamp));
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition-property: rotate;
+  transition-timing-function: linear;
+}
+
+.arrow-line {
+  fill: none;
+  stroke: var(--color-evil);
+  stroke-linecap: round;
+  animation: talk-in 0.7s ease-out;
+}
+
+.arrow-line-glow {
+  stroke-width: 12px;
+  stroke-opacity: 0.2;
+}
+
+.arrow-line-core {
+  stroke-width: 3.5px;
+  stroke-dasharray: 14 6;
+  animation: talk-flow 0.8s linear infinite;
+}
+
+.arrow-tip {
+  fill: var(--color-evil);
+}
+
+/*
+ * When you are handed your role, your token turns up spinning and shines for a
+ * moment, and so does the card with your role. See seat.ts and role-card.ts.
+ */
+@keyframes token-dealt {
+  from {
+    transform: perspective(20em) rotateY(-540deg) scale(0.3);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  65% {
+    transform: perspective(20em) rotateY(0deg) scale(1.45);
+    filter: drop-shadow(0 0 0.8em var(--color-lamp));
+  }
+  to {
+    transform: none;
+  }
+}
+
+.token-dealt {
+  animation: token-dealt 1.6s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+@keyframes card-dealt {
+  20% {
+    filter: drop-shadow(0 0 1.2rem rgb(255 200 87 / 0.8));
+  }
+}
+
+.card-dealt {
+  display: block;
+  animation: card-dealt 2s ease-out;
+}
+
+/*
  * When night falls or day breaks, the board says so for a moment in the middle of
  * the circle, see board.ts. With less motion it just stands there for that time.
  */
@@ -190,7 +345,10 @@
     --speak: 0.2em;
     animation: none;
   }
-  .talk-line-own .talk-line-core {
+  .talk-line-own .talk-line-core,
+  .arrow-line-core,
+  .vote-hand-waiting svg,
+  .vote-turn::after {
     animation: none;
   }
 }

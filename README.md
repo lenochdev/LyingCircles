@@ -27,9 +27,13 @@ table in `backend/internal/games/council/council.go`.
 second person can be added. The system does not carry out abilities itself; the game master does.
 Whom the game master takes out at night, the others only see in the morning.
 
-Roles are dealt exactly once, when the game starts. After that, both sides keep their own notes: what the
-game master changes about the roles, the players do not learn, and the other way round. At the end (and,
-depending on the rules, when somebody is out) what the game master noted is revealed.
+Roles are handed out when the game starts, or earlier with “Hand out” in the menu where the game master
+chooses them, so that everybody can read up on their own before the first night. Each player's token
+then turns up spinning and shines for a moment, and so does the card with the role. After that, both
+sides keep their own notes: what the game master changes about the roles, the players do not learn,
+and the other way round. Before the start the game master can hand out again, and the menu says whose
+role has changed since. At the end (and, depending on the rules, when somebody is out) what the game
+master noted is revealed.
 
 When the game master has chosen who wins, the game ends with the reveal: nobody else sees the winner or
 any role yet. In the control panel the game master uncovers the roles one after another, and can tell
@@ -48,13 +52,18 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **Nominations:** players do not nominate themselves; they tell the game master, who selects the
   nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
   the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
-  unless the game master changes that for a player.
+  unless the game master changes that for a player. During the vote an arrow points from who
+  nominates to whom. Only the game master gets a list of the day's nominations; everybody else sees
+  the vote going on or the last one, and has to remember or note the rest.
 - **Votes:** count around the circle, also with a clock, vote in secret,
-  overrule the result or put any question to the vote. A reminder token on a person can make their
-  hand count three times, twice, not at all or negatively, as long as it lies there. This is worked
-  out only when their seat is counted, so the game master can still change it during the vote. Until
-  the vote is over, only the game master sees how many votes there are; everybody else sees how many
-  are needed.
+  overrule the result or put any question to the vote. Around the circle, the hand of a clock goes from
+  seat to seat on the ring in the middle and reaches each one as it is counted; the seat counted next
+  pulses. Raised hands are large and shine, and every counted hand shows how far the count had come
+  with it. The result stays for a few seconds. The time per seat, from 1 to 3 seconds in steps of half
+  a second, can be changed in the control panel at any time, also during a vote. A reminder token on a
+  person can make their hand count three times, twice, not at all or negatively, as long as it lies
+  there. This is worked out only when their seat is counted, so the game master can still change it
+  during the vote; only the game master sees what the hands not counted yet would come to.
 - **At night:** everybody stays together in the hall and can talk there. Whoever is not speaking mutes,
   so that nobody notices who is woken: in the circle nobody sees who is away, and pictures only show
   in a private talk. The game master talks privately with any people, alone or together; they come
@@ -340,7 +349,7 @@ The game master can load a JSON file in the lobby. Templates are in
 | `rules.reveal`              | The role of whoever is out is revealed                                           |
 | `rules.ghostVote`           | Those who are out still have one vote                                            |
 | `rules.travellers`          | Somebody can still join during the game                                          |
-| `rules.clockwise`           | Raised hands are counted around the circle, `voteSeconds` is the time per seat   |
+| `rules.clockwise`           | Hands are counted around the circle, `voteSeconds` per seat in steps of 0.5      |
 | `nightInfo`                 | Steps of the night that belong to no role                                        |
 | `jinxes`                    | What applies when two particular roles meet                                      |
 | `words`                     | What places and actions are called. In German, `chamber` must be a feminine noun |

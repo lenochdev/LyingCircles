@@ -12,7 +12,7 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { CharacterMenu } from '../../room/character-menu';
-import { Circle, HandAction, SeatInfo } from '../../room/circle';
+import { Arrow, Circle, HandAction, SeatInfo, Sweep } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
@@ -82,6 +82,8 @@ import { isCounted, nextSeat } from './votes';
         [info]="info()"
         [leaderInfo]="leaderInfo()"
         [choices]="tokens.choices()"
+        [arrow]="arrow()"
+        [sweep]="sweep()"
         [(selected)]="selected"
         (menuToggled)="toggleMenu()"
       >
@@ -167,16 +169,39 @@ export class LedGame {
 
   protected readonly tokens = inject(LedTokens);
 
-  protected readonly info = computed(() => {
+  /** From who nominates to whom, while the vote goes on. */
+  protected readonly arrow = computed((): Arrow | undefined => {
     const vote = this.led.vote();
+    return vote?.by && vote.target ? { from: vote.by, to: vote.target } : undefined;
+  });
+
+  /**
+   * While hands are counted one seat after another, the hand of the clock gets to
+   * each seat when it is counted. Until it runs by itself, it waits at the last one.
+   */
+  protected readonly sweep = computed((): Sweep | undefined => {
+    const vote = this.led.vote();
+    const order = vote?.order ?? [];
+    if (!vote || !this.led.state()?.rules.clockwise || !order.length) return undefined;
+    const locked = vote.locked ?? 0;
+    if (vote.running && vote.left) return { order, at: locked, ms: vote.left };
+    return { order, at: locked - 1, ms: 400 };
+  });
+
+  protected readonly info = computed(() => {
+    // A vote stays for a moment after it is over, to show how it came out.
+    const vote = this.led.shownVote();
+    const open = this.led.vote();
     const hands = new Set(vote?.hands);
-    const next = vote && nextSeat(vote);
+    const counts = vote?.counts ?? {};
+    const next = open && nextSeat(open);
     const voters = new Set(this.led.poll()?.voters);
     const words = this.led.words();
     const t = {
       handUp: this.i18n.t('games.led.ledGame.handUp'),
       nextCounted: this.i18n.t('games.led.ledGame.nextCounted'),
       counted: this.i18n.t('games.led.ledGame.counted'),
+      countedAt: (count: number) => this.i18n.t('games.led.ledGame.countedAt', { count }),
       voted: this.i18n.t('games.led.ledGame.voted'),
       exiled: this.i18n.t('games.led.ledGame.exiled'),
       travelling: this.i18n.t('games.led.ledGame.travelling'),
@@ -223,7 +248,11 @@ export class LedGame {
           (alive ? words?.alive : words?.dead) ?? '',
           raised ? t.handUp : '',
           next === person.id ? t.nextCounted : '',
-          vote && isCounted(vote, person.id) ? t.counted : '',
+          counts[person.id] !== undefined
+            ? t.countedAt(counts[person.id])
+            : vote && isCounted(vote, person.id)
+              ? t.counted
+              : '',
           voters.has(person.id) ? t.voted : '',
           showSide
             ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
@@ -243,8 +272,11 @@ export class LedGame {
                 ? t.travelling
                 : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
-        hand: vote && person.id === me ? voteHand() : undefined,
+        // Once it is over, your hand is no button any more.
+        hand: vote && person.id === me ? (open ? voteHand() : null) : undefined,
         voteHand: vote ? raised : undefined,
+        voteTurn: next === person.id,
+        voteCount: counts[person.id],
         menu:
           this.store.isLeader() && player && (running || !!player.given)
             ? {

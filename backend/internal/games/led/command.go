@@ -35,7 +35,7 @@ type Command struct {
 	MaxNominations *int            `json:"maxNominations"`
 	Count          int             `json:"count"`
 	Weight         int             `json:"weight"`
-	Seconds        int             `json:"seconds"`
+	Seconds        float64         `json:"seconds"`
 	From           Phase           `json:"from"`
 	Set            json.RawMessage `json:"set"`
 	Rules          *roleset.Rules  `json:"rules"`
@@ -96,6 +96,8 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.setRules(c.Rules)
 	case "deal":
 		return g.deal(c.Roles)
+	case "handOut":
+		return g.handOutAll()
 	case "assign":
 		return g.assign(c.Target, c.Role, c.Shown, c.Side, c.ShownSide, c.HideRole, c.HideSide)
 	case "setSide":
@@ -142,6 +144,8 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.openPoll(c.Text, c.Options, c.AllowDead)
 	case "startVote":
 		return g.startVote(c.Seconds)
+	case "setVoteSpeed":
+		return g.setVoteSpeed(c.Seconds)
 	case "pauseVote":
 		return g.pauseVote()
 	case "stepVote":

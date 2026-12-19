@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/json"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -114,8 +115,9 @@ type Rules struct {
 	Travellers bool `json:"travellers,omitempty"`
 	// Clockwise runs nominations with a clockwise clock locking seats one by one.
 	Clockwise bool `json:"clockwise,omitempty"`
-	// VoteSeconds is the time per seat in a clockwise vote (0 = manual step).
-	VoteSeconds int `json:"voteSeconds,omitempty"`
+	// VoteSeconds is the time per seat in a clockwise vote, in steps of half a
+	// second (0 = manual step). See ValidVoteSeconds.
+	VoteSeconds float64 `json:"voteSeconds,omitempty"`
 	// HideRoles and HideSides keep from everybody their own role and side, as
 	// the Tor does. The game master tells them when it is time, and they note
 	// it on their token.
@@ -157,11 +159,19 @@ const (
 	maxRoles        = 200
 	maxRooms        = 9
 	maxWordLen      = 30
-	maxVoteSeconds  = 60
 	maxRoleCopies   = 100
 	maxSetupPlayers = 100
 	maxIDLen        = 64
 )
+
+// MaxVoteSeconds is the longest time per seat in a clockwise vote.
+const MaxVoteSeconds = 60
+
+// ValidVoteSeconds reports whether a time per seat can be used: none, or up to
+// MaxVoteSeconds in steps of half a second.
+func ValidVoteSeconds(s float64) bool {
+	return s >= 0 && s <= MaxVoteSeconds && s*2 == math.Trunc(s*2)
+}
 
 // Complete fills in what a set does not say. Sets used to be written for the
 // observatory only, so its words and rules are the default.
@@ -216,8 +226,8 @@ func (s *Set) Validate() error {
 	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
 		return text.Err("server.roleset.voteRule")
 	}
-	if s.Rules.VoteSeconds < 0 || s.Rules.VoteSeconds > maxVoteSeconds {
-		return text.Err("server.roleset.voteSeconds").With("max", maxVoteSeconds)
+	if !ValidVoteSeconds(s.Rules.VoteSeconds) {
+		return text.Err("server.roleset.voteSeconds").With("max", MaxVoteSeconds)
 	}
 	w := s.Words
 	if len(w.Rooms) > maxRooms {

@@ -66,7 +66,7 @@ export interface Rules {
   /** Nobody learns their own role, or side, as with the Tor. They note it themselves when told. */
   hideRoles?: boolean;
   hideSides?: boolean;
-  /** Time per seat for that, or 0 if the leaders go on by hand. */
+  /** Time per seat for that in steps of half a second, or 0 if the leaders go on by hand. */
   voteSeconds?: number;
 }
 
@@ -155,6 +155,8 @@ export interface Fate {
   shownSide?: Side;
   hideRole?: boolean;
   hideSide?: boolean;
+  /** Got the role, which can happen before the start. */
+  handed?: boolean;
   /** Sees the notes of the leaders until the morning. */
   grimoire?: boolean;
   seesNight?: boolean;
@@ -195,12 +197,14 @@ export interface Nomination {
   /** Milliseconds until the next seat is counted. */
   left?: number;
   open: boolean;
-  /**
-   * The result. While the vote is open, only those who see everything get the
-   * votes counted so far, because markers can still change what a hand is worth.
-   */
+  /** The votes counted so far, and the result once the vote is closed. */
   votes: number;
-  /** What the open vote would come to if every hand were counted now, for those who see everything. */
+  /** How far the count had come after each seat whose hand was counted, by person. */
+  counts?: Record<string, number>;
+  /**
+   * What the open vote would come to if every hand were counted now, for those who
+   * see everything: markers can still change what a hand is worth until it is counted.
+   */
   expected?: number;
 }
 
@@ -225,6 +229,7 @@ export interface LedState {
   rules: Rules;
   players: Record<string, Fate>;
   nominationsOpen: boolean;
+  /** Those of today for the leaders; the others get the one going on or the last. */
   nominations: Nomination[];
   polls: Poll[];
   votesNeeded: number;
@@ -256,6 +261,8 @@ export interface LedState {
 
   // What follows is about you.
   mayVote?: boolean;
+  /** How often you were handed your role. The leaders can do it again before the start. */
+  dealt?: number;
   /** Your own role and side, as they were given to you or as you have changed them. */
   role?: string;
   side?: Side;
@@ -275,6 +282,8 @@ export type LedCommand =
   | { type: 'setRules'; rules: Rules }
   | { type: 'wake' | 'sleep'; group: string }
   | { type: 'deal'; roles: string[] }
+  /** Hands the roles out before the start, or again. */
+  | { type: 'handOut' }
   | {
       type: 'assign';
       target: string;
@@ -304,6 +313,8 @@ export type LedCommand =
   | { type: 'nextPhase'; from: Phase }
   | { type: 'openPoll'; text?: string; options?: string[]; allowDead?: boolean }
   | { type: 'startVote' | 'pauseVote' | 'stepVote' | 'closeVote' | 'cancelVote' }
+  /** The time per seat when hands are counted around the circle, also during a vote. */
+  | { type: 'setVoteSpeed'; seconds: number }
   | { type: 'gather' };
 
 /** What a person is told or not, only the given parts change. */

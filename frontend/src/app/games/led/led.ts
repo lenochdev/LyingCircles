@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Arg, I18n, Text } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import {
@@ -7,6 +7,7 @@ import {
   LedState,
   Marker,
   Message,
+  Nomination,
   Nominee,
   Player,
   Role,
@@ -19,6 +20,14 @@ import { hasOwnAnswers } from './votes';
 
 /** Stands for a word of the set while a message is filled in. */
 const WORD = '\uE000';
+
+/** How long the circle still shows a vote after it is over, in milliseconds. */
+export const VOTE_LINGERS = 6000;
+
+/** Whether two nominations are the same, at different times. */
+function same(a: Nomination, b: Nomination): boolean {
+  return a.by === b.by && a.target === b.target && !!a.exile === !!b.exile;
+}
 
 /** For words of the set at the start of a sentence or button. */
 export function upperFirst(text: string): string {
@@ -60,6 +69,16 @@ export class Led {
   });
   readonly me = computed(() => this.player(this.store.state()?.you.id));
   readonly vote = computed(() => this.state()?.nominations.find((n) => n.open));
+  /**
+   * The vote going on, or for a few seconds the one that has just ended, so that
+   * everybody sees how it came out: the last hand is counted as it ends.
+   */
+  readonly shownVote = signal<Nomination | undefined>(undefined);
+  /**
+   * Counts up whenever you are handed your role while the page is open, so that
+   * your token can draw attention to it. Not when the page loads.
+   */
+  readonly dealt = signal(0);
   readonly poll = computed(() => this.state()?.polls.find((p) => p.open));
   /** Whether the poll has answers that are not people. */
   readonly ownAnswers = computed(() =>
@@ -115,6 +134,40 @@ export class Led {
     // Every game starts without messages.
     effect(() => {
       if (this.stage() === 'running') this.seen.set(new Map());
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      clearTimeout(timer);
+      timer = undefined;
+    };
+    inject(DestroyRef).onDestroy(stop);
+    effect(() => {
+      const open = this.vote();
+      const last = this.state()?.nominations.at(-1);
+      untracked(() => {
+        const shown = this.shownVote();
+        if (open) {
+          stop();
+          this.shownVote.set(open);
+        } else if (shown && last && !last.open && same(shown, last)) {
+          this.shownVote.set(last);
+          timer ??= setTimeout(() => {
+            timer = undefined;
+            this.shownVote.set(undefined);
+          }, VOTE_LINGERS);
+        } else {
+          stop();
+          this.shownVote.set(undefined);
+        }
+      });
+    });
+    let dealt: number | undefined;
+    effect(() => {
+      const state = this.state();
+      if (!state) return;
+      const now = state.dealt ?? 0;
+      if (dealt !== undefined && now > dealt) untracked(() => this.dealt.update((n) => n + 1));
+      dealt = now;
     });
   }
 

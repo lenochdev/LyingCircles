@@ -41,6 +41,8 @@ export interface SeatToken {
   shared?: boolean;
   /** More about the role than its name, such as the side. */
   fields?: TokenField[];
+  /** Goes up when the role is handed to you, so that the token shows it. */
+  flash?: number;
 }
 
 /** Something else to set with the token, such as the side. */

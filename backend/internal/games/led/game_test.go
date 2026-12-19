@@ -260,6 +260,57 @@ func TestRolesStayHiddenInLobby(t *testing.T) {
 	}
 }
 
+func TestRolesCanBeHandedOutBeforeTheStart(t *testing.T) {
+	g := newTable(t)
+	for _, id := range []string{"p1", "p2", "p3"} {
+		if err := g.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sees := func(id, role string, side roleset.Side, dealt int) {
+		t.Helper()
+		if v := g.ViewFor(id).Game; v.Role != role || v.Side != side || v.Dealt != dealt {
+			t.Errorf("%s sees %q (%s), dealt %d times; want %q (%s), %d times", id, v.Role, v.Side, v.Dealt, role, side, dealt)
+		}
+	}
+
+	// Only game masters hand out, once everybody has a role.
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "kartografin"})
+	must(t, g, "L", Command{Type: "assign", Target: "p2", Role: "teemeister"})
+	fails(t, g, "L", Command{Type: "handOut"})
+	must(t, g, "L", Command{Type: "assign", Target: "p3", Role: "doppelbelichtung", Shown: "kartografin"})
+	fails(t, g, "p1", Command{Type: "handOut"})
+	must(t, g, "L", Command{Type: "handOut"})
+	sees("p1", "kartografin", roleset.Good, 1)
+	sees("p3", "kartografin", roleset.Good, 1)
+	if !g.ViewFor("L").Game.Players["p2"].Handed {
+		t.Error("the game master should see that p2 has the role")
+	}
+	if raw := g.ViewFor("p1").json(); strings.Contains(raw, "teemeister") || strings.Contains(raw, "handed") {
+		t.Error("p1 learns about the others")
+	}
+
+	// What changes afterwards stays with the game masters until they hand
+	// out again.
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	sees("p1", "kartografin", roleset.Good, 1)
+	must(t, g, "L", Command{Type: "handOut"})
+	sees("p1", "vakuum", roleset.Evil, 2)
+	sees("p2", "teemeister", roleset.Good, 2)
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "souffleuse"})
+
+	// The start keeps what was handed out, and hands out to whoever came later.
+	if err := g.Join("p4", "Person p4"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, g, "L", Command{Type: "assign", Target: "p4", Role: "chronist"})
+	sees("p4", "", "", 0)
+	must(t, g, "L", Command{Type: "start"})
+	sees("p1", "vakuum", roleset.Evil, 2)
+	sees("p4", "chronist", roleset.Good, 1)
+	fails(t, g, "L", Command{Type: "handOut"})
+}
+
 func TestNightChangesBecomePublicInTheMorning(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})

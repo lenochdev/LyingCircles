@@ -41,8 +41,10 @@ type View struct {
 	Unveiling bool     `json:"unveiling,omitempty"`
 	Unveiled  []string `json:"unveiled,omitempty"`
 
-	// Everything from here on is about the viewer.
+	// Everything from here on is about the viewer. Dealt counts how often the
+	// viewer was handed their role, which can happen again before the start.
 	MayVote  bool          `json:"mayVote,omitempty"`
+	Dealt    int           `json:"dealt,omitempty"`
 	Role     string        `json:"role,omitempty"`
 	Side     roleset.Side  `json:"side,omitempty"`
 	Grimoire *GrimoireView `json:"grimoire,omitempty"`
@@ -80,7 +82,9 @@ type PlayerView struct {
 	Revealed   bool `json:"revealed,omitempty"`
 
 	// Leader only, except Role (visible after End, when Revealed, when Reveal
-	// is set, or for active travellers), Side (visible after End), and public Markers.
+	// is set, or for active travellers), Side (visible after End), and public
+	// Markers. Handed tells whether the player got their role, which can be
+	// before the start.
 	Role           string       `json:"role,omitempty"`
 	Shown          string       `json:"shown,omitempty"`
 	Given          string       `json:"given,omitempty"`
@@ -88,6 +92,7 @@ type PlayerView struct {
 	ShownSide      roleset.Side `json:"shownSide,omitempty"`
 	HideRole       bool         `json:"hideRole,omitempty"`
 	HideSide       bool         `json:"hideSide,omitempty"`
+	Handed         bool         `json:"handed,omitempty"`
 	Grimoire       bool         `json:"grimoire,omitempty"`
 	SeesNight      bool         `json:"seesNight,omitempty"`
 	VoteWeight     *int         `json:"voteWeight,omitempty"`
@@ -111,12 +116,14 @@ type NominationView struct {
 	// Left is how many milliseconds are left until the next seat is counted.
 	Left int64 `json:"left,omitempty"`
 	Open bool  `json:"open"`
-	// Votes is the result. While the vote is open, only those who see
-	// everything get the votes counted so far: markers can still change what
-	// a hand is worth until its seat is counted.
+	// Votes is the count so far, and the result once the vote is closed.
 	Votes int `json:"votes"`
+	// Counts is how far the count had come after each seat whose hand was
+	// counted, by person id.
+	Counts map[string]int `json:"counts,omitempty"`
 	// Expected is what the open vote would come to if every hand were counted
-	// now, for those who see everything.
+	// now, for those who see everything: markers can still change what a hand
+	// is worth until its seat is counted.
 	Expected int `json:"expected,omitempty"`
 }
 
@@ -219,6 +226,7 @@ func (g *Game) view(viewer *table.Person) View {
 			w := p.voteWeight
 			pv.Shown, pv.Given, pv.ShownSide, pv.VoteWeight = p.shown, p.given, p.shownSide, &w
 			pv.HideRole, pv.HideSide, pv.Grimoire, pv.SeesNight = p.hideRole, p.hideSide, p.grimoire, p.seesNight
+			pv.Handed = p.handed
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken
 			if p.maxNominations >= 0 {
 				m := p.maxNominations
@@ -230,7 +238,14 @@ func (g *Game) view(viewer *table.Person) View {
 		}
 		v.Players[p.ID] = pv
 	}
-	for _, n := range g.nominations {
+	nominations := g.nominations
+	if !leads && len(nominations) > 1 {
+		// Only the game masters have a list of the nominations of the day.
+		// Everybody else sees the one going on or the last, and keeps the rest
+		// in mind.
+		nominations = nominations[len(nominations)-1:]
+	}
+	for _, n := range nominations {
 		nv := NominationView{
 			By:      n.by,
 			Target:  n.target,
@@ -243,18 +258,16 @@ func (g *Game) view(viewer *table.Person) View {
 			Running: n.running,
 			Open:    n.open,
 			Votes:   n.votes,
+			Counts:  n.counts(),
 		}
 		if !n.nextTick.IsZero() {
 			nv.Left = max(1, n.nextTick.Sub(g.clock()).Milliseconds())
 		}
-		switch {
-		case n.open && leads:
+		if n.open && leads {
 			nv.Expected = g.expected(n)
-		case n.open:
-			nv.Votes = 0
 		}
 		if n.blind && !leads && !over {
-			nv.Votes = 0
+			nv.Votes, nv.Counts = 0, nil
 			if n.hands[viewer.ID] {
 				nv.Hands = []string{viewer.ID}
 			}
@@ -301,7 +314,8 @@ func (g *Game) view(viewer *table.Person) View {
 	me := g.of(viewer)
 	v.MayVote = g.mayVote(me)
 	v.Messages, v.Allies = me.messages, me.allies
-	if stage != table.Lobby {
+	v.Dealt = me.dealt
+	if stage != table.Lobby || me.handed {
 		// What is hidden was never handed out, so this is all the player's own.
 		v.Role, v.Side = me.own, me.ownSide
 	}

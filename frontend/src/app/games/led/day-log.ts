@@ -5,7 +5,10 @@ import { Result, Results } from '../../room/results';
 import { countVotes, tally } from '../../room/tally';
 import { Led } from './led';
 
-/** The finished votes of the day. */
+/**
+ * The finished votes of the day. Only the leaders get a list of the nominations;
+ * everybody else keeps them in mind.
+ */
 @Component({
   selector: 'app-day-log',
   imports: [Results],
@@ -25,7 +28,8 @@ export class DayLog {
     const state = this.led.state();
     const t = (key: string, args?: Record<string, Arg>) => this.i18n.t(key, args);
     const name = (id: string) => state?.left?.[id] ?? this.store.name(id);
-    const nominations = (state?.nominations ?? []).filter((n) => !n.open);
+    const listed = this.store.isLeader() || this.store.seesAll();
+    const nominations = listed ? (state?.nominations ?? []).filter((n) => !n.open) : [];
     const polls = (state?.polls ?? []).filter((p) => !p.open);
     return [
       ...nominations.map((n) => {

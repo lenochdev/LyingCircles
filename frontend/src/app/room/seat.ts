@@ -84,7 +84,11 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       (click)="press()"
     >
       <!-- The circle draws who talks with whom from here. -->
-      <span class="relative w-(--picture)" [attr.data-picture]="person.id">
+      <span
+        class="relative w-(--picture)"
+        [class.vote-turn]="seat.voteTurn"
+        [attr.data-picture]="person.id"
+      >
         <app-avatar
           class="outline-ink w-full text-base @lg:text-3xl"
           [class.outline-2]="selected()"
@@ -94,10 +98,12 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
           [lit]="seat.lit"
           [priority]="true"
         />
-        <!-- Like the button at your own picture, and where it is. -->
+        <!-- Like the button at your own picture, and where it is. A vote is larger and shines. -->
         @if (raised(); as raised) {
           <span
             class="bg-lamp text-night border-lamp absolute top-[calc(var(--picture)*0.15-var(--act)/2)] left-[calc(var(--picture)*0.15-var(--act)/2)] flex aspect-square w-(--act) items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.5)] shadow-lg [--act:max(1.5rem,var(--picture)*0.3)]"
+            [class.vote-hand]="raised.vote"
+            [class.vote-hand-waiting]="raised.vote && raised.count === undefined"
             [attr.title]="
               raised.place
                 ? ('room.circle.hand' | translate: { place: raised.place })
@@ -110,6 +116,13 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
               <span
                 class="bg-night text-lamp border-lamp absolute -right-[0.35em] -bottom-[0.35em] min-w-[1.5em] rounded-full border px-[0.2em] text-[0.6em] leading-[1.4em] font-bold"
                 >{{ raised.place }}</span
+              >
+            }
+            <!-- How far the count had come when this hand was counted. -->
+            @if (raised.count !== undefined) {
+              <span
+                class="vote-count bg-ink text-night border-night absolute -right-[0.55em] -bottom-[0.55em] min-w-[1.6em] rounded-full border-2 px-[0.2em] text-[0.75em] leading-[1.45em] font-extrabold tabular-nums"
+                >{{ raised.count }}</span
               >
             }
           </span>
@@ -195,6 +208,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       <button
         type="button"
         class="absolute top-[calc(var(--picture)*0.15-var(--act)/2)] left-[calc(50%-var(--picture)*0.35-var(--act)/2)] flex aspect-square w-(--act) items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.5)] shadow-lg transition-colors [--act:max(1.5rem,var(--picture)*0.3)]"
+        [class.vote-hand]="seat.hand && hand.up"
         [class]="
           hand.up
             ? 'bg-lamp text-night border-lamp'
@@ -228,32 +242,36 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
         (menuToggled)="menuToggled.emit()"
       />
     }
-    <!-- Beside the picture, down on the right, clear of the badges and the name. -->
+    <!-- Beside the picture, down on the right, clear of the badges and the name. It turns up when the role is handed to you. -->
     @if (seat.token; as token) {
-      @if (token.set) {
-        <button
-          type="button"
-          class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
-          [class.fog]="person.away"
-          [attr.aria-label]="
-            'room.token.button'
-              | translate
-                : {
-                    name: person.name,
-                    role: token.name ?? ('room.token.unknown' | translate),
-                  }
-          "
-          (click)="picked.emit('token')"
-        >
-          <app-role-token class="w-full" [token]="token" />
-        </button>
-      } @else {
-        <app-role-token
-          class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
-          [class.fog]="person.away"
-          aria-hidden="true"
-          [token]="token"
-        />
+      @for (flash of [token.flash ?? 0]; track flash) {
+        @if (token.set) {
+          <button
+            type="button"
+            class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
+            [class.token-dealt]="flash > 0"
+            [class.fog]="person.away"
+            [attr.aria-label]="
+              'room.token.button'
+                | translate
+                  : {
+                      name: person.name,
+                      role: token.name ?? ('room.token.unknown' | translate),
+                    }
+            "
+            (click)="picked.emit('token')"
+          >
+            <app-role-token class="w-full" [token]="token" />
+          </button>
+        } @else {
+          <app-role-token
+            class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
+            [class.token-dealt]="flash > 0"
+            [class.fog]="person.away"
+            aria-hidden="true"
+            [token]="token"
+          />
+        }
       }
     }
     @if (seat.markers; as markers) {
@@ -296,10 +314,11 @@ export class Seat {
    * to notice who speaks where, so microphones are not shown then.
    */
   protected readonly presence = computed((): 'offline' | 'muted' | 'noVoice' | undefined => {
-    const { person, own } = this.view();
+    const { person, own, voteHand } = this.view();
     if (own || person.free) return undefined;
+    // A raised hand takes the place, and in a vote it matters most.
+    if (voteHand && this.raised()) return undefined;
     if (!person.online) return 'offline';
-    // A raised hand takes the place.
     if (this.raised()) return undefined;
     if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
     const mic = this.voice.mics().get(person.id);
@@ -310,14 +329,21 @@ export class Seat {
   /**
    * The raised hand of somebody else who is online, with its place among
    * those who ask for the word. In a vote by hands it is the vote, without a
-   * place, and the hands that ask for the word are not shown meanwhile.
+   * place but with the count once it is counted, and the hands that ask for the
+   * word are not shown meanwhile. Your own vote shows here once it is fixed.
    */
-  protected readonly raised = computed((): { place: number } | undefined => {
-    const { person, own, voteHand } = this.view();
-    if (own || person.free || !person.online) return undefined;
-    if (voteHand !== undefined) return voteHand ? { place: 0 } : undefined;
-    return person.hand ? { place: person.hand } : undefined;
-  });
+  protected readonly raised = computed(
+    (): { place: number; vote?: boolean; count?: number } | undefined => {
+      const { person, own, voteHand, voteCount } = this.view();
+      if (person.free) return undefined;
+      if (voteHand !== undefined) {
+        if (!voteHand || (own && this.ownHand())) return undefined;
+        return { place: 0, vote: true, count: voteCount };
+      }
+      if (own || !person.online) return undefined;
+      return person.hand ? { place: person.hand } : undefined;
+    },
+  );
 
   /**
    * The hand at your own picture, for players: it asks for the word, unless

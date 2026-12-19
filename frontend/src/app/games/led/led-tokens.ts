@@ -99,31 +99,38 @@ export class LedTokens {
         : {};
   });
 
-  /** During the game your own token is the role you have in mind for yourself. */
+  /**
+   * During the game your own token is the role you have in mind for yourself. Before
+   * the start it shows the role you were handed, if the leaders did already.
+   */
   private readonly ownToken = computed<SeatToken | undefined>(() => {
     const state = this.led.state();
-    if (this.store.state()?.stage !== 'running' || this.store.isLeader() || this.store.inGallery())
-      return undefined;
+    const stage = this.store.state()?.stage;
+    const running = stage === 'running';
+    if (!(running || (stage === 'lobby' && state?.dealt))) return undefined;
+    if (this.store.isLeader() || this.store.inGallery()) return undefined;
     const role = this.led.role(state?.role);
     const side = state?.side;
-    const fields: TokenField[] = role
-      ? [
-          {
-            label: this.i18n.t('games.led.roleCard.side'),
-            choices: this.sides(),
-            chosen: side,
-            none: side ? undefined : this.i18n.t('games.led.roleCard.unknownSide'),
-            set: (id) => this.led.send({ type: 'setOwnRole', role: role.id, side: id as Side }),
-          },
-        ]
-      : [];
+    const fields: TokenField[] =
+      role && running
+        ? [
+            {
+              label: this.i18n.t('games.led.roleCard.side'),
+              choices: this.sides(),
+              chosen: side,
+              none: side ? undefined : this.i18n.t('games.led.roleCard.unknownSide'),
+              set: (id) => this.led.send({ type: 'setOwnRole', role: role.id, side: id as Side }),
+            },
+          ]
+        : [];
     return {
       name: role && this.i18n.local(role.name),
       tone: side ?? this.led.roleSide(role),
       chosen: role?.id,
-      set: (id) => this.led.send({ type: 'setOwnRole', role: id }),
-      clearable: !!role,
+      set: running ? (id) => this.led.send({ type: 'setOwnRole', role: id }) : undefined,
+      clearable: running && !!role,
       fields,
+      flash: this.led.dealt(),
     };
   });
 

@@ -1,5 +1,5 @@
 import { Nomination, Poll } from './protocol';
-import { hasOwnAnswers, isCounted, lastBallot, nextSeat } from './votes';
+import { decimal, hasOwnAnswers, isCounted, lastBallot, nextSeat } from './votes';
 
 const nomination = (part: Partial<Nomination>): Nomination => ({
   by: 'a',
@@ -21,6 +21,11 @@ describe('votes', () => {
     expect(isCounted(nomination({ locked: 2 }), 'd')).toBe(true);
     expect(isCounted(nomination({ locked: 2 }), 'a')).toBe(false);
     expect(isCounted(nomination({ locked: 2 }), 'nobody')).toBe(false);
+  });
+
+  it('writes the time per seat as people do', () => {
+    expect(decimal(1.5, 'de')).toBe('1,5');
+    expect(decimal(2, 'en')).toBe('2.0');
   });
 
   it('tells answers from people', () => {

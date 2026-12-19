@@ -27,7 +27,14 @@
     "banish": { "en": "banish", "de": "verbannen" },
     "banished": { "en": "banished", "de": "verbannt" }
   },
-  "rules": { "vote": "nominations", "ghostVote": true, "reveal": false, "talks": true },
+  "rules": {
+    "vote": "nominations",
+    "ghostVote": true,
+    "reveal": false,
+    "talks": true,
+    "clockwise": true,
+    "voteSeconds": 2
+  },
   "sides": {
     "good": { "en": "Circle", "de": "Zirkel" },
     "evil": { "en": "Darkness", "de": "Finsternis" }

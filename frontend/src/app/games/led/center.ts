@@ -50,33 +50,37 @@ const TARGET = '\uE002';
               }
             }
           </p>
-          @if (turn(); as turn) {
-            <p>
-              {{ 'games.led.center.counting' | translate }} <strong>{{ turn }}</strong>
-              <!-- Every seat gets a clock of its own, even if it has as much time as the last. -->
-              @for (seat of [vote.locked]; track seat) {
-                @if (vote.left; as left) {
-                  <app-clock class="ml-1" [left]="left" [warnAt]="0" />
+          @if (!vote.open) {
+            <p class="text-lamp text-lg font-bold text-pretty sm:text-xl">{{ count() }}</p>
+          } @else {
+            @if (turn(); as turn) {
+              <p>
+                {{ 'games.led.center.counting' | translate }} <strong>{{ turn }}</strong>
+                <!-- Every seat gets a clock of its own, even if it has as much time as the last. -->
+                @for (seat of [vote.locked]; track seat) {
+                  @if (vote.left; as left) {
+                    <app-clock class="ml-1" [left]="left" [warnAt]="0" />
+                  }
                 }
-              }
-            </p>
-          }
-          <p class="text-lamp font-semibold text-pretty">{{ count() }}</p>
-          @if (state.mayVote) {
-            <button
-              type="button"
-              class="btn btn-primary"
-              [attr.aria-pressed]="handUp()"
-              (click)="raise()"
-            >
-              {{ (handUp() ? 'games.led.center.lower' : 'games.led.center.raise') | translate }}
-            </button>
-          } @else if (led.me()) {
-            <p class="text-muted text-sm">
-              {{
-                (counted() ? 'games.led.center.final' : 'games.led.center.notVoting') | translate
-              }}
-            </p>
+              </p>
+            }
+            <p class="text-lamp font-semibold text-pretty">{{ count() }}</p>
+            @if (state.mayVote) {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [attr.aria-pressed]="handUp()"
+                (click)="raise()"
+              >
+                {{ (handUp() ? 'games.led.center.lower' : 'games.led.center.raise') | translate }}
+              </button>
+            } @else if (led.me()) {
+              <p class="text-muted text-sm">
+                {{
+                  (counted() ? 'games.led.center.final' : 'games.led.center.notVoting') | translate
+                }}
+              </p>
+            }
           }
         } @else if (led.poll(); as poll) {
           <p class="text-pretty">
@@ -139,7 +143,14 @@ export class Center {
 
   readonly selected = input<string | null>(null);
 
-  protected readonly vote = this.led.vote;
+  /**
+   * The vote going on, or for a moment the one that is over, with its result. A game
+   * master who has chosen the next to nominate does not have to wait for it.
+   */
+  protected readonly vote = computed(() => {
+    const vote = this.led.shownVote();
+    return vote && (vote.open || !this.nominee()) ? vote : undefined;
+  });
   /** Who wants to send whom away. */
   protected readonly proposal = computed(() => {
     const vote = this.vote();
@@ -178,13 +189,20 @@ export class Center {
   protected readonly count = computed(() => {
     const vote = this.vote();
     if (!vote) return '';
-    if (vote.blind && !this.store.seesAll()) return this.i18n.t('games.led.center.blind');
-    // Markers can change what a hand is worth until its seat is counted, so
-    // only those who see everything get a count before the end.
-    if (!this.store.seesAll())
-      return this.i18n.t('games.led.center.needed', { needed: vote.needed });
+    const secret = vote.blind && !this.store.seesAll();
+    if (!vote.open) {
+      return secret
+        ? this.i18n.t('games.led.center.secretResult')
+        : this.i18n.t('games.led.center.result', { votes: vote.votes, needed: vote.needed });
+    }
+    if (secret) return this.i18n.t('games.led.center.blind');
     if (nextSeat(vote)) {
       return this.i18n.t('games.led.center.votesSoFar', { votes: vote.votes, needed: vote.needed });
+    }
+    // Markers can change what a hand is worth until its seat is counted, so only
+    // those who see everything learn what the hands would come to now.
+    if (!this.store.seesAll()) {
+      return this.i18n.t('games.led.center.needed', { needed: vote.needed });
     }
     const hands = this.i18n.t('games.led.center.hands', {
       hands: vote.hands.length,

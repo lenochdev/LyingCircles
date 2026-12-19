@@ -54,6 +54,26 @@ export interface SeatInfo {
    * circle does not show the hands that ask for the word; they stay up.
    */
   voteHand?: boolean;
+  /** In a vote by hands around the circle, whether this seat is counted next. */
+  voteTurn?: boolean;
+  /** Where a hand was counted: how far the count had come with it. */
+  voteCount?: number;
+}
+
+/** An arrow from one person to another, such as from who nominates to whom. */
+export interface Arrow {
+  from: string;
+  to: string;
+}
+
+/** The hand of a clock that goes around the circle from seat to seat, as while hands are counted. */
+export interface Sweep {
+  /** The seats in the order it passes them. It starts at the seat before the first. */
+  order: string[];
+  /** Where in the order it is or is on its way to, -1 at the start. */
+  at: number;
+  /** How long it takes to get there, in milliseconds. */
+  ms: number;
 }
 
 /** The hand at your own picture. */
@@ -136,9 +156,9 @@ const GAP = 6;
  * from the middle of the circle and keeps out of the inner ring, where the game writes.
  * Empty if the pictures almost touch.
  */
-function curve(a: Spot, b: Spot, middle: Point, inner: number): string {
+function curve(a: Spot, b: Spot, middle: Point, inner: number, gap = GAP): string {
   const chord = Math.hypot(b.x - a.x, b.y - a.y);
-  if (chord < a.r + b.r + 4 * GAP) return '';
+  if (chord < a.r + b.r + 4 * gap) return '';
   const half = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   let out = { x: half.x - middle.x, y: half.y - middle.y };
   const away = Math.hypot(out.x, out.y);
@@ -149,8 +169,8 @@ function curve(a: Spot, b: Spot, middle: Point, inner: number): string {
   const reach = Math.max(away + 0.12 * chord, 1.06 * inner);
   const top = { x: middle.x + (out.x * reach) / length, y: middle.y + (out.y * reach) / length };
   const control = { x: 2 * top.x - half.x, y: 2 * top.y - half.y };
-  const from = toward(a, control, a.r + GAP);
-  const to = toward(b, control, b.r + GAP);
+  const from = toward(a, control, a.r + gap);
+  const to = toward(b, control, b.r + gap);
   return `M${point(from)} Q${point(control)} ${point(to)}`;
 }
 
@@ -173,10 +193,29 @@ function point({ x, y }: Point): string {
   template: `
     <!-- Who talks with whom, below the pictures, also those of the leaders. -->
     <svg class="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden="true">
+      <defs>
+        <marker
+          id="arrow-tip"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="4"
+          markerHeight="4"
+          orient="auto"
+        >
+          <path class="arrow-tip" d="M0 0 L10 5 L0 10 Z" />
+        </marker>
+      </defs>
       @for (line of lines(); track line.key) {
         <g class="talk-line" [class.talk-line-own]="line.own">
           <path class="talk-line-glow" [attr.d]="line.d" />
           <path class="talk-line-core" [attr.d]="line.d" />
+        </g>
+      }
+      @if (arrowPath(); as d) {
+        <g class="arrow-line">
+          <path class="arrow-line-glow" [attr.d]="d" />
+          <path class="arrow-line-core" [attr.d]="d" marker-end="url(#arrow-tip)" />
         </g>
       }
     </svg>
@@ -209,6 +248,30 @@ function point({ x, y }: Point): string {
             stroke-dasharray="0.4 1.6"
           />
         </svg>
+        <!-- The hand of the clock, on the dotted ring and pointing at a seat, with what it has passed. -->
+        @if (hand(); as hand) {
+          <svg viewBox="0 0 100 100" class="absolute inset-0 size-full" aria-hidden="true">
+            <circle
+              class="sweep-arc"
+              cx="50"
+              cy="50"
+              r="27"
+              pathLength="360"
+              [style.rotate]="hand.base + 'deg'"
+              [style.stroke-dashoffset]="360 - hand.turn"
+              [style.transition-duration]="hand.ms + 'ms'"
+            />
+            <g
+              class="sweep-hand"
+              [style.rotate]="hand.base + hand.turn + 'deg'"
+              [style.transition-duration]="hand.ms + 'ms'"
+            >
+              <line x1="77" y1="50" x2="82.5" y2="50" />
+              <path d="M85 50 L82 48.3 L82 51.7 Z" />
+              <circle cx="77" cy="50" r="1.2" />
+            </g>
+          </svg>
+        }
         <ul #list [attr.aria-label]="'room.circle.circle' | translate">
           @for (seat of seats(); track seat.view?.person?.id ?? $index) {
             <li
@@ -278,6 +341,10 @@ export class Circle {
   readonly leaderInfo = input<(person: Person) => SeatInfo>();
   /** The roles that tokens can be set to. */
   readonly choices = input<readonly TokenChoice[]>([]);
+  /** An arrow from one picture to another, such as from who nominates to whom. */
+  readonly arrow = input<Arrow>();
+  /** A clock hand that goes around the circle, such as while hands are counted. */
+  readonly sweep = input<Sweep>();
   readonly selected = model<string | null>(null);
   /** The menu of the game about somebody is to be opened or closed. */
   readonly menuToggled = output<string>();
@@ -350,8 +417,29 @@ export class Circle {
     });
   });
   protected readonly lines = signal<TalkLine[]>([]);
+  protected readonly arrowPath = signal('');
   /** The lines as last drawn, to draw them again only if they have changed. */
   private drawn = '';
+
+  /**
+   * Where the clock hand starts and how far around it is, in degrees clockwise
+   * from there; the seats are evenly spread, see seatDirections().
+   */
+  protected readonly hand = computed(() => {
+    const sweep = this.sweep();
+    const seats = this.seats();
+    if (!sweep || !seats.length) return undefined;
+    const angle = (id: string | undefined) => {
+      const seat = seats.find((s) => s.view?.person.id === id);
+      return seat && (Math.atan2(seat.y, seat.x) * 180) / Math.PI;
+    };
+    const first = angle(sweep.order[0]);
+    if (first === undefined) return undefined;
+    const base = first - 360 / seats.length;
+    const at = sweep.at < 0 ? undefined : angle(sweep.order[sweep.at]);
+    const turn = at === undefined ? 0 : (((at - base) % 360) + 360) % 360 || 360;
+    return { base, turn, ms: Math.max(0, sweep.ms) };
+  });
   private frame = 0;
 
   constructor() {
@@ -380,7 +468,7 @@ export class Circle {
 
   /** Draws the lines again once the pictures have settled. */
   protected redraw(): void {
-    if (this.frame || !this.talks().length) return;
+    if (this.frame || (!this.talks().length && !this.arrow())) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.draw();
@@ -391,7 +479,7 @@ export class Circle {
    * Draws a line between those who talk alone, from where their pictures are now; three
    * or more in the circle get a ring of their own, in their order around it. Leaders in
    * the corner join the nearest of them. Those not shown, like the leaders on small
-   * screens, are left out.
+   * screens, are left out. The arrow of the game is drawn the same way.
    */
   private draw(): void {
     const host = this.element.nativeElement;
@@ -431,10 +519,16 @@ export class Circle {
         return d ? [{ key: `${talk.space} ${a.id} ${b.id}`, d, own: talk.own }] : [];
       });
     });
-    const drawn = JSON.stringify(lines);
+    // The arrow comes closer to the pictures, so that it also fits between neighbours.
+    const arrow = this.arrow();
+    const [from] = arrow ? spot(arrow.from) : [];
+    const [to] = arrow ? spot(arrow.to) : [];
+    const arrowPath = from && to ? curve(from, to, middle, inner, GAP / 2) : '';
+    const drawn = JSON.stringify([lines, arrowPath]);
     if (drawn === this.drawn) return;
     this.drawn = drawn;
     this.lines.set(lines);
+    this.arrowPath.set(arrowPath);
   }
 
   /** The seat whose token or reminders are open, if any. */

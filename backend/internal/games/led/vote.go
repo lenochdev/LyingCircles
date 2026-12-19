@@ -20,20 +20,23 @@ var (
 
 	errLeadersNominate = text.Err("server.led.leadersNominate")
 	errOnBehalf        = text.Err("server.led.onBehalf")
+
+	errVoteSeconds = text.Err("server.led.voteSeconds").With("max", roleset.MaxVoteSeconds)
 )
 
 type nomination struct {
-	by, target  string
-	exile       bool
-	blind       bool
-	needed      int
-	hands       map[string]bool
-	order       []string  // clockwise seat order starting after target, ending on target
-	locked      int       // number of seats in order already locked
-	running     bool      // clockwise timer active
-	voteSeconds int       // seconds per seat when running (0 = manual step)
-	nextTick    time.Time // when order[locked] will lock automatically
-	open        bool
+	by, target string
+	exile      bool
+	blind      bool
+	needed     int
+	hands      map[string]bool
+	order      []string      // clockwise seat order starting after target, ending on target
+	locked     int           // number of seats in order already locked
+	running    bool          // clockwise timer active
+	perSeat    time.Duration // time per seat when running (0 = manual step)
+	tickFrom   time.Time     // when the time of order[locked] began
+	nextTick   time.Time     // when order[locked] will lock automatically
+	open       bool
 	// worths is how each raised hand counted when its seat was counted.
 	worths map[string]int
 	votes  int
@@ -262,14 +265,14 @@ func (g *Game) nominate(byID, targetID string) error {
 	g.nominationsOpen = true
 	g.table.Gather()
 	g.nominations = append(g.nominations, &nomination{
-		by:          byID,
-		target:      targetID,
-		blind:       g.votePolicy.Blind,
-		needed:      g.effectiveVotesNeeded(),
-		hands:       map[string]bool{},
-		order:       g.clockwiseOrder(targetID),
-		voteSeconds: g.rules.VoteSeconds,
-		open:        true,
+		by:      byID,
+		target:  targetID,
+		blind:   g.votePolicy.Blind,
+		needed:  g.effectiveVotesNeeded(),
+		hands:   map[string]bool{},
+		order:   g.clockwiseOrder(targetID),
+		perSeat: perSeat(g.rules.VoteSeconds),
+		open:    true,
 	})
 	return nil
 }
@@ -304,14 +307,14 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 		byID = ""
 	}
 	g.nominations = append(g.nominations, &nomination{
-		by:          byID,
-		target:      target.ID,
-		exile:       true,
-		needed:      g.exileNeeded(),
-		hands:       map[string]bool{},
-		order:       g.clockwiseOrder(target.ID),
-		voteSeconds: g.rules.VoteSeconds,
-		open:        true,
+		by:      byID,
+		target:  target.ID,
+		exile:   true,
+		needed:  g.exileNeeded(),
+		hands:   map[string]bool{},
+		order:   g.clockwiseOrder(target.ID),
+		perSeat: perSeat(g.rules.VoteSeconds),
+		open:    true,
 	})
 	return nil
 }
@@ -370,27 +373,63 @@ func (g *Game) raiseHand(p *player, up bool) error {
 	return nil
 }
 
+// perSeat is how long each seat has in a clockwise vote.
+func perSeat(seconds float64) time.Duration {
+	return time.Duration(seconds * float64(time.Second))
+}
+
 // startVote starts or resumes the clockwise voting clock for the open nomination.
-func (g *Game) startVote(seconds int) error {
+func (g *Game) startVote(seconds float64) error {
 	v := g.vote()
 	if v == nil {
 		return errNoVote
 	}
-	if seconds < 0 || seconds > maxVoteSeconds {
-		return text.Err("server.led.voteSeconds").With("max", maxVoteSeconds)
+	if !roleset.ValidVoteSeconds(seconds) {
+		return errVoteSeconds
 	}
 	if seconds > 0 {
-		v.voteSeconds = seconds
+		v.perSeat = perSeat(seconds)
 	}
 	v.running = true
 	if v.locked >= len(v.order) {
 		g.finishNomination(v)
 		return nil
 	}
-	if v.voteSeconds > 0 {
-		v.nextTick = g.clock().Add(time.Duration(v.voteSeconds) * time.Second)
-	} else {
-		v.nextTick = time.Time{}
+	g.tick(v)
+	return nil
+}
+
+// tick gives the next seat its time, if the clock runs by itself.
+func (g *Game) tick(v *nomination) {
+	if !v.running || v.perSeat <= 0 {
+		v.tickFrom, v.nextTick = time.Time{}, time.Time{}
+		return
+	}
+	v.tickFrom = g.clock()
+	v.nextTick = v.tickFrom.Add(v.perSeat)
+}
+
+// setVoteSpeed changes the time per seat, for the next votes and for the one
+// going on: the seat being counted keeps the time it has already had.
+func (g *Game) setVoteSpeed(seconds float64) error {
+	if !roleset.ValidVoteSeconds(seconds) {
+		return errVoteSeconds
+	}
+	g.rules.VoteSeconds = seconds
+	v := g.vote()
+	if v == nil {
+		return nil
+	}
+	v.perSeat = perSeat(seconds)
+	switch {
+	case !v.running:
+	case v.perSeat <= 0:
+		v.running = false
+		g.tick(v)
+	case v.tickFrom.IsZero():
+		g.tick(v)
+	default:
+		v.nextTick = v.tickFrom.Add(v.perSeat)
 	}
 	return nil
 }
@@ -402,7 +441,7 @@ func (g *Game) pauseVote() error {
 		return errNoVote
 	}
 	v.running = false
-	v.nextTick = time.Time{}
+	g.tick(v)
 	return nil
 }
 
@@ -421,9 +460,7 @@ func (g *Game) stepVote() error {
 		g.finishNomination(v)
 		return nil
 	}
-	if v.running && v.voteSeconds > 0 {
-		v.nextTick = g.clock().Add(time.Duration(v.voteSeconds) * time.Second)
-	}
+	g.tick(v)
 	return nil
 }
 
@@ -472,6 +509,25 @@ func (g *Game) worth(v *nomination, id string) int {
 	return w
 }
 
+// counts is how far the count had come after each seat whose hand was counted,
+// in the order of the seats.
+func (v *nomination) counts() map[string]int {
+	var out map[string]int
+	total := 0
+	for _, id := range v.order[:min(v.locked, len(v.order))] {
+		w, ok := v.worths[id]
+		if !ok {
+			continue
+		}
+		total += w
+		if out == nil {
+			out = map[string]int{}
+		}
+		out[id] = max(0, total)
+	}
+	return out
+}
+
 // tally adds up the hands counted so far.
 func (v *nomination) tally() int {
 	total := 0
@@ -497,7 +553,7 @@ func (g *Game) expected(v *nomination) int {
 func (g *Game) finishNomination(v *nomination) {
 	v.locked = len(v.order)
 	v.running = false
-	v.nextTick = time.Time{}
+	v.tickFrom, v.nextTick = time.Time{}, time.Time{}
 	v.open = false
 	for id := range v.hands {
 		if _, ok := v.worths[id]; !ok {

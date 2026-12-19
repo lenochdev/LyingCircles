@@ -44,6 +44,11 @@ func ballotVotes(t *testing.T, g fixture, votes ...string) {
 func dealt(t *testing.T, g fixture, roles []string) map[string][]string {
 	t.Helper()
 	must(t, g, "L", Command{Type: "deal", Roles: roles})
+	return holders(g)
+}
+
+// holders tells who has which role, as the game masters see it.
+func holders(g fixture) map[string][]string {
 	who := map[string][]string{}
 	for id, p := range g.ViewFor("L").Game.Players {
 		who[p.Role] = append(who[p.Role], id)
@@ -321,7 +326,13 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		"vakuum",
 	}
 	suggested(t, g, roles)
-	who := dealt(t, g, roles)
+	dealt(t, g, roles)
+	// Then the game master puts them in the order above, so that the story
+	// below works out every time: the first is a plain observer.
+	for i, id := range ids {
+		must(t, g, "L", Command{Type: "assign", Target: id, Role: roles[i]})
+	}
+	who := holders(g)
 	void, thief, prompter := who["vakuum"][0], who["sicherungsdieb"][0], who["souffleuse"][0]
 	innkeeper, lantern := who["huettenwirtin"][0], who["laternentraegerin"][0]
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chronist", "bergfuehrerin", "brieftraeger"}})
@@ -386,8 +397,12 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		}
 	}
 	must(t, g, "M", Command{Type: "closeVote"})
-	if v := g.ViewFor("v").Game; v.VotesNeeded != 6 || v.Nominations[0].Votes != 5 || v.Candidate != ids[0] {
+	// Only the game masters keep a list of the nominations; the others see the last.
+	if v := g.ViewFor("v").Game; v.VotesNeeded != 6 || len(v.Nominations) != 1 || v.Nominations[0].Votes != 6 || v.Candidate != ids[0] {
 		t.Fatalf("after the votes: need %d, %+v, candidate %q", v.VotesNeeded, v.Nominations, v.Candidate)
+	}
+	if n := g.ViewFor("M").Game.Nominations; len(n) != 2 || n[0].Votes != 5 {
+		t.Fatalf("the game masters' list of nominations: %+v", n)
 	}
 	must(t, g, "L", Command{Type: "execute"})
 	if p := g.ViewFor(innkeeper).Game.Players[ids[0]]; p.Alive || p.GhostVotes != 1 || p.Role != "" {

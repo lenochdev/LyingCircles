@@ -5,38 +5,43 @@ import { RoomStore } from '../../core/room-store';
 import { SecretCard } from '../../room/secret-card';
 import { Led } from './led';
 
-/** The own role. */
+/** The own role, once it is handed out. It shines when it is. */
 @Component({
   selector: 'app-role-card',
   imports: [LocalPipe, SecretCard, TranslatePipe],
   template: `
-    @if (role() || led.running()) {
-      <app-secret-card [title]="'games.led.roleCard.title' | translate">
-        @if (role(); as role) {
-          <p class="mt-1 text-2xl font-bold">{{ role.name | local }}</p>
-          <p [class.text-evil]="side() === 'evil'" [class.text-good]="side() === 'good'">
-            {{ group() }},
-            {{ led.sideName(side()) || ('games.led.roleCard.unknownSide' | translate) }}
-          </p>
-          <p class="mt-2 text-pretty">{{ role.ability | local }}</p>
-        } @else if (led.sideName(side()); as name) {
-          <p class="mt-1 text-pretty">
-            {{ 'games.led.roleCard.sideOnly' | translate: { side: name } }}
-          </p>
-        } @else {
-          <p class="text-muted mt-1">{{ 'games.led.roleCard.none' | translate }}</p>
-        }
-        @if (allies(); as allies) {
-          <p class="mt-2 text-pretty">
-            {{ 'games.led.roleCard.allies' | translate: { names: allies } }}
-          </p>
-        }
-        @if (led.running()) {
-          <p class="text-muted mt-3 text-sm text-pretty">
-            {{ 'games.led.roleCard.token' | translate }}
-          </p>
-        }
-      </app-secret-card>
+    @if (role() || led.running() || led.state()?.dealt) {
+      @for (flash of [led.dealt()]; track flash) {
+        <app-secret-card
+          [class.card-dealt]="flash > 0"
+          [title]="'games.led.roleCard.title' | translate"
+        >
+          @if (role(); as role) {
+            <p class="mt-1 text-2xl font-bold">{{ role.name | local }}</p>
+            <p [class.text-evil]="side() === 'evil'" [class.text-good]="side() === 'good'">
+              {{ group() }},
+              {{ led.sideName(side()) || ('games.led.roleCard.unknownSide' | translate) }}
+            </p>
+            <p class="mt-2 text-pretty">{{ role.ability | local }}</p>
+          } @else if (led.sideName(side()); as name) {
+            <p class="mt-1 text-pretty">
+              {{ 'games.led.roleCard.sideOnly' | translate: { side: name } }}
+            </p>
+          } @else {
+            <p class="text-muted mt-1">{{ 'games.led.roleCard.none' | translate }}</p>
+          }
+          @if (allies(); as allies) {
+            <p class="mt-2 text-pretty">
+              {{ 'games.led.roleCard.allies' | translate: { names: allies } }}
+            </p>
+          }
+          @if (led.running()) {
+            <p class="text-muted mt-3 text-sm text-pretty">
+              {{ 'games.led.roleCard.token' | translate }}
+            </p>
+          }
+        </app-secret-card>
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

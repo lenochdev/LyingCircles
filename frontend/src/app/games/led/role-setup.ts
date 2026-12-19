@@ -9,7 +9,10 @@ import { RoleSet } from './protocol';
 import { RoleChoice } from './role-choice';
 import { suggestRoles } from './suggest';
 
-/** The menu where the leaders pick the roles for the next game and deal them. */
+/**
+ * The menu where the leaders pick the roles for the next game, deal them out to the
+ * seats and hand them out, before the start if they like.
+ */
 @Component({
   selector: 'app-role-setup',
   imports: [LocalPipe, LucideMinus, LucidePlus, Menu, TranslatePipe],
@@ -127,6 +130,28 @@ import { suggestRoles } from './suggest';
             (roles.dealt() ? 'games.led.roleSetup.again' : 'games.led.roleSetup.draw') | translate
           }}
         </button>
+        @if (roles.dealt()) {
+          <button
+            type="button"
+            class="btn mt-2 w-full"
+            [class.btn-primary]="!handed() || behind()"
+            (click)="led.send({ type: 'handOut' })"
+          >
+            {{
+              (handed() ? 'games.led.roleSetup.handAgain' : 'games.led.roleSetup.handOut')
+                | translate
+            }}
+          </button>
+          @if (behind(); as names) {
+            <p class="text-lamp mt-2 text-sm text-pretty">
+              {{ 'games.led.roleSetup.behind' | translate: { names } }}
+            </p>
+          } @else if (handed()) {
+            <p class="text-muted mt-2 text-sm text-pretty">
+              {{ 'games.led.roleSetup.handed' | translate }}
+            </p>
+          }
+        }
       </div>
     </app-menu>
   `,
@@ -149,6 +174,20 @@ export class RoleSetup {
     () => this.players().length - this.travellers().reduce((sum, [, count]) => sum + count, 0),
   );
   private readonly split = computed(() => this.led.set()?.setup?.[this.residents()]);
+  /** Whether the roles were handed out before the start. */
+  protected readonly handed = computed(() => this.players().some((p) => p.handed));
+  /**
+   * Who does not see what is set for them now, after the roles were handed out:
+   * changed since, unless hidden anyway, or not handed out at all.
+   */
+  protected readonly behind = computed(() =>
+    this.handed()
+      ? this.players()
+          .filter((p) => p.role && (!p.handed || (!p.hideRole && p.given !== (p.shown || p.role))))
+          .map((p) => p.name)
+          .join(', ')
+      : '',
+  );
   protected readonly hasSuggestion = computed(() => this.split() !== undefined);
   protected readonly groups = computed(() =>
     this.led.playable().map((group) => ({

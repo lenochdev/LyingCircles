@@ -38,7 +38,6 @@ const (
 	maxGhostVotes   = 5
 	minVoteWeight   = -5
 	maxVoteWeight   = 10
-	maxVoteSeconds  = 60
 	maxNominations  = 10
 	maxPollOptions  = 20
 	maxPollTextLen  = 200
@@ -90,9 +89,11 @@ type player struct {
 	own     string
 	ownSide roleset.Side
 	// handed is whether the roles were handed out to the player, even if hidden.
-	// sideGiven is whether that included the alignment.
+	// sideGiven is whether that included the alignment. dealt counts how often
+	// they were, as game masters can hand them out again before the start.
 	handed    bool
 	sideGiven bool
+	dealt     int
 	// side is the player's true alignment, independent of role.
 	side roleset.Side
 	// shownSide overrides the alignment the player believes to have.
@@ -373,8 +374,8 @@ func (g *Game) setRules(r *roleset.Rules) error {
 	if r == nil {
 		return table.ErrCommand
 	}
-	if r.VoteSeconds < 0 || r.VoteSeconds > maxVoteSeconds {
-		return text.Err("server.led.voteSeconds").With("max", maxVoteSeconds)
+	if !roleset.ValidVoteSeconds(r.VoteSeconds) {
+		return errVoteSeconds
 	}
 	vote, talks := g.rules.Vote, g.rules.Talks
 	g.rules = *r
@@ -480,12 +481,14 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	return nil
 }
 
-// handOut gives a player their initial believed role and alignment once,
-// unless the house rules keep them from everybody.
+// handOut gives a player their believed role and alignment, unless the house
+// rules keep them from everybody. What changes afterwards stays with the game
+// masters.
 func (g *Game) handOut(p *player) {
 	p.hideRole = p.hideRole || g.rules.HideRoles
 	p.hideSide = p.hideSide || g.rules.HideSides
 	p.handed, p.sideGiven = true, !p.hideSide
+	p.dealt++
 	if !p.hideRole {
 		p.given = p.believed()
 		p.own = p.given
@@ -667,18 +670,52 @@ func (g *Game) setTalksLocked(locked bool) error {
 	return nil
 }
 
-func (g *Game) Start() error {
+// withRoles checks that everybody at the table has a role, before the roles are
+// handed out or the game starts.
+func (g *Game) withRoles() ([]*player, error) {
 	players := g.players()
 	if len(players) == 0 {
-		return text.Err("server.led.nobodyHere")
+		return nil, text.Err("server.led.nobodyHere")
 	}
 	if len(players) > maxPlayers {
-		return text.Err("server.led.tooManyPlayers").With("max", maxPlayers)
+		return nil, text.Err("server.led.tooManyPlayers").With("max", maxPlayers)
 	}
 	for _, p := range players {
 		if p.role == "" {
-			return text.Err("server.led.rolesMissing")
+			return nil, text.Err("server.led.rolesMissing")
 		}
+		if !p.side.Valid() {
+			if s := g.set.RoleSide(p.role); s.Valid() {
+				p.side = s
+			} else {
+				p.side = roleset.Good
+			}
+		}
+	}
+	return players, nil
+}
+
+// handOutAll hands the roles out before the game starts, so that everybody can
+// read up on their own. Done again, it hands out what is set now.
+func (g *Game) handOutAll() error {
+	if g.table.Stage() != table.Lobby {
+		return table.ErrPhase
+	}
+	players, err := g.withRoles()
+	if err != nil {
+		return err
+	}
+	for _, p := range players {
+		g.handOut(p)
+	}
+	return nil
+}
+
+// Start begins the game. Whoever did not get their role before gets it now.
+func (g *Game) Start() error {
+	players, err := g.withRoles()
+	if err != nil {
+		return err
 	}
 	active := make(map[string]*player, len(players))
 	for _, p := range players {
@@ -687,14 +724,9 @@ func (g *Game) Start() error {
 		p.revealed, p.grimoire, p.seesNight = false, false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
 		p.markers, p.messages, p.allies = nil, nil, nil
-		if !p.side.Valid() {
-			if s := g.set.RoleSide(p.role); s.Valid() {
-				p.side = s
-			} else {
-				p.side = roleset.Good
-			}
+		if !p.handed {
+			g.handOut(p)
 		}
-		g.handOut(p)
 	}
 	g.state = active
 	g.markers = nil
