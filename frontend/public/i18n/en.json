@@ -325,7 +325,7 @@
         "label": "Seats",
         "taken": "{taken} of {all, plural, one {# seat} other {# seats}} taken",
         "count": "Number of seats",
-        "free": "Whoever joins gets the first free seat and can move. Seats that are empty at the start are only gone during the game.",
+        "free": "Whoever joins waits in the gallery first and can take a free seat or move. Seats that are empty at the start are only gone during the game.",
         "up": "Move {name} up",
         "down": "Move {name} down",
         "removeOne": "Remove {name}",
@@ -719,7 +719,7 @@
         "raise": "Raise hand",
         "final": "Your vote is final.",
         "notVoting": "You do not vote this time.",
-        "whom": "Who do you want to {banish}?",
+        "whom": "Whom do you want to {banish}?",
         "haveVoted": "{voted} of {all} have voted",
         "answers": "The answers are next to the question.",
         "callExile": "Call for the exile of {name}",
@@ -783,7 +783,7 @@
         "visitFor": "Visit {name}",
         "visit": "Visit",
         "nobody": "Nobody wakes up tonight.",
-        "rooms": "Tonight in the rooms",
+        "rooms": "Today in the rooms",
         "believes": "{actual} (thinks: {shown})"
       },
       "markers": {

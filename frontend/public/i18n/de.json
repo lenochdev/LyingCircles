@@ -325,7 +325,7 @@
         "label": "Plätze",
         "taken": "{taken} von {all, plural, one {# Platz} other {# Plätzen}} besetzt",
         "count": "Anzahl der Plätze",
-        "free": "Wer beitritt, bekommt den ersten freien Platz und kann sich umsetzen. Plätze, die beim Start leer sind, fehlen nur während der Partie.",
+        "free": "Wer beitritt, wartet zuerst auf der Galerie und kann sich auf einen freien Platz setzen oder umsetzen. Plätze, die beim Start leer sind, fehlen nur während der Partie.",
         "up": "{name} nach oben",
         "down": "{name} nach unten",
         "removeOne": "{name} entfernen",
@@ -409,7 +409,7 @@
     "council": {
       "council": {
         "roles": {
-          "pilot": "Lotsen",
+          "pilot": "Lotse",
           "smuggler": "Schmuggler",
           "crow": "Nebelkrähe"
         },
@@ -815,7 +815,7 @@
         "ballot": "{n}. Wahl"
       },
       "thread": {
-        "leaders": "die Spielleitung",
+        "leaders": "der Spielleitung",
         "closed": "Gerade kannst du der Spielleitung nicht schreiben.",
         "night": "Nacht {round}",
         "day": "Tag {round}"
@@ -923,8 +923,8 @@
         "side": "Seite",
         "shownSide": "Glaubt zu gehören zu",
         "as": "Wie {role}",
-        "really": "Was sie wirklich sind",
-        "reallySide": "Wohin sie wirklich gehören"
+        "really": "Was sie wirklich ist",
+        "reallySide": "Wohin sie wirklich gehört"
       },
       "roleCard": {
         "title": "Deine Rolle",
