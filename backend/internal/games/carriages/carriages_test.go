@@ -34,8 +34,11 @@ func secrets(t *testing.T, tb *table.Table, g *Game) gametest.Check {
 					t.Fatalf("the visitor %s sees too much: %s", p.ID, raw)
 				}
 			}
+			if p.Space != table.Hall {
+				t.Fatalf("the visitor %s must stay on the platform, not %q", p.ID, p.Space)
+			}
 			for _, o := range view.People {
-				if o.Space != "" && o.Space != p.Space {
+				if g.player(o.ID) != nil && o.Space != "" {
 					t.Fatalf("the visitor %s knows the compartment of %s: %s", p.ID, o.ID, raw)
 				}
 			}
@@ -228,5 +231,28 @@ func TestClock(t *testing.T) {
 	must(t, tb, "p0", command{"type": "start"})
 	if left := time.Until(g.Deadline()); left > 2*time.Minute {
 		t.Errorf("a short first round: %v", left)
+	}
+}
+
+func TestGalleryIsolationNoSpuriousGongAndNoSetComm(t *testing.T) {
+	tb := gametest.New(t, Kind(), 6)
+	if err := tb.Enter("guest", "Guest"); err != nil {
+		t.Fatal(err)
+	}
+	fails(t, tb, "p0", command{
+		"type": "setComm",
+		"comm": map[string]any{"playerChat": "anyone", "playerChatWhen": "always", "leaderChatWhen": "never", "privateTalk": "invite", "privateTalkWhen": "always"},
+	})
+	must(t, tb, "p0", command{"type": "start"})
+	if tb.ViewFor("p0").Calls != 0 {
+		t.Errorf("start rang the gong %d times", tb.ViewFor("p0").Calls)
+	}
+	if got := tb.Person("guest").Space; got != table.Hall {
+		t.Errorf("visitor space = %q, want %q", got, table.Hall)
+	}
+	must(t, tb, "p1", command{"type": "stand"})
+	watcher := tb.Handovers()[0].To
+	if got := tb.Person(watcher).Space; got != table.Hall {
+		t.Errorf("stood-up player space = %q, want %q", got, table.Hall)
 	}
 }

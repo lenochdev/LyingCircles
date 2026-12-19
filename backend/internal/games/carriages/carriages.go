@@ -141,6 +141,8 @@ func (g *Game) Reset() {
 	g.table.SetSpaces(table.Space{ID: table.Hall, Name: text.Key("server.carriages.platform"), Open: true})
 }
 
+func (g *Game) AllowComm() bool { return false }
+
 func (g *Game) CommState() table.CommState {
 	return table.CommState{Day: true, Free: g.phase == "" || g.phase == Talk}
 }
@@ -157,7 +159,10 @@ func (g *Game) Start() error {
 	if n > 10 {
 		compartments = 3
 	}
-	var spaces []table.Space
+	spaces := []table.Space{
+		// Keep a neutral hidden platform at index 0 so the gallery is never placed inside a carriage.
+		{ID: table.Hall, Name: text.Key("server.carriages.platform"), Open: true, Hidden: true},
+	}
 	for _, c := range g.cars {
 		spaces = append(spaces, table.Space{ID: c.id, Name: c.name, Open: true})
 		for i := range compartments {
@@ -308,8 +313,11 @@ func (c *car) elect() {
 // near returns somebody in the same space, because cards are shown in person.
 func (g *Game) near(p *player, target string) (*player, error) {
 	t := g.player(target)
-	if t == nil || t == p {
+	if t == nil || t == p || t.Free {
 		return nil, table.ErrPerson
+	}
+	if t.car != p.car {
+		return nil, text.Err("server.carriages.otherCarriageOnlyWhenChanging")
 	}
 	if t.Space != p.Space {
 		return nil, text.Err("server.carriages.sameRoomOnly")

@@ -59,7 +59,7 @@ func (g *Game) View(viewer *table.Person) any {
 	v.Shown, v.Offers, v.Offered = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, p := range g.players {
 		v.Cars[p.ID] = p.car.id
-		if p.ready {
+		if g.phase == Talk && p.ready {
 			v.Ready = append(v.Ready, p.ID)
 		}
 		switch {

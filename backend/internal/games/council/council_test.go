@@ -299,3 +299,27 @@ func TestPeek(t *testing.T) {
 		t.Errorf("chair %s", g.chair.id)
 	}
 }
+
+func TestVetoChaosReshufflesBeforeFlipping(t *testing.T) {
+	for _, pileLen := range []int{3, 4, 5} {
+		tb, g := start(t, 7)
+		g.fog = vetoFrom
+		g.light = 1
+		g.failed = maxFailed - 1
+		g.pile = make([]Decree, pileLen)
+		for i := range g.pile {
+			g.pile[i] = Light
+		}
+		g.dropped = []Decree{Fog, Light, Fog, Light, Fog}
+		elect(t, tb, g, "p3", true)
+		must(t, tb, "p0", command{"type": "discard", "index": 0})
+		must(t, tb, "p3", command{"type": "veto"})
+		must(t, tb, "p0", command{"type": "answer", "on": true})
+		if g.failed != 0 || !g.turn().Vetoed || !g.turn().Forced || g.turn().Decree == "" {
+			t.Errorf("pileLen=%d: failed=%d turn=%+v", pileLen, g.failed, g.turn())
+		}
+		if tb.Stage() == table.Running && len(g.pile) < drawn {
+			t.Errorf("pileLen=%d: pile shrunk to %d", pileLen, len(g.pile))
+		}
+	}
+}

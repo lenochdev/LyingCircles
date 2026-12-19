@@ -349,6 +349,7 @@ func (g *Game) turn() *turn { return &g.turns[len(g.turns)-1] }
 func (g *Game) fail() {
 	g.failed++
 	if g.failed == maxFailed {
+		g.refill()
 		d := g.pile[0]
 		g.pile = g.pile[1:]
 		g.last = [2]*player{}
@@ -457,6 +458,7 @@ func (g *Game) answer(p *player, agree bool) error {
 		return nil
 	}
 	g.drop()
+	g.refill()
 	g.turn().Vetoed = true
 	g.fail()
 	return nil
