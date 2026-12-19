@@ -278,7 +278,6 @@ export type LedCommand =
   | { type: 'setTalksLocked'; on: boolean }
   | { type: 'setBluffs'; roles: string[] }
   | { type: 'addFabled' | 'removeFabled'; role: string }
-  | { type: 'wakePlayers' | 'sleepPlayers'; targets: string[] }
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
@@ -300,5 +299,3 @@ export interface VoteRights {
 
 export const CHAMBER_PREFIX = 'chamber-';
 export const DEN_PREFIX = 'den-';
-/** Where leaders wake up any people together. */
-export const MEETING = 'night-meeting';

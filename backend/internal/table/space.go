@@ -168,8 +168,11 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 		if s != nil && s.Hidden {
 			return errNoSpace
 		}
-		if err := t.game.CanEnter(p, to); err != nil {
-			return err
+		// For talks, talkAllowed has asked the game already.
+		if joinedTalk == nil {
+			if err := t.game.CanEnter(p, to); err != nil {
+				return err
+			}
 		}
 		if strings.HasPrefix(to, ChamberPrefix) {
 			return errNoSpace

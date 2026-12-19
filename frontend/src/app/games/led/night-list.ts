@@ -9,8 +9,8 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, Text } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
+import { Contacts } from '../../room/contact/contacts';
 import { Led } from './led';
-import { NightMeeting } from './night-meeting';
 import { DEN_PREFIX, NightStep, Player, Role } from './protocol';
 
 /** Somebody who wakes up alone, a group that does so together, or something else to do. */
@@ -32,7 +32,7 @@ interface Entry {
 /** Who wakes up tonight, in order, plus what the leader needs to know for it. */
 @Component({
   selector: 'app-night-list',
-  imports: [NightMeeting, TranslatePipe],
+  imports: [TranslatePipe],
   template: `
     <section class="panel" aria-labelledby="night-title">
       <h2 id="night-title" class="panel-title">{{ 'games.led.nightList.title' | translate }}</h2>
@@ -81,12 +81,11 @@ interface Entry {
               <button
                 type="button"
                 class="btn text-sm"
-                [attr.aria-label]="
-                  'games.led.nightList.visitFor' | translate: { name: player.name }
-                "
-                (click)="visit(player)"
+                [disabled]="talk(player) !== 'talk'"
+                [attr.aria-label]="'games.led.nightList.talkFor' | translate: { name: player.name }"
+                (click)="ask(player)"
               >
-                {{ 'games.led.nightList.visit' | translate }}
+                {{ 'games.led.nightList.' + talk(player) | translate }}
               </button>
             }
           </li>
@@ -94,7 +93,6 @@ interface Entry {
           <li class="text-muted">{{ 'games.led.nightList.nobody' | translate }}</li>
         }
       </ol>
-      <app-night-meeting />
       @if (visits().length) {
         <h3 class="mt-4 font-semibold">{{ 'games.led.nightList.rooms' | translate }}</h3>
         <dl class="text-sm">
@@ -112,6 +110,7 @@ interface Entry {
 })
 export class NightList {
   private readonly store = inject(RoomStore);
+  private readonly contacts = inject(Contacts);
   protected readonly led = inject(Led);
   private readonly i18n = inject(I18n);
 
@@ -145,8 +144,16 @@ export class NightList {
     });
   }
 
-  protected visit(player: Player): void {
-    if (player.space) this.store.send({ type: 'move', space: player.space });
+  /** Whether you can ask the player to talk, have done so, or talk already. */
+  protected talk(player: Player): 'talk' | 'asked' | 'talking' {
+    const relation = this.contacts.relation(player.id);
+    return relation === 'talking' ? 'talking' : relation === 'invited' ? 'asked' : 'talk';
+  }
+
+  /** Asks the player to talk alone, or agrees if they asked first. */
+  protected ask(player: Player): void {
+    const asked = this.contacts.relation(player.id) === 'invites you';
+    this.store.send({ type: asked ? 'acceptTalk' : 'inviteTalk', target: player.id });
     this.picked.emit(player.id);
   }
 

@@ -3,7 +3,7 @@ package table
 import "testing"
 
 // Outside a game everybody at the table can talk alone, by invitation if the
-// room has no talks. Leaders can always talk with each other.
+// room has no talks. Leaders can always talk, with each other and with players.
 func TestTalksOutsideAGameAndAmongLeaders(t *testing.T) {
 	tb := talking(t, 1, TalkOff)
 	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
@@ -50,7 +50,21 @@ func TestTalksOutsideAGameAndAmongLeaders(t *testing.T) {
 	if !led.InPrivateTalk("H") || led.Person("H").Space != led.Person("f").Space {
 		t.Fatal("leaders must talk with each other during the game")
 	}
-	fails(t, led, "H", command{"type": "inviteTalk", "target": "c"}) // not the players, though
+
+	// Leaders also bring players in, and players ask leaders, but players do
+	// not ask each other, not even from a talk with a leader.
+	fails(t, led, "c", command{"type": "inviteTalk", "target": "d"})
+	must(t, led, "H", command{"type": "inviteTalk", "target": "c"})
+	must(t, led, "c", command{"type": "acceptTalk", "target": "H"})
+	if led.Person("c").Space != led.Person("H").Space {
+		t.Fatal("a player must come into a talk with leaders")
+	}
+	fails(t, led, "c", command{"type": "inviteTalk", "target": "d"})
+	must(t, led, "e", command{"type": "inviteTalk", "target": "f"})
+	must(t, led, "f", command{"type": "acceptTalk", "target": "e"})
+	if led.Person("e").Space != led.Person("f").Space {
+		t.Fatal("a player must be able to ask a leader")
+	}
 }
 
 // A talk can have more than two people: those in it bring others along.

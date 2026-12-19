@@ -45,11 +45,7 @@ const (
 )
 
 // denPrefix + group id is where a group wakes up together.
-// meetingSpace is a hidden night room where leaders can wake arbitrary players together.
-const (
-	denPrefix    = "den-"
-	meetingSpace = "night-meeting"
-)
+const denPrefix = "den-"
 
 type Message struct {
 	From  string `json:"from"` // person id
@@ -247,7 +243,6 @@ func (g *Game) furnish() {
 			spaces = append(spaces, table.Space{ID: denPrefix + group.ID, Name: group.Den, Hidden: true})
 		}
 	}
-	spaces = append(spaces, table.Space{ID: meetingSpace, Name: text.Key("server.led.nightMeeting"), Hidden: true})
 	g.table.SetSpaces(spaces...)
 }
 
@@ -765,80 +760,6 @@ func (g *Game) sleep(group string) error {
 	return nil
 }
 
-// wakePlayers brings arbitrary players together with the leader in a hidden night
-// meeting space (e.g. Minion Info, Lil' Monsta, Wraith, Legion, Evil Twin).
-func (g *Game) wakePlayers(leader *table.Person, targets []string) error {
-	if g.phase != Night {
-		return table.ErrPhase
-	}
-	if len(targets) == 0 {
-		return text.Err("server.led.chooseSomebody")
-	}
-	var chosen []*player
-	for _, id := range targets {
-		p := g.player(id)
-		if p == nil {
-			return table.ErrPerson
-		}
-		chosen = append(chosen, p)
-	}
-	for _, p := range chosen {
-		g.table.Put(p.Person, meetingSpace)
-	}
-	g.table.Put(leader, meetingSpace)
-	return nil
-}
-
-// sleepPlayers sends the named players (or everyone in the night meeting space)
-// back to their chambers and leaders back to the hall.
-func (g *Game) sleepPlayers(targets []string) error {
-	if g.phase != Night {
-		return table.ErrPhase
-	}
-	if len(targets) == 0 {
-		for _, p := range g.table.Everybody() {
-			if p.Space != meetingSpace {
-				continue
-			}
-			if g.table.Leads(p) {
-				g.table.Put(p, table.Hall)
-			} else {
-				g.table.Put(p, table.ChamberPrefix+p.ID)
-			}
-		}
-		return nil
-	}
-	chosen := make([]*player, 0, len(targets))
-	for _, id := range targets {
-		p := g.player(id)
-		if p == nil {
-			return table.ErrPerson
-		}
-		chosen = append(chosen, p)
-	}
-	for _, p := range chosen {
-		if p.Space == meetingSpace {
-			g.table.Put(p.Person, table.ChamberPrefix+p.ID)
-		}
-	}
-	// If no players remain in the meeting space, return leaders to hall too.
-	anyLeft := false
-	for _, p := range g.table.Players() {
-		if p.Space == meetingSpace {
-			anyLeft = true
-			break
-		}
-	}
-	if !anyLeft {
-		for _, p := range g.table.Everybody() {
-			if g.table.Leads(p) && p.Space == meetingSpace {
-				g.table.Put(p, table.Hall)
-			}
-		}
-	}
-	return nil
-}
-
 // nextPhase ends the given phase. If it is already over, another leader was
 // faster, and ending the next one as well would skip it.
 func (g *Game) nextPhase(from Phase) error {
@@ -1024,6 +945,8 @@ func (g *Game) end(winner roleset.Side) error {
 
 func (g *Game) CanEnter(p *table.Person, space string) error {
 	if strings.HasPrefix(space, table.TalkPrefix) {
+		// Asked only for talks among players: those with a leader are always
+		// possible, also at night.
 		if g.phase == Night && !g.table.Leads(p) {
 			return text.Err("server.led.nightAlone")
 		}
@@ -1048,7 +971,15 @@ func (g *Game) Moved(p *table.Person) {
 	}
 }
 
-// Sees keeps secret at night who is awake or visited by a leader, unless the
+// AfterTalk sends players back to their chambers when a talk ends at night.
+func (g *Game) AfterTalk(p *table.Person) string {
+	if g.phase == Night && !g.table.Leads(p) && g.player(p.ID) != nil {
+		return table.ChamberPrefix + p.ID
+	}
+	return ""
+}
+
+// Sees keeps secret at night who is awake or talks with a leader, unless the
 // viewer was granted night vision (e.g. Wraith).
 func (g *Game) Sees(viewer, _ *table.Person) bool {
 	if g.phase != Night {

@@ -365,7 +365,7 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
 	for _, c := range []string{"kick", "promote", "demote", "setComm", "setRoleset", "swapSeats", "deal", "assign", "setSide",
 		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setVisibility",
-		"setVotePolicy", "setPlayerVote", "setCandidate", "setTalksLocked", "wakePlayers", "sleepPlayers",
+		"setVotePolicy", "setPlayerVote", "setCandidate", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
 		"openNominations", "startVote", "pauseVote", "stepVote", "closeVote", "cancelVote",

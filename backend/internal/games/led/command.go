@@ -12,7 +12,6 @@ type Command struct {
 	Type           string          `json:"type"`
 	By             string          `json:"by"`
 	Target         string          `json:"target"`
-	Targets        []string        `json:"targets"`
 	Role           string          `json:"role"`
 	Shown          string          `json:"shown"`
 	Side           roleset.Side    `json:"side"`
@@ -125,10 +124,6 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.wake(actor, c.Group)
 	case "sleep":
 		return g.sleep(c.Group)
-	case "wakePlayers":
-		return g.wakePlayers(actor, c.Targets)
-	case "sleepPlayers":
-		return g.sleepPlayers(c.Targets)
 	case "setAlive":
 		return g.setAlive(c.Target, c.On)
 	case "setGhostVotes":

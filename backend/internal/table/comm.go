@@ -309,11 +309,12 @@ func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
 	if t.SeesAll(viewer) || tk.has(viewer.ID) {
 		return true
 	}
-	if !t.comm.ShowTalks {
-		return false
-	}
 	if t.stage != Running {
-		return true
+		return t.comm.ShowTalks
+	}
+	// At night, whoever may see what goes on sees the talks too.
+	if !t.comm.ShowTalks && t.game.CommState().Day {
+		return false
 	}
 	if len(tk.peers) == 0 {
 		return false
@@ -407,10 +408,11 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 }
 
 // talkAllowed tells whether these people may talk alone now: outside a game
-// everybody at the table, leaders among themselves always, and else as the
-// rules of the room say. The gallery only listens.
+// everybody at the table, with a leader always, also at night, and else as
+// the rules of the room say. Who brings players into a talk with a leader,
+// mayAsk decides. The gallery only listens.
 func (t *Table) talkAllowed(ids []string) error {
-	leaders := true
+	leader := false
 	for _, id := range ids {
 		p := t.Person(id)
 		if p == nil || p.Free {
@@ -419,11 +421,27 @@ func (t *Table) talkAllowed(ids []string) error {
 		if t.InGallery(p) {
 			return text.Err("server.table.galleryNoTalks")
 		}
-		leaders = leaders && t.Leads(p)
+		leader = leader || t.Leads(p)
 	}
-	if t.stage != Running || leaders {
+	if t.stage != Running || leader {
 		return nil
 	}
+	return t.playersTalk(ids)
+}
+
+// mayAsk tells whether somebody may ask another into a talk. Where the rules
+// do not let players talk now, only leaders bring people together, and
+// players can only ask a leader.
+func (t *Table) mayAsk(from, to *Person) error {
+	if t.stage != Running || t.Leads(from) || t.Leads(to) {
+		return nil
+	}
+	return t.playersTalk([]string{from.ID, to.ID})
+}
+
+// playersTalk tells whether the rules of the room let these players talk alone
+// in a running game.
+func (t *Table) playersTalk(ids []string) error {
 	if t.comm.PrivateTalk == TalkOff {
 		return text.Err("server.table.talksOff")
 	}
@@ -431,11 +449,8 @@ func (t *Table) talkAllowed(ids []string) error {
 		return text.Err("server.table.talksNotNow")
 	}
 	for _, id := range ids {
-		p := t.Person(id)
-		if !t.Leads(p) {
-			if err := t.game.CanEnter(p, TalkPrefix); err != nil {
-				return err
-			}
+		if err := t.game.CanEnter(t.Person(id), TalkPrefix); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -474,6 +489,9 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 		group = append(slices.Clone(own.peers), target.ID)
 	}
 	if err := t.talkAllowed(group); err != nil {
+		return err
+	}
+	if err := t.mayAsk(actor, target); err != nil {
 		return err
 	}
 
@@ -541,6 +559,10 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 		t.talkInvites = slices.Delete(t.talkInvites, idx, idx+1)
 		return ErrPerson
 	}
+	// The invitation may be older than the rules of now.
+	if err := t.mayAsk(from, actor); err != nil {
+		return err
+	}
 	if t.InPrivateTalk(from.ID) {
 		tk := t.talkOf(from.ID)
 		if err := t.talkAllowed(append(slices.Clone(tk.peers), actor.ID)); err != nil {
@@ -577,6 +599,11 @@ func (t *Table) bringIn(actor *Person, fromID string) error {
 	}
 	if from == nil || !asked && waiting == nil {
 		return text.Err("server.table.noInvitation")
+	}
+	if waiting == nil {
+		if err := t.mayAsk(from, actor); err != nil {
+			return err
+		}
 	}
 	if err := t.talkAllowed(append(slices.Clone(own.peers), from.ID)); err != nil {
 		return err
@@ -677,13 +704,13 @@ func (t *Table) leaveTalk(actor *Person) error {
 	return nil
 }
 
-// leave takes somebody out of a talk and back to the hall. A talk goes on as
-// long as two people are in it or on their way, and somebody is in it.
+// leave takes somebody out of a talk and back to where the game wants them,
+// usually the hall. A talk goes on as long as two people are in it or on their
+// way, and somebody is in it.
 func (t *Table) leave(tk *privateTalk, id string) {
 	tk.peers = slices.DeleteFunc(tk.peers, func(peer string) bool { return peer == id })
-	hall := t.spaces[0].ID
 	if p := t.Person(id); p != nil && p.Space == tk.space {
-		p.Space = hall
+		p.Space = t.afterTalk(p)
 		delete(t.called, p.ID)
 	}
 	inside := slices.ContainsFunc(tk.peers, func(peer string) bool {
@@ -696,18 +723,26 @@ func (t *Table) leave(tk *privateTalk, id string) {
 	t.unlockEmpty()
 }
 
-// endTalk closes a talk and returns everybody still inside it to the hall,
+// endTalk closes a talk and sends everybody still inside it back, see leave,
 // also leaders who came along.
 func (t *Table) endTalk(tk *privateTalk) {
 	t.talks = slices.DeleteFunc(t.talks, func(x *privateTalk) bool { return x == tk })
-	hall := t.spaces[0].ID
 	for _, p := range t.people {
 		if p.Space == tk.space {
-			p.Space = hall
+			p.Space = t.afterTalk(p)
 			delete(t.called, p.ID)
 		}
 	}
 	t.unlockEmpty()
+}
+
+// afterTalk is where somebody goes who leaves a talk: where the game says, or
+// else the first space.
+func (t *Table) afterTalk(p *Person) string {
+	if to := t.game.AfterTalk(p); to != "" && t.exists(to) {
+		return to
+	}
+	return t.spaces[0].ID
 }
 
 // cleanupTalkAfterMove takes somebody out of a talk they have walked out of.

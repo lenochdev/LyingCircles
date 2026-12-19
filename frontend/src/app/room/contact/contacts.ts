@@ -117,16 +117,12 @@ export class Contacts {
   });
   /**
    * Whether you can talk alone with anybody now: outside a game everybody at the
-   * table, leaders with each other always, and in a game as the room says.
+   * table, leaders always, and in a game as the room says.
    */
   readonly canTalk = computed(() => {
     const state = this.store.state();
     if (!state || this.store.inGallery()) return false;
-    return (
-      state.stage !== 'running' ||
-      state.allowed.privateTalk ||
-      (this.store.isLeader() && this.store.leaders().length > 1)
-    );
+    return state.stage !== 'running' || state.allowed.privateTalk || this.store.isLeader();
   });
 
   conversation(id: string) {
@@ -149,14 +145,12 @@ export class Contacts {
   /** Whether you may ask somebody to talk alone, or into the talk you are in. */
   mayTalkWith(person: Person): boolean {
     const state = this.store.state();
-    if (!state || !this.canTalk() || person.id === state.you.id || person.free) return false;
+    if (!state || this.store.inGallery() || person.id === state.you.id || person.free) {
+      return false;
+    }
     if (this.store.gallery().some((p) => p.id === person.id)) return false;
-    if (state.stage !== 'running' || state.allowed.privateTalk) return true;
-    // Otherwise only leaders talk, and only among themselves.
-    const leaders = new Set(this.store.leaders().map((p) => p.id));
-    return [state.you.id, person.id, ...this.company().map((p) => p.id)].every((id) =>
-      leaders.has(id),
-    );
+    // Otherwise players can still ask a leader, also at night.
+    return this.canTalk() || this.store.leaders().some((p) => p.id === person.id);
   }
 
   /** Why you cannot write to another player right now, in the language of the page. */

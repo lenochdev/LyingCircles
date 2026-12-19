@@ -68,7 +68,7 @@
         "invite": "Sobald die andere Person zustimmt, seid ihr zusammen in einem eigenen Raum.",
         "direct": "Wer jemanden anspricht, geht schon vor und wartet dort.",
         "outside": "Das gilt während des Spiels. Davor und danach können alle am Tisch privat sprechen.",
-        "leadersTalk": "Spielleiter können immer miteinander sprechen."
+        "leadersTalk": "Die Spielleitung kann immer privat sprechen, untereinander und mit allen Spielern, auch nachts. Spieler können sie jederzeit ansprechen."
       },
       "contactPanel": {
         "leaders": "Spielleitung",
@@ -740,7 +740,6 @@
         "soon": "Gleich geht es los: {name}",
         "together": "Ihr seid wach und unter euch: {space}",
         "awake": "Wach sind {names}.",
-        "visit": "{byYou, select, yes {Du bist} other {{leader} ist}} bei {atYou, select, yes {dir} other {{host}}}.",
         "banished": "{name} wurde {banished}{stays, select, yes {, bleibt aber im Spiel} other {}}.",
         "candidate": "Bisher trifft es {name}.",
         "noCandidate": "Es trifft niemanden.",
@@ -780,8 +779,10 @@
         "wakeFor": "{what} wecken",
         "sleep": "Schlafen lassen",
         "wake": "Wecken",
-        "visitFor": "{name} besuchen",
-        "visit": "Besuchen",
+        "talkFor": "Mit {name} allein sprechen",
+        "talk": "Ansprechen",
+        "asked": "Eingeladen",
+        "talking": "Im Gespräch",
         "nobody": "Heute Nacht wacht niemand auf.",
         "rooms": "Heute in den Räumen",
         "believes": "{actual} (glaubt: {shown})"
@@ -795,13 +796,6 @@
         "fromRoles": "Vorschläge aus den Rollen …",
         "forAll": "Neue Marker sind für alle sichtbar",
         "label": "Neuer Marker"
-      },
-      "nightMeeting": {
-        "title": "Gemeinsam wecken",
-        "awake": "wach: {names}",
-        "legend": "Alle Gewählten treffen sich mit dir in einem eigenen Raum. Die anderen merken nichts.",
-        "wake": "Auswahl wecken",
-        "end": "Treffen beenden"
       },
       "dayLog": {
         "exileOf": "Exil für {name}",
@@ -996,7 +990,6 @@
         "noJson": "Die Datei enthält kein gültiges JSON."
       },
       "personEditor": {
-        "visit": "Besuchen",
         "banish": "Ohne Abstimmung {banish}",
         "callExile": "Über Exil abstimmen",
         "exile": "Ins Exil schicken",
@@ -1087,7 +1080,6 @@
       "mayNotNominate": "{name} darf heute nicht nominieren.",
       "needWinner": "Es muss eine Seite gewinnen.",
       "nightAlone": "Nachts bleiben alle für sich.",
-      "nightMeeting": "Nachttreffen",
       "noMarker": "Diesen Marker gibt es nicht.",
       "noOption": "Diese Auswahl gibt es nicht.",
       "noRole": "Diese Rolle gibt es nicht.",

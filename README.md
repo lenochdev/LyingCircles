@@ -46,7 +46,8 @@ So that the game master can handle unusual abilities too, there are tools for it
   unless the game master changes that for a player.
 - **Votes:** count around the circle, also with a clock, vote in secret,
   overrule the result or put any question to the vote.
-- **At night:** wake any people together in one room.
+- **At night:** talk privately with any people, alone or together. They come from their chambers when
+  they accept and go back there afterwards; the others notice nothing.
 - **Joining during a game:** whoever comes later sits down from the gallery, gets a role from the game
   master and, if they like, travels. Then everybody knows the role, and the group can exile the person.
 
@@ -83,14 +84,16 @@ the chat with them, ready to write, if that is allowed. In a talk you are alone 
 own, and a button with a door at your own picture leads out of it, also for a game master who has
 come along. Whoever is in a talk can ask more people into it; it goes on until only one is left.
 Those in a talk can be asked too: if they accept while still in it, whoever asked comes into their
-talk. Before and after a game everybody at the table can talk privately, and game masters can always
-talk with each other: they find each other in their chat. The game master always sees who is talking
-with whom and can join at any time, which those in the talk see. The others only see it if the host
-turns that on. In the lobby, and with a game master also during the game, the host decides who may
-write to whom and when, whether the game master reads along, how private talks begin during the game
-and whether everybody sees them. Games with side rooms come with this set up: everybody can write to
-the people next to them. In the other games both are off. Two Carriages does not offer it, because the
-carriages could otherwise make arrangements; it has compartments instead.
+talk. Before and after a game everybody at the table can talk privately. Game masters can always talk,
+also at night: with each other, as they find each other in their chat, and with any player. Players can
+always ask a game master; when the rules do not let players talk, only a game master brings more people
+in. The game master always sees who is talking with whom and can join at any time, which those in the
+talk see. The others only see it if the host turns that on. In the lobby, and with a game master also
+during the game, the host decides who may write to whom and when, whether the game master reads along,
+how private talks begin during the game and whether everybody sees them. Games with side rooms come
+with this set up: everybody can write to the people next to them. In the other games both are off. Two
+Carriages does not offer it, because the carriages could otherwise make arrangements; it has
+compartments instead.
 
 Whoever is not where you are, in another room or a private talk, fades into fog in the circle, so
 that you see at once who is with you. That also holds for talks nobody tells you about: that somebody

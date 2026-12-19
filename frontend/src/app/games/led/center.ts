@@ -8,7 +8,7 @@ import { Avatar } from '../../room/avatar';
 import { BallotBox } from '../../room/ballot-box';
 import { Clock } from '../../room/clock';
 import { Led } from './led';
-import { CHAMBER_PREFIX, DEN_PREFIX, MEETING } from './protocol';
+import { DEN_PREFIX } from './protocol';
 import { handVotes, isCounted, lastBallot, nextSeat } from './votes';
 
 /** A piece of a sentence, of which the names are bold. */
@@ -268,7 +268,7 @@ export class Center {
   protected readonly hint = computed(() => {
     switch (this.led.state()?.phase) {
       case 'night':
-        return this.visits() || this.i18n.t('games.led.center.asleep');
+        return this.awake() || this.i18n.t('games.led.center.asleep');
       case 'day':
         return this.dayHint();
     }
@@ -298,30 +298,16 @@ export class Center {
     this.by.reset();
   }
 
-  /** Who is visited: players only learn about where they are themselves. */
-  private visits(): string {
+  /** Who is awake in a den: players only learn about where they are themselves. */
+  private awake(): string {
     const you = this.store.state()?.you;
-    if (you && !you.leads && isGathering(you.space)) {
+    if (you && !you.leads && isDen(you.space)) {
       return this.i18n.t('games.led.center.together', { space: this.store.spaceName(you.space) });
     }
-    const awake = this.led.players().filter((p) => isGathering(p.space));
-    if (awake.length) {
-      return this.i18n.t('games.led.center.awake', { names: awake.map((p) => p.name).join(', ') });
-    }
-    return this.store
-      .leaders()
-      .filter((leader) => leader.space?.startsWith(CHAMBER_PREFIX))
-      .map((leader) => {
-        const host = leader.space?.slice(CHAMBER_PREFIX.length);
-        // Without a leader, it is you who visits, without a host, it is you who is visited.
-        return this.i18n.t('games.led.center.visit', {
-          byYou: leader.id === you?.id ? 'yes' : 'no',
-          leader: leader.name,
-          atYou: host === you?.id ? 'yes' : 'no',
-          host: this.store.name(host),
-        });
-      })
-      .join(' ');
+    const awake = this.led.players().filter((p) => isDen(p.space));
+    return awake.length
+      ? this.i18n.t('games.led.center.awake', { names: awake.map((p) => p.name).join(', ') })
+      : '';
   }
 
   private dayHint(): string {
@@ -358,7 +344,7 @@ export class Center {
   }
 }
 
-/** Whether people wake up together there. */
-function isGathering(space: string | undefined): boolean {
-  return space === MEETING || (space?.startsWith(DEN_PREFIX) ?? false);
+/** Whether a group wakes up together there. */
+function isDen(space: string | undefined): boolean {
+  return space?.startsWith(DEN_PREFIX) ?? false;
 }

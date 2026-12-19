@@ -32,11 +32,8 @@ import { CHAMBER_PREFIX, Player } from './protocol';
 
       @if (running()) {
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="btn" (click)="toggleAlive()">
+          <button type="button" class="btn col-span-2" (click)="toggleAlive()">
             {{ person().alive ? led.words()?.kill : led.words()?.revive }}
-          </button>
-          <button type="button" class="btn" [disabled]="isHere()" (click)="visit()">
-            {{ 'games.led.personEditor.visit' | translate }}
           </button>
           @if (canJudge()) {
             @if (!person().traveller) {
@@ -140,7 +137,6 @@ export class PersonEditor {
       this.i18n.t('games.led.personEditor.banish', { banish: this.led.words()?.banish ?? '' }),
     ),
   );
-  protected readonly isHere = computed(() => this.person().space === this.store.state()?.you.space);
   /** Whether the person could be sent away right now. */
   protected readonly canJudge = computed(
     () =>
@@ -173,11 +169,6 @@ export class PersonEditor {
 
   protected toggleAlive(): void {
     this.led.send({ type: 'setAlive', target: this.person().id, on: !this.person().alive });
-  }
-
-  protected visit(): void {
-    const space = this.person().space;
-    if (space) this.store.send({ type: 'move', space });
   }
 
   protected move(event: Event): void {

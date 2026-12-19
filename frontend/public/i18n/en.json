@@ -68,7 +68,7 @@
         "invite": "As soon as the other person agrees, you are together in a room of your own.",
         "direct": "Whoever asks somebody goes ahead and waits there.",
         "outside": "This applies during the game. Before and after it, everybody at the table can talk privately.",
-        "leadersTalk": "Game masters can always talk with each other."
+        "leadersTalk": "Game masters can always talk privately, with each other and with any player, also at night. Players can always ask a game master."
       },
       "contactPanel": {
         "leaders": "Game master",
@@ -740,7 +740,6 @@
         "soon": "Starting soon: {name}",
         "together": "You are awake and among yourselves: {space}",
         "awake": "Awake: {names}.",
-        "visit": "{byYou, select, yes {You are} other {{leader} is}} with {atYou, select, yes {you} other {{host}}}.",
         "banished": "{name} was {banished}{stays, select, yes {, but stays in the game} other {}}.",
         "candidate": "So far it falls on {name}.",
         "noCandidate": "It falls on nobody.",
@@ -780,8 +779,10 @@
         "wakeFor": "Wake {what}",
         "sleep": "Let sleep",
         "wake": "Wake",
-        "visitFor": "Visit {name}",
-        "visit": "Visit",
+        "talkFor": "Talk to {name} alone",
+        "talk": "Talk",
+        "asked": "Invited",
+        "talking": "Talking",
         "nobody": "Nobody wakes up tonight.",
         "rooms": "Today in the rooms",
         "believes": "{actual} (thinks: {shown})"
@@ -795,13 +796,6 @@
         "fromRoles": "Suggestions from the roles …",
         "forAll": "New reminder tokens are visible to everybody",
         "label": "New reminder token"
-      },
-      "nightMeeting": {
-        "title": "Wake up together",
-        "awake": "awake: {names}",
-        "legend": "Everybody you choose meets you in a room of their own. The others notice nothing.",
-        "wake": "Wake the chosen",
-        "end": "End the meeting"
       },
       "dayLog": {
         "exileOf": "Exile of {name}",
@@ -996,7 +990,6 @@
         "noJson": "The file does not contain valid JSON."
       },
       "personEditor": {
-        "visit": "Visit",
         "banish": "{banish} without a vote",
         "callExile": "Vote on exile",
         "exile": "Send into exile",
@@ -1087,7 +1080,6 @@
       "mayNotNominate": "{name} may not nominate today.",
       "needWinner": "One side has to win.",
       "nightAlone": "At night, everybody stays on their own.",
-      "nightMeeting": "Night meeting",
       "noMarker": "There is no such marker.",
       "noOption": "There is no such option.",
       "noRole": "There is no such role.",
