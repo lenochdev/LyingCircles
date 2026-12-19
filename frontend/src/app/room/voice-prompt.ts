@@ -15,7 +15,8 @@ import { Voice } from '../core/voice';
 
 /**
  * Connects voice as soon as somebody comes into a room, if the browser allows
- * it without asking. Otherwise it asks for the click that the browser wants.
+ * it without asking. Otherwise it asks for the click that the browser wants;
+ * who has joined before cannot put it off, see Voice.
  */
 @Component({
   selector: 'app-voice-prompt',
@@ -31,7 +32,14 @@ import { Voice } from '../core/voice';
           {{ 'room.voicePrompt.title' | translate }}
         </h2>
         <p class="text-muted mt-1 text-sm text-pretty">
-          {{ (listens() ? 'room.voicePrompt.listen' : 'room.voicePrompt.speak') | translate }}
+          {{
+            (voice.joinedBefore()
+              ? 'room.voicePrompt.again'
+              : listens()
+                ? 'room.voicePrompt.listen'
+                : 'room.voicePrompt.speak'
+            ) | translate
+          }}
         </p>
         <p role="alert" class="text-evil mt-1 text-sm empty:hidden">
           {{ voice.problem() | local }}
@@ -40,9 +48,12 @@ import { Voice } from '../core/voice';
           <button type="button" class="btn btn-primary" (click)="voice.enable()">
             {{ (listens() ? 'room.voicePrompt.listenNow' : 'room.voicePrompt.join') | translate }}
           </button>
-          <button type="button" class="btn btn-quiet" (click)="later.set(true)">
-            {{ 'room.voicePrompt.later' | translate }}
-          </button>
+          <!-- Who has joined once stays: the voice chat is what the game lives on. -->
+          @if (!voice.joinedBefore()) {
+            <button type="button" class="btn btn-quiet" (click)="later.set(true)">
+              {{ 'room.voicePrompt.later' | translate }}
+            </button>
+          }
         </div>
       </section>
     }
@@ -61,8 +72,7 @@ export class VoicePrompt {
   protected readonly shown = computed(
     () =>
       this.tried() &&
-      !this.later() &&
-      !this.voice.turnedOff() &&
+      (!this.later() || this.voice.joinedBefore()) &&
       this.voice.status() === 'off' &&
       this.store.status() === 'open',
   );

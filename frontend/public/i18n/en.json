@@ -15,6 +15,7 @@
     "voice": {
       "failed": "The voice connection failed.",
       "unreachable": "The voice server cannot be reached.",
+      "retrying": "No connection to the voice server. Still trying …",
       "otherTab": "Voice is now running in another tab.",
       "blocked": "The browser does not give access to the {device, select, mic {microphone} other {camera}}. Check the permission for this page.",
       "https": "Browsers only give access to the {device, select, mic {microphone} other {camera}} over HTTPS."
@@ -302,7 +303,6 @@
       "unmute": "Turn on microphone",
       "cameraOff": "Turn off camera",
       "cameraOn": "Turn on camera",
-      "leave": "Disconnect",
       "problem": "there is a problem",
       "off": "off",
       "connectingStatus": "connecting",
@@ -372,6 +372,7 @@
       "title": "Voice chat",
       "speak": "Join the voice chat to talk with everybody here.",
       "listen": "Hear and see the circle. Nobody there hears or sees you.",
+      "again": "You were in the voice chat already. Click anywhere or press a key to be connected again.",
       "join": "Join",
       "listenNow": "Listen",
       "later": "Not now"

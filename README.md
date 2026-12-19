@@ -136,6 +136,10 @@ the character and the language; for the host also the settings of the game. In t
 has menus of their own there for choosing the game, the seats and, in games with a game master, the
 roles. On narrow screens the symbols of the edges are with the other menus.
 
+Once you have joined the voice chat, you cannot leave it: the game lives on it. If the connection
+breaks, it is tried again and again until it works. After the page is loaded anew, the first click or
+key anywhere connects you again, because browsers play sound only after one.
+
 ## Development
 
 Requirements: Go 1.27, Node 24, Docker (for voice only).

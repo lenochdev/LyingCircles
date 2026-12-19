@@ -15,6 +15,7 @@
     "voice": {
       "failed": "Die Sprachverbindung ist fehlgeschlagen.",
       "unreachable": "Der Sprachserver ist nicht erreichbar.",
+      "retrying": "Keine Verbindung zum Sprachserver. Es wird weiter versucht …",
       "otherTab": "Die Sprache läuft jetzt in einem anderen Tab.",
       "blocked": "Der Browser gibt {device, select, mic {das Mikrofon} other {die Kamera}} nicht frei. Prüfe die Berechtigung für diese Seite.",
       "https": "Browser geben {device, select, mic {das Mikrofon} other {die Kamera}} nur über HTTPS frei."
@@ -302,7 +303,6 @@
       "unmute": "Mikrofon einschalten",
       "cameraOff": "Kamera ausschalten",
       "cameraOn": "Kamera einschalten",
-      "leave": "Trennen",
       "problem": "es gibt ein Problem",
       "off": "aus",
       "connectingStatus": "wird verbunden",
@@ -372,6 +372,7 @@
       "title": "Sprachchat",
       "speak": "Tritt dem Sprachchat bei, um mit allen hier zu sprechen.",
       "listen": "Hör und schau dem Kreis zu. Dort hört und sieht dich niemand.",
+      "again": "Du warst schon im Sprachchat. Klicke irgendwo oder drücke eine Taste, um wieder verbunden zu werden.",
       "join": "Beitreten",
       "listenNow": "Zuhören",
       "later": "Später"

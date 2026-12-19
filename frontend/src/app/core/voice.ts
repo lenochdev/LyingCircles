@@ -10,7 +10,7 @@ import type {
 import { TextError } from './core-text';
 import { Text } from './i18n';
 import { RoomRef, request, roomUrl } from './sessions';
-import { readStorage, removeStorage, writeStorage } from './storage';
+import { readStorage, writeStorage } from './storage';
 import { Levels } from './voice-levels';
 
 type Device = 'mic' | 'camera';
@@ -18,9 +18,15 @@ type Device = 'mic' | 'camera';
 export type VoiceStatus = 'off' | 'connecting' | 'on';
 
 const RETRY_MS = 1500;
+/** After this many failed attempts in a row, the person learns that we keep trying. */
 const MAX_ATTEMPTS = 4;
-/** Set while somebody has turned voice off themselves, so that it stays off. */
-const OFF_KEY = 'lying-circles:voice-off';
+/** Set once somebody has joined the voice chat, which nobody leaves again. */
+const JOINED_KEY = 'lying-circles:voice-joined';
+
+/** How long to wait before the attempt after the given one: longer each time, at most 10 s. */
+function retryDelay(attempt: number): number {
+  return Math.min(10_000, RETRY_MS * 2 ** Math.max(0, attempt - 1));
+}
 
 /** Where somebody is heard, as who, and whether others hear them there. */
 export interface Place {
@@ -71,7 +77,10 @@ interface Line {
  * Keeps the voice connection in the space the person is in. Each space is a
  * separate LiveKit room, so changing spaces means leaving one and joining
  * another; only the room you linger in (see Place.linger) stays connected,
- * silent and unheard, until you come back or need it no longer.
+ * silent and unheard, until you come back or need it no longer. Once
+ * somebody has joined, there is no way out: the connection is what the
+ * game lives on, so it is tried again and again, and after the page is
+ * loaded anew the first click or key brings it back.
  */
 @Injectable()
 export class Voice implements OnDestroy {
@@ -86,8 +95,8 @@ export class Voice implements OnDestroy {
   readonly mics = signal<ReadonlyMap<string, boolean>>(new Map());
   /** Whether you only hear and see the others, as the gallery does. */
   readonly listening = signal(false);
-  /** Whether the person has turned voice off themselves, so that it stays off. */
-  readonly turnedOff = signal(readStorage(OFF_KEY) !== null);
+  /** Whether the person has joined the voice chat before, here or in another room. */
+  readonly joinedBefore = signal(readStorage(JOINED_KEY) !== null);
 
   private ref?: RoomRef;
   private token = '';
@@ -107,6 +116,15 @@ export class Voice implements OnDestroy {
   private connectedAt = 0;
   private readonly applying: Record<Device, boolean> = { mic: false, camera: false };
   private retry?: ReturnType<typeof setTimeout>;
+  /** Takes the listeners for the first click or key away again, see enableIfAllowed. */
+  private stopWaiting?: () => void;
+  private readonly online = () => {
+    if (this.enabled && !this.line) void this.sync();
+  };
+
+  constructor() {
+    window.addEventListener('online', this.online);
+  }
 
   configure(ref: RoomRef, token: string): void {
     this.ref = ref;
@@ -119,36 +137,28 @@ export class Voice implements OnDestroy {
     this.enabled = true;
     this.disconnects = 0;
     this.problem.set(null);
-    this.turnedOff.set(false);
-    removeStorage(OFF_KEY);
+    this.stopWaiting?.();
+    this.joinedBefore.set(true);
+    writeStorage(JOINED_KEY, '1');
     return this.sync();
   }
 
-  disable(): Promise<void> {
+  private disable(): Promise<void> {
     this.enabled = false;
     this.disconnects = 0;
     clearTimeout(this.retry);
     return this.sync();
   }
 
-  /** Turns voice off until it is turned on again, also in other rooms. */
-  leaveForGood(): Promise<void> {
-    this.turnedOff.set(true);
-    writeStorage(OFF_KEY, '1');
-    return this.disable();
-  }
-
   /**
    * Turns voice on if the browser lets it play sound and, for speaking, use
-   * the microphone without asking. Otherwise the person has to click.
+   * the microphone without asking. Otherwise the person has to click; who
+   * has joined before is brought back by the first click or key anywhere.
    */
   async enableIfAllowed(speaks: boolean): Promise<boolean> {
-    if (
-      this.destroyed ||
-      this.enabled ||
-      this.turnedOff() ||
-      !navigator.userActivation?.hasBeenActive
-    ) {
+    if (this.destroyed || this.enabled) return false;
+    if (!navigator.userActivation?.hasBeenActive) {
+      if (this.joinedBefore()) this.enableOnFirstGesture();
       return false;
     }
     if (speaks) {
@@ -156,11 +166,23 @@ export class Voice implements OnDestroy {
         ?.query({ name: 'microphone' as PermissionName })
         .then((status) => status.state)
         .catch(() => 'prompt');
-      if (state !== 'granted') return false;
-      if (this.destroyed || this.enabled || this.turnedOff()) return false;
+      if (state !== 'granted' && !this.joinedBefore()) return false;
+      if (this.destroyed || this.enabled) return false;
     }
     await this.enable();
     return true;
+  }
+
+  /** Browsers play sound only after a click or a key, so voice waits for the first one. */
+  private enableOnFirstGesture(): void {
+    if (this.stopWaiting) return;
+    const events = ['pointerdown', 'keydown'] as const;
+    const go = () => void this.enable();
+    for (const event of events) document.addEventListener(event, go, { capture: true });
+    this.stopWaiting = () => {
+      for (const event of events) document.removeEventListener(event, go, { capture: true });
+      this.stopWaiting = undefined;
+    };
   }
 
   follow(place: Place | undefined): void {
@@ -186,6 +208,8 @@ export class Voice implements OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     clearTimeout(this.retry);
+    this.stopWaiting?.();
+    window.removeEventListener('online', this.online);
     void this.disable();
   }
 
@@ -219,10 +243,14 @@ export class Voice implements OnDestroy {
             // The server throws people out of a space they were sent away from,
             // even while they are still connecting to it.
             if (this.goal() !== goal) continue;
-            if (isPermanentVoiceError(error) || ++attempts === MAX_ATTEMPTS) throw error;
-            await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+            if (isPermanentVoiceError(error)) throw error;
+            // Nobody gives up on the voice chat; it is tried until it works.
+            if (++attempts >= MAX_ATTEMPTS) this.problem.set({ key: 'core.voice.retrying' });
+            this.status.set('connecting');
+            await new Promise((resolve) => setTimeout(resolve, retryDelay(attempts)));
             continue;
           }
+          if (this.problem()?.key === 'core.voice.retrying') this.problem.set(null);
           // The server was ahead of us; the matching state is on its way.
           if (this.goal() === goal && this.line?.key !== goal) break;
         }
@@ -444,17 +472,12 @@ export class Voice implements OnDestroy {
           return;
         }
         if (Date.now() - this.connectedAt >= 10_000) this.disconnects = 0;
-        if (++this.disconnects > MAX_ATTEMPTS) {
-          this.enabled = false;
-          this.status.set('off');
-          this.problem.set({ key: 'core.voice.unreachable' });
-          return;
-        }
+        // Nobody gives up on the voice chat; it is tried until it works.
+        if (++this.disconnects > MAX_ATTEMPTS) this.problem.set({ key: 'core.voice.retrying' });
         // Usually we were moved and the new state follows within moments.
         this.status.set('connecting');
         clearTimeout(this.retry);
-        const delay = Math.min(10_000, RETRY_MS * 2 ** (this.disconnects - 1));
-        this.retry = setTimeout(() => void this.sync(), delay);
+        this.retry = setTimeout(() => void this.sync(), retryDelay(this.disconnects));
       });
 
     const forget = () => {
