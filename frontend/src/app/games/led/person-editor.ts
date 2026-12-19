@@ -11,7 +11,6 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
-import { TalkButton } from '../../room/contact/talk-button';
 import { isWide } from '../../room/wide';
 import { Led, upperFirst } from './led';
 import { Newcomer } from './newcomer';
@@ -21,7 +20,7 @@ import { CHAMBER_PREFIX, Player } from './protocol';
 /** What the leader can do with one player. */
 @Component({
   selector: 'app-person-editor',
-  imports: [Newcomer, PersonVotes, TalkButton, TranslatePipe],
+  imports: [Newcomer, PersonVotes, TranslatePipe],
   template: `
     <section class="panel space-y-4" aria-labelledby="person-title">
       <div class="flex items-center justify-between gap-2">
@@ -69,7 +68,6 @@ import { CHAMBER_PREFIX, Player } from './protocol';
           }
         </div>
       }
-      <app-talk-button [person]="person()" />
 
       @if (running() && !person().role) {
         <app-newcomer [person]="person()" />
