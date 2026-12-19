@@ -227,6 +227,7 @@ export class LedGame {
         note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
         hand: vote && person.id === me ? voteHand() : undefined,
+        voteHand: vote ? raised : undefined,
         menu:
           this.store.isLeader() && player && (running || !!player.given)
             ? {

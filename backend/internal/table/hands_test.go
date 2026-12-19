@@ -23,9 +23,9 @@ func TestPlayersRaiseTheirHandsInTurn(t *testing.T) {
 	}
 	fails(t, tb, "v", command{"type": "hand", "on": true}) // the gallery does not speak
 
-	// Only hosts lower the hands of others.
-	fails(t, tb, "a", command{"type": "lowerHand", "target": "b"})
-	must(t, tb, "H", command{"type": "lowerHand", "target": "b"})
+	// Nobody lowers the hand of somebody else, not even the host.
+	fails(t, tb, "H", command{"type": "lowerHand", "target": "b"})
+	must(t, tb, "b", command{"type": "hand", "on": false})
 	if h := handOrder(tb, "a"); len(h) != 1 || h["H"] != 1 {
 		t.Fatalf("the next one moves up: %v", h)
 	}
@@ -48,12 +48,12 @@ func TestPlayersRaiseTheirHandsInTurn(t *testing.T) {
 	}
 }
 
-func TestGameMastersGiveTheWord(t *testing.T) {
+func TestGameMastersRaiseNoHands(t *testing.T) {
 	tb := newTable(t) // led: H leads
 	fails(t, tb, "H", command{"type": "hand", "on": true})
 	must(t, tb, "a", command{"type": "hand", "on": true})
-	must(t, tb, "H", command{"type": "lowerHand", "target": "a"})
-	if h := handOrder(tb, "b"); len(h) != 0 {
-		t.Fatalf("the game master has lowered the hand: %v", h)
+	fails(t, tb, "H", command{"type": "lowerHand", "target": "a"})
+	if h := handOrder(tb, "b"); len(h) != 1 || h["a"] != 1 {
+		t.Fatalf("only a lowers the hand: %v", h)
 	}
 }

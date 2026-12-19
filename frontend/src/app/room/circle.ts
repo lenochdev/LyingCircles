@@ -49,6 +49,11 @@ export interface SeatInfo {
    * by hands it votes, and null takes it away.
    */
   hand?: HandAction | null;
+  /**
+   * In a vote by hands, whether the hand that counts is up. Meanwhile the
+   * circle does not show the hands that ask for the word; they stay up.
+   */
+  voteHand?: boolean;
 }
 
 /** The hand at your own picture. */

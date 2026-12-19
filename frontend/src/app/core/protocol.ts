@@ -158,7 +158,6 @@ export type TableCommand =
   | { type: 'stand'; target?: string }
   | { type: 'takeOver'; target: string }
   | { type: 'askToSee' | 'hand'; on: boolean }
-  | { type: 'lowerHand'; target: string }
   | { type: 'note'; target: string; role: string }
   | { type: 'mark'; target: string; role?: string; text: string; on: boolean }
   | { type: 'letSee'; target: string; on: boolean }

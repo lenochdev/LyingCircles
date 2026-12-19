@@ -4,9 +4,9 @@ import "slices"
 
 // A raised hand asks for the word, in every game and at any time, also at
 // night. Everybody sees the hands in the order they went up, so that it is
-// clear who is next. Game masters, and hosts in games without one, lower a
-// hand once somebody has had the word. In a vote by hands, the game counts
-// hands of its own; it lowers these first with LowerHands.
+// clear who is next. Only the players lower their hands again, nobody else
+// does. In a vote by hands, the game counts hands of its own, and the circle
+// shows those instead while the vote is open.
 
 // hand raises or lowers your own hand. Only players do: the gallery does not
 // speak, and game masters give the word.
@@ -27,9 +27,9 @@ func (t *Table) lowerHand(id string) {
 	t.hands = slices.DeleteFunc(t.hands, func(h string) bool { return h == id })
 }
 
-// LowerHands lowers all hands, as a game does before a vote by hands, so
-// that nobody takes them for votes.
-func (t *Table) LowerHands() { t.hands = nil }
+// clearHands lowers all hands, as a new game starts or the table goes back
+// to the lobby.
+func (t *Table) clearHands() { t.hands = nil }
 
 // handOf is the place of somebody among the raised hands, from 1, or 0.
 func (t *Table) handOf(id string) int { return slices.Index(t.hands, id) + 1 }

@@ -288,18 +288,13 @@ func TestVoteAndBanish(t *testing.T) {
 	must(t, g, "L", Command{Type: "openNominations", On: true})
 	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 
-	// Hands raised to ask for the word go down once hands count as votes.
+	// A hand that asks for the word is no vote, and only p3 lowers it.
 	must(t, g, "p3", map[string]any{"type": "hand", "on": true})
-	if g.ViewFor("p1").People[3].Hand != 1 {
-		t.Fatalf("p3 must ask for the word: %+v", g.ViewFor("p1").People)
-	}
 
 	// 4 glow, so 2 votes are enough; p5 spends the afterglow.
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
-	for _, p := range g.ViewFor("p1").People {
-		if p.Hand != 0 {
-			t.Errorf("hands that ask for the word must be down in a vote: %+v", p)
-		}
+	if g.ViewFor("p1").People[3].Hand != 1 {
+		t.Fatalf("p3 must still ask for the word: %+v", g.ViewFor("p1").People)
 	}
 	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
 	fails(t, g, "L", Command{Type: "nextPhase", From: Day})

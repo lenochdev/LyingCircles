@@ -402,8 +402,7 @@
       "put": "Put a reminder token by {name}"
     },
     "seatActions": {
-      "write": "Write to {name}",
-      "lowerHand": "Lower {name}'s hand"
+      "write": "Write to {name}"
     },
     "callBack": {
       "text": "The gong calls everybody back to the main place.",

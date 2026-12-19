@@ -189,11 +189,10 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
       />
     }
     <!-- In a row with the role token, to its left, on the picture. -->
-    @if (selected() && (seat.reachable || seat.menu || lowersHand())) {
+    @if (selected() && (seat.reachable || seat.menu)) {
       <app-seat-actions
         class="absolute top-[calc(var(--picture)*0.75-var(--act)/2)] right-[calc(50%-var(--picture)*0.17)]"
         [person]="person"
-        [lowersHand]="lowersHand()"
         [reachable]="seat.reachable"
         [unread]="seat.unread"
         [menu]="seat.menu"
@@ -268,10 +267,11 @@ export class Seat {
    */
   protected readonly presence = computed(
     (): 'offline' | 'hand' | 'muted' | 'noVoice' | undefined => {
-      const { person, own } = this.view();
+      const { person, own, voteHand } = this.view();
       if (own || person.free) return undefined;
       if (!person.online) return 'offline';
-      if (person.hand) return 'hand';
+      // In a vote, the game shows the hands that count.
+      if (person.hand && voteHand === undefined) return 'hand';
       if (this.store.night() || person.away || this.voice.status() !== 'on') return undefined;
       const mic = this.voice.mics().get(person.id);
       if (mic === undefined) return 'noVoice';
@@ -295,11 +295,5 @@ export class Seat {
       label: this.i18n.t(up ? 'room.circle.lowerHand' : 'room.circle.raiseHand'),
       toggle: () => this.store.send({ type: 'hand', on: !up }),
     };
-  });
-
-  /** Hosts, and so game masters, lower a hand once its turn has come. */
-  protected readonly lowersHand = computed(() => {
-    const { person, own } = this.view();
-    return !own && !!person.hand && !!this.store.state()?.you.host;
   });
 }

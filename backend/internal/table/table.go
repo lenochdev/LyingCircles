@@ -420,8 +420,6 @@ func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 		return t.askToSee(actor, c.On)
 	case "hand":
 		return t.hand(actor, c.On)
-	case "lowerHand":
-		run = func() error { t.lowerHand(c.Target); return nil }
 	case "note":
 		return t.note(actor, c.Target, c.Role)
 	case "mark":
@@ -812,7 +810,7 @@ func (t *Table) start() error {
 	}
 	t.chats = map[[2]string][]ChatMessage{}
 	t.clearNotes()
-	t.LowerHands()
+	t.clearHands()
 	t.stage = Running
 	// Talks the game allows go on; the gong asks those still in them to come.
 	// Where the game has just put everybody stays as it is.
@@ -841,7 +839,7 @@ func (t *Table) reset() error {
 	}
 	t.stage, t.frozen = Lobby, nil
 	t.clearNotes()
-	t.LowerHands()
+	t.clearHands()
 	t.clearFree()
 	t.chats = map[[2]string][]ChatMessage{}
 	t.game.Reset()

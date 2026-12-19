@@ -259,8 +259,6 @@ func (g *Game) nominate(byID, targetID string) error {
 	}
 	g.nominationsOpen = true
 	g.table.Gather()
-	// From now on a raised hand is a vote; nobody is to take one for the other.
-	g.table.LowerHands()
 	g.nominations = append(g.nominations, &nomination{
 		by:          byID,
 		target:      targetID,
@@ -299,7 +297,6 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 		}
 	}
 	g.table.Gather()
-	g.table.LowerHands()
 	byID := actor.ID
 	if byLeader {
 		byID = ""

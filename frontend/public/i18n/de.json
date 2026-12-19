@@ -402,8 +402,7 @@
       "put": "Marker zu {name} legen"
     },
     "seatActions": {
-      "write": "An {name} schreiben",
-      "lowerHand": "Hand von {name} senken"
+      "write": "An {name} schreiben"
     },
     "callBack": {
       "text": "Der Gong ruft alle zurück auf den Hauptplatz.",

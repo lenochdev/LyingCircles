@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { LucideEllipsis, LucideHand, LucideMail, LucideMessagesSquare } from '@lucide/angular';
+import { LucideEllipsis, LucideMail, LucideMessagesSquare } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
@@ -18,25 +18,13 @@ interface TalkAction {
 
 /**
  * The buttons by the picture of the person you have selected in the circle:
- * for hosts to lower their raised hand, to talk alone with them, or to ask
- * them into your talk, to write to them and, if the game has one, to open its
- * menu about them.
+ * to talk alone with them, or to ask them into your talk, to write to them and,
+ * if the game has one, to open its menu about them.
  */
 @Component({
   selector: 'app-seat-actions',
-  imports: [LucideEllipsis, LucideHand, LucideMail, LucideMessagesSquare, TranslatePipe],
+  imports: [LucideEllipsis, LucideMail, LucideMessagesSquare, TranslatePipe],
   template: `
-    @if (lowersHand()) {
-      <button
-        type="button"
-        class="bg-lamp text-night border-lamp flex aspect-square w-(--act) items-center justify-center rounded-full border-2 shadow-lg transition-colors hover:brightness-110"
-        [attr.aria-label]="'room.seatActions.lowerHand' | translate: { name: person().name }"
-        [title]="'room.seatActions.lowerHand' | translate: { name: person().name }"
-        (click)="store.send({ type: 'lowerHand', target: person().id })"
-      >
-        <svg lucideHand size="1em"></svg>
-      </button>
-    }
     @if (talk(); as talk) {
       <button
         type="button"
@@ -100,13 +88,11 @@ interface TalkAction {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeatActions {
-  protected readonly store = inject(RoomStore);
+  private readonly store = inject(RoomStore);
   protected readonly contacts = inject(Contacts);
   private readonly i18n = inject(I18n);
 
   readonly person = input.required<Person>();
-  /** Whether you can lower the hand of the person, see Seat. */
-  readonly lowersHand = input(false);
   /** Whether the person can be written to or invited to a talk. */
   readonly reachable = input(true);
   /** New messages from the person. */

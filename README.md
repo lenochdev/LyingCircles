@@ -108,10 +108,9 @@ is to notice who is woken. A symbol at the picture shows who is not connected, a
 who has muted or is not in the voice chat where you are.
 
 Players raise their hand by the button at their own picture to ask for the word, in every game and at
-any time. Everybody sees the raised hands with their place in line; the game master, or the host in
-games without one, selects the person and lowers the hand once they have had the word. In a nomination
-the same button votes; hands that asked for the word go down when it begins, so that nobody takes them
-for votes.
+any time. Everybody sees the raised hands with their place in line. Only the players lower their hands
+again, nobody else does. In a nomination the same button votes, and the circle shows the votes instead
+of the hands that ask for the word, which stay up meanwhile.
 
 While you are in a private talk, the picture behind the circle turns gray and darker as well, so that
 you see at once that the table goes on without you. A line of light runs between the pictures of those
