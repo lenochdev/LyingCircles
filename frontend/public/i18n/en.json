@@ -81,6 +81,7 @@
       "contacts": {
         "off": "The chat is turned off.",
         "neighbors": "You can only write to those who sit next to you: {names}.",
+        "noNeighbors": "Nobody sits next to you to write to.",
         "notNow": "You cannot write to each other right now.",
         "inTalk": "You cannot write during a private talk.",
         "busy": "{name} is in a private talk and gets no messages.",

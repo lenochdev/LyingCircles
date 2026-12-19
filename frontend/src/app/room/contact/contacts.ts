@@ -179,6 +179,7 @@ export class Contacts {
     const neighbors = this.store.state()?.neighbors ?? [];
     if (!comm || comm.playerChat === 'none') return t('room.contact.contacts.off');
     if (comm.playerChat === 'neighbors' && !neighbors.includes(person.id)) {
+      if (!neighbors.length) return t('room.contact.contacts.noNeighbors');
       const names = neighbors.map((id) => this.store.name(id));
       return t('room.contact.contacts.neighbors', { names: nameList(names, this.i18n.lang()) });
     }

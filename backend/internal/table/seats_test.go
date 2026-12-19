@@ -30,7 +30,7 @@ func TestOnlyGamesWithAGameMasterKeepEmptySeats(t *testing.T) {
 	if free() != 1 {
 		t.Fatalf("led again: %q", tb.ViewFor("H").Seats)
 	}
-	// Neighbors are those who sit nearest, over free seats.
+	// A free seat is a place of its own, nobody to write to: a has only b.
 	if n := tb.ViewFor("a").Neighbors; !slices.Equal(n, []string{"b"}) {
 		t.Errorf("neighbors of a are %q", n)
 	}
@@ -46,4 +46,51 @@ func TestOnlyGamesWithAGameMasterKeepEmptySeats(t *testing.T) {
 	must(t, tb, "H", command{"type": "pick", "game": "plain"})
 	must(t, tb, "H", command{"type": "start"})
 	fails(t, tb, "H", command{"type": "setSeats", "count": 5})
+}
+
+// Empty seats are places as well: whoever sits beside one has nobody to write
+// to on that side, and nobody writes to an empty seat.
+func TestEmptySeatsSeparateNeighbors(t *testing.T) {
+	tb := newTable(t) // led, with a and b
+	must(t, tb, "H", command{"type": "setComm", "comm": Comm{
+		PlayerChat: ChatNeighbors, PlayerChatWhen: WhenAlways, LeaderChatWhen: WhenAlways,
+		PrivateTalk: TalkByInvite, PrivateTalkWhen: WhenAlways,
+	}})
+	must(t, tb, "H", command{"type": "setSeats", "count": 5})
+	if err := tb.Enter("c", "Person c"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, tb, "c", command{"type": "sit", "seat": 3})
+	seats := tb.ViewFor("H").Seats // a, b, free, c, free
+	if len(seats) != 5 || seats[0] != "a" || seats[1] != "b" || seats[3] != "c" {
+		t.Fatalf("seats %q", seats)
+	}
+	free := seats[2]
+	for id, want := range map[string][]string{"a": {"b"}, "b": {"a"}, "c": nil} {
+		if n := tb.ViewFor(id).Neighbors; !slices.Equal(n, want) {
+			t.Errorf("neighbors of %s are %q, want %q", id, n, want)
+		}
+	}
+	must(t, tb, "a", command{"type": "sendChat", "target": "b", "text": "Hello"})
+	fails(t, tb, "b", command{"type": "sendChat", "target": "c", "text": "Over the empty seat"})
+	fails(t, tb, "c", command{"type": "sendChat", "target": "a", "text": "Over the empty seat"})
+	fails(t, tb, "b", command{"type": "sendChat", "target": free, "text": "Anybody there?"})
+	must(t, tb, "c", command{"type": "sendChat", "target": "H", "text": "The game master is always there"})
+
+	// Without a game master, empty seats in the lobby count the same.
+	must(t, tb, "H", command{"type": "pick", "game": "plain"})
+	must(t, tb, "H", command{"type": "setComm", "comm": Comm{
+		PlayerChat: ChatNeighbors, PlayerChatWhen: WhenAlways, LeaderChatWhen: WhenAlways,
+		PrivateTalk: TalkByInvite, PrivateTalkWhen: WhenAlways,
+	}})
+	for id, want := range map[string][]string{"H": {"a"}, "a": {"H", "b"}, "c": nil} {
+		if n := tb.ViewFor(id).Neighbors; !slices.Equal(n, want) {
+			t.Errorf("plain: neighbors of %s are %q, want %q", id, n, want)
+		}
+	}
+	// Once the game runs, nobody is left out: the empty seats are gone.
+	must(t, tb, "H", command{"type": "start"})
+	if n := tb.ViewFor("c").Neighbors; !slices.Equal(n, []string{"b", "H"}) {
+		t.Errorf("running: neighbors of c are %q", n)
+	}
 }

@@ -242,34 +242,39 @@ func (t *Table) CanLeaderChat() bool {
 	return t.allowedWhen(t.comm.LeaderChatWhen)
 }
 
-// visiblePlayers returns seated players in the publicly visible seat order
-// (respecting frozen seats during the night so secret seat swaps are not leaked).
-func (t *Table) visiblePlayers() []*Person {
+// visibleSeats returns the seats of the circle in the publicly visible order,
+// as frozen during the night so that secret swaps do not leak. Empty seats are
+// nil and only part of it in the lobby, as in the view.
+func (t *Table) visibleSeats() []*Person {
 	seats := t.seats
 	if t.frozen != nil {
 		seats = t.frozen.seats
 	}
-	return slices.DeleteFunc(t.around(seats), func(p *Person) bool { return p == nil })
+	seats = t.around(seats)
+	if t.stage != Lobby {
+		seats = slices.DeleteFunc(seats, func(p *Person) bool { return p == nil })
+	}
+	return seats
 }
 
-// Neighbors returns the IDs of the direct seat neighbors of id in the circle,
-// to write to. Free seats lie in between: nobody sits there to answer.
+// Neighbors returns the IDs of the people who sit right beside id in the
+// circle, to write to. Empty and free seats are places as well: whoever sits
+// beside one has nobody to write to on that side.
 func (t *Table) Neighbors(id string) []string {
-	players := slices.DeleteFunc(t.visiblePlayers(), func(p *Person) bool { return p.Free && p.ID != id })
-	n := len(players)
-	if n <= 1 {
-		return nil
-	}
-	idx := slices.IndexFunc(players, func(p *Person) bool { return p.ID == id })
+	seats := t.visibleSeats()
+	n := len(seats)
+	idx := slices.IndexFunc(seats, func(p *Person) bool { return p != nil && p.ID == id })
 	if idx < 0 {
 		return nil
 	}
-	if n == 2 {
-		return []string{players[1-idx].ID}
+	var ids []string
+	for _, step := range []int{-1, 1} {
+		p := seats[(idx+step+n)%n]
+		if p != nil && !p.Free && p.ID != id && !slices.Contains(ids, p.ID) {
+			ids = append(ids, p.ID)
+		}
 	}
-	left := players[(idx-1+n)%n].ID
-	right := players[(idx+1)%n].ID
-	return []string{left, right}
+	return ids
 }
 
 // InPrivateTalk reports whether id is inside a private talk right now.
