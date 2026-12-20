@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MarkerSuggestions, PlacedMarkers } from './marker-tokens';
 import { MarkerText, SeatMarkers } from './seat-markers';
 
 /** Whose reminders are being changed. */
@@ -22,12 +23,12 @@ export interface MarkerTarget {
 const MAX_TEXT = 40;
 
 /**
- * A dialog to put reminders by somebody, from the roles or in your own words,
- * and to take them away again.
+ * A dialog to put reminders by somebody, as tokens from the roles or in your own
+ * words, and to take them away again.
  */
 @Component({
   selector: 'app-marker-picker',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [MarkerSuggestions, PlacedMarkers, ReactiveFormsModule, TranslatePipe],
   template: `
     <dialog
       #dialog
@@ -55,37 +56,7 @@ const MAX_TEXT = 40;
           }}
         </p>
         @if (target.markers.list.length) {
-          <ul class="mt-3 flex flex-wrap gap-2">
-            @for (marker of target.markers.list; track $index) {
-              <li>
-                @if (marker.remove) {
-                  <button
-                    type="button"
-                    class="btn min-h-8 py-1 text-sm"
-                    [class.text-good]="marker.tone === 'good'"
-                    [class.text-evil]="marker.tone === 'evil'"
-                    [attr.aria-label]="
-                      'room.markerPicker.remove' | translate: { marker: marker.text }
-                    "
-                    (click)="marker.remove()"
-                  >
-                    {{ marker.text }}
-                    @if (marker.shared) {
-                      <span class="text-lamp font-normal">{{
-                        'room.markerPicker.forAll' | translate
-                      }}</span>
-                    }
-                    <span aria-hidden="true">×</span>
-                  </button>
-                } @else {
-                  <span
-                    class="border-line inline-flex min-h-8 items-center rounded-lg border px-3 text-sm"
-                    >{{ marker.text }}</span
-                  >
-                }
-              </li>
-            }
-          </ul>
+          <app-placed-markers class="mt-4" [markers]="target.markers.list" />
         }
         @if (target.markers.add) {
           @if (target.markers.sharable) {
@@ -105,24 +76,12 @@ const MAX_TEXT = 40;
               </select>
             </label>
           }
-          @for (group of target.markers.suggestions; track group.name) {
-            <section class="mt-3" [attr.aria-label]="group.name">
-              <h3
-                class="text-muted mb-1 text-sm"
-                [class.text-good]="group.tone === 'good'"
-                [class.text-evil]="group.tone === 'evil'"
-                aria-hidden="true"
-              >
-                {{ group.name }}
-              </h3>
-              <div class="flex flex-wrap gap-2">
-                @for (item of group.items; track item.text) {
-                  <button type="button" class="btn min-h-8 py-1 text-sm" (click)="put(item)">
-                    {{ item.text }}
-                  </button>
-                }
-              </div>
-            </section>
+          @if (target.markers.suggestions?.length) {
+            <app-marker-suggestions
+              class="mt-4"
+              [groups]="target.markers.suggestions ?? []"
+              (put)="put($event)"
+            />
           }
           <form class="mt-4 flex gap-2" (submit)="write($event)">
             <input

@@ -413,6 +413,7 @@
       "private": "Nur du siehst die Marker, die du legst.",
       "shared": "Spielleitung und Zuschauer sehen diese Marker, die Spieler nur die für alle.",
       "remove": "Marker {marker} entfernen",
+      "putOne": "Marker {marker} legen",
       "forAll": "für alle",
       "share": "Neue Marker für alle sichtbar legen",
       "field": "Neuer Marker",
@@ -838,12 +839,8 @@
         "rooms": "Heute in den Räumen"
       },
       "markers": {
-        "remove": "Marker {marker} entfernen",
-        "public": "für alle",
         "example": "z. B. Fähigkeit benutzt",
         "put": "Setzen",
-        "suggestions": "Vorschläge: {label}",
-        "fromRoles": "Vorschläge aus den Rollen …",
         "forAll": "Neue Marker sind für alle sichtbar",
         "label": "Neuer Marker"
       },
@@ -909,9 +906,6 @@
         "noQuestion": "Schreib zuerst eine Frage.",
         "twoAnswers": "Es braucht mindestens zwei Antworten."
       },
-      "roleOptions": {
-        "more": "Nicht im Skript"
-      },
       "fabled": {
         "title": "Fabelwesen",
         "active": "{n} aktiv",
@@ -932,7 +926,7 @@
       "newcomer": {
         "joined": "{name} ist während der Partie dazugekommen und hat noch keine Rolle.",
         "role": "Rolle",
-        "pick": "Wählen …",
+        "more": "Nicht im Skript",
         "side": "Seite",
         "traveller": "Auf Reisen: Alle kennen die Rolle, und die Runde kann die Person ins Exil schicken. Die Seite bleibt geheim.",
         "give": "Rolle geben"

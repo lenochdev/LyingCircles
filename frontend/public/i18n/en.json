@@ -413,6 +413,7 @@
       "private": "Only you see the reminder tokens you put.",
       "shared": "The game masters and spectators see these reminder tokens, the players only those for everybody.",
       "remove": "Remove reminder token {marker}",
+      "putOne": "Put marker {marker}",
       "forAll": "for everybody",
       "share": "Put new ones for everybody to see",
       "field": "New reminder token",
@@ -838,12 +839,8 @@
         "rooms": "Today in the rooms"
       },
       "markers": {
-        "remove": "Remove reminder token {marker}",
-        "public": "for everybody",
         "example": "e.g. ability used",
         "put": "Put",
-        "suggestions": "Suggestions: {label}",
-        "fromRoles": "Suggestions from the roles …",
         "forAll": "New reminder tokens are visible to everybody",
         "label": "New reminder token"
       },
@@ -909,9 +906,6 @@
         "noQuestion": "Write a question first.",
         "twoAnswers": "It takes at least two answers."
       },
-      "roleOptions": {
-        "more": "Not in the script"
-      },
       "fabled": {
         "title": "Fabled",
         "active": "{n} active",
@@ -932,7 +926,7 @@
       "newcomer": {
         "joined": "{name} joined during the game and has no role yet.",
         "role": "Role",
-        "pick": "Choose …",
+        "more": "Not in the script",
         "side": "Side",
         "traveller": "Travelling: everybody knows the role, and the group can send the person into exile. The side stays secret.",
         "give": "Give role"
