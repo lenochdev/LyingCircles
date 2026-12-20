@@ -874,7 +874,9 @@
         "nominated": "Nominated by {by}.",
         "hands": "Hands: {names}",
         "none": "none",
-        "ballot": "Vote {n}"
+        "ballot": "Vote {n}",
+        "accepted": "Accepted by the game master.",
+        "rejected": "Rejected by the game master."
       },
       "thread": {
         "leaders": "the game master",
@@ -1086,6 +1088,11 @@
       "endPanel": {
         "title": "End the game",
         "about": "Who has won? Then the roles are uncovered."
+      },
+      "history": {
+        "label": "Votes so far",
+        "day": "Day {n}",
+        "empty": "Nothing has been voted on yet."
       }
     }
   },

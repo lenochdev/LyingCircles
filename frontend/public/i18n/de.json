@@ -874,7 +874,9 @@
         "nominated": "Nominiert von {by}.",
         "hands": "Hände: {names}",
         "none": "keine",
-        "ballot": "{n}. Wahl"
+        "ballot": "{n}. Wahl",
+        "accepted": "Von der Spielleitung angenommen.",
+        "rejected": "Von der Spielleitung abgelehnt."
       },
       "thread": {
         "leaders": "der Spielleitung",
@@ -1086,6 +1088,11 @@
       "endPanel": {
         "title": "Partie beenden",
         "about": "Wer hat gewonnen? Danach werden die Rollen aufgedeckt."
+      },
+      "history": {
+        "label": "Bisherige Abstimmungen",
+        "day": "Tag {n}",
+        "empty": "Bisher wurde über nichts abgestimmt."
       }
     }
   },

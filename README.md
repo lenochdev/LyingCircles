@@ -79,8 +79,9 @@ So that the game master can handle unusual abilities too, there are tools for it
   nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
   the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
   unless the game master changes that for a player. During the vote an arrow points from who
-  nominates to whom, always through the middle of the circle. Only the game master gets a list of the day's nominations; everybody else sees
-  the vote going on or the last one, and has to remember or note the rest.
+  nominates to whom, always through the middle of the circle. In a menu at the top, the game master and spectators who see everything look
+  back on the votes of every day: who nominated whom, who raised a hand and what the game master made
+  of it. Everybody else sees the vote going on or the last one, and has to remember or note the rest.
 - **Verdicts:** a nomination needs half of the living players, rounded up, and one vote more than the
   last one the game master accepted; everybody sees how many. After a nomination that gets them, or as
   many votes as the last accepted one, the game master accepts or rejects it before the day goes on.

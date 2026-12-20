@@ -194,11 +194,15 @@ type Game struct {
 	talksLocked       bool               // Matron: blocks side rooms & free private talks
 	candidateOverride *string            // Judge / Legion / Scapegoat block override
 	executed          []string           // players executed today
-	left              map[string]string  // person id -> name of those who left today
+	left              map[string]string  // person id -> name of those who left the game
 	nominations       []*nomination
 	polls             []*poll
-	visits            map[string][]string // space id -> person ids, today
-	winner            roleset.Side
+	// earlier are the nominations and polls of the days before, for the
+	// game masters to look back on.
+	earlier      []*nomination
+	earlierPolls []*poll
+	visits       map[string][]string // space id -> person ids, today
+	winner       roleset.Side
 	// unveiling is set after the end until every role has been uncovered,
 	// one after another, as unveiled says. Only then is the winner known.
 	unveiling bool
@@ -944,6 +948,7 @@ func (g *Game) Start() error {
 	g.candidateOverride = nil
 	g.round, g.winner = 1, ""
 	g.resetDay()
+	g.earlier, g.earlierPolls, g.left = nil, nil, nil
 	g.toNight()
 	return nil
 }
@@ -962,12 +967,15 @@ func (g *Game) Reset() {
 	g.talksLocked = false
 	g.candidateOverride = nil
 	g.resetDay()
+	g.earlier, g.earlierPolls, g.left = nil, nil, nil
 }
 
 // --- running the game ---
 
 func (g *Game) resetDay() {
-	g.nominations, g.polls, g.executed, g.left = nil, nil, nil, nil
+	g.earlier = append(g.earlier, g.nominations...)
+	g.earlierPolls = append(g.earlierPolls, g.polls...)
+	g.nominations, g.polls, g.executed = nil, nil, nil
 	g.candidateOverride = nil
 	g.visits = map[string][]string{}
 }

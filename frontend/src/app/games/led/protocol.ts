@@ -226,6 +226,13 @@ export interface Nomination {
   expected?: number;
 }
 
+/** The finished votes of one day. */
+export interface DayVotes {
+  round: number;
+  nominations: Nomination[];
+  polls: Poll[];
+}
+
 /** A vote in which everybody names somebody at the same time. */
 export interface Poll {
   open: boolean;
@@ -277,6 +284,8 @@ export interface LedState {
   nominators?: string[];
   /** The names of those who left today, by their id. */
   left?: Record<string, string>;
+  /** For the leaders: the finished votes day by day. */
+  history?: DayVotes[];
   /** Active roles that belong to nobody. */
   fabled?: string[];
   /** What changes how the game is set up, see Modifier. Everybody sees it. */

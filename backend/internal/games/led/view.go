@@ -32,9 +32,11 @@ type View struct {
 	Left        map[string]string `json:"left,omitempty"`
 	Nominations []NominationView  `json:"nominations"`
 	Polls       []PollView        `json:"polls"`
-	VotesNeeded int               `json:"votesNeeded"`
-	ExileNeeded int               `json:"exileNeeded,omitempty"`
-	Candidate   string            `json:"candidate,omitempty"`
+	// History is what was voted on day by day, for the leaders.
+	History     []DayView `json:"history,omitempty"`
+	VotesNeeded int       `json:"votesNeeded"`
+	ExileNeeded int       `json:"exileNeeded,omitempty"`
+	Candidate   string    `json:"candidate,omitempty"`
 	// CandidateSet tells leaders that one of them has overruled the votes.
 	CandidateSet bool `json:"candidateSet,omitempty"`
 	// Tied tells that accepted nominations came to a tie, which saves
@@ -134,6 +136,13 @@ type NominationView struct {
 	// now, for those who see everything: markers can still change what a hand
 	// is worth until its seat is counted.
 	Expected int `json:"expected,omitempty"`
+}
+
+// DayView holds the finished nominations and polls of one day.
+type DayView struct {
+	Round       int              `json:"round"`
+	Nominations []NominationView `json:"nominations"`
+	Polls       []PollView       `json:"polls"`
 }
 
 // PollView tells who has voted. Until it is counted, the viewer only sees the
@@ -261,60 +270,13 @@ func (g *Game) view(viewer *table.Person) View {
 		nominations = nominations[len(nominations)-1:]
 	}
 	for _, n := range nominations {
-		nv := NominationView{
-			By:      n.by,
-			Target:  n.target,
-			Exile:   n.exile,
-			Blind:   n.blind,
-			Needed:  n.needed,
-			Verdict: n.verdict.String(),
-			Hands:   []string{},
-			Order:   slices.Clone(n.order),
-			Locked:  n.locked,
-			Running: n.running,
-			Open:    n.open,
-			Votes:   n.votes,
-			Counts:  n.counts(),
-		}
-		if !n.nextTick.IsZero() {
-			nv.Left = max(1, n.nextTick.Sub(g.clock()).Milliseconds())
-		}
-		if n.open && leads {
-			nv.Expected = g.expected(n)
-		}
-		if n.blind && !leads && !over {
-			// How many it took or what came of it would tell the votes.
-			nv.Votes, nv.Counts, nv.Needed = 0, nil, n.base
-			if n.verdict != judging {
-				nv.Verdict = ""
-			}
-			if n.hands[viewer.ID] {
-				nv.Hands = []string{viewer.ID}
-			}
-		} else {
-			for id := range n.hands {
-				nv.Hands = append(nv.Hands, id)
-			}
-			slices.Sort(nv.Hands)
-		}
-		v.Nominations = append(v.Nominations, nv)
+		v.Nominations = append(v.Nominations, g.nominationView(n, viewer, leads, over))
 	}
 	for _, p := range g.polls {
-		pv := PollView{
-			Open:      p.open,
-			Text:      p.text,
-			Options:   slices.Clone(p.options),
-			AllowDead: p.allowDead,
-			Voters:    p.votes.Voters(),
-			Votes:     p.votes,
-		}
-		if p.open {
-			pv.Votes = map[string]string{}
-			if own := p.votes[viewer.ID]; own != "" {
-				pv.Votes[viewer.ID] = own
-			}
-		}
-		v.Polls = append(v.Polls, pv)
+		v.Polls = append(v.Polls, pollView(p, viewer))
+	}
+	if leads {
+		v.History = g.history(viewer)
 	}
 	if leads {
 		v.CandidateSet = g.candidateOverride != nil
@@ -372,4 +334,102 @@ func (g *Game) sideOf(p *player) roleset.Side {
 		return p.side
 	}
 	return g.set.RoleSide(p.role)
+}
+
+// nominationView is what the viewer sees of a nomination.
+func (g *Game) nominationView(n *nomination, viewer *table.Person, leads, over bool) NominationView {
+	nv := NominationView{
+		By:      n.by,
+		Target:  n.target,
+		Exile:   n.exile,
+		Blind:   n.blind,
+		Needed:  n.needed,
+		Verdict: n.verdict.String(),
+		Hands:   []string{},
+		Order:   slices.Clone(n.order),
+		Locked:  n.locked,
+		Running: n.running,
+		Open:    n.open,
+		Votes:   n.votes,
+		Counts:  n.counts(),
+	}
+	if !n.nextTick.IsZero() {
+		nv.Left = max(1, n.nextTick.Sub(g.clock()).Milliseconds())
+	}
+	if n.open && leads {
+		nv.Expected = g.expected(n)
+	}
+	if n.blind && !leads && !over {
+		// How many it took or what came of it would tell the votes.
+		nv.Votes, nv.Counts, nv.Needed = 0, nil, n.base
+		if n.verdict != judging {
+			nv.Verdict = ""
+		}
+		if n.hands[viewer.ID] {
+			nv.Hands = []string{viewer.ID}
+		}
+	} else {
+		for id := range n.hands {
+			nv.Hands = append(nv.Hands, id)
+		}
+		slices.Sort(nv.Hands)
+	}
+	return nv
+}
+
+// pollView tells who has voted, and what only once it is counted, apart from
+// the own vote.
+func pollView(p *poll, viewer *table.Person) PollView {
+	pv := PollView{
+		Open:      p.open,
+		Text:      p.text,
+		Options:   slices.Clone(p.options),
+		AllowDead: p.allowDead,
+		Voters:    p.votes.Voters(),
+		Votes:     p.votes,
+	}
+	if p.open {
+		pv.Votes = map[string]string{}
+		if own := p.votes[viewer.ID]; own != "" {
+			pv.Votes[viewer.ID] = own
+		}
+	}
+	return pv
+}
+
+// history is what was voted on so far, finished votes only, day by day: for
+// the game masters, who look back on who nominated whom.
+func (g *Game) history(viewer *table.Person) []DayView {
+	var days []DayView
+	day := func(round int) *DayView {
+		if len(days) == 0 || days[len(days)-1].Round != round {
+			days = append(days, DayView{Round: round, Nominations: []NominationView{}, Polls: []PollView{}})
+		}
+		return &days[len(days)-1]
+	}
+	// Nominations and polls of a day are each in order, and days do not mix.
+	nominations := slices.Concat(g.earlier, g.nominations)
+	polls := slices.Concat(g.earlierPolls, g.polls)
+	rounds := map[int]bool{}
+	for _, n := range nominations {
+		rounds[n.round] = true
+	}
+	for _, p := range polls {
+		rounds[p.round] = true
+	}
+	for _, round := range slices.Sorted(maps.Keys(rounds)) {
+		for _, n := range nominations {
+			if n.round == round && !n.open {
+				d := day(round)
+				d.Nominations = append(d.Nominations, g.nominationView(n, viewer, true, true))
+			}
+		}
+		for _, p := range polls {
+			if p.round == round && !p.open {
+				d := day(round)
+				d.Polls = append(d.Polls, pollView(p, viewer))
+			}
+		}
+	}
+	return days
 }

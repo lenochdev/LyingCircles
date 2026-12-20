@@ -55,6 +55,8 @@ func (v verdict) String() string {
 }
 
 type nomination struct {
+	// round is the day it was made on.
+	round      int
 	by, target string
 	exile      bool
 	blind      bool
@@ -81,6 +83,7 @@ type nomination struct {
 
 // poll is a vote in which everybody names somebody (or a custom option) at the same time.
 type poll struct {
+	round int // the day of the poll
 	votes ballot.Ballot
 	// text is the question. Without one, the poll decides whom to banish.
 	text      string
@@ -138,6 +141,7 @@ func (g *Game) openPoll(question string, options []string, allowDead bool) error
 		}
 	}
 	g.polls = append(g.polls, &poll{
+		round:     g.round,
 		votes:     ballot.Ballot{},
 		text:      question,
 		options:   clean,
@@ -290,6 +294,7 @@ func (g *Game) nominate(byID, targetID string) error {
 	g.table.Gather()
 	base, bar := g.effectiveVotesNeeded(), g.bar()
 	v := &nomination{
+		round:   g.round,
 		by:      byID,
 		target:  targetID,
 		blind:   g.blindVotes(),
@@ -346,6 +351,7 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 		byID = ""
 	}
 	v := &nomination{
+		round:   g.round,
 		by:      byID,
 		target:  target.ID,
 		exile:   true,

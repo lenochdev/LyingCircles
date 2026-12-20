@@ -1221,3 +1221,45 @@ func TestRaisedHandsStayUpWhenTheVoteBegins(t *testing.T) {
 		t.Errorf("p1 must vote instead of asking for the word, and p5 still ask: %d %d", hand("p1"), hand("p5"))
 	}
 }
+
+// The game masters look back on who nominated whom, day by day; players keep
+// it in mind, and a new game starts without it.
+func TestTheLeadersSeeTheVotesOfEveryDay(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	for _, p := range []string{"p3", "p4", "p5"} {
+		must(t, g, p, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	accept(t, g)
+	must(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
+	if h := g.ViewFor("L").Game.History; len(h) != 1 || len(h[0].Nominations) != 1 {
+		t.Fatalf("an open vote is not history yet: %+v", h)
+	}
+	must(t, g, "L", Command{Type: "cancelVote"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	// Without enough votes there is nothing to judge.
+	must(t, g, "L", Command{Type: "nominate", By: "p4", Target: "p1"})
+	must(t, g, "L", Command{Type: "closeVote"})
+
+	h := g.ViewFor("L").Game.History
+	if len(h) != 2 || h[0].Round != 1 || h[1].Round != 2 {
+		t.Fatalf("history = %+v", h)
+	}
+	if n := h[0].Nominations[0]; n.By != "p1" || n.Target != "p2" || !slices.Equal(n.Hands, []string{"p3", "p4", "p5"}) || n.Verdict != "accepted" {
+		t.Errorf("day 1 = %+v", n)
+	}
+	if n := h[1].Nominations; len(n) != 1 || n[0].By != "p4" || n[0].Target != "p1" {
+		t.Errorf("day 2 = %+v", n)
+	}
+	if g.ViewFor("p1").Game.History != nil {
+		t.Error("players keep the nominations in mind")
+	}
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	g.Reset()
+	if g.ViewFor("L").Game.History != nil {
+		t.Error("a new game starts without the votes of the last")
+	}
+}

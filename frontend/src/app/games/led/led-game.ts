@@ -23,6 +23,7 @@ import { StartMenu } from '../../room/start-menu';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Bluffs } from './bluffs';
 import { Catalog } from './catalog';
+import { VoteHistory } from './vote-history';
 import { Center } from './center';
 import { Controls } from './controls';
 import { DayLog } from './day-log';
@@ -83,6 +84,7 @@ const TICK_MS = 120;
     TalkButton,
     Thread,
     Toolbox,
+    VoteHistory,
   ],
   providers: [Catalog, Led, LedTokens, RoleChoice],
   template: `
@@ -100,6 +102,7 @@ const TICK_MS = 120;
       </app-circle>
       <app-profile-menu corner />
       <app-people corner [info]="info()" [(selected)]="selected" />
+      <app-vote-history corner />
       <app-modifiers left-edge />
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />
