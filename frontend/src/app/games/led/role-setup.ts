@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LucideDrama, LucideMinus, LucidePlus } from '@lucide/angular';
+import { LucideDrama } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, LocalPipe } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Menu } from '../../room/menu';
+import { TokenChange, TokenGrid } from '../../room/token-grid';
 import { Led } from './led';
 import { RoleSet } from './protocol';
 import { RoleChoice } from './role-choice';
@@ -16,7 +17,7 @@ import { suggestRoles } from './suggest';
  */
 @Component({
   selector: 'app-role-setup',
-  imports: [LocalPipe, LucideMinus, LucidePlus, Menu, TranslatePipe],
+  imports: [LocalPipe, Menu, TokenGrid, TranslatePipe],
   template: `
     <app-menu name="roles" [label]="'games.led.roleSetup.label' | translate" [icon]="icon">
       @if (led.set(); as set) {
@@ -61,51 +62,7 @@ import { suggestRoles } from './suggest';
                       | translate: { count: group.count, wanted: group.wanted })
                 }}
               </legend>
-              @for (role of group.common; track role.id) {
-                <div class="mt-1 flex items-center gap-1">
-                  <span class="min-w-0 flex-1 truncate" [title]="role.ability | local">{{
-                    role.name | local
-                  }}</span>
-                  <button
-                    type="button"
-                    class="btn btn-quiet"
-                    [disabled]="!chosen().get(role.id)"
-                    [attr.aria-label]="
-                      'games.led.roleSetup.fewer' | translate: { role: i18n.local(role.name) }
-                    "
-                    (click)="roles.change(role, -1)"
-                  >
-                    <svg lucideMinus size="20"></svg>
-                  </button>
-                  <output class="w-6 text-center" [attr.aria-label]="role.name | local">{{
-                    chosen().get(role.id) ?? 0
-                  }}</output>
-                  <button
-                    type="button"
-                    class="btn btn-quiet"
-                    [disabled]="(chosen().get(role.id) ?? 0) >= (role.max ?? 1)"
-                    [attr.aria-label]="
-                      'games.led.roleSetup.more' | translate: { role: i18n.local(role.name) }
-                    "
-                    (click)="roles.change(role, 1)"
-                  >
-                    <svg lucidePlus size="20"></svg>
-                  </button>
-                </div>
-              }
-              <div class="mt-1 grid grid-cols-2 gap-x-3">
-                @for (role of group.single; track role.id) {
-                  <label class="flex min-h-8 items-center gap-2" [title]="role.ability | local">
-                    <input
-                      type="checkbox"
-                      class="accent-lamp size-4 shrink-0"
-                      [checked]="chosen().has(role.id)"
-                      (change)="roles.change(role, chosen().has(role.id) ? -1 : 1)"
-                    />
-                    <span class="min-w-0 truncate">{{ role.name | local }}</span>
-                  </label>
-                }
-              </div>
+              <app-token-grid class="mt-2" [tokens]="group.tokens" (changed)="change($event)" />
             </fieldset>
           }
           <p class="text-muted mt-3 text-sm text-pretty">
@@ -215,12 +172,23 @@ export class RoleSetup {
   protected readonly groups = computed(() =>
     this.led.playable().map((group) => ({
       ...group,
-      common: group.roles.filter((role) => (role.max ?? 1) > 1),
-      single: group.roles.filter((role) => (role.max ?? 1) === 1),
+      tokens: group.roles.map((role) => ({
+        id: role.id,
+        name: this.i18n.local(role.name),
+        tone: group.side,
+        about: this.i18n.local(role.ability),
+        count: this.chosen().get(role.id) ?? 0,
+        max: role.max ?? 1,
+      })),
       count: group.roles.reduce((sum, role) => sum + (this.chosen().get(role.id) ?? 0), 0),
       wanted: group.kind ? undefined : this.split() && (this.split()?.[group.id] ?? 0),
     })),
   );
+
+  protected change({ id, by }: TokenChange): void {
+    const role = this.led.role(id);
+    if (role) this.roles.change(role, by);
+  }
 
   protected suggest(set: RoleSet): void {
     const chosen = new Map(this.travellers());

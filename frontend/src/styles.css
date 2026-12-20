@@ -316,6 +316,84 @@
 }
 
 /*
+ * Roles to choose from as tokens, see token-grid.ts: the chosen ones light up with
+ * a ring, the others stay faint until you point at them.
+ */
+.token-choice {
+  display: block;
+  width: 100%;
+  border-radius: 9999px;
+  opacity: 0.45;
+  filter: saturate(0.35);
+  transition:
+    opacity 150ms,
+    filter 150ms,
+    box-shadow 150ms,
+    scale 150ms;
+}
+
+.token-choice:hover,
+.token-choice:focus-visible {
+  opacity: 0.85;
+  filter: none;
+}
+
+.token-choice:focus-visible {
+  outline-offset: 5px;
+}
+
+.token-choice:active:not(:disabled) {
+  scale: 0.94;
+}
+
+.token-choice.token-chosen {
+  opacity: 1;
+  filter: none;
+  box-shadow:
+    0 0 0 2px var(--color-night),
+    0 0 0 4px var(--color-lamp),
+    0 0 0.9rem rgb(255 200 87 / 0.45);
+}
+
+.token-choice:disabled {
+  cursor: default;
+}
+
+.token-count {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.4rem;
+  padding: 0 0.3rem;
+  border-radius: 9999px;
+  background: var(--color-lamp);
+  color: var(--color-night);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.token-fewer {
+  position: absolute;
+  bottom: -0.35rem;
+  left: -0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 9999px;
+  background: var(--color-panel);
+}
+
+.token-fewer:hover {
+  border-color: var(--color-lamp);
+}
+
+/*
  * When night falls or day breaks, the board says so for a moment in the middle of
  * the circle, see board.ts. With less motion it just stands there for that time.
  */

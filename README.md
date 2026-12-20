@@ -27,7 +27,8 @@ table in `backend/internal/games/council/council.go`.
 second person can be added. The system does not carry out abilities itself; the game master does.
 Whom the game master takes out at night, the others only see in the morning.
 
-Chance decides who gets which role: the game master picks the roles for the game and draws them. Only
+Chance decides who gets which role: the game master picks the roles for the game and draws them. In the
+menus, roles are chosen by their tokens, as they lie in the circle, which light up when chosen. Only
 with the modifier “Roles by hand”, which everybody sees, may the game master change before the start who
 has which role or side. For somebody who believes to have another role, like the Drunk, the game master
 draws that role instead and notes the truth with a reminder token, as in a grimoire.

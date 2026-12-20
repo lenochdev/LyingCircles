@@ -403,6 +403,10 @@
       "shared": "All game masters see the same roles here.",
       "unknown": "Unknown"
     },
+    "tokenGrid": {
+      "more": "{name}, {count, plural, =0 {not chosen yet} one {chosen once} other {chosen # times}}: once more",
+      "fewer": "{name} once less"
+    },
     "markerPicker": {
       "title": "Reminder tokens by {name}",
       "own": "Reminder tokens by you",
@@ -911,11 +915,7 @@
       "fabled": {
         "title": "Fabled",
         "active": "{n} active",
-        "about": "They belong to nobody and change the rules. Everybody sees which are active.",
-        "remove": "Remove",
-        "removeRole": "Remove {name}",
-        "add": "Add fabled",
-        "pick": "Add …"
+        "about": "They belong to nobody and change the rules. Everybody sees which are active."
       },
       "modifiers": {
         "title": "Modifiers",
@@ -965,9 +965,6 @@
       "bluffs": {
         "title": "Not in the game",
         "about": "Roles that nobody has. Tell them to a person who is to pretend to be one of them. The others only learn them at the end.",
-        "strike": "Strike {name}",
-        "note": "Note a role",
-        "pick": "Note a role …",
         "draw": "Draw three at random"
       },
       "personRole": {
@@ -1039,8 +1036,6 @@
         "random": "Random choice",
         "noSuggestion": "This set has no suggestion for {n} people.",
         "of": "{count} of {wanted}",
-        "fewer": "{role} fewer",
-        "more": "{role} more",
         "after": "Chance decides who gets which role. With “Hand out” everybody sees their role, and only then can the game begin. What you change afterwards stays with the game master until you hand out again. Drawing again takes back the roles handed out.",
         "byHand": "Modifier “Roles by hand”",
         "byHandAbout": "Lets you change who gets which role and side after the draw. Everybody sees that it is on.",
