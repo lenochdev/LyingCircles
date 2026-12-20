@@ -35,6 +35,8 @@ export class RoomStore implements OnDestroy {
   readonly inGallery = computed(() => this.state()?.you.gallery ?? false);
   /** Whether you know everything, as leaders and spectators do. */
   readonly seesAll = computed(() => this.state()?.you.seesAll ?? false);
+  /** Whether the page shows everything you know: not while you cover it, see covered. */
+  readonly showsAll = computed(() => this.seesAll() && !this.covered());
   readonly hosts = computed(() => (this.state()?.people ?? []).filter((p) => p.host));
   readonly leaders = computed(() => (this.kind()?.led ? this.hosts() : []));
   /**

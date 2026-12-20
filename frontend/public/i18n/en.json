@@ -165,6 +165,7 @@
       "voted": "{voted} of {total} have voted",
       "voteFor": "Vote for {name}",
       "yours": "You vote for {name}.",
+      "coveredVote": "You have voted. Whom for stays covered.",
       "withdraw": "Take back your vote",
       "pick": "Choose somebody in the circle."
     },
@@ -204,6 +205,11 @@
       "freeSeat": "free seat",
       "takeOver": ", take over this seat",
       "markers": "reminder tokens: {list}"
+    },
+    "coverToggle": {
+      "label": "Cover secrets",
+      "hint": "Cover everything only you know, for instance while you share your screen",
+      "covered": "Covered. Click to show it again"
     },
     "hostPanel": {
       "start": "Start the game",
@@ -462,6 +468,7 @@
       },
       "center": {
         "voted": "{voted} of {all} have voted",
+        "coveredVote": "You have voted. How stays covered.",
         "yes": "Yes",
         "no": "No",
         "yourChair": "You hold the chair",
@@ -720,6 +727,8 @@
         "tradeCards": "Trade cards",
         "withdraw": "Withdraw offer",
         "howShowing": "Showing works at once. When you trade, you only see the cards once both of you agree.",
+        "covered": "Covered as long as your card is covered too.",
+        "coveredTrade": "Showing works at once. To trade, uncover your card first.",
         "sameRoom": "To show cards, you have to be in the same room.",
         "fellows": "Fellow travelers",
         "pick": "Choose someone from your carriage in the circle to show cards or to vote for a leader.",
@@ -889,7 +898,8 @@
         "start": "Start the game"
       },
       "questionCard": {
-        "secret": "Nobody sees your answer until the count. Tap it again to take it back."
+        "secret": "Nobody sees your answer until the count. Tap it again to take it back.",
+        "covered": "{answered, select, yes {You have answered. Which answer stays covered.} other {Nobody sees your answer until the count.}}"
       },
       "questionForm": {
         "title": "Put a question to the vote",

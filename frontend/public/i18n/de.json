@@ -165,6 +165,7 @@
       "voted": "{voted} von {total} haben gewählt",
       "voteFor": "Für {name} stimmen",
       "yours": "Du stimmst für {name}.",
+      "coveredVote": "Du hast abgestimmt. Für wen, bleibt verdeckt.",
       "withdraw": "Stimme zurückziehen",
       "pick": "Wähle jemanden im Kreis."
     },
@@ -204,6 +205,11 @@
       "freeSeat": "freier Platz",
       "takeOver": ", diesen Platz übernehmen",
       "markers": "Marker: {list}"
+    },
+    "coverToggle": {
+      "label": "Geheimes verdecken",
+      "hint": "Alles verdecken, was nur du weißt, etwa wenn du deinen Bildschirm teilst",
+      "covered": "Verdeckt. Klick, um es wieder zu zeigen"
     },
     "hostPanel": {
       "start": "Partie beginnen",
@@ -462,6 +468,7 @@
       },
       "center": {
         "voted": "{voted} von {all} haben abgestimmt",
+        "coveredVote": "Du hast abgestimmt. Wie, bleibt verdeckt.",
         "yes": "Ja",
         "no": "Nein",
         "yourChair": "Du hast den Vorsitz",
@@ -720,6 +727,8 @@
         "tradeCards": "Karten tauschen",
         "withdraw": "Angebot zurückziehen",
         "howShowing": "Zeigen wirkt sofort. Beim Tauschen seht ihr die Karten erst, wenn beide zustimmen.",
+        "covered": "Verdeckt, solange auch deine Karte verdeckt ist.",
+        "coveredTrade": "Zeigen wirkt sofort. Zum Tauschen deck zuerst deine Karte wieder auf.",
         "sameRoom": "Um Karten zu zeigen, müsst ihr im selben Raum sein.",
         "fellows": "Mitreisende",
         "pick": "Wähle im Kreis jemanden aus deinem Waggon, um Karten zu zeigen oder die Leitung zu wählen.",
@@ -889,7 +898,8 @@
         "start": "Partie beginnen"
       },
       "questionCard": {
-        "secret": "Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück."
+        "secret": "Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück.",
+        "covered": "{answered, select, yes {Du hast geantwortet. Welche Antwort, bleibt verdeckt.} other {Bis zur Auszählung sieht niemand deine Antwort.}}"
       },
       "questionForm": {
         "title": "Eine Frage zur Wahl stellen",

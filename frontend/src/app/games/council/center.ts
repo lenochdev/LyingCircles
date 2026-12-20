@@ -23,19 +23,23 @@ import { Council } from './council';
             }}
           </p>
           @if (votes()) {
+            <!-- While your secrets are covered, so is your vote. -->
             <div class="flex gap-2">
               @for (choice of choices(); track choice.on) {
                 <button
                   type="button"
                   class="btn"
-                  [class.btn-primary]="state.vote === choice.on"
-                  [attr.aria-pressed]="state.vote === choice.on"
+                  [class.btn-primary]="own() === choice.on"
+                  [attr.aria-pressed]="own() === choice.on"
                   (click)="game.send({ type: 'vote', on: choice.on })"
                 >
                   {{ choice.text }}
                 </button>
               }
             </div>
+            @if (store.covered() && state.vote !== undefined) {
+              <p class="text-muted text-sm">{{ 'games.council.center.coveredVote' | translate }}</p>
+            }
           }
         }
         @if (action(); as action) {
@@ -49,7 +53,7 @@ import { Council } from './council';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CouncilCenter {
-  private readonly store = inject(RoomStore);
+  protected readonly store = inject(RoomStore);
   protected readonly game = inject(Council);
 
   readonly selected = input.required<string | null>();
@@ -60,6 +64,9 @@ export class CouncilCenter {
     { text: this.i18n.t('games.council.center.no'), on: false },
   ]);
   protected readonly votes = computed(() => this.game.inCouncil().includes(this.game.me()));
+  protected readonly own = computed(() =>
+    this.store.covered() ? undefined : this.game.state()?.vote,
+  );
 
   protected readonly title = computed(() => {
     const state = this.game.state();

@@ -113,9 +113,13 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   ].filter(Boolean);
 }
 
-/** While you cover your secrets, tokens are blank and reminders gone. */
+/**
+ * While you cover your secrets, tokens are blank and reminders gone, also before the
+ * start, when leaders and those handed their role already know some. At the end
+ * everybody knows.
+ */
 export function visibleInfo(store: RoomStore, info: SeatInfo): SeatInfo {
-  if (!store.covered() || store.state()?.stage !== 'running') return info;
+  if (!store.covered() || store.state()?.stage === 'ended') return info;
   return { ...info, token: info.token && {}, markers: undefined };
 }
 

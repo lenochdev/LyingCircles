@@ -16,7 +16,13 @@ import { RoomStore } from '../core/room-store';
           {{ 'room.ballotBox.voteFor' | translate: { name: store.name(choice) } }}
         </button>
       } @else if (own(); as own) {
-        <p>{{ 'room.ballotBox.yours' | translate: { name: store.name(own) } }}</p>
+        <p>
+          {{
+            store.covered()
+              ? ('room.ballotBox.coveredVote' | translate)
+              : ('room.ballotBox.yours' | translate: { name: store.name(own) })
+          }}
+        </p>
         <button type="button" class="btn" (click)="cast.emit('')">
           {{ 'room.ballotBox.withdraw' | translate }}
         </button>
@@ -41,8 +47,10 @@ export class BallotBox {
   /** The id of the chosen person, or '' to take the vote back. */
   readonly cast = output<string>();
 
+  /** While your secrets are covered, your own vote is offered too, so as not to give it away. */
   protected readonly choice = computed(() => {
     const id = this.selected();
-    return id && id !== this.own() && this.candidates().includes(id) ? id : undefined;
+    const again = id === this.own() && !this.store.covered();
+    return id && !again && this.candidates().includes(id) ? id : undefined;
   });
 }
