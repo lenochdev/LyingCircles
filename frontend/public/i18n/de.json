@@ -326,7 +326,12 @@
       "gamePicker": {
         "label": "Spiel auswählen",
         "led": "{min} bis {max} Personen und eine Spielleitung",
-        "free": "{min} bis {max} Personen, ohne Spielleitung"
+        "free": "{min} bis {max} Personen, ohne Spielleitung",
+        "load": "Skript oder Rollenset laden",
+        "loadAbout": "Ein Clocktower-Skript oder ein eigenes Rollenset als JSON-Datei. Gespielt wird mit Spielleitung.",
+        "loaded": "Geladen, mit Spielleitung",
+        "tooLarge": "Die Datei ist zu groß.",
+        "noJson": "Die Datei enthält kein gültiges JSON."
       },
       "seats": {
         "label": "Plätze",
@@ -1047,7 +1052,6 @@
       },
       "roleSetup": {
         "label": "Rollen auswählen",
-        "load": "Anderes Set laden",
         "random": "Zufällige Auswahl",
         "noSuggestion": "Für {n, plural, one {# Person} other {# Personen}} hat dieses Set keinen Vorschlag.",
         "of": "{count} von {wanted}",
@@ -1059,9 +1063,7 @@
         "handOut": "Austeilen",
         "handAgain": "Neu austeilen",
         "handed": "Alle sehen ihre Rolle. Was du jetzt änderst, bleibt bei der Spielleitung, bis du neu austeilst.",
-        "behind": "Sehen noch nicht, was jetzt eingestellt ist: {names}. Teile neu aus, damit sie es bekommen.",
-        "tooLarge": "Die Datei ist zu groß.",
-        "noJson": "Die Datei enthält kein gültiges JSON."
+        "behind": "Sehen noch nicht, was jetzt eingestellt ist: {names}. Teile neu aus, damit sie es bekommen."
       },
       "personEditor": {
         "banish": "Ohne Abstimmung {banish}",

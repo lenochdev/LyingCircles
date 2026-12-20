@@ -478,7 +478,6 @@ func setError(err error) error {
 	return text.Err("server.led.badSet")
 }
 
-// setRules changes everything but the way to vote.
 // setRules changes the house rules before the game. During it only those can
 // change that are about what the game masters may do, and the time per seat.
 func (g *Game) setRules(r *roleset.Rules) error {

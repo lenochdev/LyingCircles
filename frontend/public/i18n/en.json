@@ -326,7 +326,12 @@
       "gamePicker": {
         "label": "Choose a game",
         "led": "{min} to {max} people and a game master",
-        "free": "{min} to {max} people, without a game master"
+        "free": "{min} to {max} people, without a game master",
+        "load": "Load a script or role set",
+        "loadAbout": "A Clocktower script or a role set of your own as a JSON file. It is played with a game master.",
+        "loaded": "Loaded, with a game master",
+        "tooLarge": "The file is too large.",
+        "noJson": "The file does not contain valid JSON."
       },
       "seats": {
         "label": "Seats",
@@ -1047,7 +1052,6 @@
       },
       "roleSetup": {
         "label": "Choose roles",
-        "load": "Load another set",
         "random": "Random choice",
         "noSuggestion": "This set has no suggestion for {n, plural, one {# person} other {# people}}.",
         "of": "{count} of {wanted}",
@@ -1059,9 +1063,7 @@
         "handOut": "Hand out",
         "handAgain": "Hand out again",
         "handed": "Everybody sees their role. What you change now stays with the game master until you hand out again.",
-        "behind": "Do not see yet what is set now: {names}. Hand out again so that they get it.",
-        "tooLarge": "The file is too large.",
-        "noJson": "The file does not contain valid JSON."
+        "behind": "Do not see yet what is set now: {names}. Hand out again so that they get it."
       },
       "personEditor": {
         "banish": "{banish} without a vote",

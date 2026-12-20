@@ -461,7 +461,8 @@ the room (`internal/table/table.go`) and never reach the game.
 
 ## Your own role sets
 
-The game master can load a JSON file in the lobby. Templates are in
+In the lobby the host loads a JSON file where the game is chosen, a Clocktower script as well; it is
+played with a game master, and the list shows it as chosen. Templates are in
 [`backend/internal/roleset`](backend/internal/roleset): `sternwarte.json`, `werwoelfe.json`,
 `mafia.json`. Every text in them may be `{"en": "…", "de": "…"}` or a plain string for all languages.
 

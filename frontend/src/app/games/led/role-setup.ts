@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { LucideDrama } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, LocalPipe } from '../../core/i18n';
-import { RoomStore } from '../../core/room-store';
 import { Menu } from '../../room/menu';
 import { TokenChange, TokenGrid } from '../../room/token-grid';
 import { Led } from './led';
@@ -22,18 +21,7 @@ import { suggestRoles } from './suggest';
     <app-menu name="roles" [label]="'games.led.roleSetup.label' | translate" [icon]="icon">
       @if (led.set(); as set) {
         <div class="panel">
-          <p class="mb-3">
-            {{ set.name | local }}
-            <label class="text-lamp ml-2 cursor-pointer underline focus-within:outline-2">
-              {{ 'games.led.roleSetup.load' | translate }}
-              <input
-                type="file"
-                accept="application/json,.json"
-                class="sr-only"
-                (change)="load($event)"
-              />
-            </label>
-          </p>
+          <p class="mb-3">{{ set.name | local }}</p>
           <button
             type="button"
             class="btn w-full"
@@ -116,7 +104,6 @@ import { suggestRoles } from './suggest';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleSetup {
-  private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
   protected readonly roles = inject(RoleChoice);
   protected readonly i18n = inject(I18n);
@@ -178,20 +165,5 @@ export class RoleSetup {
       chosen.set(id, (chosen.get(id) ?? 0) + 1);
     }
     this.chosen.set(chosen);
-  }
-
-  protected async load(event: Event): Promise<void> {
-    const field = event.target as HTMLInputElement;
-    const file = field.files?.[0];
-    field.value = '';
-    if (!file) return;
-    if (file.size > 200_000) return this.store.showError({ key: 'games.led.roleSetup.tooLarge' });
-    try {
-      // The server validates the content and reports what is wrong with it.
-      const set = JSON.parse(await file.text()) as RoleSet;
-      this.led.send({ type: 'setRoleset', set });
-    } catch {
-      this.store.showError({ key: 'games.led.roleSetup.noJson' });
-    }
   }
 }
