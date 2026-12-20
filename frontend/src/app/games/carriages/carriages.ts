@@ -42,6 +42,15 @@ export class Carriages {
     return this.teamName(card.team);
   }
 
+  /** What you know of a card: what it says, or that you have only seen its team. */
+  knownName(card: Card): string {
+    const name = this.cardName(card);
+    // The stowaway is the only one of their team, so the team tells everything.
+    return card.role || card.team === 'nobody'
+      ? name
+      : this.i18n.t('games.carriages.carriages.teamOnly', { name });
+  }
+
   /** The name of a team in the language of the page. */
   teamName(team: Team): string {
     return this.i18n.t(`games.carriages.carriages.teams.${team}`);

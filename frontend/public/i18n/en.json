@@ -639,6 +639,7 @@
         },
         "courier": "Courier",
         "igniter": "Igniter",
+        "teamOnly": "{name} (team only)",
         "cars": {
           "front": "Front carriage",
           "rear": "Rear carriage"
@@ -692,7 +693,6 @@
       "ownCard": {
         "title": "Your card",
         "seenBy": "Seen by: {names}",
-        "teamOnly": "{name} (team only)",
         "courier": "At the end, do not sit in the same carriage as the igniter.",
         "igniter": "At the end, sit in the same carriage as the courier.",
         "stowaway": "You belong to nobody. You win if you sit with the courier at the end.",

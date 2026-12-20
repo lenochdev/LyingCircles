@@ -639,6 +639,7 @@
         },
         "courier": "Kurierin",
         "igniter": "Zündler",
+        "teamOnly": "{name} (nur Team)",
         "cars": {
           "front": "Vorderer Waggon",
           "rear": "Hinterer Waggon"
@@ -692,7 +693,6 @@
       "ownCard": {
         "title": "Deine Karte",
         "seenBy": "Gesehen von: {names}",
-        "teamOnly": "{name} (nur Team)",
         "courier": "Sitz am Ende nicht im selben Waggon wie der Zündler.",
         "igniter": "Sitz am Ende im selben Waggon wie die Kurierin.",
         "stowaway": "Du gehörst zu niemandem. Du gewinnst, wenn du am Ende bei der Kurierin sitzt.",
