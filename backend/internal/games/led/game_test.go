@@ -1028,3 +1028,50 @@ func TestRolesAreUncoveredAfterTheEnd(t *testing.T) {
 		t.Fatalf("after the reset: %+v", v)
 	}
 }
+
+// Everybody notes the roles not in play for themselves, if the house rules
+// allow it: the game masters one list together, each player their own.
+func TestBluffsAreEverybodysOwn(t *testing.T) {
+	g := newGame(t)
+	if !g.rules.Bluffs {
+		t.Fatal("the observatory has bluffs")
+	}
+	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"souffleuse", "chronist"}})
+	must(t, g, "p1", Command{Type: "setOwnBluffs", Roles: []string{"teemeister", "teemeister"}})
+	fails(t, g, "p1", Command{Type: "setBluffs", Roles: []string{"chronist"}})
+	fails(t, g, "L", Command{Type: "setOwnBluffs", Roles: []string{"chronist"}})
+	fails(t, g, "p2", Command{Type: "setOwnBluffs", Roles: []string{"gibtsnicht"}})
+	if err := g.Enter("v", "Vera"); err != nil {
+		t.Fatal(err)
+	}
+	fails(t, g, "v", Command{Type: "setOwnBluffs", Roles: []string{"chronist"}})
+
+	bluffs := func(id string, want ...string) {
+		t.Helper()
+		if got := g.ViewFor(id).Game.Bluffs; !slices.Equal(got, want) {
+			t.Errorf("%s sees the bluffs %q, want %q", id, got, want)
+		}
+	}
+	bluffs("L", "souffleuse", "chronist")
+	bluffs("p1", "teemeister")
+	bluffs("p2")
+	bluffs("v")
+
+	// The notes of the game masters show the bluffs of the game masters.
+	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
+	if v := g.ViewFor("p2").Game; v.Grimoire == nil || !slices.Equal(v.Grimoire.Bluffs, []string{"souffleuse", "chronist"}) {
+		t.Errorf("p2 sees the notes %+v", v.Grimoire)
+	}
+
+	// Without the house rule, nobody notes or sees any.
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "unveil"})
+	bluffs("p2")
+	bluffs("p1", "teemeister")
+	must(t, g, "L", Command{Type: "reset"})
+	rules := g.rules
+	rules.Bluffs = false
+	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
+	fails(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chronist"}})
+	bluffs("L")
+}

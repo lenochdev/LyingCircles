@@ -985,12 +985,15 @@
         "travellers": "Joining during the game",
         "clockwise": "Count hands around the circle instead of all at once",
         "hideRoles": "Nobody knows their own role",
-        "hideSides": "Nobody knows their own side"
+        "hideSides": "Nobody knows their own side",
+        "bluffs": "Everybody notes roles not in the game"
       },
       "bluffs": {
         "title": "Not in the game",
-        "about": "Roles that nobody has. Tell them to a person who is to pretend to be one of them. The others only learn them at the end.",
-        "draw": "Draw three at random"
+        "about": "Roles that nobody has. Tell them to a person who is to pretend to be one of them. The game masters share this list; players only see it when you show them the notes.",
+        "draw": "Draw three at random",
+        "aboutOwn": "Note the roles you take for not in the game, such as those the game master told you. Nobody else sees this list.",
+        "covered": "Covered while you cover your secrets."
       },
       "personRole": {
         "side": "Side",
@@ -1023,7 +1026,8 @@
         "travellers": "Whoever comes later can still join and is then usually travelling: everybody knows the role, but not the side. Travellers are not nominated but sent into exile. That takes half of everybody, including those who are out.",
         "unknownRole": "Nobody knows their own role. The game master tells you when it is time, and you note it on your token.",
         "unknownSide": "Nobody knows their own side. The game master tells you when it is time, and you note it on your token.",
-        "unknownBoth": "Nobody knows their own role or side. The game master tells you when it is time, and you note it on your token."
+        "unknownBoth": "Nobody knows their own role or side. The game master tells you when it is time, and you note it on your token.",
+        "bluffs": "In the menu “Not in the game” on the left edge, everybody notes which roles are not in play. Only whoever keeps a list sees it."
       },
       "personVotes": {
         "title": "Voting rights of {name}",
@@ -1196,7 +1200,8 @@
       "voteFixed": "Your vote is already fixed.",
       "voteOpen": "A vote is still running.",
       "voteSeconds": "The time per seat goes from 0 to {max} seconds in steps of half a second.",
-      "voteTogether": "During the vote, everybody stays together."
+      "voteTogether": "During the vote, everybody stays together.",
+      "bluffsOff": "The house rules leave out notes about roles not in the game."
     },
     "roleset": {
       "needIdAndName": "A role set needs an id and a name.",

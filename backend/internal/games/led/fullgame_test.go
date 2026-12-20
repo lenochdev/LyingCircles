@@ -208,7 +208,7 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	must(t, g, "L", Command{Type: "unveil", Target: "p8"})
 	must(t, g, "L", Command{Type: "unveil"})
 	v := g.ViewFor("p1").Game
-	if v.Winner != roleset.Good || v.Players["p6"].Role != "monk" || len(v.Bluffs) != 3 {
+	if v.Winner != roleset.Good || v.Players["p6"].Role != "monk" || len(v.Bluffs) != 0 {
 		t.Fatalf("after the reveal: %+v", v)
 	}
 

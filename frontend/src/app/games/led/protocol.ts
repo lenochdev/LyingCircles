@@ -66,6 +66,8 @@ export interface Rules {
   /** Nobody learns their own role, or side, as with the Tor. They note it themselves when told. */
   hideRoles?: boolean;
   hideSides?: boolean;
+  /** Everybody notes the roles not in play: the leaders together, each player alone. */
+  bluffs?: boolean;
   /** Time per seat for that in steps of half a second, or 0 if the leaders go on by hand. */
   voteSeconds?: number;
 }
@@ -318,7 +320,7 @@ export type LedCommand =
   | { type: 'setCandidate'; target: string; clear?: boolean }
   | { type: 'execute'; target: string; survives?: boolean }
   | { type: 'setTalksLocked'; on: boolean }
-  | { type: 'setBluffs'; roles: string[] }
+  | { type: 'setBluffs' | 'setOwnBluffs'; roles: string[] }
   | { type: 'addFabled' | 'removeFabled'; role: string }
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'movePlayer'; target: string; space: string }

@@ -79,6 +79,7 @@ export class HouseRules {
       { key: 'travellers' as const, text: t('travellers'), on: rules?.travellers },
       { key: 'hideRoles' as const, text: t('hideRoles'), on: rules?.hideRoles },
       { key: 'hideSides' as const, text: t('hideSides'), on: rules?.hideSides },
+      { key: 'bluffs' as const, text: t('bluffs'), on: rules?.bluffs },
       ...(this.led.byNomination()
         ? [{ key: 'clockwise' as const, text: t('clockwise'), on: rules?.clockwise }]
         : []),

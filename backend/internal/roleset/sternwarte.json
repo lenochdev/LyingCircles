@@ -33,7 +33,8 @@
     "reveal": false,
     "talks": true,
     "clockwise": true,
-    "voteSeconds": 2
+    "voteSeconds": 2,
+    "bluffs": true
   },
   "sides": {
     "good": { "en": "Circle", "de": "Zirkel" },

@@ -125,6 +125,9 @@ type Rules struct {
 	// it on their token.
 	HideRoles bool `json:"hideRoles,omitempty"`
 	HideSides bool `json:"hideSides,omitempty"`
+	// Bluffs lets everybody note which roles are not in play: the game
+	// masters one list together, each player one of their own.
+	Bluffs bool `json:"bluffs,omitempty"`
 }
 
 type Group struct {

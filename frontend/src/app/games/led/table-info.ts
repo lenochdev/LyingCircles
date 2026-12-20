@@ -42,7 +42,8 @@ export class TableInfo {
     const state = this.led.state();
     const ended = this.store.state()?.stage === 'ended';
     const all = this.store.showsAll();
-    const bluffs = ended || all ? this.led.bluffs() : [];
+    // Players have their own in their own menu, and nobody else sees those.
+    const bluffs = all ? this.led.bluffs() : [];
     // Leaders have all of it in their tools while the game is running.
     if (this.store.isLeader() && !ended) return [];
     const secret = (text: string, on: boolean) =>

@@ -22,6 +22,7 @@ import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { VoiceMenu } from '../../room/voice-menu';
+import { Bluffs } from './bluffs';
 import { Catalog } from './catalog';
 import { Center } from './center';
 import { Controls } from './controls';
@@ -49,6 +50,7 @@ import { isCounted, nextSeat } from './votes';
 @Component({
   selector: 'app-led-game',
   imports: [
+    Bluffs,
     Board,
     Center,
     CharacterMenu,
@@ -104,6 +106,7 @@ import { isCounted, nextSeat } from './votes';
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />
       }
+      <app-bluffs left-edge />
       <app-rooms-menu left-edge [confined]="confined()" />
       <app-role-book right-edge />
       @if (store.isHost()) {

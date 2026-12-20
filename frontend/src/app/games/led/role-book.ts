@@ -106,6 +106,7 @@ export class RoleBook {
       ...(rules?.hideRoles || rules?.hideSides
         ? [t(rules.hideRoles ? (rules.hideSides ? 'unknownBoth' : 'unknownRole') : 'unknownSide')]
         : []),
+      ...(rules?.bluffs ? [t('bluffs')] : []),
       ...(this.led.set()?.bootlegger ?? []),
     ];
   });

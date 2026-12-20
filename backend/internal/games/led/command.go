@@ -79,6 +79,11 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 			return table.ErrPlayerOnly
 		}
 		return g.setOwnRole(g.of(actor), c.Role, c.Side)
+	case "setOwnBluffs":
+		if leads || g.table.Player(actor.ID) == nil {
+			return table.ErrPlayerOnly
+		}
+		return g.setOwnBluffs(g.of(actor), c.Roles)
 	}
 
 	if !leads {

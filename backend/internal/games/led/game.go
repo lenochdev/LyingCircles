@@ -93,6 +93,8 @@ type player struct {
 	// own and ownSide are what the player privately notes as their own role & alignment.
 	own     string
 	ownSide roleset.Side
+	// bluffs are the roles the player notes as not in play, for nobody else.
+	bluffs []string
 	// handed is whether the roles were handed out to the player, even if hidden.
 	// sideGiven is whether that included the alignment. dealt counts how often
 	// they were, as game masters can hand them out again before the start.
@@ -676,24 +678,54 @@ func (g *Game) setSide(target string, side roleset.Side) error {
 	return nil
 }
 
+// setBluffs notes the roles that are not in play, the same for all the game
+// masters.
 func (g *Game) setBluffs(roles []string) error {
 	if g.table.Stage() == table.Ended {
 		return table.ErrPhase
 	}
+	out, err := g.bluffList(g.set, roles)
+	if err != nil {
+		return err
+	}
+	g.bluffs = out
+	return nil
+}
+
+// setOwnBluffs notes for a player alone the roles they take for not in play,
+// such as those the game masters told them.
+func (g *Game) setOwnBluffs(p *player, roles []string) error {
+	if !g.running() {
+		return table.ErrPhase
+	}
+	// Only roles the player knows of, which says nothing about the others.
+	out, err := g.bluffList(g.shownTo(p.Person), roles)
+	if err != nil {
+		return err
+	}
+	p.bluffs = out
+	return nil
+}
+
+// bluffList checks a list of bluffs against the house rules and a set, and
+// leaves out what is in it twice.
+func (g *Game) bluffList(set *roleset.Set, roles []string) ([]string, error) {
+	if !g.rules.Bluffs {
+		return nil, text.Err("server.led.bluffsOff")
+	}
 	if len(roles) > maxBluffs {
-		return text.Err("server.led.tooManyBluffs")
+		return nil, text.Err("server.led.tooManyBluffs")
 	}
 	out := make([]string, 0, len(roles))
 	for _, id := range roles {
-		if g.set.Role(id) == nil || g.set.IsFabled(id) {
-			return text.Err("server.led.noRole")
+		if set.Role(id) == nil || g.set.IsFabled(id) {
+			return nil, text.Err("server.led.noRole")
 		}
 		if !slices.Contains(out, id) {
 			out = append(out, id)
 		}
 	}
-	g.bluffs = out
-	return nil
+	return out, nil
 }
 
 func (g *Game) addFabled(role string) error {
@@ -863,7 +895,7 @@ func (g *Game) Start() error {
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
 		p.revealed, p.grimoire = false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
-		p.messages, p.allies = nil, nil
+		p.messages, p.allies, p.bluffs = nil, nil, nil
 	}
 	g.state = active
 	g.votePolicy = VotePolicy{}

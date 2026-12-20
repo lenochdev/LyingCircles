@@ -15,14 +15,16 @@ type View struct {
 	Round int           `json:"round"`
 	Rules roleset.Rules `json:"rules"`
 	// Players is keyed by person id, so it says nothing about seats.
-	Players     map[string]PlayerView `json:"players"`
-	Fabled      []string              `json:"fabled,omitempty"`
-	Modifiers   []string              `json:"modifiers,omitempty"`
-	Bluffs      []string              `json:"bluffs,omitempty"`
-	Markers     []Marker              `json:"markers,omitempty"`
-	VotePolicy  VotePolicy            `json:"votePolicy,omitempty"`
-	TalksLocked bool                  `json:"talksLocked,omitempty"`
-	Executed    []string              `json:"executed,omitempty"`
+	Players   map[string]PlayerView `json:"players"`
+	Fabled    []string              `json:"fabled,omitempty"`
+	Modifiers []string              `json:"modifiers,omitempty"`
+	// Bluffs are the roles not in play as the game masters note them, for
+	// those who know everything, or else as a player notes them alone.
+	Bluffs      []string   `json:"bluffs,omitempty"`
+	Markers     []Marker   `json:"markers,omitempty"`
+	VotePolicy  VotePolicy `json:"votePolicy,omitempty"`
+	TalksLocked bool       `json:"talksLocked,omitempty"`
+	Executed    []string   `json:"executed,omitempty"`
 	// LeadersNominable is set if the game masters can be nominated, as with the Atheist.
 	LeadersNominable bool `json:"leadersNominable,omitempty"`
 	// Left has the names of those who left today, as the votes still mention them.
@@ -199,7 +201,7 @@ func (g *Game) view(viewer *table.Person) View {
 	default:
 		v.Markers = publicMarkers(g.markers)
 	}
-	if leads || over {
+	if leads && g.rules.Bluffs {
 		v.Bluffs = slices.Clone(g.bluffs)
 	}
 	if !asAtDusk {
@@ -328,6 +330,9 @@ func (g *Game) view(viewer *table.Person) View {
 	v.MayVote = g.mayVote(me)
 	v.Messages, v.Allies = me.messages, me.allies
 	v.Dealt = me.dealt
+	if g.rules.Bluffs {
+		v.Bluffs = slices.Clone(me.bluffs)
+	}
 	if stage != table.Lobby || me.handed {
 		// What is hidden was never handed out, so this is all the player's own.
 		v.Role, v.Side = me.own, me.ownSide
@@ -335,7 +340,9 @@ func (g *Game) view(viewer *table.Person) View {
 	if stage == table.Running && me.grimoire {
 		grim := &GrimoireView{
 			Players: make(map[string]GrimoirePlayerView, len(players)),
-			Bluffs:  slices.Clone(g.bluffs),
+		}
+		if g.rules.Bluffs {
+			grim.Bluffs = slices.Clone(g.bluffs)
 		}
 		for _, p := range players {
 			grim.Players[p.ID] = GrimoirePlayerView{

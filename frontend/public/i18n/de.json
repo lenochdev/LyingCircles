@@ -985,12 +985,15 @@
         "travellers": "Einstieg während der Partie",
         "clockwise": "Hände reihum zählen statt auf einmal",
         "hideRoles": "Niemand kennt die eigene Rolle",
-        "hideSides": "Niemand kennt die eigene Seite"
+        "hideSides": "Niemand kennt die eigene Seite",
+        "bluffs": "Alle notieren Rollen, die nicht im Spiel sind"
       },
       "bluffs": {
         "title": "Nicht im Spiel",
-        "about": "Rollen, die niemand hat. Nenne sie einer Person, die sich dafür ausgeben soll. Die anderen erfahren sie erst am Ende.",
-        "draw": "Drei zufällig ziehen"
+        "about": "Rollen, die niemand hat. Nenne sie einer Person, die sich für eine davon ausgeben soll. Die Spielleitung teilt diese Liste; Spieler sehen sie nur, wenn du ihnen die Notizen zeigst.",
+        "draw": "Drei zufällig ziehen",
+        "aboutOwn": "Notiere dir Rollen, die nicht im Spiel sind, etwa die, die dir die Spielleitung genannt hat. Niemand sonst sieht diese Liste.",
+        "covered": "Verdeckt, solange du deine Geheimnisse verdeckst."
       },
       "personRole": {
         "side": "Seite",
@@ -1023,7 +1026,8 @@
         "travellers": "Wer später kommt, kann noch einsteigen und ist dann meist auf Reisen: Alle kennen die Rolle, aber nicht die Seite. Wer auf Reisen ist, wird nicht nominiert, sondern ins Exil geschickt. Dafür braucht es die Hälfte aller, auch der Ausgeschiedenen.",
         "unknownRole": "Niemand kennt die eigene Rolle. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
         "unknownSide": "Niemand kennt die eigene Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
-        "unknownBoth": "Niemand kennt die eigene Rolle oder Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein."
+        "unknownBoth": "Niemand kennt die eigene Rolle oder Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
+        "bluffs": "Im Menü „Nicht im Spiel“ am linken Rand notiert sich jede Person, welche Rollen nicht im Spiel sind. Die Liste sieht nur, wer sie führt."
       },
       "personVotes": {
         "title": "Stimmrecht von {name}",
@@ -1196,7 +1200,8 @@
       "voteFixed": "Deine Stimme steht bereits fest.",
       "voteOpen": "Es läuft noch eine Abstimmung.",
       "voteSeconds": "Die Zeit je Platz geht in halben Sekunden von 0 bis {max} Sekunden.",
-      "voteTogether": "Während der Abstimmung bleiben alle zusammen."
+      "voteTogether": "Während der Abstimmung bleiben alle zusammen.",
+      "bluffsOff": "Laut Hausregeln notiert niemand, was nicht im Spiel ist."
     },
     "roleset": {
       "needIdAndName": "Rollenset braucht id und name.",

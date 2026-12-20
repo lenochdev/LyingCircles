@@ -64,6 +64,11 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **House rules:** besides votes, side rooms and travellers, whether anybody knows their own role or
   side. As with the Tor, the game master then tells people when it is time, and they note it on their
   token themselves.
+- **Not in the game:** if the house rules have it, a mask on the left edge holds the roles somebody
+  takes for not in play. Like the tokens, everybody notes them for themselves: the game masters one
+  list together, which a player sees only with their notes, and each player one of their own during
+  the game, such as the roles the game master told them. Nobody else sees a player's list, not even
+  at the end, unless looking at their screen.
 - **Nominations:** players do not nominate themselves; they tell the game master, who selects the
   nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
   the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
@@ -444,6 +449,7 @@ The game master can load a JSON file in the lobby. Templates are in
 | `rules.ghostVote`           | Those who are out still have one vote                                            |
 | `rules.travellers`          | Somebody can still join during the game                                          |
 | `rules.clockwise`           | Hands are counted around the circle, `voteSeconds` per seat in steps of 0.5      |
+| `rules.bluffs`              | Everybody notes which roles are not in the game                                  |
 | `nightInfo`                 | Steps of the night that belong to no role                                        |
 | `jinxes`                    | What applies when two particular roles meet                                      |
 | `words`                     | What places and actions are called. In German, `chamber` must be a feminine noun |
