@@ -770,7 +770,8 @@
         "menu": "Options for {name}",
         "night": "At night everybody stays on the main place until the game master fetches somebody.",
         "vote": "During the vote everybody stays together.",
-        "locked": "The game master is keeping everybody together right now."
+        "locked": "The game master is keeping everybody together right now.",
+        "doomed": "will be {banished} at the end of the day"
       },
       "center": {
         "leader": "The game master",
@@ -817,7 +818,11 @@
         "stayTogether": "Everybody stays together.",
         "talk": "Time to talk.",
         "openPick": "Nominations are open. Choose whom somebody nominates in the circle.",
-        "open": "Nominations are open. Tell the game master whom you nominate."
+        "open": "Nominations are open. Tell the game master whom you nominate.",
+        "judging": "The game master decides whether the nomination stands.",
+        "rejected": "The game master has rejected the nomination.",
+        "doomed": "{name} will be {banished} at the end of the day.",
+        "nextNeeded": "A nomination needs {needed, plural, one {# vote} other {# votes}}."
       },
       "controls": {
         "title": "Control panel",
@@ -959,7 +964,11 @@
         "count": "Count",
         "cancelPoll": "Cancel the vote",
         "cancelExile": "Cancel the vote",
-        "cancelNomination": "Declare the nomination invalid"
+        "cancelNomination": "Declare the nomination invalid",
+        "accept": "Accept",
+        "reject": "Reject",
+        "ifAccepted": "If accepted, {name} will be {banished} at the end of the day.",
+        "ifTie": "A tie: if accepted, nobody will be {banished}."
       },
       "houseRules": {
         "title": "House rules",
@@ -1183,7 +1192,9 @@
       "voteOpen": "A vote is still running.",
       "voteSeconds": "The time per seat goes from 0.4 to 3 seconds, in steps of 0.2 seconds.",
       "voteTogether": "During the vote, everybody stays together.",
-      "bluffsOff": "The house rules leave out notes about roles not in the game."
+      "bluffsOff": "The house rules leave out notes about roles not in the game.",
+      "judgeFirst": "First accept or reject the last nomination.",
+      "noVerdict": "No nomination waits to be accepted or rejected."
     },
     "roleset": {
       "needIdAndName": "A role set needs an id and a name.",

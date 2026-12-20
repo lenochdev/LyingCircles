@@ -160,6 +160,10 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	if n := g.ViewFor("p8").Game.Nominations[0]; n.Open || n.Votes != 5 || n.Needed != 4 {
 		t.Fatalf("first vote: %+v", n)
 	}
+	accept(t, g)
+	if need := g.ViewFor("p8").Game.VotesNeeded; need != 6 {
+		t.Fatalf("the next nomination needs one vote more, 6, not %d", need)
+	}
 	must(t, g, "L", Command{Type: "nominate", By: "p7", Target: "p3"})
 	must(t, g, "p7", Command{Type: "raiseHand", On: true})
 	must(t, g, "p8", Command{Type: "raiseHand", On: true})
@@ -192,6 +196,7 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 		must(t, g, id, Command{Type: "raiseHand", On: true})
 	}
 	must(t, g, "L", Command{Type: "closeVote"})
+	accept(t, g)
 	if g.ViewFor("p1").Game.Candidate != "p8" {
 		t.Fatalf("candidate = %q", g.ViewFor("p1").Game.Candidate)
 	}
@@ -393,8 +398,11 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		}
 	}
 	must(t, g, "M", Command{Type: "closeVote"})
+	// The first fell short of half of the 12, so only the second waits for a verdict.
+	must(t, g, "M", Command{Type: "judgeNomination", On: true})
 	// Only the game masters keep a list of the nominations; the others see the last.
-	if v := g.ViewFor("v").Game; v.VotesNeeded != 6 || len(v.Nominations) != 1 || v.Nominations[0].Votes != 6 || v.Candidate != ids[0] {
+	// The next one would need a vote more than the accepted one.
+	if v := g.ViewFor("v").Game; v.VotesNeeded != 7 || len(v.Nominations) != 1 || v.Nominations[0].Votes != 6 || v.Candidate != ids[0] {
 		t.Fatalf("after the votes: need %d, %+v, candidate %q", v.VotesNeeded, v.Nominations, v.Candidate)
 	}
 	if n := g.ViewFor("M").Game.Nominations; len(n) != 2 || n[0].Votes != 5 {
@@ -433,7 +441,11 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		must(t, g, id, Command{Type: "raiseHand", On: true})
 	}
 	must(t, g, "L", Command{Type: "closeVote"})
-	if v := g.ViewFor(void).Game; v.VotesNeeded != 5 || v.Candidate != void || v.Players[ids[0]].GhostVotes != 0 {
+	if n := g.ViewFor(void).Game.Nominations[0]; n.Needed != 5 || n.Verdict != "judging" {
+		t.Fatalf("half of the 10 alive is 5: %+v", n)
+	}
+	accept(t, g)
+	if v := g.ViewFor(void).Game; v.VotesNeeded != 7 || v.Candidate != void || v.Players[ids[0]].GhostVotes != 0 {
 		t.Fatalf("the void must be the candidate: need %d, candidate %q", v.VotesNeeded, v.Candidate)
 	}
 	must(t, g, "L", Command{Type: "execute"})

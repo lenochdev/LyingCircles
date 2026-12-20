@@ -73,7 +73,7 @@ import { lastBallot } from './votes';
             <p class="text-muted text-sm text-pretty">
               {{ 'games.led.controls.nightNote' | translate }}
             </p>
-          } @else if (led.vote() || led.poll()) {
+          } @else if (led.vote() || led.poll() || led.judging()) {
             <app-vote-controls />
           } @else {
             @if (exile(); as person) {

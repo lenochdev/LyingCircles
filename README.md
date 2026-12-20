@@ -75,6 +75,13 @@ So that the game master can handle unusual abilities too, there are tools for it
   unless the game master changes that for a player. During the vote an arrow points from who
   nominates to whom, always through the middle of the circle. Only the game master gets a list of the day's nominations; everybody else sees
   the vote going on or the last one, and has to remember or note the rest.
+- **Verdicts:** a nomination needs half of the living players, rounded up, and one vote more than the
+  last one the game master accepted; everybody sees how many. After a nomination that gets them, or as
+  many votes as the last accepted one, the game master accepts or rejects it before the day goes on.
+  Whoever an accepted nomination is about goes at the end of the day and has a skull at the top of
+  their picture. As many votes as the last accepted one make a tie, which saves everybody and takes the
+  skull away. In a secret vote the players learn neither the verdict nor more than the half of the
+  living it needs.
 - **Votes:** count around the circle, also with a clock, vote in secret,
   overrule the result or put any question to the vote. Around the circle, the hand of a clock jumps
   from seat to seat on the ring in the middle, like the second hand of a clock, the moment each one is

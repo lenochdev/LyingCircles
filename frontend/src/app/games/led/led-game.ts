@@ -211,7 +211,11 @@ export class LedGame {
       exiled: this.i18n.t('games.led.ledGame.exiled'),
       travelling: this.i18n.t('games.led.ledGame.travelling'),
       covered: this.i18n.t('games.led.ledGame.covered'),
+      doomed: this.i18n.t('games.led.ledGame.doomed', {
+        banished: this.led.words()?.banished ?? '',
+      }),
     };
+    const doomed = this.led.doomed();
     const seat = this.tokens.seat();
     const editing = this.editing();
     const selected = this.selected();
@@ -249,10 +253,13 @@ export class LedGame {
               ? t.counted
               : '',
           voters.has(person.id) ? t.voted : '',
+          doomed === person.id ? t.doomed : '',
           showSide
             ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
             : '',
         ],
+        // Whoever goes at the end of the day, if it stays that way.
+        doomed: doomed === person.id ? t.doomed : undefined,
         badges: [
           ...(voters.has(person.id) ? [LucideCheck] : []),
           ...(next === person.id ? [LucideHourglass] : []),

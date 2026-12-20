@@ -13,8 +13,10 @@ import (
 )
 
 var (
-	errVoteOpen = text.Err("server.led.voteOpen")
-	errNoVote   = text.Err("server.led.noVote")
+	errVoteOpen   = text.Err("server.led.voteOpen")
+	errNoVote     = text.Err("server.led.noVote")
+	errJudgeFirst = text.Err("server.led.judgeFirst")
+	errNoVerdict  = text.Err("server.led.noVerdict")
 
 	errNoVotesLeft = text.Err("server.led.noVotesLeft")
 
@@ -24,19 +26,54 @@ var (
 	errVoteSeconds = text.Err("server.led.voteSeconds")
 )
 
+// After a nomination that could send somebody away, the game masters accept
+// it or not. Whoever an accepted nomination is about goes at the end of the
+// day, unless another accepted one has more votes. Each new nomination needs
+// one vote more than the last accepted one, and half of the living at least;
+// as many as the last accepted one make a tie, and a tie saves everybody.
+type verdict int
+
+const (
+	// noVerdict: the vote is open, or it could not send anybody away.
+	noVerdict verdict = iota
+	// judging: the game masters have yet to accept or reject it.
+	judging
+	accepted
+	rejected
+)
+
+func (v verdict) String() string {
+	switch v {
+	case judging:
+		return "judging"
+	case accepted:
+		return "accepted"
+	case rejected:
+		return "rejected"
+	}
+	return ""
+}
+
 type nomination struct {
 	by, target string
 	exile      bool
 	blind      bool
-	needed     int
-	hands      map[string]bool
-	order      []string      // clockwise seat order starting after target, ending on target
-	locked     int           // number of seats in order already locked
-	running    bool          // clockwise timer active
-	perSeat    time.Duration // time per seat
-	tickFrom   time.Time     // when the time of order[locked] began
-	nextTick   time.Time     // when order[locked] will lock automatically
-	open       bool
+	// needed is how many votes it takes: base, or one more than bar.
+	needed int
+	// base is half of the living, or what the game masters set instead.
+	base int
+	// bar is how many votes the last accepted nomination had before this one
+	// began, 0 for none. As many make a tie.
+	bar      int
+	verdict  verdict
+	hands    map[string]bool
+	order    []string      // clockwise seat order starting after target, ending on target
+	locked   int           // number of seats in order already locked
+	running  bool          // clockwise timer active
+	perSeat  time.Duration // time per seat
+	tickFrom time.Time     // when the time of order[locked] began
+	nextTick time.Time     // when order[locked] will lock automatically
+	open     bool
 	// worths is how each raised hand counted when its seat was counted.
 	worths map[string]int
 	votes  int
@@ -247,8 +284,8 @@ func (g *Game) nominate(byID, targetID string) error {
 	if g.phase != Day || g.rules.Vote != roleset.Nominations {
 		return table.ErrPhase
 	}
-	if g.voting() {
-		return errVoteOpen
+	if err := g.busy(); err != nil {
+		return err
 	}
 	by := g.player(byID)
 	if by == nil {
@@ -267,11 +304,14 @@ func (g *Game) nominate(byID, targetID string) error {
 	}
 	g.nominationsOpen = true
 	g.table.Gather()
+	base, bar := g.effectiveVotesNeeded(), g.bar()
 	v := &nomination{
 		by:      byID,
 		target:  targetID,
 		blind:   g.votePolicy.Blind,
-		needed:  g.effectiveVotesNeeded(),
+		needed:  max(base, bar+1),
+		base:    base,
+		bar:     bar,
 		hands:   map[string]bool{},
 		order:   g.clockwiseOrder(targetID),
 		perSeat: perSeat(g.rules.VoteSeconds),
@@ -597,7 +637,9 @@ func (g *Game) finishNomination(v *nomination) {
 	}
 	v.votes = v.tally()
 	if !v.exile {
-		g.candidateOverride = nil
+		if v.votes >= v.needed || v.bar > 0 && v.votes == v.bar && v.votes >= v.base {
+			v.verdict = judging
+		}
 		for id := range v.hands {
 			p := g.player(id)
 			if p == nil || p.ghostVotes <= 0 {
@@ -648,6 +690,77 @@ func (g *Game) cancelVote() error {
 	return nil
 }
 
+// busy tells why the day cannot go on right now: a vote going on, or a
+// nomination the game masters have yet to accept or reject.
+func (g *Game) busy() error {
+	if g.voting() {
+		return errVoteOpen
+	}
+	if g.judging() != nil {
+		return errJudgeFirst
+	}
+	return nil
+}
+
+// judging is the nomination the game masters have yet to accept or reject.
+func (g *Game) judging() *nomination {
+	for _, n := range g.nominations {
+		if n.verdict == judging {
+			return n
+		}
+	}
+	return nil
+}
+
+// judge accepts or rejects the nomination that waits for it.
+func (g *Game) judge(accept bool) error {
+	v := g.judging()
+	if v == nil {
+		return errNoVerdict
+	}
+	v.verdict = rejected
+	if accept {
+		v.verdict = accepted
+		g.candidateOverride = nil
+	}
+	return nil
+}
+
+// bar is how many votes the last accepted nomination had, which the next one
+// has to beat; 0 for none.
+func (g *Game) bar() int {
+	bar := 0
+	for _, n := range g.accepted() {
+		bar = max(bar, n.votes)
+	}
+	return bar
+}
+
+// accepted are the nominations of the day that the game masters accepted,
+// about people who are still there.
+func (g *Game) accepted() []*nomination {
+	var out []*nomination
+	for _, n := range g.nominations {
+		if !n.exile && n.verdict == accepted && (g.player(n.target) != nil || g.leader(n.target) != nil) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// nextNeeded is how many votes the next nomination needs, for everybody to
+// see, and the half of the living alone for players while the votes are
+// secret.
+func (g *Game) nextNeeded(leads bool) int {
+	base := g.effectiveVotesNeeded()
+	for _, n := range g.accepted() {
+		if n.blind && !leads {
+			return base
+		}
+	}
+	return max(base, g.bar()+1)
+}
+
 // votesNeeded is half of the players still alive, rounded up.
 func (g *Game) votesNeeded() int {
 	alive := 0
@@ -675,8 +788,8 @@ func (g *Game) setCandidate(target string, clear bool) error {
 	if g.phase != Day {
 		return table.ErrPhase
 	}
-	if g.voting() {
-		return errVoteOpen
+	if err := g.busy(); err != nil {
+		return err
 	}
 	if clear {
 		g.candidateOverride = nil
@@ -705,16 +818,8 @@ func (g *Game) candidateResult() (id string, blind bool) {
 		return "", false
 	}
 	best := 0
-	for _, n := range g.nominations {
-		if n.exile || n.open || (g.player(n.target) == nil && g.leader(n.target) == nil) {
-			continue
-		}
-		needed := n.needed
-		if needed <= 0 {
-			needed = g.effectiveVotesNeeded()
-		}
+	for _, n := range g.accepted() {
 		switch {
-		case n.votes < needed:
 		case n.votes > best:
 			best, id, blind = n.votes, n.target, n.blind
 		case n.votes == best:
@@ -722,6 +827,16 @@ func (g *Game) candidateResult() (id string, blind bool) {
 		}
 	}
 	return id, blind
+}
+
+// tied tells whether the accepted nominations came to a tie, as far as the
+// viewer may know: players do not learn it from secret votes.
+func (g *Game) tied(leads bool) bool {
+	accepted := g.accepted()
+	if g.candidateOverride != nil || len(accepted) == 0 || g.candidate() != "" {
+		return false
+	}
+	return leads || !slices.ContainsFunc(accepted, func(n *nomination) bool { return n.blind })
 }
 
 // candidate is the person to be banished today; a tie at the top saves everyone.
@@ -734,8 +849,8 @@ func (g *Game) banish() error {
 	if g.phase != Day {
 		return table.ErrPhase
 	}
-	if g.voting() {
-		return errVoteOpen
+	if err := g.busy(); err != nil {
+		return err
 	}
 	if g.executeLeader(g.candidate()) {
 		return nil
@@ -767,8 +882,8 @@ func (g *Game) execute(target string, survives bool) error {
 	if g.phase != Day {
 		return table.ErrPhase
 	}
-	if g.voting() {
-		return errVoteOpen
+	if err := g.busy(); err != nil {
+		return err
 	}
 	if target == "" {
 		target = g.candidate()

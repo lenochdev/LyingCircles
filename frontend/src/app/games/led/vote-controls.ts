@@ -1,48 +1,61 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
+import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 import { nextSeat } from './votes';
 
 /**
  * Counts the vote that is going on, all at once or one seat after another with the
- * time per seat of the house rules.
+ * time per seat of the house rules. Afterwards the game masters accept or reject a
+ * nomination that could send somebody away.
  */
 @Component({
   selector: 'app-vote-controls',
   imports: [TranslatePipe],
   template: `
-    @if (clock(); as clock) {
-      @if (clock.running) {
-        <button type="button" class="btn btn-primary" (click)="led.send({ type: 'pauseVote' })">
-          {{ 'games.led.voteControls.pause' | translate }}
-        </button>
-      } @else {
-        <button type="button" class="btn btn-primary" (click)="led.send({ type: 'startVote' })">
-          {{
-            (clock.begun ? 'games.led.voteControls.goOn' : 'games.led.voteControls.start')
-              | translate
-          }}
-        </button>
+    @if (judged(); as judged) {
+      <p class="text-sm text-pretty">{{ judged }}</p>
+      <button type="button" class="btn btn-primary" (click)="judge(true)">
+        {{ 'games.led.voteControls.accept' | translate }}
+      </button>
+      <button type="button" class="btn" (click)="judge(false)">
+        {{ 'games.led.voteControls.reject' | translate }}
+      </button>
+    } @else {
+      @if (clock(); as clock) {
+        @if (clock.running) {
+          <button type="button" class="btn btn-primary" (click)="led.send({ type: 'pauseVote' })">
+            {{ 'games.led.voteControls.pause' | translate }}
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary" (click)="led.send({ type: 'startVote' })">
+            {{
+              (clock.begun ? 'games.led.voteControls.goOn' : 'games.led.voteControls.start')
+                | translate
+            }}
+          </button>
+        }
       }
+      <button
+        type="button"
+        class="btn"
+        [class.btn-primary]="!clock()"
+        (click)="led.send({ type: 'closeVote' })"
+      >
+        {{ (clock() ? 'games.led.voteControls.all' : 'games.led.voteControls.count') | translate }}
+      </button>
+      <button type="button" class="btn" (click)="led.send({ type: 'cancelVote' })">
+        {{ cancel() }}
+      </button>
     }
-    <button
-      type="button"
-      class="btn"
-      [class.btn-primary]="!clock()"
-      (click)="led.send({ type: 'closeVote' })"
-    >
-      {{ (clock() ? 'games.led.voteControls.all' : 'games.led.voteControls.count') | translate }}
-    </button>
-    <button type="button" class="btn" (click)="led.send({ type: 'cancelVote' })">
-      {{ cancel() }}
-    </button>
   `,
   host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VoteControls {
   protected readonly led = inject(Led);
+  private readonly store = inject(RoomStore);
   private readonly i18n = inject(I18n);
 
   protected readonly clock = computed(() => {
@@ -51,6 +64,24 @@ export class VoteControls {
     if (!vote || !rules?.clockwise) return undefined;
     return { running: !!vote.running, begun: nextSeat(vote) !== undefined };
   });
+
+  /** What accepting the nomination would do: send somebody away, or make a tie. */
+  protected readonly judged = computed(() => {
+    const vote = this.led.judging();
+    if (!vote) return undefined;
+    const banished = this.led.words()?.banished ?? '';
+    // It waits for a verdict with fewer votes than it needed only as a tie.
+    return vote.votes < vote.needed
+      ? this.i18n.t('games.led.voteControls.ifTie', { banished })
+      : this.i18n.t('games.led.voteControls.ifAccepted', {
+          name: this.led.player(vote.target)?.name ?? this.store.name(vote.target),
+          banished,
+        });
+  });
+
+  protected judge(accept: boolean): void {
+    this.led.send({ type: 'judgeNomination', on: accept });
+  }
 
   protected readonly cancel = computed(() => {
     if (this.led.poll()) return this.i18n.t('games.led.voteControls.cancelPoll');

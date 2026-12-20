@@ -35,6 +35,11 @@ export interface SeatInfo {
   status: string[];
   /** Symbols on the picture. */
   badges?: LucideIcon[];
+  /**
+   * A skull at the top of the picture, as on whoever goes at the end of the day, with
+   * what it means. The status says so as well.
+   */
+  doomed?: string;
   /** The token beside the picture, in games with roles. */
   token?: SeatToken;
   /** The reminders by the picture, in games with roles. */

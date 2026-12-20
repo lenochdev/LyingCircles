@@ -15,6 +15,7 @@ import {
   LucideMail,
   LucideMessagesSquare,
   LucideMicOff,
+  LucideSkull,
   LucideWifiOff,
 } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -66,6 +67,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
     LucideMail,
     LucideMessagesSquare,
     LucideMicOff,
+    LucideSkull,
     LucideWifiOff,
     RoleToken,
     SeatActions,
@@ -125,6 +127,16 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
                 >{{ raised.count }}</span
               >
             }
+          </span>
+        }
+        <!-- At the top, between the hand and the badges, as large as the hand. -->
+        @if (seat.doomed; as doomed) {
+          <span
+            class="bg-evil text-night border-night absolute -top-[calc(var(--act)*0.35)] left-1/2 flex aspect-square w-(--act) -translate-x-1/2 items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.55)] shadow-lg [--act:max(1.5rem,var(--picture)*0.3)]"
+            [attr.title]="doomed"
+            aria-hidden="true"
+          >
+            <svg lucideSkull size="1em"></svg>
           </span>
         }
         <!-- Across from the badges of the game, and like them. -->

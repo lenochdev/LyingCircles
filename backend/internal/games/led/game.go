@@ -1006,8 +1006,8 @@ func (g *Game) nextPhase(from Phase) error {
 	if from != g.phase {
 		return nil
 	}
-	if g.voting() {
-		return errVoteOpen
+	if err := g.busy(); err != nil {
+		return err
 	}
 	if g.phase == Night {
 		// Automatically revoke temporary night Grimoire access at dawn.

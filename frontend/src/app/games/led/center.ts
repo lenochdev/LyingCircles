@@ -42,6 +42,9 @@ const TARGET = '\uE002';
           </p>
           @if (!vote.open) {
             <p class="text-lamp text-lg font-bold text-pretty sm:text-xl">{{ count() }}</p>
+            @if (verdict(); as verdict) {
+              <p class="text-pretty">{{ verdict }}</p>
+            }
           } @else {
             @if (turn(); as turn) {
               <p>
@@ -120,6 +123,9 @@ const TARGET = '\uE002';
           </form>
         } @else {
           <p class="text-muted text-sm text-pretty sm:text-base">{{ hint() }}</p>
+          @if (needed(); as needed) {
+            <p class="text-muted text-sm text-pretty">{{ needed }}</p>
+          }
         }
       </div>
     }
@@ -204,6 +210,36 @@ export class Center {
       : this.i18n.t('games.led.center.worth', { hands, votes });
   });
 
+  /** What the game masters made of the nomination, or that they have yet to decide. */
+  protected readonly verdict = computed(() => {
+    const vote = this.vote();
+    const state = this.led.state();
+    if (!vote || vote.open || vote.exile) return '';
+    switch (vote.verdict) {
+      case 'judging':
+        return this.i18n.t('games.led.center.judging');
+      case 'rejected':
+        return this.i18n.t('games.led.center.rejected');
+      case 'accepted':
+        if (state?.candidate === vote.target) {
+          return this.i18n.t('games.led.center.doomed', {
+            name: this.store.name(vote.target),
+            banished: this.led.words()?.banished ?? '',
+          });
+        }
+        return state?.tied ? this.i18n.t('games.led.center.tie') : '';
+    }
+    return '';
+  });
+
+  /** How many votes the next nomination needs, for everybody to see. */
+  protected readonly needed = computed(() => {
+    const state = this.led.state();
+    if (state?.phase !== 'day' || !this.led.byNomination() || !state.nominationsOpen) return '';
+    if (state.executed?.length) return '';
+    return this.i18n.t('games.led.center.nextNeeded', { needed: state.votesNeeded });
+  });
+
   private readonly target = computed(() => this.led.player(this.selected() ?? undefined));
 
   /**
@@ -216,6 +252,8 @@ export class Center {
     if (!this.store.isLeader() || state?.phase !== 'day' || !this.led.byNomination()) {
       return undefined;
     }
+    // The next nomination waits until the last is accepted or rejected.
+    if (this.led.judging()) return undefined;
     if (!person || person.traveller) return undefined;
     // In scripts, those who are out can still be the right ones.
     if (!person.alive && !this.led.set()?.botc) return undefined;
@@ -337,6 +375,7 @@ export class Center {
     const candidate = this.led.nominee(state?.candidate);
     if (candidate) return this.i18n.t('games.led.center.candidate', { name: candidate.name });
     if (state?.candidateSet) return this.i18n.t('games.led.center.noCandidate');
+    if (state?.tied) return this.i18n.t('games.led.center.tie');
     if (state?.nominations.some((n) => !n.open && !n.exile && n.blind) && !this.store.seesAll()) {
       return this.i18n.t('games.led.center.secret');
     }

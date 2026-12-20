@@ -192,6 +192,12 @@ export interface Nomination {
   exile?: boolean;
   blind?: boolean;
   needed: number;
+  /**
+   * What the game masters made of a nomination that could send somebody away: they
+   * have yet to accept or reject it, or they did. Players do not learn it of secret
+   * votes, unless it is still to come.
+   */
+  verdict?: 'judging' | 'accepted' | 'rejected';
   hands: string[];
   /** The seats in the order in which they are counted. */
   order?: string[];
@@ -247,6 +253,8 @@ export interface LedState {
   candidate?: string;
   /** A leader has overruled the votes. */
   candidateSet?: boolean;
+  /** Accepted nominations came to a tie, which saves everybody. */
+  tied?: boolean;
   /**
    * Leaders only: a role was changed by hand since the roles were dealt, which
    * keeps that modifier on until they are dealt again.
@@ -318,6 +326,7 @@ export type LedCommand =
   | ({ type: 'setPlayerVote'; target: string } & VoteRights)
   | { type: 'setVotePolicy'; votePolicy: VotePolicy }
   | { type: 'setCandidate'; target: string; clear?: boolean }
+  | { type: 'judgeNomination'; on: boolean }
   | { type: 'execute'; target: string; survives?: boolean }
   | { type: 'setTalksLocked'; on: boolean }
   | { type: 'setBluffs' | 'setOwnBluffs'; roles: string[] }

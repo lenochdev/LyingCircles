@@ -2,6 +2,7 @@ package led
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -103,6 +104,12 @@ func countNext(t *testing.T, g fixture) {
 	if err := g.Game.stepVote(); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// accept lets the nomination that waits for the game masters stand.
+func accept(t *testing.T, g fixture) {
+	t.Helper()
+	must(t, g, "L", Command{Type: "judgeNomination", On: true})
 }
 
 // joinPlayers seats p1, p2 and so on, up to n of them.
@@ -392,6 +399,7 @@ func TestVoteAndBanish(t *testing.T) {
 	must(t, g, "p1", Command{Type: "raiseHand", On: true})
 	must(t, g, "p5", Command{Type: "raiseHand", On: true})
 	must(t, g, "L", Command{Type: "closeVote"})
+	accept(t, g)
 	if g.candidate() != "p2" {
 		t.Fatalf("candidate = %q", g.candidate())
 	}
@@ -404,6 +412,7 @@ func TestVoteAndBanish(t *testing.T) {
 	must(t, g, "p1", Command{Type: "raiseHand", On: true})
 	must(t, g, "p3", Command{Type: "raiseHand", On: true})
 	must(t, g, "L", Command{Type: "closeVote"})
+	accept(t, g)
 	if g.candidate() != "" {
 		t.Fatal("a tie must save everybody")
 	}
@@ -413,10 +422,79 @@ func TestVoteAndBanish(t *testing.T) {
 		must(t, g, p, Command{Type: "raiseHand", On: true})
 	}
 	must(t, g, "L", Command{Type: "closeVote"})
+	accept(t, g)
 	must(t, g, "L", Command{Type: "banish"})
 	if p := g.player("p1"); p.alive || p.ghostVotes != 1 {
 		t.Error("p1 must be extinguished with one vote left")
 	}
+}
+
+// A nomination needs half of the living, and one vote more than the last one
+// the game masters accepted. They accept or reject each one that could send
+// somebody away before the day goes on; as many votes as the last accepted
+// one make a tie, and a tie saves everybody.
+func TestTheGameMastersAcceptNominations(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	vote := func(by, target string, hands ...string) NominationView {
+		t.Helper()
+		must(t, g, "L", Command{Type: "nominate", By: by, Target: target})
+		for _, id := range hands {
+			must(t, g, id, Command{Type: "raiseHand", On: true})
+		}
+		must(t, g, "L", Command{Type: "closeVote"})
+		n := g.ViewFor("p5").Game.Nominations
+		return n[len(n)-1]
+	}
+	needed := func() int { return g.ViewFor("p5").Game.VotesNeeded }
+	if needed() != 3 {
+		t.Fatalf("half of 5, rounded up, is 3, not %d", needed())
+	}
+
+	// Too few votes need no verdict.
+	if n := vote("p1", "p2", "p1", "p2"); n.Verdict != "" || n.Needed != 3 {
+		t.Fatalf("2 of 3: %+v", n)
+	}
+	fails(t, g, "L", Command{Type: "judgeNomination", On: true})
+
+	// Enough wait for one, and nothing goes on until then.
+	if n := vote("p2", "p3", "p1", "p2", "p4"); n.Verdict != "judging" {
+		t.Fatalf("3 of 3: %+v", n)
+	}
+	for _, c := range []Command{
+		{Type: "nominate", By: "p3", Target: "p4"},
+		{Type: "banish"},
+		{Type: "nextPhase", From: Day},
+	} {
+		if err := g.Apply("L", c); !errors.Is(err, errJudgeFirst) {
+			t.Errorf("%s while a verdict is due: %v", c.Type, err)
+		}
+	}
+	fails(t, g, "p1", Command{Type: "judgeNomination", On: true}) // game masters only
+
+	// Rejected, it does not count.
+	must(t, g, "L", Command{Type: "judgeNomination", On: false})
+	if v := g.ViewFor("p5").Game; v.Candidate != "" || v.VotesNeeded != 3 || v.Nominations[0].Verdict != "rejected" {
+		t.Fatalf("after rejecting: %+v", v)
+	}
+
+	// Accepted, it puts p4 on the block, and the next needs one vote more.
+	vote("p3", "p4", "p1", "p2", "p3", "p5")
+	accept(t, g)
+	if v := g.ViewFor("p5").Game; v.Candidate != "p4" || v.VotesNeeded != 5 {
+		t.Fatalf("after accepting 4 votes: candidate %q, needed %d", v.Candidate, v.VotesNeeded)
+	}
+
+	// As many votes are a tie and save everybody.
+	if n := vote("p4", "p5", "p1", "p2", "p3", "p4"); n.Needed != 5 || n.Verdict != "judging" {
+		t.Fatalf("a tie waits for a verdict as well: %+v", n)
+	}
+	accept(t, g)
+	if v := g.ViewFor("p5").Game; v.Candidate != "" || !v.Tied || v.VotesNeeded != 5 {
+		t.Fatalf("after the tie: candidate %q, tied %v, needed %d", v.Candidate, v.Tied, v.VotesNeeded)
+	}
+	fails(t, g, "L", Command{Type: "banish"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 }
 
 func TestCancelledVoteDoesNotCount(t *testing.T) {
@@ -462,7 +540,7 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
 	for _, c := range []string{"kick", "promote", "demote", "setComm", "setRoleset", "swapSeats", "deal", "assign", "setSide",
 		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setTraveller",
-		"setVotePolicy", "setPlayerVote", "setCandidate", "setTalksLocked",
+		"setVotePolicy", "setPlayerVote", "setCandidate", "judgeNomination", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
 		"openNominations", "startVote", "pauseVote", "closeVote", "cancelVote",

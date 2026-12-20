@@ -770,7 +770,8 @@
         "menu": "Optionen für {name}",
         "night": "Nachts bleiben alle auf dem Hauptplatz, bis die Spielleitung jemanden holt.",
         "vote": "Während der Abstimmung bleiben alle zusammen.",
-        "locked": "Die Spielleitung hält gerade alle zusammen."
+        "locked": "Die Spielleitung hält gerade alle zusammen.",
+        "doomed": "wird am Ende des Tages {banished}"
       },
       "center": {
         "leader": "Die Spielleitung",
@@ -817,7 +818,11 @@
         "stayTogether": "Alle bleiben zusammen.",
         "talk": "Zeit für Gespräche.",
         "openPick": "Nominierungen sind offen. Wähle im Kreis, wen jemand nominiert.",
-        "open": "Nominierungen sind offen. Sag der Spielleitung, wen du nominierst."
+        "open": "Nominierungen sind offen. Sag der Spielleitung, wen du nominierst.",
+        "judging": "Die Spielleitung entscheidet, ob die Nominierung gilt.",
+        "rejected": "Die Spielleitung hat die Nominierung abgelehnt.",
+        "doomed": "{name} wird am Ende des Tages {banished}.",
+        "nextNeeded": "Eine Nominierung braucht {needed, plural, one {# Stimme} other {# Stimmen}}."
       },
       "controls": {
         "title": "Leitstand",
@@ -959,7 +964,11 @@
         "count": "Auszählen",
         "cancelPoll": "Wahl abbrechen",
         "cancelExile": "Abstimmung abbrechen",
-        "cancelNomination": "Nominierung für ungültig erklären"
+        "cancelNomination": "Nominierung für ungültig erklären",
+        "accept": "Annehmen",
+        "reject": "Ablehnen",
+        "ifAccepted": "Wird sie angenommen, wird {name} am Ende des Tages {banished}.",
+        "ifTie": "Gleichstand: Wird sie angenommen, wird niemand {banished}."
       },
       "houseRules": {
         "title": "Hausregeln",
@@ -1183,7 +1192,9 @@
       "voteOpen": "Es läuft noch eine Abstimmung.",
       "voteSeconds": "Die Zeit je Platz geht von 0,4 bis 3 Sekunden, in Schritten von 0,2 Sekunden.",
       "voteTogether": "Während der Abstimmung bleiben alle zusammen.",
-      "bluffsOff": "Laut Hausregeln notiert niemand, was nicht im Spiel ist."
+      "bluffsOff": "Laut Hausregeln notiert niemand, was nicht im Spiel ist.",
+      "judgeFirst": "Nimm erst die letzte Nominierung an oder lehne sie ab.",
+      "noVerdict": "Keine Nominierung wartet darauf, angenommen oder abgelehnt zu werden."
     },
     "roleset": {
       "needIdAndName": "Rollenset braucht id und name.",

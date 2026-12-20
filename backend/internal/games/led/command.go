@@ -131,6 +131,8 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.setVotePolicy(c.VotePolicy)
 	case "setPlayerVote":
 		return g.setPlayerVote(c.Target, c.MaxNominations, c.FreeVote, c.NeedsVoteToken)
+	case "judgeNomination":
+		return g.judge(c.On)
 	case "setCandidate":
 		return g.setCandidate(c.Target, c.Clear)
 	case "setTalksLocked":

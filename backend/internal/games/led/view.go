@@ -37,6 +37,9 @@ type View struct {
 	Candidate       string            `json:"candidate,omitempty"`
 	// CandidateSet tells leaders that one of them has overruled the votes.
 	CandidateSet bool `json:"candidateSet,omitempty"`
+	// Tied tells that accepted nominations came to a tie, which saves
+	// everybody.
+	Tied bool `json:"tied,omitempty"`
 	// ChangedByHand tells leaders that a role was changed by hand since the
 	// roles were dealt, which keeps that modifier on.
 	ChangedByHand bool `json:"changedByHand,omitempty"`
@@ -107,11 +110,14 @@ type PlayerView struct {
 }
 
 type NominationView struct {
-	By      string   `json:"by"`
-	Target  string   `json:"target"`
-	Exile   bool     `json:"exile,omitempty"`
-	Blind   bool     `json:"blind,omitempty"`
-	Needed  int      `json:"needed,omitempty"`
+	By     string `json:"by"`
+	Target string `json:"target"`
+	Exile  bool   `json:"exile,omitempty"`
+	Blind  bool   `json:"blind,omitempty"`
+	Needed int    `json:"needed,omitempty"`
+	// Verdict is what the game masters made of it: judging while they have
+	// yet to accept or reject it, accepted or rejected.
+	Verdict string   `json:"verdict,omitempty"`
 	Hands   []string `json:"hands"`
 	Order   []string `json:"order,omitempty"`
 	Locked  int      `json:"locked,omitempty"`
@@ -205,11 +211,12 @@ func (g *Game) view(viewer *table.Person) View {
 		v.Bluffs = slices.Clone(g.bluffs)
 	}
 	if !asAtDusk {
-		v.VotesNeeded = g.effectiveVotesNeeded()
+		v.VotesNeeded = g.nextNeeded(leads)
 		cand, candBlind := g.candidateResult()
 		if leads || !candBlind {
 			v.Candidate = cand
 		}
+		v.Tied = g.tied(leads)
 		if g.rules.Travellers || slices.ContainsFunc(g.players(), func(p *player) bool { return p.traveller }) {
 			v.ExileNeeded = g.exileNeeded()
 		}
@@ -266,6 +273,7 @@ func (g *Game) view(viewer *table.Person) View {
 			Exile:   n.exile,
 			Blind:   n.blind,
 			Needed:  n.needed,
+			Verdict: n.verdict.String(),
 			Hands:   []string{},
 			Order:   slices.Clone(n.order),
 			Locked:  n.locked,
@@ -281,7 +289,11 @@ func (g *Game) view(viewer *table.Person) View {
 			nv.Expected = g.expected(n)
 		}
 		if n.blind && !leads && !over {
-			nv.Votes, nv.Counts = 0, nil
+			// How many it took or what came of it would tell the votes.
+			nv.Votes, nv.Counts, nv.Needed = 0, nil, n.base
+			if n.verdict != judging {
+				nv.Verdict = ""
+			}
 			if n.hands[viewer.ID] {
 				nv.Hands = []string{viewer.ID}
 			}

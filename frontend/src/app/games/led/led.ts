@@ -70,9 +70,20 @@ export class Led {
   });
   readonly me = computed(() => this.player(this.store.state()?.you.id));
   readonly vote = computed(() => this.state()?.nominations.find((n) => n.open));
+  /** The nomination the game masters have yet to accept or reject. */
+  readonly judging = computed(() => this.state()?.nominations.find((n) => n.verdict === 'judging'));
+  /**
+   * Who goes at the end of the day, if the votes or the game masters have decided
+   * on somebody, as long as it has not happened yet.
+   */
+  readonly doomed = computed(() => {
+    const state = this.state();
+    return state?.phase === 'day' && !state.executed?.length ? state.candidate : undefined;
+  });
   /**
    * The vote going on, or for a few seconds the one that has just ended, so that
-   * everybody sees how it came out: the last hand is counted as it ends.
+   * everybody sees how it came out: the last hand is counted as it ends. A
+   * nomination stays until the game masters have accepted or rejected it.
    */
   readonly shownVote = signal<Nomination | undefined>(undefined);
   /**
@@ -152,7 +163,7 @@ export class Led {
     };
     inject(DestroyRef).onDestroy(stop);
     effect(() => {
-      const open = this.vote();
+      const open = this.vote() ?? this.judging();
       const last = this.state()?.nominations.at(-1);
       untracked(() => {
         const shown = this.shownVote();
