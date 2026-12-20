@@ -27,6 +27,10 @@ table in `backend/internal/games/council/council.go`.
 second person can be added. The system does not carry out abilities itself; the game master does.
 Whom the game master takes out at night, the others only see in the morning.
 
+If nobody who runs the room has been here for three minutes, everybody else is offered to take it over,
+and whoever clicks first gets it. During a game with a game master only somebody from the gallery can,
+because a player would get to know every secret. Those who come back stay hosts as well.
+
 Chance decides who gets which role: the game master picks the roles for the game and draws them. In the
 menus, roles and reminders are chosen by their tokens, as they lie in the circle, which light up
 when chosen. Only

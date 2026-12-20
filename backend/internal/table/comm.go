@@ -943,6 +943,10 @@ func (t *Table) rekey(from, to string) {
 	for i := range t.gallery {
 		t.gallery[i].From = swap(t.gallery[i].From)
 	}
+	if at, ok := t.away[from]; ok {
+		delete(t.away, from)
+		t.away[to] = at
+	}
 	for _, tk := range t.talks {
 		for i := range tk.messages {
 			m := &tk.messages[i]

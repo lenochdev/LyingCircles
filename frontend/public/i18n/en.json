@@ -463,6 +463,12 @@
       "text": "The gong calls everybody back to the main place.",
       "back": "Go back",
       "later": "Later"
+    },
+    "claimHost": {
+      "hostGone": "Nobody who runs this room has been here for a few minutes.",
+      "take": "Take over the room",
+      "leaderGone": "No game master has been here for a few minutes.",
+      "lead": "Lead the game"
     }
   },
   "games": {
@@ -1320,7 +1326,9 @@
       "tooManyLeaders": "At most two people can lead.",
       "tooManySeats": "No more than {most} seats fit in the circle.",
       "unknownCommand": "Unknown command.",
-      "wrongCount": "This game is for {min} to {max} people, you are {count}."
+      "wrongCount": "This game is for {min} to {max} people, you are {count}.",
+      "hostsHere": "Somebody who runs the room is still here, or has only just left.",
+      "playerCannotLead": "You play in this game, so you cannot lead it."
     }
   }
 }

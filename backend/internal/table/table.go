@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -139,8 +140,12 @@ type Table struct {
 	spaces   []*Space // never empty, people gather in the first one
 	frozen   *frozen
 	online   func(id string) bool
-	comm     Comm
-	chats    map[[2]string][]ChatMessage
+	// away is since when somebody has had no connection, see Away. Whoever
+	// has never had one counts from created.
+	away    map[string]time.Time
+	created time.Time
+	comm    Comm
+	chats   map[[2]string][]ChatMessage
 	// gallery are the messages of the people in the gallery and the leaders.
 	gallery     []ChatMessage
 	talkInvites []TalkInvite
@@ -166,7 +171,10 @@ func New(kinds []*Kind, hostID, hostName string, online func(id string) bool) (*
 		return nil, err
 	}
 	p := &Person{ID: hostID, Name: name, Host: true}
-	t := &Table{kinds: kinds, stage: Lobby, seats: make([]*Person, 1+startSeats), sameView: true, online: online}
+	t := &Table{
+		kinds: kinds, stage: Lobby, seats: make([]*Person, 1+startSeats), sameView: true, online: online,
+		away: map[string]time.Time{}, created: time.Now(),
+	}
 	p.Character = t.freeCharacter()
 	t.people = []*Person{p}
 	t.seats[0] = p
@@ -458,6 +466,8 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 		run = func() error { return t.kick(c.Target) }
 	case "removeSeat":
 		run = func() error { return t.removeSeat(c.Target) }
+	case "claimHost":
+		return t.claimHost(actor)
 	case "promote":
 		run = func() error { return t.promote(c.Target) }
 	case "demote":
@@ -539,15 +549,87 @@ func (t *Table) promote(target string) error {
 		return ErrPhase
 	}
 	p := t.Person(target)
-	if p == nil || p.Host {
+	if p == nil || p.Host || p.Free {
 		return ErrPerson
 	}
 	if t.hosts() >= MaxHosts {
 		return text.Err("server.table.tooManyLeaders")
 	}
+	t.makeHost(p)
+	return nil
+}
+
+// makeHost lets somebody run the room. In a led game a player leaves the circle
+// for it, and the circle keeps as many seats as it had.
+func (t *Table) makeHost(p *Person) {
 	seats := len(t.around(t.seats))
 	p.Host, p.Spectator, p.Asking = true, false, false
 	t.resize(seats)
+}
+
+// HostAway is how long every host has to be gone before anybody else may take
+// over the room, so that it does not stand still without them.
+const HostAway = 3 * time.Minute
+
+// Away tells the table since when somebody has had no connection, or with a
+// zero time that they have one again.
+func (t *Table) Away(id string, since time.Time) {
+	if since.IsZero() {
+		delete(t.away, id)
+	} else {
+		t.away[id] = since
+	}
+}
+
+// HostsGoneAt is when anybody may take over the room because no host has
+// been here for HostAway, or zero while a host is here.
+func (t *Table) HostsGoneAt() time.Time {
+	var since time.Time
+	for _, p := range t.people {
+		if !p.Host {
+			continue
+		}
+		if t.online(p.ID) {
+			return time.Time{}
+		}
+		at, ok := t.away[p.ID]
+		if !ok {
+			at = t.created
+		}
+		if at.After(since) {
+			since = at
+		}
+	}
+	if since.IsZero() {
+		return since
+	}
+	return since.Add(HostAway)
+}
+
+// mayClaimHost tells whether somebody may take over the room now. During a
+// game with a game master only somebody from the gallery may: a player would
+// get to know every secret of the game they play in.
+func (t *Table) mayClaimHost(p *Person) error {
+	at := t.HostsGoneAt()
+	switch {
+	case p.Host || p.Free:
+		return ErrPerson
+	case at.IsZero() || time.Now().Before(at):
+		return text.Err("server.table.hostsHere")
+	case t.stage == Running && t.kind.Led && !t.InGallery(p):
+		return text.Err("server.table.playerCannotLead")
+	}
+	return nil
+}
+
+// claimHost makes somebody a host once the hosts have all been gone for a
+// while, see HostAway. Whoever asks first gets it; the hosts who come back
+// stay hosts.
+func (t *Table) claimHost(p *Person) error {
+	if err := t.mayClaimHost(p); err != nil {
+		return err
+	}
+	t.makeHost(p)
 	return nil
 }
 

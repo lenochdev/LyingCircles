@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
+	"time"
 
 	"lyingcircles.com/internal/text"
 )
@@ -285,5 +286,52 @@ func TestPeopleChooseTheirOwnCharacter(t *testing.T) {
 		if p.ID != "H" && p.Character != "witness" {
 			t.Errorf("%s shows %q instead of witness", p.ID, p.Character)
 		}
+	}
+}
+
+func TestAnybodyMayTakeOverOnceTheHostsAreGone(t *testing.T) {
+	here := map[string]bool{"H": true, "a": true, "b": true}
+	tb, err := New(kinds(), "H", "Host", func(id string) bool { return here[id] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"a", "b"} {
+		if err := tb.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := apply(tb, "a", command{"type": "claimHost"}); err == nil {
+		t.Fatal("a takes over while the host is here")
+	}
+	here["H"] = false
+	tb.Away("H", time.Now())
+	if err := apply(tb, "a", command{"type": "claimHost"}); err == nil || tb.ViewFor("a").You.MayLead {
+		t.Fatal("a takes over as soon as the host is gone")
+	}
+	tb.Away("H", time.Now().Add(-HostAway-time.Second))
+	if !tb.ViewFor("a").You.MayLead {
+		t.Fatal("a must learn that the room waits for somebody to take it over")
+	}
+	must(t, tb, "a", command{"type": "claimHost"})
+	if !tb.Person("a").Host || !tb.Person("H").Host {
+		t.Error("a must be a host, and H stay one")
+	}
+	if tb.ViewFor("b").You.MayLead {
+		t.Error("with a here, nobody else may take over")
+	}
+
+	// During a game with a game master, players stay players.
+	here["a"] = false
+	tb.Away("a", time.Now().Add(-HostAway-time.Second))
+	if err := tb.Enter("v", "Visitor"); err != nil {
+		t.Fatal(err)
+	}
+	tb.stage = Running
+	if err := apply(tb, "b", command{"type": "claimHost"}); err == nil {
+		t.Error("a player takes over the game they play in")
+	}
+	must(t, tb, "v", command{"type": "claimHost"})
+	if !tb.Leads(tb.Person("v")) {
+		t.Error("v from the gallery must lead the game now")
 	}
 }

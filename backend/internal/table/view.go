@@ -66,6 +66,9 @@ type You struct {
 	// OwnSeat is the seat you have left during this game, the only one you
 	// may take again before it is over.
 	OwnSeat string `json:"ownSeat,omitempty"`
+	// MayLead is set if the hosts have all been gone for a while and you may
+	// take over the room, see HostAway.
+	MayLead bool `json:"mayLead,omitempty"`
 }
 
 type PersonView struct {
@@ -111,6 +114,7 @@ func (t *Table) ViewFor(id string) View {
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
 			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID), Called: t.called[viewer.ID],
 			Linger: t.Lingers(viewer), SawAll: viewer.sawAll, OwnSeat: viewer.ownSeat,
+			MayLead: t.mayClaimHost(viewer) == nil,
 		},
 		Calls:     t.calls,
 		Stage:     t.stage,

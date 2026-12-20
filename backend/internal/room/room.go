@@ -87,6 +87,8 @@ type Room struct {
 	deadline   *time.Timer         // nil if the game waits for nothing
 	fade       *time.Timer         // nil if there are no messages
 	fadeAt     time.Time           // when fade fires
+	gone       *time.Timer         // nil unless the hosts are gone, see table.HostAway
+	goneAt     time.Time           // when gone fires
 	tokens     map[[32]byte]string // hash of the token -> person id
 	epochs     map[string]string   // person id -> current occupancy nonce for voice
 	subs       map[*Sub]struct{}
@@ -175,6 +177,10 @@ func (h *Hub) Sweep(now time.Time) {
 				r.fade.Stop()
 				r.fade = nil
 			}
+			if r.gone != nil {
+				r.gone.Stop()
+				r.gone = nil
+			}
 		}
 		r.mu.Unlock()
 		if idle {
@@ -254,6 +260,7 @@ func (r *Room) SubscribeToken(token string) (*Sub, error) {
 	s := &Sub{PersonID: id, Dirty: make(chan struct{}, 1)}
 	r.subs[s] = struct{}{}
 	r.used = true
+	r.table.Away(id, time.Time{})
 	r.changed()
 	return s, nil
 }
@@ -406,6 +413,7 @@ func (r *Room) Subscribe(personID string) *Sub {
 	}
 	r.subs[s] = struct{}{}
 	r.used = true
+	r.table.Away(personID, time.Time{})
 	r.changed()
 	return s
 }
@@ -414,6 +422,9 @@ func (r *Room) Unsubscribe(s *Sub) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.subs, s)
+	if !r.online(s.PersonID) {
+		r.table.Away(s.PersonID, time.Now())
+	}
 	r.changed()
 }
 
@@ -494,6 +505,7 @@ func (r *Room) changed() {
 	r.lastActive = time.Now()
 	r.notify()
 	r.scheduleFade()
+	r.scheduleGone()
 }
 
 // notify tells every client that its view may have changed.
@@ -509,6 +521,34 @@ func (r *Room) notify() {
 // scheduleFade sets the timer for when the oldest message disappears, see
 // table.MessageLife. Messages fading do not count as activity: a room
 // nobody uses is still swept.
+// scheduleGone sets the timer for when the hosts have been gone long enough
+// for anybody to take over the room: then everybody learns that they may.
+func (r *Room) scheduleGone() {
+	at := r.table.HostsGoneAt()
+	if r.closed || at.Equal(r.goneAt) {
+		return
+	}
+	if r.gone != nil {
+		r.gone.Stop()
+		r.gone = nil
+	}
+	r.goneAt = at
+	if at.IsZero() {
+		return
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(time.Until(at), func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.closed || r.gone != timer {
+			return // replaced or swept while waiting for the lock
+		}
+		r.gone = nil
+		r.notify() // waiting is no activity, so the room is still swept
+	})
+	r.gone = timer
+}
+
 func (r *Room) scheduleFade() {
 	at := r.table.NextFade()
 	if r.closed || at.Equal(r.fadeAt) {

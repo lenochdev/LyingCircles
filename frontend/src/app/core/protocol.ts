@@ -120,6 +120,8 @@ export interface TableState {
     sawAll?: boolean;
     /** The seat you have left during this game, the only one you may take again before it is over. */
     ownSeat?: string;
+    /** Whether the hosts have all been gone for a while and you may take over the room. */
+    mayLead?: boolean;
   };
   stage: Stage;
   kind: string;
@@ -165,6 +167,7 @@ export type TableCommand =
   | { type: 'sit'; target?: string; seat: number }
   | { type: 'stand'; target?: string }
   | { type: 'takeOver'; target: string }
+  | { type: 'claimHost' }
   | { type: 'askToSee' | 'hand'; on: boolean }
   | { type: 'note'; target: string; role: string }
   | { type: 'mark'; target: string; role?: string; text: string; on: boolean }

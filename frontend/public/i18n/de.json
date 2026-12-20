@@ -463,6 +463,12 @@
       "text": "Der Gong ruft alle zurück auf den Hauptplatz.",
       "back": "Zurückgehen",
       "later": "Später"
+    },
+    "claimHost": {
+      "hostGone": "Seit ein paar Minuten ist niemand von der Raumleitung mehr da.",
+      "take": "Raum übernehmen",
+      "leaderGone": "Seit ein paar Minuten ist keine Spielleitung mehr da.",
+      "lead": "Spielleitung übernehmen"
     }
   },
   "games": {
@@ -1320,7 +1326,9 @@
       "tooManyLeaders": "Mehr als zwei Personen können nicht leiten.",
       "tooManySeats": "Mehr als {most} Plätze passen nicht in den Kreis.",
       "unknownCommand": "Unbekannter Befehl.",
-      "wrongCount": "Dieses Spiel geht mit {min} bis {max} Personen, ihr seid {count}."
+      "wrongCount": "Dieses Spiel geht mit {min} bis {max} Personen, ihr seid {count}.",
+      "hostsHere": "Jemand von der Leitung ist noch da oder gerade erst gegangen.",
+      "playerCannotLead": "Du spielst in dieser Partie mit und kannst sie deshalb nicht leiten."
     }
   }
 }

@@ -1,6 +1,7 @@
 package room
 
 import (
+	"bytes"
 	"encoding/json"
 	"testing"
 	"testing/synctest"
@@ -415,4 +416,49 @@ func TestTheSameContentIsNotSentAgain(t *testing.T) {
 	if u := snapshot(); u.Content == nil || u.State == nil {
 		t.Error("new content must be sent")
 	}
+}
+
+func TestEverybodyLearnsWhenTheHostsAreGone(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := NewHub(Options{})
+		r, token, err := h.Create("Leitung")
+		if err != nil {
+			t.Fatal(err)
+		}
+		hs, err := r.SubscribeToken(token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ada, err := r.Join("Ada")
+		if err != nil {
+			t.Fatal(err)
+		}
+		as, err := r.SubscribeToken(ada)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Unsubscribe(hs)
+		<-as.Dirty
+		time.Sleep(table.HostAway - time.Second)
+		synctest.Wait()
+		select {
+		case <-as.Dirty:
+			t.Error("too early")
+		default:
+		}
+		time.Sleep(2 * time.Second)
+		synctest.Wait()
+		select {
+		case <-as.Dirty:
+		default:
+			t.Fatal("nobody learns that the host is gone")
+		}
+		u, _, err := r.Snapshot(as)
+		if err != nil || !bytes.Contains(u.State, []byte(`"mayLead":true`)) {
+			t.Fatalf("Ada may not take over: %s %v", u.State, err)
+		}
+		if err := r.Act(as, json.RawMessage(`{"type":"claimHost"}`)); err != nil {
+			t.Error(err)
+		}
+	})
 }

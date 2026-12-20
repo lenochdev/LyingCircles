@@ -22,6 +22,7 @@ import { Voice } from '../core/voice';
 import { ENGINES, backdropOf } from '../games/registry';
 import { Backdrop } from '../home/backdrop';
 import { CallBack } from './call-back';
+import { ClaimHost } from './claim-host';
 import { Contacts } from './contact/contacts';
 import { Invitations } from './contact/invitations';
 import { Keyboard, Shortcuts } from './keyboard';
@@ -34,6 +35,7 @@ import { VoicePrompt } from './voice-prompt';
   imports: [
     Backdrop,
     CallBack,
+    ClaimHost,
     Invitations,
     Keyboard,
     NgComponentOutlet,
@@ -72,6 +74,7 @@ import { VoicePrompt } from './voice-prompt';
       <app-voice-prompt />
       @if (store.status() === 'open') {
         <app-call-back />
+        <app-claim-host />
         <app-invitations />
         <app-keyboard />
       }
