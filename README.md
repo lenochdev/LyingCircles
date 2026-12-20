@@ -401,7 +401,7 @@ The game master can load a JSON file in the lobby. Templates are in
 | `firstNight`, `otherNights` | Order at night; without it the role sleeps                                       |
 | `max`                       | How many people can have the role, otherwise one                                 |
 | `icon`                      | A [Lucide](https://lucide.dev/icons) icon for its tokens, such as `flask-round`  |
-| `image`                     | Pictures instead of the icon, by link: for its own side, then for the other      |
+| `image`                     | Pictures instead of the icon, `https://` links: for its own side, then the other |
 | `hint`                      | A hint only the game master sees                                                 |
 | `reminders`                 | Suggested reminders that go with the role                                        |
 | `den` (group)               | The group wakes up together in this room at night                                |

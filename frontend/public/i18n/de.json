@@ -1177,7 +1177,9 @@
       "unknownGroup": "Rolle „{id}“ gehört zur unbekannten Gruppe „{group}“.",
       "badSplit": "Aufteilung für {count} Personen ist ungültig.",
       "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen.",
-      "catalogText": "„{field}“ muss ein eigener Text sein: eine Zeichenkette oder ein Objekt mit en und de."
+      "catalogText": "„{field}“ muss ein eigener Text sein: eine Zeichenkette oder ein Objekt mit en und de.",
+      "badLink": "Der Link unter „{field}“ muss mit https:// oder http:// beginnen.",
+      "badImage": "Rolle „{id}“ darf bis zu {max} Bilder verlinken, und jeder Link muss mit https:// oder http:// beginnen."
     },
     "json": {
       "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",

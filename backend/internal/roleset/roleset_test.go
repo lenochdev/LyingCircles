@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -166,6 +167,11 @@ func TestValidate(t *testing.T) {
 		{"huge max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = 1 << 62 }},
 		{"negative max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = -1 }},
 		{"unknown side", "server.roleset.needSides", 0, func(s *Set) { s.Sides["neutral"] = text.Same("Neutral") }},
+		// Pages and pictures only come from the web.
+		{"logo", "server.roleset.badLink", 0, func(s *Set) { s.Logo = "javascript:alert(1)" }},
+		{"almanac", "server.roleset.badLink", 0, func(s *Set) { s.Almanac = "//example.org/almanac" }},
+		{"picture", "server.roleset.badImage", 0, func(s *Set) { s.Roles[0].Image = []string{"https://example.org/a.png", "data:image/png;base64,AA"} }},
+		{"pictures", "server.roleset.badImage", 0, func(s *Set) { s.Roles[0].Image = slices.Repeat([]string{"https://example.org/a.png"}, 4) }},
 	} {
 		s := load("werwoelfe")
 		c.change(s)

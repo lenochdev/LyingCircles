@@ -1177,7 +1177,9 @@
       "unknownGroup": "Role “{id}” belongs to the unknown group “{group}”.",
       "badSplit": "The split for {count} people is invalid.",
       "splitSum": "The split for {count} people adds up to {sum} roles.",
-      "catalogText": "“{field}” must be a text of its own: a string, or an object with en and de."
+      "catalogText": "“{field}” must be a text of its own: a string, or an object with en and de.",
+      "badLink": "The link under “{field}” must start with https:// or http://.",
+      "badImage": "Role “{id}” may link up to {max} pictures, and each link must start with https:// or http://."
     },
     "json": {
       "syntax": "Something is wrong in line {line}, column {column}.",
