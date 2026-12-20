@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MAX_PEOPLE } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 
 /**
@@ -94,13 +95,14 @@ export class GalleryPanel {
   protected readonly me = this.store.me;
   protected readonly asking = computed(() => this.store.gallery().filter((p) => p.asking));
   private readonly stage = computed(() => this.store.state()?.stage);
-  /** Whether the running game still takes people on a seat of their own. */
+  /** Whether the running game still takes people on a seat of their own, and has room. */
   protected readonly canJoin = computed(
     () =>
       this.stage() === 'running' &&
       !!this.store.state()?.joinable &&
       !this.me()?.spectator &&
-      !this.store.freeSeats().length,
+      !this.store.freeSeats().length &&
+      this.store.seats().length < MAX_PEOPLE,
   );
   protected readonly hint = computed(() => {
     const free = this.store.seats().some((seat) => seat === undefined || seat.free);
