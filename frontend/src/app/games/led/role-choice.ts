@@ -28,8 +28,12 @@ export class RoleChoice {
   readonly canDeal = computed(
     () => this.led.players().length > 0 && this.total() === this.led.players().length,
   );
+  /** Not the roles of the last game while it is still on view. */
   readonly dealt = computed(
-    () => this.led.players().length > 0 && this.led.players().every((p) => p.role),
+    () =>
+      !this.led.aftermath() &&
+      this.led.players().length > 0 &&
+      this.led.players().every((p) => p.role),
   );
   /** Whether everybody has been handed their role, which the start needs. */
   readonly handed = computed(() => this.dealt() && this.led.players().every((p) => p.handed));

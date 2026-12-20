@@ -69,7 +69,7 @@ export class Bluffs {
   protected readonly shown = computed(() => {
     if (!this.led.state()?.rules.bluffs) return false;
     const stage = this.store.state()?.stage;
-    if (this.leads()) return stage !== 'ended';
+    if (this.leads()) return !this.led.done();
     return stage === 'running' && !this.store.inGallery();
   });
 

@@ -48,7 +48,7 @@ import { VoteSpeed } from './vote-speed';
             <span class="text-muted block text-sm text-pretty">{{ byHandHint() }}</span>
           </span>
         </label>
-        @if (fabled()) {
+        @if (fabled() && !led.aftermath()) {
           <app-fabled class="mt-4" />
         }
       </section>

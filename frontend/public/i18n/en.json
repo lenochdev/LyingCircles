@@ -831,7 +831,9 @@
         "judging": "The game master decides whether the nomination stands.",
         "rejected": "The game master has rejected the nomination.",
         "doomed": "{name} will be {banished} at the end of the day.",
-        "nextNeeded": "A nomination needs {needed, plural, one {# vote} other {# votes}}."
+        "nextNeeded": "A nomination needs {needed, plural, one {# vote} other {# votes}}.",
+        "aftermath": "That was the last game. It stays on view until the game master prepares the next.",
+        "aftermathLeader": "That was the last game. Reset it in the start menu, or draw the roles again."
       },
       "controls": {
         "title": "Control panel",
@@ -911,7 +913,9 @@
       "startPanel": {
         "missing": "Not everybody has a role yet. Draw them in the menu “Choose roles”.",
         "handOut": "Hand out the roles so that everybody sees theirs. Only then can the game begin.",
-        "start": "Start the game"
+        "start": "Start the game",
+        "aftermath": "The last game stays on view until you reset it or draw the roles again. Seats and people can change meanwhile.",
+        "reset": "Reset the game"
       },
       "questionCard": {
         "secret": "Nobody sees your answer until the count. Tap it again to take it back."
@@ -1211,7 +1215,8 @@
       "bluffsOff": "The house rules leave out notes about roles not in the game.",
       "judgeFirst": "First accept or reject the last nomination.",
       "noVerdict": "No nomination waits to be accepted or rejected.",
-      "notInHouseRules": "The house rules do not allow that."
+      "notInHouseRules": "The house rules do not allow that.",
+      "resetFirst": "The last game is still on view. Reset it first, or draw the roles again."
     },
     "roleset": {
       "needIdAndName": "A role set needs an id and a name.",

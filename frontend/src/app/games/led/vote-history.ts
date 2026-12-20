@@ -52,7 +52,9 @@ export class VoteHistory {
 
   protected readonly icon = LucideHistory;
   protected readonly shown = computed(
-    () => (this.store.isLeader() || this.store.seesAll()) && this.store.state()?.stage !== 'lobby',
+    () =>
+      (this.store.isLeader() || this.store.seesAll()) &&
+      (this.store.state()?.stage !== 'lobby' || this.led.aftermath()),
   );
   protected readonly days = computed(() => {
     const state = this.led.state();

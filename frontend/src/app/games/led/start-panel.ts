@@ -6,39 +6,53 @@ import { RoleChoice } from './role-choice';
 
 /**
  * Starts the game once everybody has been handed their role, and hands them out
- * if that is all that is missing. Goes in the start menu, see StartMenu.
+ * if that is all that is missing. While the last game is still on view, it clears
+ * that first. Goes in the start menu, see StartMenu.
  */
 @Component({
   selector: 'app-start-panel',
   imports: [TranslatePipe],
   template: `
-    @if (!roles.dealt()) {
+    @if (led.aftermath()) {
       <p class="text-muted mb-2 text-sm text-pretty">
-        {{ 'games.led.startPanel.missing' | translate }}
-      </p>
-    } @else if (!roles.handed()) {
-      <p class="text-muted mb-2 text-sm text-pretty">
-        {{ 'games.led.startPanel.handOut' | translate }}
+        {{ 'games.led.startPanel.aftermath' | translate }}
       </p>
       <button
         type="button"
-        class="btn btn-primary mb-2 w-full"
-        (click)="led.send({ type: 'handOut' })"
+        class="btn btn-primary w-full"
+        (click)="led.send({ type: 'resetGame' })"
       >
-        {{ 'games.led.roleSetup.handOut' | translate }}
+        {{ 'games.led.startPanel.reset' | translate }}
+      </button>
+    } @else {
+      @if (!roles.dealt()) {
+        <p class="text-muted mb-2 text-sm text-pretty">
+          {{ 'games.led.startPanel.missing' | translate }}
+        </p>
+      } @else if (!roles.handed()) {
+        <p class="text-muted mb-2 text-sm text-pretty">
+          {{ 'games.led.startPanel.handOut' | translate }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-primary mb-2 w-full"
+          (click)="led.send({ type: 'handOut' })"
+        >
+          {{ 'games.led.roleSetup.handOut' | translate }}
+        </button>
+      }
+      <button
+        type="button"
+        class="btn w-full"
+        popovertarget="start"
+        popovertargetaction="hide"
+        [class.btn-primary]="roles.handed()"
+        [disabled]="!roles.handed()"
+        (click)="store.send({ type: 'start' })"
+      >
+        {{ 'games.led.startPanel.start' | translate }}
       </button>
     }
-    <button
-      type="button"
-      class="btn w-full"
-      popovertarget="start"
-      popovertargetaction="hide"
-      [class.btn-primary]="roles.handed()"
-      [disabled]="!roles.handed()"
-      (click)="store.send({ type: 'start' })"
-    >
-      {{ 'games.led.startPanel.start' | translate }}
-    </button>
   `,
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,

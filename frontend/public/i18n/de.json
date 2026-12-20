@@ -831,7 +831,9 @@
         "judging": "Die Spielleitung entscheidet, ob die Nominierung gilt.",
         "rejected": "Die Spielleitung hat die Nominierung abgelehnt.",
         "doomed": "{name} wird am Ende des Tages {banished}.",
-        "nextNeeded": "Eine Nominierung braucht {needed, plural, one {# Stimme} other {# Stimmen}}."
+        "nextNeeded": "Eine Nominierung braucht {needed, plural, one {# Stimme} other {# Stimmen}}.",
+        "aftermath": "Das war die letzte Partie. Sie bleibt zu sehen, bis die Spielleitung die nächste vorbereitet.",
+        "aftermathLeader": "Das war die letzte Partie. Setze sie im Startmenü zurück oder lose die Rollen neu aus."
       },
       "controls": {
         "title": "Leitstand",
@@ -911,7 +913,9 @@
       "startPanel": {
         "missing": "Noch haben nicht alle eine Rolle. Lose sie im Menü „Rollen auswählen“ aus.",
         "handOut": "Teile die Rollen aus, damit alle ihre sehen. Erst dann kann die Partie beginnen.",
-        "start": "Partie beginnen"
+        "start": "Partie beginnen",
+        "aftermath": "Die letzte Partie bleibt zu sehen, bis du sie zurücksetzt oder die Rollen neu auslost. Plätze und Leute lassen sich so lange ändern.",
+        "reset": "Spiel zurücksetzen"
       },
       "questionCard": {
         "secret": "Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück."
@@ -1211,7 +1215,8 @@
       "bluffsOff": "Laut Hausregeln notiert niemand, was nicht im Spiel ist.",
       "judgeFirst": "Nimm erst die letzte Nominierung an oder lehne sie ab.",
       "noVerdict": "Keine Nominierung wartet darauf, angenommen oder abgelehnt zu werden.",
-      "notInHouseRules": "Das erlauben die Hausregeln nicht."
+      "notInHouseRules": "Das erlauben die Hausregeln nicht.",
+      "resetFirst": "Die letzte Partie ist noch zu sehen. Setze sie zuerst zurück oder lose die Rollen neu aus."
     },
     "roleset": {
       "needIdAndName": "Rollenset braucht id und name.",

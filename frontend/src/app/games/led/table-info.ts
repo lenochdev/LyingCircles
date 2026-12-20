@@ -39,7 +39,7 @@ export class TableInfo {
 
   protected readonly lines = computed(() => {
     const local = this.i18n.local.bind(this.i18n);
-    const ended = this.store.state()?.stage === 'ended';
+    const ended = this.led.done();
     const all = this.store.seesAll();
     // Players have their own in their own menu, and nobody else sees those.
     const bluffs = all ? this.led.bluffs() : [];

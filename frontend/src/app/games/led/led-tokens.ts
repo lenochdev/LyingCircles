@@ -55,7 +55,7 @@ export class LedTokens {
     const own = this.ownToken();
     const leads = this.store.isLeader();
     // Once the game is over, the leaders put no more reminders.
-    const ended = this.store.state()?.stage === 'ended';
+    const ended = this.led.done();
     const choices = this.choices();
     const suggestions = leads ? this.leaderReminders() : this.allReminders();
     return (person: Person): { token: SeatToken; markers: SeatMarkers } => {
@@ -158,7 +158,7 @@ export class LedTokens {
   private leaderToken(player: Player): SeatToken {
     const { id, role, side } = player;
     const fixed = this.store.state()?.stage === 'lobby' && (!role || !this.led.byHand());
-    const ended = this.store.state()?.stage === 'ended';
+    const ended = this.led.done();
     const fields: TokenField[] =
       role && !fixed && !ended
         ? [

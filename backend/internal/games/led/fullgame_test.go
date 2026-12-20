@@ -216,12 +216,16 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 		t.Fatalf("after the reveal: %+v", v)
 	}
 
-	// The next game starts afresh with the same people.
+	// Back in the lobby, the last game stays on view until the next is dealt,
+	// which starts afresh with the same people.
 	must(t, g, "L", map[string]any{"type": "reset"})
-	if w := knows(g, "p1", "imp", "drunk", "washerwoman"); w != "" {
-		t.Fatalf("after the reset p1 still knows %q", w)
+	if w := knows(g, "p1", "imp", "drunk", "washerwoman"); w == "" {
+		t.Fatal("the last game must stay on view in the lobby")
 	}
 	must(t, g, "L", Command{Type: "deal", Roles: roles})
+	if w := knows(g, "p1", "imp", "drunk", "washerwoman"); w != "" {
+		t.Fatalf("after dealing again p1 still knows %q", w)
+	}
 	begin(t, g, "L")
 	if g.Stage() != table.Running || g.ViewFor("p1").Game.Role == "" {
 		t.Fatal("the second game must start with new roles")

@@ -298,6 +298,11 @@ export interface LedState {
   winner?: Side;
   /** Set after the end while the leaders still uncover roles, one after another. */
   unveiling?: boolean;
+  /**
+   * Set in the lobby while the last game is still on view as at its end, until the
+   * leaders clear it or deal again.
+   */
+  aftermath?: boolean;
   /** Those whose role is uncovered while unveiling. */
   unveiled?: string[];
 
@@ -326,6 +331,7 @@ export type LedCommand =
   | { type: 'deal'; roles: string[] }
   /** Hands the roles out before the start, or again. */
   | { type: 'handOut' }
+  | { type: 'resetGame' }
   | { type: 'setModifier'; modifier: Modifier; on: boolean }
   | {
       type: 'assign';

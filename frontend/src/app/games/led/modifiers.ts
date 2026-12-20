@@ -110,9 +110,7 @@ export class Modifiers {
   protected readonly count = computed(
     () => this.led.fabled().length + this.led.ownModifiers().length,
   );
-  protected readonly leads = computed(
-    () => this.store.isLeader() && this.store.state()?.stage !== 'ended',
-  );
+  protected readonly leads = computed(() => this.store.isLeader() && !this.led.done());
   /** Modifiers of the app are about the setup, so they change before the start. */
   protected readonly lobby = computed(() => this.store.state()?.stage === 'lobby');
   /** A role was changed by hand, which keeps that modifier on until the next deal. */

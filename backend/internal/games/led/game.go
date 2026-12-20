@@ -207,6 +207,8 @@ type Game struct {
 	// one after another, as unveiled says. Only then is the winner known.
 	unveiling bool
 	unveiled  map[string]bool
+	// aftermath is set while the last game is still on view in the lobby.
+	aftermath bool
 	// modifiers are on, see setModifier. changedByHand is whether a game
 	// master has changed a role by hand since the roles were last dealt.
 	modifiers     []string
@@ -458,6 +460,9 @@ func (g *Game) clearRoles() {
 
 // Demoted takes the roles back, because a former leader has seen them.
 func (g *Game) Demoted() {
+	if g.aftermath {
+		return // everybody knows them by now
+	}
 	g.clearRoles()
 	g.bluffs = nil
 }
@@ -924,6 +929,9 @@ func (g *Game) handOutAll() error {
 
 // Start begins the game, once everybody has been handed their role.
 func (g *Game) Start() error {
+	if g.aftermath {
+		return errResetFirst
+	}
 	players, err := g.withRoles()
 	if err != nil {
 		return err
@@ -953,7 +961,25 @@ func (g *Game) Start() error {
 	return nil
 }
 
+// Reset keeps the last game on view in the lobby, roles and all, as at its end,
+// until the game masters clear it or deal again, see clear. Only the start of
+// a new game needs that.
 func (g *Game) Reset() {
+	if g.round == 0 {
+		g.clear()
+		return
+	}
+	g.aftermath = true
+	g.phase = None
+	g.unveiling, g.unveiled = false, nil
+}
+
+// errResetFirst refuses what needs the last game cleared first.
+var errResetFirst = text.Err("server.led.resetFirst")
+
+// clear takes the last game away, for the next one.
+func (g *Game) clear() {
+	g.aftermath = false
 	g.phase, g.round, g.winner = None, 0, ""
 	g.unveiling, g.unveiled = false, nil
 	g.state = map[string]*player{}
@@ -1229,7 +1255,9 @@ func (g *Game) end(winner roleset.Side) error {
 
 // over reports whether the game is over and everything is known, after the
 // roles have been uncovered.
-func (g *Game) over() bool { return g.table.Stage() == table.Ended && !g.unveiling }
+func (g *Game) over() bool {
+	return g.table.Stage() == table.Ended && !g.unveiling || g.aftermath
+}
 
 // unveil uncovers the role of a player after the end, or with no target all
 // roles at once. Once all are uncovered, everybody learns who has won.

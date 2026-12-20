@@ -666,8 +666,42 @@ func TestJoinAndReset(t *testing.T) {
 	if err := g.Join("p6", "Neu"); err != nil {
 		t.Error(err)
 	}
+	if !strings.Contains(g.ViewFor("p1").json(), "kartografin") {
+		t.Error("the last game must stay on view in the lobby")
+	}
+	fails(t, g, "p1", Command{Type: "resetGame"})
+	must(t, g, "L", Command{Type: "resetGame"})
 	if strings.Contains(g.ViewFor("p1").json(), "kartografin") {
-		t.Error("roles must be cleared after a reset")
+		t.Error("roles must be cleared when the game masters reset the game")
+	}
+	fails(t, g, "L", Command{Type: "resetGame"})
+}
+
+// In the lobby the last game stays on view as at its end, until the game
+// masters clear it, deal again or load another set. Meanwhile only what is
+// for the next game can change.
+func TestTheLastGameStaysOnViewInTheLobby(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Role: "kartografin", Text: "Gesehen", Public: true})
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "reset"})
+	v := g.ViewFor("p1").Game
+	if !v.Aftermath || v.Winner != roleset.Good || v.Players["p2"].Alive || v.Players["p4"].Role != "souffleuse" || len(v.Players["p3"].Markers) != 1 {
+		t.Fatalf("the end must stay on view: %+v", v)
+	}
+	if err := g.Start(); err == nil {
+		t.Error("the last game must be cleared before the next")
+	}
+	fails(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	fails(t, g, "L", Command{Type: "handOut"})
+	fails(t, g, "p1", Command{Type: "setOwnRole", Role: "vakuum"})
+	r := g.rules
+	r.Talks = !r.Talks
+	must(t, g, "L", Command{Type: "setRules", Rules: &r})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	if v := g.ViewFor("p1").Game; v.Aftermath || v.Winner != "" || !v.Players["p2"].Alive || v.Players["p4"].Role != "" {
+		t.Fatalf("dealing again must clear the last game: %+v", v)
 	}
 }
 
@@ -1140,10 +1174,15 @@ func TestRolesAreUncoveredAfterTheEnd(t *testing.T) {
 	}
 	fails(t, g, "L", Command{Type: "unveil"})
 
-	// The next game starts covered again.
+	// In the lobby everything stays uncovered, and the next game starts
+	// covered again.
 	must(t, g, "L", Command{Type: "reset"})
-	if v := g.ViewFor("p3").Game; v.Unveiling || v.Winner != "" {
+	if v := g.ViewFor("p3").Game; v.Unveiling || v.Winner != roleset.Evil {
 		t.Fatalf("after the reset: %+v", v)
+	}
+	must(t, g, "L", Command{Type: "resetGame"})
+	if v := g.ViewFor("p3").Game; v.Unveiling || v.Winner != "" {
+		t.Fatalf("after clearing the last game: %+v", v)
 	}
 }
 
@@ -1259,6 +1298,10 @@ func TestTheLeadersSeeTheVotesOfEveryDay(t *testing.T) {
 	}
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
 	g.Reset()
+	if g.ViewFor("L").Game.History == nil {
+		t.Error("the votes of the last game stay on view in the lobby")
+	}
+	must(t, g, "L", Command{Type: "resetGame"})
 	if g.ViewFor("L").Game.History != nil {
 		t.Error("a new game starts without the votes of the last")
 	}

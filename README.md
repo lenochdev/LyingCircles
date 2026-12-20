@@ -57,7 +57,9 @@ When the game master has chosen who wins, under the stop symbol among the menus 
 ends with the reveal: nobody else sees the winner or
 any role yet. In the control panel the game master uncovers the roles one after another, and can tell
 what happened meanwhile, or all of them at once. As soon as every role is uncovered, everybody sees who
-has won.
+has won. Back in the lobby, the game stays on view as at its end, roles, reminders, the votes of
+every day and all, while seats and people can change. It is cleared when the game master resets it
+in the start menu, draws the roles again or loads another set.
 
 So that the game master can handle unusual abilities too, there are tools for it:
 

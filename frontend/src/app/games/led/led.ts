@@ -127,8 +127,16 @@ export class Led {
   readonly unveiling = computed(
     () => this.store.state()?.stage === 'ended' && !!this.state()?.unveiling,
   );
-  /** Whether the game is over and everything is known. */
-  readonly over = computed(() => this.store.state()?.stage === 'ended' && !this.state()?.unveiling);
+  /** Whether the game is over and everything is known, also back in the lobby. */
+  readonly over = computed(
+    () => (this.store.state()?.stage === 'ended' && !this.state()?.unveiling) || this.aftermath(),
+  );
+  /** Whether the last game is still on view in the lobby, see LedState.aftermath. */
+  readonly aftermath = computed(
+    () => this.store.state()?.stage === 'lobby' && !!this.state()?.aftermath,
+  );
+  /** Whether the game has ended, in the lobby too while it is still on view. */
+  readonly done = computed(() => this.store.state()?.stage === 'ended' || this.aftermath());
 
   /** The groups of the set with their roles. */
   readonly groups = computed(() =>

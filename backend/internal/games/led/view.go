@@ -47,6 +47,9 @@ type View struct {
 	ChangedByHand bool `json:"changedByHand,omitempty"`
 	// Winner is known once the game is over and every role is uncovered.
 	Winner roleset.Side `json:"winner,omitempty"`
+	// Aftermath is set while the last game is still on view in the lobby,
+	// until the game masters clear it or deal again.
+	Aftermath bool `json:"aftermath,omitempty"`
 	// Unveiling is set after the end while the game masters still uncover
 	// roles; Unveiled are the players whose role is uncovered.
 	Unveiling bool     `json:"unveiling,omitempty"`
@@ -171,7 +174,7 @@ func publicMarkers(in []Marker) []Marker {
 // knowsAll reports whether somebody may know everything about the game: the
 // leaders, and spectators in the gallery once the game has started.
 func (g *Game) knowsAll(viewer *table.Person) bool {
-	return g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
+	return g.table.Leads(viewer) || ((g.table.Stage() != table.Lobby || g.aftermath) && g.table.SeesAll(viewer))
 }
 
 func (g *Game) view(viewer *table.Person) View {
@@ -197,6 +200,7 @@ func (g *Game) view(viewer *table.Person) View {
 		Players:          map[string]PlayerView{},
 		Nominations:      []NominationView{},
 		Unveiling:        g.unveiling,
+		Aftermath:        g.aftermath,
 	}
 	if leads || !g.unveiling {
 		v.Winner = g.winner
@@ -228,7 +232,7 @@ func (g *Game) view(viewer *table.Person) View {
 	players := g.players()
 	for _, p := range players {
 		pv := PlayerView{Alive: p.alive, GhostVotes: p.ghostVotes, Exiled: p.exiled, Revealed: p.revealed}
-		if leads || stage != table.Lobby {
+		if leads || stage != table.Lobby || g.aftermath {
 			pv.Traveller = p.traveller
 		}
 		role, given, markers := p.role, p.given, publicMarkers(p.markers)

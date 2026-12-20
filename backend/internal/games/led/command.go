@@ -46,6 +46,26 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	}
 	leads := g.table.Leads(actor)
 
+	// The last game stays on view until the game masters clear it, or deal or
+	// load a set for the next. What is for the next game can change meanwhile.
+	if g.aftermath {
+		switch c.Type {
+		case "resetGame", "deal", "setRoleset":
+			if !leads {
+				return table.ErrLeaderOnly
+			}
+			g.clear()
+			if c.Type == "resetGame" {
+				return nil
+			}
+		case "setRules", "setModifier":
+		default:
+			return errResetFirst
+		}
+	} else if c.Type == "resetGame" {
+		return table.ErrPhase
+	}
+
 	// Commands available to players (some also usable by leaders).
 	switch c.Type {
 	case "whisper":
