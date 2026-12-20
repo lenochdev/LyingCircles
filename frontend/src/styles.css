@@ -375,7 +375,9 @@
   pointer-events: none;
 }
 
-.token-fewer {
+/* Below on the left to choose a role once less, on the right once more, see token-grid.ts. */
+.token-fewer,
+.token-again {
   position: absolute;
   bottom: -0.35rem;
   left: -0.35rem;
@@ -389,7 +391,13 @@
   background: var(--color-panel);
 }
 
-.token-fewer:hover {
+.token-again {
+  right: -0.35rem;
+  left: auto;
+}
+
+.token-fewer:hover,
+.token-again:hover {
   border-color: var(--color-lamp);
 }
 

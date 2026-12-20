@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
+import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 import { Rules } from './protocol';
 import { decimal } from './votes';
@@ -25,15 +26,12 @@ import { decimal } from './votes';
           <span>{{ rule.text }}</span>
         </label>
       }
-      @if (led.byNomination() && led.state()?.rules?.clockwise) {
+      @if (led.byNomination() && current()?.clockwise) {
         <label class="mt-1 flex items-center gap-3">
           <span class="flex-1">{{ 'games.led.houseRules.seconds' | translate }}</span>
           <select class="field w-auto" (change)="setSeconds($event)">
             @for (seconds of times(); track seconds) {
-              <option
-                [value]="seconds"
-                [selected]="seconds === (led.state()?.rules?.voteSeconds ?? 0)"
-              >
+              <option [value]="seconds" [selected]="seconds === (current()?.voteSeconds ?? 0)">
                 {{
                   seconds
                     ? ('games.led.houseRules.secondsValue'
@@ -50,19 +48,29 @@ import { decimal } from './votes';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HouseRules {
+  private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
   protected readonly i18n = inject(I18n);
   protected readonly decimal = decimal;
 
+  /**
+   * Changed right away, so that the next change does not undo one that is on its way,
+   * and back to the state of the server if it refuses one.
+   */
+  protected readonly current = linkedSignal(() => {
+    this.store.refused();
+    return this.led.state()?.rules;
+  });
+
   /** By hand, or a time per seat; the leaders can change it during the game as well. */
   protected readonly times = computed(() => {
     const base = [0, 1, 1.5, 2, 2.5, 3];
-    const current = this.led.state()?.rules?.voteSeconds ?? 0;
+    const current = this.current()?.voteSeconds ?? 0;
     return base.includes(current) ? base : [...base, current].sort((a, b) => a - b);
   });
 
   protected readonly rules = computed(() => {
-    const rules = this.led.state()?.rules;
+    const rules = this.current();
     const t = (key: string) => this.i18n.t(`games.led.houseRules.${key}`);
     return [
       { key: 'talks' as const, text: t('talks'), on: rules?.talks },
@@ -78,7 +86,7 @@ export class HouseRules {
   });
 
   protected toggle(key: Exclude<keyof Rules, 'vote' | 'voteSeconds'>): void {
-    const rules = this.led.state()?.rules;
+    const rules = this.current();
     if (rules) this.change({ [key]: !rules[key] });
   }
 
@@ -87,10 +95,11 @@ export class HouseRules {
   }
 
   private change(part: Partial<Rules>): void {
-    const old = this.led.state()?.rules;
+    const old = this.current();
     if (!old) return;
     const rules = { ...old, ...part };
     if (part.clockwise && rules.voteSeconds === undefined) rules.voteSeconds = 2;
+    this.current.set(rules);
     this.led.send({ type: 'setRules', rules });
   }
 }

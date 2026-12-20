@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, LocalPipe } from '../../core/i18n';
+import { RoomStore } from '../../core/room-store';
 import { TokenChange, TokenGrid } from '../../room/token-grid';
 import { Led } from './led';
 
@@ -38,6 +39,7 @@ import { Led } from './led';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Bluffs {
+  private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
   protected readonly i18n = inject(I18n);
 
@@ -47,8 +49,11 @@ export class Bluffs {
       .map((role) => this.i18n.local(role.name))
       .join(', '),
   );
-  /** What is chosen, ahead of the server while the clicks come fast. */
-  private readonly ids = linkedSignal(() => this.led.bluffs().map((role) => role.id));
+  /** What is chosen, ahead of the server while the clicks come fast, unless it refuses. */
+  private readonly ids = linkedSignal(() => {
+    this.store.refused();
+    return this.led.bluffs().map((role) => role.id);
+  });
   /** The roles of the set by group, as tokens that are chosen if they are bluffs. */
   protected readonly groups = computed(() => {
     const chosen = new Set(this.ids());

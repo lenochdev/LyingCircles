@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   OnInit,
   Type,
   computed,
@@ -54,8 +55,15 @@ import { VoicePrompt } from './voice-prompt';
       <ng-container *ngComponentOutlet="view" />
     } @else {
       <app-backdrop [src]="picture().src" [focus]="picture().focus" [dim]="0.8" />
-      <main class="flex min-h-dvh items-center justify-center p-6">
-        <h1 class="text-xl">{{ 'room.table.connecting' | translate }}</h1>
+      <main class="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        @if (broken()) {
+          <h1 class="text-xl text-balance">{{ 'room.table.broken' | translate }}</h1>
+          <button type="button" class="btn btn-primary" (click)="reload()">
+            {{ 'room.table.reload' | translate }}
+          </button>
+        } @else {
+          <h1 class="text-xl">{{ 'room.table.connecting' | translate }}</h1>
+        }
       </main>
     }
     <div
@@ -80,12 +88,18 @@ export class Table implements OnInit {
   protected readonly store = inject(RoomStore);
   private readonly voice = inject(Voice);
   private readonly i18n = inject(I18n);
+  private readonly document = inject(DOCUMENT);
 
   readonly room = input.required<RoomRef>();
   readonly token = input.required<string>();
   readonly rejected = output<void>();
 
   private readonly loaded = signal<{ engine: string; view: Type<unknown> } | null>(null);
+  /**
+   * Set if the view of the game could not be loaded, as after the server was updated:
+   * then the page has to load the new one.
+   */
+  protected readonly broken = signal(false);
   /** The view of the current game, once it has been loaded. */
   protected readonly view = computed(() => {
     const loaded = this.loaded();
@@ -126,15 +140,20 @@ export class Table implements OnInit {
     this.store.connect(this.room(), this.token());
   }
 
+  protected reload(): void {
+    this.document.location.reload();
+  }
+
   private async load(engine: string): Promise<void> {
     if (this.loaded()?.engine === engine) return;
+    this.broken.set(false);
     try {
       const loader = ENGINES[engine];
       if (!loader) throw new Error(`Unknown engine: ${engine}`);
       const view = await loader();
       if (this.store.kind()?.engine === engine) this.loaded.set({ engine, view });
     } catch {
-      this.store.showError({ key: 'room.table.broken' });
+      if (this.store.kind()?.engine === engine) this.broken.set(true);
     }
   }
 }

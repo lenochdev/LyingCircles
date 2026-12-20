@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { LucideJoystick } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, LocalPipe } from '../../core/i18n';
@@ -17,20 +17,20 @@ import { Menu } from '../menu';
         @for (kind of kinds(); track kind.id) {
           <label
             class="hover:bg-raised flex cursor-pointer items-start gap-3 rounded-lg p-2"
-            [class.bg-raised]="kind.id === store.kind()?.id"
+            [class.bg-raised]="kind.id === chosen()"
           >
             <input
               type="radio"
               name="game"
               class="accent-lamp mt-1 size-4 shrink-0"
               [value]="kind.id"
-              [checked]="kind.id === store.kind()?.id"
+              [checked]="kind.id === chosen()"
               (change)="pick(kind)"
             />
             <span class="min-w-0">
               <span class="font-medium">{{ kind.name | local }}</span>
               <span class="text-muted block text-sm">{{ facts(kind) }}</span>
-              @if (kind.id === store.kind()?.id) {
+              @if (kind.id === chosen()) {
                 <span class="mt-1 block text-sm text-pretty">{{ kind.text | local }}</span>
               }
             </span>
@@ -47,6 +47,11 @@ export class GamePicker {
   protected readonly icon = LucideJoystick;
   private readonly i18n = inject(I18n);
 
+  /** Changed at once by a choice, and back if the server refuses it. */
+  protected readonly chosen = linkedSignal(() => {
+    this.store.refused();
+    return this.store.kind()?.id;
+  });
   /** A server may offer games that are newer than this page. */
   protected readonly kinds = computed(() =>
     this.store.kinds().filter((kind) => kind.engine in ENGINES),
@@ -58,6 +63,7 @@ export class GamePicker {
   }
 
   protected pick(kind: Kind): void {
+    this.chosen.set(kind.id);
     this.store.send({ type: 'pick', game: kind.id });
   }
 }

@@ -113,9 +113,13 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   ].filter(Boolean);
 }
 
-/** While you cover your secrets, tokens are blank and reminders gone. */
+/**
+ * While you cover your secrets, tokens are blank and reminders gone, also before the
+ * start, when leaders and those handed their role already know some. At the end
+ * everybody knows.
+ */
 export function visibleInfo(store: RoomStore, info: SeatInfo): SeatInfo {
-  if (!store.covered() || store.state()?.stage !== 'running') return info;
+  if (!store.covered() || store.state()?.stage === 'ended') return info;
   return { ...info, token: info.token && {}, markers: undefined };
 }
 
@@ -219,8 +223,9 @@ function point({ x, y }: Point): string {
         </g>
       }
     </svg>
+    <!-- In the corner, or on small screens, where it would touch the circle, above it. -->
     <app-leaders
-      class="absolute top-0 left-0 max-md:hidden"
+      class="max-md:mb-2 md:absolute md:top-0 md:left-0"
       [size]="0.75 * size()"
       [seats]="leaderSeats()"
       [selected]="selected()"
@@ -480,8 +485,8 @@ export class Circle {
   /**
    * Draws a line between those who talk alone, from where their pictures are now; three
    * or more in the circle get a ring of their own, in their order around it. Leaders in
-   * the corner join the nearest of them. Those not shown, like the leaders on small
-   * screens, are left out. The arrow of the game is drawn the same way.
+   * the corner join the nearest of them. Those not shown are left out. The arrow of the
+   * game is drawn the same way.
    */
   private draw(): void {
     const host = this.element.nativeElement;

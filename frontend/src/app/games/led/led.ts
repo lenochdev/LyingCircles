@@ -131,7 +131,10 @@ export class Led {
     () => new Map((this.set()?.roles ?? []).map((role) => [role.id, role])),
   );
 
-  /** How many messages between a player and the leaders were on the screen. */
+  /**
+   * When the newest message between a player and the leaders on the screen was written.
+   * Not how many there were: the oldest go when there are many, and after a while.
+   */
   private readonly seen = signal<ReadonlyMap<string, number>>(new Map());
   private readonly stage = computed(() => this.store.state()?.stage);
 
@@ -184,17 +187,20 @@ export class Led {
 
   /** The messages you have not read. An answer means that all before it were. */
   unread(player: string): number {
-    const incoming = this.messages(player).map(
-      (message) => (message.from === player) === this.store.isLeader(),
-    );
-    const read = Math.max(this.seen().get(player) ?? 0, incoming.lastIndexOf(false) + 1);
-    return Math.max(0, incoming.length - read);
+    const leads = this.store.isLeader();
+    const seen = this.seen().get(player) ?? 0;
+    let count = 0;
+    for (const message of this.messages(player)) {
+      if ((message.from === player) !== leads) count = 0;
+      else if (message.at > seen) count++;
+    }
+    return count;
   }
 
   markRead(player: string): void {
-    const count = this.messages(player).length;
-    if (this.seen().get(player) !== count) {
-      this.seen.update((seen) => new Map(seen).set(player, count));
+    const last = this.messages(player).at(-1)?.at ?? 0;
+    if ((this.seen().get(player) ?? 0) < last) {
+      this.seen.update((seen) => new Map(seen).set(player, last));
     }
   }
 

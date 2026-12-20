@@ -53,7 +53,7 @@ import { WordspyCommand, WordspyState } from './protocol';
                 (state.options
                   ? 'games.wordspy.center.guessYou'
                   : 'games.wordspy.center.guessOther'
-                ) | translate
+                ) | translate: { spies: state.spies }
               }}
             </p>
           }
