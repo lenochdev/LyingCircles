@@ -282,6 +282,8 @@ func (g *Game) takeGuess(word text.Text) {
 		g.end(SpiesWin)
 		return
 	}
+	// A spy who is caught later does not choose from words already ruled out.
+	g.options = slices.DeleteFunc(g.options, func(w text.Text) bool { return w == word })
 	g.goOn()
 }
 

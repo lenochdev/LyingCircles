@@ -61,6 +61,7 @@ func TestAFullGame(t *testing.T) {
 	}
 	checkAll(t, tb, check)
 	wrong := (slices.Index(g.options, g.word) + 1) % guessOptions
+	ruledOut := g.options[wrong]
 	must(t, tb, "p2", command{"type": "guess", "index": wrong})
 	if v := view(tb, "p0"); !v.Out["p2"] || g.round != 3 || tb.Stage() != table.Running {
 		t.Fatalf("one spy is left: %+v", v)
@@ -74,7 +75,10 @@ func TestAFullGame(t *testing.T) {
 	}
 	hints(t, tb, "p5", "p6", "p7", "p0", "p1", "p4")
 	vote(t, tb, "p0>p5", "p1>p5", "p4>p5", "p5>p0", "p6>p5", "p7>p5")
-	must(t, tb, "p5", command{"type": "guess", "index": (slices.Index(g.options, g.word) + 2) % guessOptions})
+	if v := view(tb, "p5"); len(v.Options) != guessOptions-1 || slices.Contains(v.Options, ruledOut) || !slices.Contains(v.Options, g.word) {
+		t.Fatalf("the second spy chooses without %s: %v", ruledOut, v.Options)
+	}
+	must(t, tb, "p5", command{"type": "guess", "index": (slices.Index(g.options, g.word) + 2) % len(g.options)})
 	if g.winner != GroupWins || tb.Stage() != table.Ended {
 		t.Fatalf("the group wins: %q", g.winner)
 	}
