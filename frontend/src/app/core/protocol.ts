@@ -49,6 +49,8 @@ export interface Space {
   name: Text;
   /** The space of a talk between two people, see Talk. */
   private?: boolean;
+  /** Only who is sent there can go in. */
+  hidden?: boolean;
 }
 
 /** Who may write to whom. */
@@ -122,6 +124,8 @@ export interface TableState {
     ownSeat?: string;
     /** Whether the hosts have all been gone for a while and you may take over the room. */
     mayLead?: boolean;
+    /** Whom you go along with from the gallery, wherever they go. */
+    follows?: string;
   };
   stage: Stage;
   kind: string;
@@ -181,6 +185,7 @@ export type TableCommand =
   | { type: 'leaveTalk' }
   | { type: 'setCharacter'; character: string }
   | { type: 'rename'; name: string }
+  | { type: 'follow'; target: string }
   | { type: 'start' | 'reset' };
 
 export const MAX_HOSTS = 2;

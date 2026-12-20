@@ -189,6 +189,77 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	return nil
 }
 
+// listenIn takes somebody from the gallery who sees everything into a talk or
+// an open room, or back to the first space, to listen there without being
+// heard or seen, as the gallery always is. Going anywhere oneself ends
+// following somebody.
+func (t *Table) listenIn(p *Person, to string) error {
+	if !p.Spectator {
+		return text.Err("server.table.galleryStays")
+	}
+	if !t.exists(to) || strings.HasPrefix(to, ChamberPrefix) {
+		return errNoSpace
+	}
+	if s := t.space(to); s != nil && s.Hidden {
+		return errNoSpace
+	}
+	p.follows = ""
+	t.Put(p, to)
+	return nil
+}
+
+// follow lets somebody from the gallery who sees everything go along with a
+// leader or a player wherever they go, such as into their private talks. An
+// empty target ends that, and they stay where they are.
+func (t *Table) follow(p *Person, target string) error {
+	if target == "" {
+		p.follows = ""
+		return nil
+	}
+	if !t.InGallery(p) || !p.Spectator {
+		return text.Err("server.table.followSeesAll")
+	}
+	o := t.Person(target)
+	if o == nil || o == p || o.Free || t.InGallery(o) {
+		return ErrPerson
+	}
+	p.follows = o.ID
+	return nil
+}
+
+// settleFollowers keeps the gallery where it may be after every change. Who
+// may not see everything is in the first space, and so is a player from there
+// who has come into a talk without belonging to it. Whoever follows somebody
+// is where that person is, until they go to the gallery or leave, or the
+// follower may no longer see everything.
+func (t *Table) settleFollowers() {
+	hall := t.spaces[0].ID
+	for _, p := range t.people {
+		if !t.InGallery(p) || !p.Spectator {
+			p.follows = ""
+		}
+		switch tk := t.talkBySpace(p.Space); {
+		case t.InGallery(p) && !p.Spectator && p.Space != hall:
+			t.Put(p, hall)
+		case !t.InGallery(p) && !t.Leads(p) && tk != nil && !tk.has(p.ID):
+			t.Put(p, hall)
+		}
+	}
+	// Only now does everybody followed stand where they will be.
+	for _, p := range t.people {
+		if p.follows == "" {
+			continue
+		}
+		o := t.Person(p.follows)
+		if o == nil || o.Free || t.InGallery(o) {
+			p.follows = ""
+			t.Put(p, hall)
+			continue
+		}
+		t.Put(p, o.Space)
+	}
+}
+
 // Freeze hides further changes of seats from everybody but the leaders until
 // Unfreeze.
 func (t *Table) Freeze() { t.frozen = &frozen{seats: slices.Clone(t.seats)} }

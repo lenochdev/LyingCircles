@@ -383,7 +383,7 @@ func (r *Room) played() {
 		if r.closed || r.deadline != timer {
 			return // replaced or swept while waiting for the lock
 		}
-		r.table.Game().Expire()
+		r.table.TimeUp()
 		r.played()
 	})
 	r.deadline = timer

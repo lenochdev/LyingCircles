@@ -113,6 +113,9 @@ type Person struct {
 	// ownSeat is the seat somebody has left during the game that runs. Until
 	// it is over, they may sit down there again, and nowhere else.
 	ownSeat string
+	// follows is the leader or player whom somebody in the gallery who sees
+	// everything goes along with, see settleFollowers.
+	follows string
 }
 
 // Handover tells that the person who was From is now To.
@@ -394,8 +397,16 @@ func find(people []*Person, id string) *Person {
 func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	err := t.apply(actorID, raw)
 	t.settleSeats()
+	t.settleFollowers()
 	t.settleInvites()
 	return err
+}
+
+// TimeUp lets the game go on once its time is up, see Game.Deadline.
+func (t *Table) TimeUp() {
+	t.game.Expire()
+	t.settleFollowers()
+	t.settleInvites()
 }
 
 func (t *Table) apply(actorID string, raw json.RawMessage) error {
@@ -431,9 +442,11 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 		return t.rename(actor, c.Name)
 	case "move":
 		if t.InGallery(actor) {
-			return text.Err("server.table.galleryStays")
+			return t.listenIn(actor, c.Space)
 		}
 		return t.Move(actor, c.Space, t.Leads(actor))
+	case "follow":
+		return t.follow(actor, c.Target)
 	case "sendChat":
 		return t.sendChat(actor, c.Target, c.Text)
 	case "sendGallery":

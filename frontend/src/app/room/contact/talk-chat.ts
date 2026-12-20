@@ -56,11 +56,15 @@ import { Messages } from './messages';
             [conversation]="talk.space"
             [partner]="partner()"
             [lines]="lines()"
+            [readOnly]="store.inGallery()"
             (sent)="store.send({ type: 'sendTalk', text: $event })"
             (read)="markRead()"
           />
           <p class="text-muted text-sm text-pretty">
-            {{ 'room.contact.talkChat.note' | translate }}
+            {{
+              (store.inGallery() ? 'room.contact.talkChat.listening' : 'room.contact.talkChat.note')
+                | translate
+            }}
           </p>
         </div>
       </section>

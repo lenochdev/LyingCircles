@@ -78,6 +78,11 @@ import { Menu } from './menu';
                       {{ 'room.people.letPlay' | translate }}
                     </button>
                   }
+                  @if (mayFollow(person)) {
+                    <ng-container
+                      *ngTemplateOutlet="followButton; context: { $implicit: person }"
+                    />
+                  }
                 </li>
               }
             </ul>
@@ -128,24 +133,33 @@ import { Menu } from './menu';
                     }
                   </span>
                 </button>
-                @if (mayPromote(person.person)) {
+                @if (
+                  mayPromote(person.person) ||
+                  (mayDemote() && person.person.host) ||
+                  mayFollow(person.person)
+                ) {
                   <div class="mb-1 flex flex-wrap gap-2 pl-15">
-                    <ng-container
-                      *ngTemplateOutlet="promoteButton; context: { $implicit: person.person }"
-                    />
-                  </div>
-                } @else if (mayDemote() && person.person.host) {
-                  <div class="mb-1 flex flex-wrap gap-2 pl-15">
-                    <button
-                      type="button"
-                      class="btn btn-quiet min-h-8 py-1 text-sm"
-                      [attr.aria-label]="
-                        'room.people.replaceOne' | translate: { name: person.name }
-                      "
-                      (click)="store.send({ type: 'demote', target: person.id })"
-                    >
-                      {{ 'room.people.replace' | translate }}
-                    </button>
+                    @if (mayPromote(person.person)) {
+                      <ng-container
+                        *ngTemplateOutlet="promoteButton; context: { $implicit: person.person }"
+                      />
+                    } @else if (mayDemote() && person.person.host) {
+                      <button
+                        type="button"
+                        class="btn btn-quiet min-h-8 py-1 text-sm"
+                        [attr.aria-label]="
+                          'room.people.replaceOne' | translate: { name: person.name }
+                        "
+                        (click)="store.send({ type: 'demote', target: person.id })"
+                      >
+                        {{ 'room.people.replace' | translate }}
+                      </button>
+                    }
+                    @if (mayFollow(person.person)) {
+                      <ng-container
+                        *ngTemplateOutlet="followButton; context: { $implicit: person.person }"
+                      />
+                    }
                   </div>
                 }
               </li>
@@ -217,6 +231,20 @@ import { Menu } from './menu';
         }
       }
     </app-menu>
+    <ng-template #followButton let-person>
+      <button
+        type="button"
+        class="btn btn-quiet min-h-8 py-1 text-sm"
+        [attr.aria-pressed]="follows() === person.id"
+        [attr.aria-label]="
+          (follows() === person.id ? 'room.people.unfollowOne' : 'room.people.followOne')
+            | translate: { name: person.name }
+        "
+        (click)="store.send({ type: 'follow', target: follows() === person.id ? '' : person.id })"
+      >
+        {{ (follows() === person.id ? 'room.people.unfollow' : 'room.people.follow') | translate }}
+      </button>
+    </ng-template>
     <ng-template #promoteButton let-person>
       <button
         type="button"
@@ -258,6 +286,11 @@ export class People {
     !person.host &&
     !person.free &&
     this.store.hosts().length < MAX_HOSTS;
+  /** Whom you go along with from the gallery, see GalleryPanel. */
+  protected readonly follows = computed(() => this.store.state()?.you.follows);
+  /** Who sees everything from the gallery may follow a leader or a player. */
+  protected readonly mayFollow = (person: Person): boolean =>
+    this.store.inGallery() && this.store.seesAll() && !person.free && person.id !== this.you();
   /** And let one of two go back to playing, or be relieved. */
   protected readonly mayDemote = computed(
     () =>

@@ -263,3 +263,93 @@ func TestHostsLetTheGallerySeeEverything(t *testing.T) {
 		t.Error("players do not see everything")
 	}
 }
+
+// Whoever may see everything can follow a leader or a player from the gallery,
+// into their private talks too, and go into talks themselves, but only ever
+// listens there.
+func TestSpectatorsFollowSomebody(t *testing.T) {
+	tb := talking(t, 0, TalkDirect)
+	for id, name := range map[string]string{"v": "Vera", "w": "Wim"} {
+		if err := tb.Enter(id, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	space := func(id string) string { return tb.Person(id).Space }
+	// Visitors who may not see everything go nowhere and follow nobody.
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	talk := space("p2")
+	if err := applyCmd(t, tb, "w", map[string]any{"type": "follow", "target": "p2"}); err == nil {
+		t.Error("a visitor must not follow anybody")
+	}
+	if err := applyCmd(t, tb, "w", map[string]any{"type": "move", "space": talk}); err == nil {
+		t.Error("a visitor must not go into a talk")
+	}
+
+	do(t, tb, "p1", map[string]any{"type": "letSee", "target": "v", "on": true})
+	for _, target := range []string{"v", "w", "nobody"} {
+		if err := applyCmd(t, tb, "v", map[string]any{"type": "follow", "target": target}); err == nil {
+			t.Errorf("v must not follow %s", target)
+		}
+	}
+	do(t, tb, "v", map[string]any{"type": "follow", "target": "p2"})
+	if space("v") != talk || tb.ViewFor("v").You.Follows != "p2" || !tb.Listens(tb.Person("v")) {
+		t.Fatalf("v must listen in p2's talk, but is in %q", space("v"))
+	}
+	if tb.talkBySpace(talk).has("v") || tb.InPrivateTalk("v") {
+		t.Error("v must not belong to the talk")
+	}
+	if err := applyCmd(t, tb, "v", map[string]any{"type": "sendTalk", "text": "Hallo"}); err == nil {
+		t.Error("v must not write in the talk")
+	}
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	if pv := tb.ViewFor("p3").People; !slices.ContainsFunc(pv, func(p PersonView) bool { return p.ID == "v" && p.Space == talk }) {
+		t.Error("those in the talk must see who listens")
+	}
+	// When the talk ends, v goes back with p2, and along into the next one.
+	do(t, tb, "p2", map[string]any{"type": "leaveTalk"})
+	if space("v") != Hall || tb.ViewFor("v").You.Follows != "p2" {
+		t.Fatalf("v must still follow p2 in the hall, but is in %q", space("v"))
+	}
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p4"})
+	if space("v") != space("p2") || space("v") == Hall {
+		t.Fatalf("v must come along into the next talk, but is in %q", space("v"))
+	}
+	// Leaving the talk oneself ends following.
+	do(t, tb, "v", map[string]any{"type": "leaveTalk"})
+	if space("v") != Hall || tb.ViewFor("v").You.Follows != "" || space("p2") == Hall {
+		t.Fatalf("v must have stopped following, and p2 talk on: v=%q p2=%q", space("v"), space("p2"))
+	}
+
+	// Following the game master, v comes along where they go.
+	do(t, tb, "v", map[string]any{"type": "follow", "target": "p1"})
+	do(t, tb, "p1", map[string]any{"type": "move", "space": space("p2")})
+	if space("v") != space("p2") {
+		t.Fatalf("v must have come along with the game master, but is in %q", space("v"))
+	}
+	// Going elsewhere oneself ends it too, and v may go into a talk alone.
+	do(t, tb, "p1", map[string]any{"type": "move", "space": Hall})
+	do(t, tb, "v", map[string]any{"type": "move", "space": space("p2")})
+	if space("v") != space("p2") || tb.ViewFor("v").You.Follows != "" {
+		t.Fatalf("v must listen in alone, but is in %q", space("v"))
+	}
+	do(t, tb, "v", map[string]any{"type": "move", "space": "nook"})
+	if err := applyCmd(t, tb, "v", map[string]any{"type": "move", "space": ChamberPrefix + "p2"}); err == nil {
+		t.Error("v must not go into a chamber by themselves")
+	}
+	do(t, tb, "v", map[string]any{"type": "follow", "target": "p4"})
+	if space("v") != space("p4") {
+		t.Fatalf("v must be with p4, but is in %q", space("v"))
+	}
+	// Stopping keeps v where they are.
+	do(t, tb, "v", map[string]any{"type": "follow", "target": ""})
+	if space("v") != space("p4") || tb.ViewFor("v").You.Follows != "" {
+		t.Fatalf("v must stay in the talk, but is in %q", space("v"))
+	}
+
+	// Once v may no longer see everything, they are back in the hall.
+	do(t, tb, "v", map[string]any{"type": "follow", "target": "p4"})
+	do(t, tb, "p1", map[string]any{"type": "letSee", "target": "v", "on": false})
+	if space("v") != Hall || tb.ViewFor("v").You.Follows != "" {
+		t.Fatalf("v must be back in the hall, but is in %q", space("v"))
+	}
+}

@@ -16,7 +16,7 @@ export function seesTalks(store: RoomStore): boolean {
 /**
  * Who talks alone with whom right now. Leaders and spectators who see everything
  * always see it, the others only if the leaders show it to them. The server does
- * not tell them otherwise.
+ * not tell them otherwise. Leaders come along, and spectators listen in.
  */
 @Component({
   selector: 'app-talks',
@@ -43,6 +43,17 @@ export function seesTalks(store: RoomStore): boolean {
                 >
                   {{ 'room.contact.talks.join' | translate }}
                 </button>
+              } @else if (listensIn() && !talk.here) {
+                <button
+                  type="button"
+                  class="btn text-sm"
+                  [attr.aria-label]="
+                    'room.contact.talks.listenOne' | translate: { names: talk.names }
+                  "
+                  (click)="store.send({ type: 'move', space: talk.space })"
+                >
+                  {{ 'room.contact.talks.listen' | translate }}
+                </button>
               }
             </li>
           } @empty {
@@ -67,6 +78,8 @@ export class Talks {
   private readonly i18n = inject(I18n);
 
   protected readonly public = computed(() => this.store.state()?.comm.showTalks ?? false);
+  /** Whoever sees everything from the gallery may listen in, see GalleryPanel. */
+  protected readonly listensIn = computed(() => this.store.inGallery() && this.store.seesAll());
   protected readonly shown = computed(() => seesTalks(this.store));
 
   protected readonly talks = computed(() => {

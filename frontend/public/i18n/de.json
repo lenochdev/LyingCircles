@@ -130,7 +130,8 @@
       },
       "talkChat": {
         "title": "Privatgespräch",
-        "note": "Hier liest nur mit, wer gerade im Gespräch ist. Wer später dazukommt, sieht frühere Nachrichten nicht."
+        "note": "Hier liest nur mit, wer gerade im Gespräch ist. Wer später dazukommt, sieht frühere Nachrichten nicht.",
+        "listening": "Du liest nur mit: Aus dem Zuschauerbereich schreibst du hier nicht."
       },
       "talkStatus": {
         "end": "Gespräch beenden",
@@ -153,7 +154,9 @@
         "youNotYet": "Du bist noch nicht da.",
         "notYet": "{name} ist noch nicht da.",
         "youIn": "Du bist dabei.",
-        "isIn": "{name} ist dabei."
+        "isIn": "{name} ist dabei.",
+        "listen": "Zuhören",
+        "listenOne": "{names} zuhören"
       }
     },
     "absentPanel": {
@@ -256,7 +259,11 @@
       "letPlayOne": "{name} mitspielen lassen",
       "replace": "Ablösen",
       "replaceOne": "{name} ablösen",
-      "redeal": "Wer wieder mitspielt, kennt die ausgelosten Rollen. Deshalb müsst ihr sie danach neu auslosen."
+      "redeal": "Wer wieder mitspielt, kennt die ausgelosten Rollen. Deshalb müsst ihr sie danach neu auslosen.",
+      "follow": "Folgen",
+      "followOne": "{name} folgen",
+      "unfollow": "Nicht mehr folgen",
+      "unfollowOne": "{name} nicht mehr folgen"
     },
     "results": {
       "votes": "Abstimmungen"
@@ -362,7 +369,15 @@
       "allow": "Erlauben",
       "allowOne": "{name} alles sehen lassen",
       "decline": "Ablehnen",
-      "declineOne": "{name} nicht alles sehen lassen"
+      "declineOne": "{name} nicht alles sehen lassen",
+      "following": "Du folgst {name}: Du gehst mit in jedes Privatgespräch und jeden Raum und hörst dort zu, ohne gehört oder gesehen zu werden.",
+      "unfollow": "Nicht mehr folgen",
+      "back": "Zurück zu den anderen",
+      "followNote": "Folge der Spielleitung oder jemandem am Tisch, um mit in jedes Privatgespräch zu gehen. Gesprächen kannst du auch selbst zuhören, hinter der Tür.",
+      "choose": "Person wählen …",
+      "follow": "Folgen",
+      "inTalk": "Du hörst dem Privatgespräch von {names} zu.",
+      "inRoom": "Du hörst hier zu: {name}."
     },
     "keys": {
       "with": "{action} ({key})",
@@ -1311,7 +1326,9 @@
       "unknownCommand": "Unbekannter Befehl.",
       "wrongCount": "Dieses Spiel geht mit {min} bis {max} Personen, ihr seid {count}.",
       "hostsHere": "Jemand von der Leitung ist noch da oder gerade erst gegangen.",
-      "playerCannotLead": "Du spielst in dieser Partie mit und kannst sie deshalb nicht leiten."
+      "playerCannotLead": "Du spielst in dieser Partie mit und kannst sie deshalb nicht leiten.",
+      "followSeesAll": "Nur wer alles sehen darf, kann jemandem folgen.",
+      "galleryQuiet": "Aus dem Zuschauerbereich hörst du nur zu."
     }
   }
 }

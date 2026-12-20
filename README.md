@@ -127,6 +127,13 @@ during a game cannot sit down before it is over, even once that has been taken b
 everybody in the gallery is a visitor again. Whoever stands up during a game may only go back to their
 own seat, not take over another one.
 
+**Following:** Spectators who see everything can follow a game master or a player, in their panel or in
+the overview of the people. They go along wherever that person goes, into every private talk and every
+room, and listen there without being heard or seen; they only read the chat of a talk. They can also
+listen in on running talks and open rooms themselves, behind the door. Those inside see who listens.
+Following ends at a click, when the spectator goes somewhere else or leaves a talk themselves, and when
+they may no longer see everything; then they are back with the others.
+
 **Chat and private talks:** The chat sits at the bottom left and can be folded away. It lists the game
 master and everybody who sits next to you. An empty seat beside you is a place as well: nobody there
 to write to, and whoever sits beyond it is not your neighbor. If you select somebody in the circle, two buttons appear

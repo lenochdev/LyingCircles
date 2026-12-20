@@ -49,9 +49,11 @@ export class RoomsMenu {
   protected readonly icon = LucideDoorOpen;
   private readonly i18n = inject(I18n);
   protected readonly talks = computed(() => this.store.state()?.talks?.length ?? 0);
-  /** Why you have to stay where you are: the gallery always does. */
+  /** Why you have to stay where you are: the gallery does, unless it may see everything. */
   protected readonly reason = computed(() =>
-    this.store.inGallery() ? this.i18n.t('room.roomsMenu.gallery') : this.confined(),
+    this.store.inGallery() && !this.store.seesAll()
+      ? this.i18n.t('room.roomsMenu.gallery')
+      : this.confined(),
   );
   private readonly talking = computed(
     () => seesTalks(this.store) || !!this.contacts.talk() || this.contacts.invited().length > 0,

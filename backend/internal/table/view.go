@@ -69,6 +69,9 @@ type You struct {
 	// MayLead is set if the hosts have all been gone for a while and you may
 	// take over the room, see HostAway.
 	MayLead bool `json:"mayLead,omitempty"`
+	// Follows is the leader or player whom you go along with from the
+	// gallery, see Table.follow.
+	Follows string `json:"follows,omitempty"`
 }
 
 type PersonView struct {
@@ -100,6 +103,8 @@ type SpaceView struct {
 	ID      string    `json:"id"`
 	Name    text.Text `json:"name"`
 	Private bool      `json:"private,omitempty"`
+	// Hidden spaces can only be entered by being sent there, see Space.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // ViewFor builds the view for a person who must exist. It shares memory with
@@ -114,7 +119,7 @@ func (t *Table) ViewFor(id string) View {
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
 			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID), Called: t.called[viewer.ID],
 			Linger: t.Lingers(viewer), SawAll: viewer.sawAll, OwnSeat: viewer.ownSeat,
-			MayLead: t.mayClaimHost(viewer) == nil,
+			MayLead: t.mayClaimHost(viewer) == nil, Follows: viewer.follows,
 		},
 		Calls:     t.calls,
 		Stage:     t.stage,
@@ -169,7 +174,7 @@ func (t *Table) ViewFor(id string) View {
 		if s.Hidden && !sees && viewer.Space != s.ID {
 			continue
 		}
-		v.Spaces = append(v.Spaces, SpaceView{ID: s.ID, Name: s.Name})
+		v.Spaces = append(v.Spaces, SpaceView{ID: s.ID, Name: s.Name, Hidden: s.Hidden})
 	}
 
 	// Visible private talks and their spaces.

@@ -58,7 +58,8 @@ export class Spaces {
         ...space,
         name: this.i18n.local(space.name),
         here,
-        canEnter: you.leads || !this.confined(),
+        // The gallery listens in where it may, but nobody goes where they must be sent.
+        canEnter: you.leads || (!this.confined() && !(you.gallery && space.hidden)),
         people: [...this.store.leaders(), ...this.store.players()]
           .filter((p) => p.space === space.id)
           .map((p) => p.name)

@@ -130,7 +130,8 @@
       },
       "talkChat": {
         "title": "Private talk",
-        "note": "Only those in the talk right now read along. Whoever comes in later does not see earlier messages."
+        "note": "Only those in the talk right now read along. Whoever comes in later does not see earlier messages.",
+        "listening": "You only read along: from the gallery you do not write here."
       },
       "talkStatus": {
         "end": "End the talk",
@@ -153,7 +154,9 @@
         "youNotYet": "You are not here yet.",
         "notYet": "{name} is not here yet.",
         "youIn": "You are there too.",
-        "isIn": "{name} is there too."
+        "isIn": "{name} is there too.",
+        "listen": "Listen in",
+        "listenOne": "Listen in on {names}"
       }
     },
     "absentPanel": {
@@ -256,7 +259,11 @@
       "letPlayOne": "Let {name} play",
       "replace": "Relieve",
       "replaceOne": "Relieve {name}",
-      "redeal": "Whoever plays again knows the roles that were drawn. So you have to draw them again afterwards."
+      "redeal": "Whoever plays again knows the roles that were drawn. So you have to draw them again afterwards.",
+      "follow": "Follow",
+      "followOne": "Follow {name}",
+      "unfollow": "Stop following",
+      "unfollowOne": "Stop following {name}"
     },
     "results": {
       "votes": "Votes"
@@ -362,7 +369,15 @@
       "allow": "Allow",
       "allowOne": "Let {name} see everything",
       "decline": "Decline",
-      "declineOne": "Do not let {name} see everything"
+      "declineOne": "Do not let {name} see everything",
+      "following": "You follow {name}: you go along into every private talk and room and listen there, without being heard or seen.",
+      "unfollow": "Stop following",
+      "back": "Back to the others",
+      "followNote": "Follow a game master or somebody at the table to go along into every private talk. You can also listen in on talks yourself, behind the door.",
+      "choose": "Choose a person …",
+      "follow": "Follow",
+      "inTalk": "You listen in on the private talk of {names}.",
+      "inRoom": "You listen in here: {name}."
     },
     "keys": {
       "with": "{action} ({key})",
@@ -1311,7 +1326,9 @@
       "unknownCommand": "Unknown command.",
       "wrongCount": "This game is for {min} to {max} people, you are {count}.",
       "hostsHere": "Somebody who runs the room is still here, or has only just left.",
-      "playerCannotLead": "You play in this game, so you cannot lead it."
+      "playerCannotLead": "You play in this game, so you cannot lead it.",
+      "followSeesAll": "Only those who may see everything can follow somebody.",
+      "galleryQuiet": "From the gallery you only listen."
     }
   }
 }

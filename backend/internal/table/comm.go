@@ -803,19 +803,23 @@ func (t *Table) declineTalk(actor *Person, otherID string) error {
 }
 
 // leaveTalk goes back to the hall from the talk the actor is in, also for
-// game masters who have only come along. A talk that waits for the actor is
+// game masters who have only come along and for the gallery listening in. A talk that waits for the actor is
 // turned down with declineTalk instead.
 func (t *Table) leaveTalk(actor *Person) error {
 	tk := t.talkBySpace(actor.Space)
 	if tk == nil {
 		return text.Err("server.table.notInTalk")
 	}
+	// Whoever follows somebody stops there, see follow.
+	actor.follows = ""
 	if tk.has(actor.ID) {
 		t.leave(tk, actor.ID)
 		return nil
 	}
 	t.Put(actor, t.spaces[0].ID)
-	t.game.Moved(actor)
+	if !t.InGallery(actor) {
+		t.game.Moved(actor)
+	}
 	return nil
 }
 
@@ -895,6 +899,10 @@ func (t *Table) sendTalk(actor *Person, body string) error {
 	tk := t.talkBySpace(actor.Space)
 	if tk == nil {
 		return text.Err("server.table.notInTalk")
+	}
+	// Whoever listens in from the gallery stays silent, see listenIn.
+	if t.InGallery(actor) {
+		return text.Err("server.table.galleryQuiet")
 	}
 	body, err := cleanMessage(body)
 	if err != nil {
