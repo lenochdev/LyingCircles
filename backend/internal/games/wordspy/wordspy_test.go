@@ -62,7 +62,7 @@ func TestRandomGames(t *testing.T) {
 			if g.winner != GroupWins && g.winner != SpiesWin {
 				t.Fatalf("winner %q", g.winner)
 			}
-			must(t, tb, "p0", command{"type": "reset"})
+			gametest.Reset(t, tb)
 		}
 	})
 }

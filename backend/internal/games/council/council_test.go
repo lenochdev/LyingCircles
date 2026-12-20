@@ -97,7 +97,7 @@ func TestRandomGames(t *testing.T) {
 			if !right[g.reason] {
 				t.Fatalf("%s win by %s with %d light and %d fog", g.winner, g.reason, g.light, g.fog)
 			}
-			must(t, tb, "p0", command{"type": "reset"})
+			gametest.Reset(t, tb)
 		}
 	})
 }

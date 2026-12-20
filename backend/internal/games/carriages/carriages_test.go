@@ -105,7 +105,7 @@ func TestRandomGames(t *testing.T) {
 			if g.stowaway != (n%2 == 1 && where[Stowaway] == where[Courier]) {
 				t.Fatal("wrong result for the stowaway")
 			}
-			must(t, tb, "p0", command{"type": "reset"})
+			gametest.Reset(t, tb)
 			if !g.Deadline().IsZero() || tb.Person("p0").Space != table.Hall {
 				t.Fatal("the lobby must not have a clock")
 			}
