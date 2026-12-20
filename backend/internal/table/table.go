@@ -259,7 +259,9 @@ func (t *Table) Join(id, name string) error {
 }
 
 // RemovePlayer removes a non-host player from the room, even during a running
-// game (for example when a traveller leaves).
+// game (for example when a traveller leaves). The game is not told, so only a
+// game that removes the player itself may call it while it runs, as led does
+// with travellers.
 func (t *Table) RemovePlayer(id string) error {
 	p := t.Person(id)
 	if p == nil || p.Host {
