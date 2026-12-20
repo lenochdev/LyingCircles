@@ -66,6 +66,9 @@ func (g *Game) setVotePolicy(vp *VotePolicy) error {
 	if vp == nil {
 		return table.ErrCommand
 	}
+	if !g.running() {
+		return table.ErrPhase
+	}
 	if vp.MinVotes < 0 || vp.MinVotes > maxPlayers {
 		return text.Err("server.led.badMinVotes")
 	}

@@ -425,6 +425,7 @@ func (g *Game) Joined(person *table.Person) {
 
 func (g *Game) clearRoles() {
 	for _, p := range g.state {
+		p.markers = nil
 		p.role, p.given, p.own, p.side, p.ownSide = "", "", "", "", ""
 		p.hideRole, p.hideSide, p.traveller = false, false, false
 		p.handed, p.sideGiven = false, false
@@ -558,6 +559,9 @@ func (g *Game) assign(target, role string, side roleset.Side, hideRole, hideSide
 	if p == nil {
 		return table.ErrPerson
 	}
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	// Keeping their role or side from somebody changes nothing about who has which.
 	changes := g.table.Stage() == table.Lobby && (role != p.role || side.Valid() && side != p.side)
 	if changes {
@@ -663,6 +667,9 @@ func (g *Game) setSide(target string, side roleset.Side) error {
 	if p == nil {
 		return table.ErrPerson
 	}
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	if !side.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
@@ -678,6 +685,9 @@ func (g *Game) setSide(target string, side roleset.Side) error {
 }
 
 func (g *Game) setBluffs(roles []string) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	if len(roles) > maxBluffs {
 		return text.Err("server.led.tooManyBluffs")
 	}
@@ -695,6 +705,9 @@ func (g *Game) setBluffs(roles []string) error {
 }
 
 func (g *Game) addFabled(role string) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	next, r, err := g.set.WithCatalogRole(role, roleset.GroupFabled)
 	if err != nil {
 		return setError(err)
@@ -707,6 +720,9 @@ func (g *Game) addFabled(role string) error {
 }
 
 func (g *Game) removeFabled(role string) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	i := slices.Index(g.fabled, role)
 	if i < 0 {
 		i = slices.Index(g.fabled, roleset.NormalizeID(role))
@@ -746,6 +762,9 @@ func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, trave
 	if p == nil {
 		return table.ErrPerson
 	}
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	if hideRole != nil {
 		p.hideRole = *hideRole
 		if !p.hideRole && g.running() && p.handed && p.given == "" {
@@ -781,6 +800,9 @@ func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *b
 	if p == nil {
 		return table.ErrPerson
 	}
+	if !g.running() {
+		return table.ErrPhase
+	}
 	if maxNom != nil {
 		if *maxNom < -1 || *maxNom > maxNominations {
 			return text.Err("server.led.badNominationCount")
@@ -797,6 +819,9 @@ func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *b
 }
 
 func (g *Game) setTalksLocked(locked bool) error {
+	if !g.running() {
+		return table.ErrPhase
+	}
 	g.talksLocked = locked
 	if locked && g.phase == Day {
 		g.table.Gather()
@@ -857,16 +882,16 @@ func (g *Game) Start() error {
 			return text.Err("server.led.handOutFirst")
 		}
 	}
+	// The reminders put before the start stay, they are part of the setup.
 	active := make(map[string]*player, len(players))
 	for _, p := range players {
 		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
 		p.revealed, p.grimoire, p.seesNight = false, false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
-		p.markers, p.messages, p.allies = nil, nil, nil
+		p.messages, p.allies = nil, nil
 	}
 	g.state = active
-	g.markers = nil
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
 	g.candidateOverride = nil
@@ -1032,6 +1057,9 @@ func (g *Game) setVoteWeight(target string, weight int) error {
 	if p == nil {
 		return table.ErrPerson
 	}
+	if !g.running() {
+		return table.ErrPhase
+	}
 	if weight < minVoteWeight || weight > maxVoteWeight {
 		return text.Err("server.led.badVoteWeight")
 	}
@@ -1072,7 +1100,12 @@ func (g *Game) removeTraveller(target string) error {
 	return nil
 }
 
+// addMarker puts a reminder on a player or on the table, also before the
+// start, as in a grimoire that is set up: who is the Drunk, for example.
 func (g *Game) addMarker(target, role, label string, public bool, votes *int) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	label = strings.TrimSpace(label)
 	if label == "" || utf8.RuneCountInString(label) > maxMarkerLen {
 		return text.Err("server.led.markerLength").With("max", maxMarkerLen)

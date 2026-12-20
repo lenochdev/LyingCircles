@@ -270,6 +270,42 @@ func TestPlayersOnlyGetTheRolesTheyKnowOf(t *testing.T) {
 	}
 }
 
+// Some things only matter while the game goes on, others only until it is
+// over. What is set up before the start stays.
+func TestGameMastersChangeWhatMattersNow(t *testing.T) {
+	g := newTable(t)
+	ids := joinPlayers(t, g, 3)
+	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "vakuum")
+	for _, c := range []Command{
+		{Type: "setVoteWeight", Target: "p1", Weight: 2},
+		{Type: "setPlayerVote", Target: "p1", FreeVote: ptrBool(true)},
+		{Type: "setVotePolicy", VotePolicy: &VotePolicy{Blind: true}},
+		{Type: "setTalksLocked", On: true},
+	} {
+		fails(t, g, "L", c)
+	}
+	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Role: "vakuum", Text: "Setup"})
+	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"souffleuse"}})
+	must(t, g, "L", Command{Type: "setVisibility", Target: "p2", HideSide: ptrBool(true)})
+	begin(t, g, "L")
+	if m := g.ViewFor("L").Game.Players["p3"].Markers; len(m) != 1 || m[0].Text != "Setup" {
+		t.Errorf("the reminder from the setup must stay: %+v", m)
+	}
+
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	for _, c := range []Command{
+		{Type: "addMarker", Target: "p1", Text: "Late"},
+		{Type: "assign", Target: "p1", Role: "teemeister"},
+		{Type: "setSide", Target: "p1", Side: roleset.Evil},
+		{Type: "setBluffs", Roles: []string{"chronist"}},
+		{Type: "setVisibility", Target: "p1", HideRole: ptrBool(true)},
+		{Type: "setVoteWeight", Target: "p1", Weight: 2},
+		{Type: "setVotePolicy", VotePolicy: &VotePolicy{}},
+	} {
+		fails(t, g, "L", c)
+	}
+}
+
 // At dusk everybody comes to the hall at once, so nobody is asked with a gong.
 func TestDuskSoundsNoGong(t *testing.T) {
 	g := newGame(t)
