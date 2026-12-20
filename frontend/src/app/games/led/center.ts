@@ -4,7 +4,6 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
-import { Avatar } from '../../room/avatar';
 import { BallotBox } from '../../room/ballot-box';
 import { Clock } from '../../room/clock';
 import { Led } from './led';
@@ -26,19 +25,10 @@ const TARGET = '\uE002';
 /** The middle of the circle: phase, running vote and what you can do about it. */
 @Component({
   selector: 'app-led-center',
-  imports: [Avatar, BallotBox, Clock, ReactiveFormsModule, TranslatePipe],
+  imports: [BallotBox, Clock, ReactiveFormsModule, TranslatePipe],
   template: `
     @if (led.state(); as state) {
       <div class="flex flex-col items-center gap-2 text-center">
-        <p
-          class="text-muted flex flex-wrap items-center justify-center gap-x-2 text-sm md:hidden"
-          [class.max-sm:hidden]="vote() || led.poll()"
-        >
-          @for (leader of store.leaders(); track leader.id) {
-            <app-avatar class="w-8 shrink-0 text-xs sm:w-12" [person]="leader" />
-          }
-          <span>{{ 'games.led.center.leaders' | translate: { names: leaderNames() } }}</span>
-        </p>
         <h1 class="text-2xl font-bold sm:text-4xl" aria-live="polite">{{ title() }}</h1>
         @if (vote(); as vote) {
           <p class="text-pretty">
@@ -265,13 +255,6 @@ export class Center {
     const used = state.nominations.some((n) => n.exile && n.target === person.id);
     return used ? undefined : person;
   });
-
-  protected readonly leaderNames = computed(() =>
-    this.store
-      .leaders()
-      .map((leader) => leader.name)
-      .join(this.i18n.t('games.led.center.and')),
-  );
 
   protected readonly title = computed(() => {
     const state = this.led.state();

@@ -766,8 +766,6 @@
         "locked": "Die Spielleitung hält gerade alle zusammen."
       },
       "center": {
-        "leaders": "Spielleitung: {names}",
-        "and": " und ",
         "leader": "Die Spielleitung",
         "leaderObject": "die Spielleitung",
         "proposal": "{by} will {target} {exile, select, yes {ins Exil schicken.} other {{banish}.}}",

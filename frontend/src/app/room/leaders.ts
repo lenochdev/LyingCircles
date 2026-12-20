@@ -4,9 +4,9 @@ import { RoomStore } from '../core/room-store';
 import { Seat, SeatView } from './seat';
 
 /**
- * Those who lead the game, for the corner next to the circle. They can be
- * selected and noted like everybody in it, see circle.ts, which sets the
- * container and --circle this relies on.
+ * Those who lead the game, for the corner next to the circle, or above it on small
+ * screens. They can be selected and noted like everybody in it, see circle.ts, which
+ * sets the container and --circle this relies on.
  */
 @Component({
   selector: 'app-leaders',

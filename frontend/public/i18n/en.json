@@ -766,8 +766,6 @@
         "locked": "The game master is keeping everybody together right now."
       },
       "center": {
-        "leaders": "Game master: {names}",
-        "and": " and ",
         "leader": "The game master",
         "leaderObject": "the game master",
         "proposal": "{exile, select, yes {{by} wants to send {target} into exile.} other {{by} wants to {banish} {target}.}}",
