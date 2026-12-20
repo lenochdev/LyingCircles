@@ -88,6 +88,17 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	if !leads {
 		return table.ErrLeaderOnly
 	}
+	if err := g.lead(actor, c); err != nil {
+		return err
+	}
+	// What a game master changes can take the vote from somebody who has
+	// already voted.
+	g.dropLostVotes()
+	return nil
+}
+
+// lead runs a command of the game masters.
+func (g *Game) lead(actor *table.Person, c Command) error {
 	switch c.Type {
 	case "setRoleset":
 		return g.setRoleset(c.Set)

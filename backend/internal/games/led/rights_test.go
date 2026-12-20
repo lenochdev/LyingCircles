@@ -306,6 +306,34 @@ func TestGameMastersChangeWhatMattersNow(t *testing.T) {
 	}
 }
 
+// Whoever may no longer vote takes the hand down, unless their seat has been
+// counted already.
+func TestLosingTheVoteTakesTheHandDown(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	for _, id := range []string{"p3", "p4", "p5"} {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "stepVote"}) // counts p3
+	for _, id := range []string{"p3", "p4"} {
+		must(t, g, "L", Command{Type: "setAlive", Target: id, On: false})
+		must(t, g, "L", Command{Type: "setGhostVotes", Target: id, Count: 0})
+	}
+	if hands := g.ViewFor("L").Game.Nominations[0].Hands; !slices.Equal(hands, []string{"p3", "p5"}) {
+		t.Errorf("hands = %v, want p3, whose seat was counted, and p5", hands)
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+
+	must(t, g, "L", Command{Type: "openPoll", Text: "Who?", Options: []string{"a", "b"}})
+	must(t, g, "p5", Command{Type: "cast", Target: "a"})
+	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	must(t, g, "L", Command{Type: "setGhostVotes", Target: "p5", Count: 0})
+	if voters := g.ViewFor("L").Game.Polls[0].Voters; len(voters) != 0 {
+		t.Errorf("voters = %v", voters)
+	}
+}
+
 // At dusk everybody comes to the hall at once, so nobody is asked with a gong.
 func TestDuskSoundsNoGong(t *testing.T) {
 	g := newGame(t)
