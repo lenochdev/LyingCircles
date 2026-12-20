@@ -401,6 +401,20 @@ func TestHTTPContentTypeAndBearerAndEpoch(t *testing.T) {
 	if res.Header.Get("X-Content-Type-Options") != "nosniff" || res.Header.Get("Referrer-Policy") != "no-referrer" {
 		t.Errorf("missing security headers: %v", res.Header)
 	}
+	csp := res.Header.Get("Content-Security-Policy")
+	for _, want := range []string{"script-src 'self' 'unsafe-eval';", "frame-ancestors 'none'", "connect-src 'self' wss://127.0.0.1:"} {
+		if !strings.Contains(csp, want) {
+			t.Errorf("policy %q lacks %q", csp, want)
+		}
+	}
+}
+
+func TestPolicyLeavesOutStrangeHosts(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.Host = "evil; script-src *"
+	if csp := contentPolicy(r); strings.Contains(csp, "evil") {
+		t.Errorf("the host went into the policy: %s", csp)
+	}
 }
 
 func TestOnlyWhoIsStillThereReachesLiveKit(t *testing.T) {

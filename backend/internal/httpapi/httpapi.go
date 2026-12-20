@@ -93,11 +93,48 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Frame-Options", "DENY")
+		h.Set("Content-Security-Policy", contentPolicy(r))
 		if r.TLS != nil {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// contentPolicy is what the page may load and run: only its own scripts, and
+// no page may show it in a frame. Pictures may come from anywhere, as role
+// sets link their own. The texts need eval: their compiler (messageformat)
+// turns every message into a function. Angular adds the styles of its
+// components inline. The WebSockets for the room and LiveKit go to the same
+// host, which older browsers do not count as 'self'.
+func contentPolicy(r *http.Request) string {
+	sockets := ""
+	if validHost(r.Host) {
+		sockets = " wss://" + r.Host
+		if r.TLS == nil {
+			sockets += " ws://" + r.Host
+		}
+	}
+	return "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data: blob: https: http:; media-src 'self' blob: mediastream:; " +
+		"connect-src 'self'" + sockets + "; font-src 'self'; worker-src 'self' blob:; " +
+		"object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}
+
+// validHost tells whether host can go into the policy as it is: a name or an
+// address with a port, nothing that ends the directive.
+func validHost(host string) bool {
+	if host == "" || len(host) > 255 {
+		return false
+	}
+	for _, c := range host {
+		ok := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ||
+			strings.ContainsRune(".-:[]", c)
+		if !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // VoiceAllowed tells voice who may be in which of its rooms: whoever is in
