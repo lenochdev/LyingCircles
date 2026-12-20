@@ -457,15 +457,25 @@ func setError(err error) error {
 }
 
 // setRules changes everything but the way to vote.
+// setRules changes the house rules before the game. During it only those can
+// change that are about what the game masters may do, and the time per seat.
 func (g *Game) setRules(r *roleset.Rules) error {
-	if g.table.Stage() != table.Lobby {
-		return table.ErrPhase
-	}
 	if r == nil {
 		return table.ErrCommand
 	}
 	if r.VoteSeconds != 0 && !roleset.ValidVoteSeconds(r.VoteSeconds) {
 		return errVoteSeconds
+	}
+	switch g.table.Stage() {
+	case table.Lobby:
+	case table.Running:
+		now := g.rules
+		now.ShowNotes, now.ShowRoles, now.VoteSeconds = r.ShowNotes, r.ShowRoles, r.VoteSeconds
+		if now != *r {
+			return table.ErrPhase
+		}
+	default:
+		return table.ErrPhase
 	}
 	vote, talks := g.rules.Vote, g.rules.Talks
 	g.rules = *r
@@ -754,6 +764,9 @@ func (g *Game) removeFabled(role string) error {
 	return nil
 }
 
+// errHouseRule refuses what the house rules do not let the game masters do.
+var errHouseRule = text.Err("server.led.notInHouseRules")
+
 func (g *Game) setGrimoire(target string, on bool) error {
 	p := g.player(target)
 	if p == nil {
@@ -761,6 +774,9 @@ func (g *Game) setGrimoire(target string, on bool) error {
 	}
 	if !g.running() {
 		return table.ErrPhase
+	}
+	if on && !g.rules.ShowNotes {
+		return errHouseRule
 	}
 	p.grimoire = on
 	return nil
@@ -770,6 +786,9 @@ func (g *Game) setRevealed(target string, on bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
+	}
+	if on && !g.rules.ShowRoles {
+		return errHouseRule
 	}
 	p.revealed = on
 	return nil

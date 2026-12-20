@@ -68,8 +68,12 @@ export interface Rules {
   hideSides?: boolean;
   /** Everybody notes the roles not in play: the leaders together, each player alone. */
   bluffs?: boolean;
-  /** Time per seat for that in steps of half a second, or 0 if the leaders go on by hand. */
+  /** Time per seat for that, from 0.4 to 3 seconds in steps of 0.2. */
   voteSeconds?: number;
+  /** The leaders may show a player their notes until the morning. */
+  showNotes?: boolean;
+  /** The leaders may show the role of a player to everybody. */
+  showRoles?: boolean;
 }
 
 /** How votes differ from the rules for now. */

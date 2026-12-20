@@ -128,6 +128,11 @@ type Rules struct {
 	// Bluffs lets everybody note which roles are not in play: the game
 	// masters one list together, each player one of their own.
 	Bluffs bool `json:"bluffs,omitempty"`
+	// ShowNotes lets the game masters show a player their notes until the
+	// morning, and ShowRoles show the role of a player to everybody. Both
+	// can be switched on during the game as well.
+	ShowNotes bool `json:"showNotes,omitempty"`
+	ShowRoles bool `json:"showRoles,omitempty"`
 }
 
 type Group struct {

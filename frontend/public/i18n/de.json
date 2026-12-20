@@ -968,7 +968,9 @@
         "clockwise": "Hände reihum zählen statt auf einmal",
         "hideRoles": "Niemand kennt die eigene Rolle",
         "hideSides": "Niemand kennt die eigene Seite",
-        "bluffs": "Alle notieren Rollen, die nicht im Spiel sind"
+        "bluffs": "Alle notieren Rollen, die nicht im Spiel sind",
+        "showNotes": "Die Spielleitung kann jemandem ihre Notizen zeigen",
+        "showRoles": "Die Spielleitung kann eine Rolle allen zeigen"
       },
       "bluffs": {
         "title": "Nicht im Spiel",
@@ -1073,7 +1075,8 @@
         "hideNotes": "Notizen verbergen",
         "reveal": "Rolle allen zeigen",
         "hideRole": "Rolle wieder verbergen",
-        "notesHint": "Mit den Notizen sieht {name} bis zum Morgen, was du über alle notiert hast, und die Bluffs. Eine gezeigte Rolle sehen alle, bis du sie wieder verbirgst."
+        "notesHint": "Mit den Notizen sieht {name} bis zum Morgen, was du über alle notiert hast, und die Bluffs.",
+        "roleHint": "Eine gezeigte Rolle sehen alle, bis du sie wieder verbirgst."
       },
       "endPanel": {
         "title": "Partie beenden",
@@ -1185,7 +1188,8 @@
       "voteTogether": "Während der Abstimmung bleiben alle zusammen.",
       "bluffsOff": "Laut Hausregeln notiert niemand, was nicht im Spiel ist.",
       "judgeFirst": "Nimm erst die letzte Nominierung an oder lehne sie ab.",
-      "noVerdict": "Keine Nominierung wartet darauf, angenommen oder abgelehnt zu werden."
+      "noVerdict": "Keine Nominierung wartet darauf, angenommen oder abgelehnt zu werden.",
+      "notInHouseRules": "Das erlauben die Hausregeln nicht."
     },
     "roleset": {
       "needIdAndName": "Rollenset braucht id und name.",

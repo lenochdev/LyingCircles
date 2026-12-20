@@ -106,6 +106,14 @@ func countNext(t *testing.T, g fixture) {
 	}
 }
 
+// houseRules changes the house rules, which may be during the game for some.
+func houseRules(t *testing.T, g fixture, change func(*roleset.Rules)) {
+	t.Helper()
+	r := g.rules
+	change(&r)
+	must(t, g, "L", Command{Type: "setRules", Rules: &r})
+}
+
 // accept lets the nomination that waits for the game masters stand.
 func accept(t *testing.T, g fixture) {
 	t.Helper()
@@ -539,6 +547,25 @@ func TestSpaces(t *testing.T) {
 	fails(t, g, "p2", Command{Type: "move", Space: "room-1"})
 	must(t, g, "L", Command{Type: "cancelVote"})
 	must(t, g, "p2", Command{Type: "move", Space: "room-1"})
+}
+
+// The game masters show their notes to a player, or a role to everybody, only
+// if the house rules let them, which they can say during the game as well.
+// Nothing else of the house rules changes then.
+func TestShowingNotesAndRolesTakesHouseRules(t *testing.T) {
+	g := newGame(t)
+	fails(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
+	fails(t, g, "L", Command{Type: "setRevealed", Target: "p2", On: true})
+	houseRules(t, g, func(r *roleset.Rules) { r.ShowNotes, r.ShowRoles = true, true })
+	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
+	must(t, g, "L", Command{Type: "setRevealed", Target: "p2", On: true})
+	r := g.rules
+	r.Talks = !r.Talks
+	fails(t, g, "L", Command{Type: "setRules", Rules: &r})
+	// Switched off again, they can still be taken back.
+	houseRules(t, g, func(r *roleset.Rules) { r.ShowNotes, r.ShowRoles = false, false })
+	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: false})
+	must(t, g, "L", Command{Type: "setRevealed", Target: "p2", On: false})
 }
 
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {
@@ -1149,6 +1176,7 @@ func TestBluffsAreEverybodysOwn(t *testing.T) {
 	bluffs("v")
 
 	// The notes of the game masters show the bluffs of the game masters.
+	houseRules(t, g, func(r *roleset.Rules) { r.ShowNotes = true })
 	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
 	if v := g.ViewFor("p2").Game; v.Grimoire == nil || !slices.Equal(v.Grimoire.Bluffs, []string{"souffleuse", "chronist"}) {
 		t.Errorf("p2 sees the notes %+v", v.Grimoire)

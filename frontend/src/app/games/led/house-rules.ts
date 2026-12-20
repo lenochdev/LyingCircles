@@ -7,19 +7,19 @@ import { Rules } from './protocol';
 import { VoteSpeed } from './vote-speed';
 
 /**
- * What leaders can change about a game: the rules before it starts, and the time
- * per seat in a vote around the circle at any time.
+ * What leaders can change about a game: the rules before it starts, and during it
+ * what they may do themselves and the time per seat in a vote around the circle.
  */
 @Component({
   selector: 'app-house-rules',
   imports: [TranslatePipe, VoteSpeed],
   template: `
-    @if (lobby() || clock()) {
+    @if (lobby() || led.running()) {
       <section class="panel" aria-labelledby="house-rules-title">
         <h2 id="house-rules-title" class="panel-title">
           {{ 'games.led.houseRules.title' | translate }}
         </h2>
-        @for (rule of lobby() ? rules() : []; track rule.key) {
+        @for (rule of shown(); track rule.key) {
           <label class="flex min-h-8 items-center gap-2">
             <input
               type="checkbox"
@@ -70,8 +70,14 @@ export class HouseRules {
       ...(this.led.byNomination()
         ? [{ key: 'clockwise' as const, text: t('clockwise'), on: rules?.clockwise }]
         : []),
+      // These two only let the game masters do something, also during the game.
+      { key: 'showNotes' as const, text: t('showNotes'), on: rules?.showNotes, anytime: true },
+      { key: 'showRoles' as const, text: t('showRoles'), on: rules?.showRoles, anytime: true },
     ];
   });
+  protected readonly shown = computed(() =>
+    this.lobby() ? this.rules() : this.rules().filter((rule) => rule.anytime),
+  );
 
   protected toggle(key: Exclude<keyof Rules, 'vote' | 'voteSeconds'>): void {
     const rules = this.current();

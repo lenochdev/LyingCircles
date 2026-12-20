@@ -968,7 +968,9 @@
         "clockwise": "Count hands around the circle instead of all at once",
         "hideRoles": "Nobody knows their own role",
         "hideSides": "Nobody knows their own side",
-        "bluffs": "Everybody notes roles not in the game"
+        "bluffs": "Everybody notes roles not in the game",
+        "showNotes": "The game master can show a player their notes",
+        "showRoles": "The game master can show a role to everybody"
       },
       "bluffs": {
         "title": "Not in the game",
@@ -1073,7 +1075,8 @@
         "hideNotes": "Hide the notes",
         "reveal": "Show the role to all",
         "hideRole": "Hide the role again",
-        "notesHint": "With the notes, {name} sees until the morning what you have noted about everybody, and the bluffs. A shown role stays in view for everybody until you hide it."
+        "notesHint": "With the notes, {name} sees until the morning what you have noted about everybody, and the bluffs.",
+        "roleHint": "A shown role stays in view for everybody until you hide it."
       },
       "endPanel": {
         "title": "End the game",
@@ -1185,7 +1188,8 @@
       "voteTogether": "During the vote, everybody stays together.",
       "bluffsOff": "The house rules leave out notes about roles not in the game.",
       "judgeFirst": "First accept or reject the last nomination.",
-      "noVerdict": "No nomination waits to be accepted or rejected."
+      "noVerdict": "No nomination waits to be accepted or rejected.",
+      "notInHouseRules": "The house rules do not allow that."
     },
     "roleset": {
       "needIdAndName": "A role set needs an id and a name.",

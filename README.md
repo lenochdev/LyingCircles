@@ -61,7 +61,8 @@ So that the game master can handle unusual abilities too, there are tools for it
   it reminder tokens, which everybody may see if the game master likes. Beside the token of the person
   selected in the circle, a button with three dots opens what else the game master can do with them,
   such as voting rights of their own, showing them the notes of the game master until the morning, or
-  showing their role to everybody.
+  showing their role to everybody. The last two only if the house rules allow them, which the game
+  master can also switch on during the game.
 - **House rules:** besides votes, side rooms and travellers, whether anybody knows their own role or
   side. As with the Tor, the game master then tells people when it is time, and they note it on their
   token themselves.
@@ -475,8 +476,10 @@ The game master can load a JSON file in the lobby. Templates are in
 | `rules.reveal`              | The role of whoever is out is revealed                                           |
 | `rules.ghostVote`           | Those who are out still have one vote                                            |
 | `rules.travellers`          | Somebody can still join during the game                                          |
-| `rules.clockwise`           | Hands are counted around the circle, `voteSeconds` per seat in steps of 0.5      |
+| `rules.clockwise`           | Hands are counted around the circle, `voteSeconds` per seat, 0.4 to 3 by 0.2     |
 | `rules.bluffs`              | Everybody notes which roles are not in the game                                  |
+| `rules.showNotes`           | The game master can show a player their notes until the morning                  |
+| `rules.showRoles`           | The game master can show the role of a player to everybody                       |
 | `nightInfo`                 | Steps of the night that belong to no role                                        |
 | `jinxes`                    | What applies when two particular roles meet                                      |
 | `words`                     | What places and actions are called. In German, `chamber` must be a feminine noun |
