@@ -1178,6 +1178,12 @@
       "badSplit": "Aufteilung für {count} Personen ist ungültig.",
       "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen."
     },
+    "json": {
+      "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",
+      "kind": "Der Wert von „{field}“ hat den falschen Typ.",
+      "text": "Ein Text muss eine Zeichenkette sein oder ein Objekt mit en und de.",
+      "form": "Ein Wert hat den falschen Typ."
+    },
     "botc": {
       "noFit": "Rolle „{id}“ passt hier nicht.",
       "setMissing": "Es fehlt ein Rollenset.",
@@ -1189,7 +1195,7 @@
       "badScriptEntry": "Ungültiger Eintrag im BotC-Skript.",
       "badObject": "Ungültiges Objekt im BotC-Skript: {detail}",
       "badMeta": "Ungültige _meta-Daten im BotC-Skript: {detail}",
-      "badRole": "Ungültige Rolle im BotC-Skript: {detail}",
+      "badRole": "Ungültige Rolle „{id}“ im BotC-Skript: {detail}",
       "roleWithoutId": "Eine Rolle im BotC-Skript hat keine ID.",
       "badTeam": "Rolle „{id}“ hat kein gültiges Team.",
       "noRoles": "Das BotC-Skript enthält keine Rollen.",
