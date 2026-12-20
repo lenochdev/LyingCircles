@@ -177,20 +177,40 @@ func (t *Table) ViewFor(id string) View {
 
 	// Open invitations from or to the viewer. Whoever is asked into a talk
 	// learns who else is in it.
-	for _, inv := range t.talkInvites {
-		if inv.From != viewer.ID && inv.To != viewer.ID {
-			continue
-		}
-		iv := TalkInviteView{From: inv.From, To: inv.To}
-		from := t.Person(inv.From)
-		if t.InPrivateTalk(inv.From) && (sees || t.stage != Running || from != nil && t.game.Sees(viewer, from)) {
-			for _, id := range t.talkOf(inv.From).peers {
-				if id != inv.From && id != inv.To {
-					iv.With = append(iv.With, id)
+	with := func(tk *privateTalk, from, to string) []string {
+		var ids []string
+		if p := t.Person(from); tk != nil && p != nil && (sees || t.stage != Running || t.game.Sees(viewer, p)) {
+			for _, id := range tk.peers {
+				if id != from && id != to {
+					ids = append(ids, id)
 				}
 			}
 		}
-		v.TalkInvites = append(v.TalkInvites, iv)
+		return ids
+	}
+	for _, inv := range t.talkInvites {
+		if inv.From != viewer.ID && inv.To != viewer.ID || !t.inviteHolds(inv) {
+			continue
+		}
+		v.TalkInvites = append(v.TalkInvites, TalkInviteView{
+			From: inv.From, To: inv.To, With: with(t.talkBySpace(inv.talk), inv.From, inv.To),
+		})
+	}
+	// A talk that waits for the viewer asks them in like an invitation from
+	// whoever is inside it. What goes on there they learn once they come in,
+	// such as who else has come or whether a game master has come along.
+	for _, tk := range t.talks {
+		if !tk.has(viewer.ID) || viewer.Space == tk.space {
+			continue
+		}
+		i := slices.IndexFunc(tk.peers, func(id string) bool {
+			p := t.Person(id)
+			return p != nil && p.Space == tk.space
+		})
+		if i >= 0 {
+			from := tk.peers[i]
+			v.TalkInvites = append(v.TalkInvites, TalkInviteView{From: from, To: viewer.ID, With: with(tk, from, viewer.ID)})
+		}
 	}
 
 	// Private text chats visible to the viewer (and to leaders if configured).

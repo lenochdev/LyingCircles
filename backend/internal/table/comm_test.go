@@ -3,6 +3,7 @@ package table
 import (
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -367,5 +368,36 @@ func TestOnlyLeadersSeeTalksUnlessTheyShowThem(t *testing.T) {
 		if space := tb.Person(id).Space; space != Hall {
 			t.Errorf("%s is still in %q after the talk", id, space)
 		}
+	}
+}
+
+// Chats keep only so much text, each and all of them together. What goes
+// first is what would disappear first anyway.
+func TestChatsKeepSoMuchText(t *testing.T) {
+	tb := talking(t, 1, TalkOff)
+	long := strings.Repeat("😀", maxChatMessageLen)
+	for range 20 {
+		do(t, tb, "p2", map[string]any{"type": "sendChat", "target": "p3", "text": long})
+	}
+	do(t, tb, "p3", map[string]any{"type": "sendChat", "target": "p2", "text": "last"})
+	messages := tb.chats[canonicalPeers("p2", "p3")]
+	size := 0
+	for _, m := range messages {
+		size += len(m.Text)
+	}
+	if size > maxChatBytes || messages[len(messages)-1].Text != "last" || len(messages) < 2 {
+		t.Errorf("%d messages with %d bytes, the last %q", len(messages), size, messages[len(messages)-1].Text)
+	}
+
+	tb.chats = map[[2]string][]ChatMessage{}
+	half := strings.Repeat("x", maxChatBytes/2)
+	for i := range 40 {
+		tb.chats[[2]string{"a", strconv.Itoa(i)}] = []ChatMessage{{Text: half, At: int64(i + 1)}}
+	}
+	tb.trimChats()
+	_, oldest := tb.chats[[2]string{"a", "0"}]
+	_, newest := tb.chats[[2]string{"a", "39"}]
+	if len(tb.chats)*len(half) > maxAllChatBytes || oldest || !newest {
+		t.Errorf("%d chats are left, the oldest %v, the newest %v", len(tb.chats), oldest, newest)
 	}
 }

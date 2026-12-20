@@ -151,9 +151,14 @@ func publicMarkers(in []Marker) []Marker {
 	return out
 }
 
+// knowsAll reports whether somebody may know everything about the game: the
+// leaders, and spectators in the gallery once the game has started.
+func (g *Game) knowsAll(viewer *table.Person) bool {
+	return g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
+}
+
 func (g *Game) view(viewer *table.Person) View {
-	// Spectators in the gallery see the same as the leaders once a game starts.
-	leads := g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
+	leads := g.knowsAll(viewer)
 	stage := g.table.Stage()
 	// Until every role is uncovered after the end, what the end reveals stays
 	// hidden.
@@ -184,9 +189,14 @@ func (g *Game) view(viewer *table.Person) View {
 		v.Unveiled = append(v.Unveiled, id)
 	}
 	slices.Sort(v.Unveiled)
-	if leads {
+	switch {
+	case leads:
 		v.Markers = slices.Clone(g.markers)
-	} else {
+	case asAtDusk:
+		v.Markers = slices.Clone(g.duskTable.markers)
+		v.Fabled = slices.Clone(g.duskTable.fabled)
+		v.VotePolicy, v.TalksLocked = g.duskTable.votePolicy, g.duskTable.talksLocked
+	default:
 		v.Markers = publicMarkers(g.markers)
 	}
 	if leads || over {
@@ -209,11 +219,11 @@ func (g *Game) view(viewer *table.Person) View {
 		if leads || stage != table.Lobby {
 			pv.Traveller = p.traveller
 		}
-		role, given := p.role, p.given
+		role, given, markers := p.role, p.given, publicMarkers(p.markers)
 		if asAtDusk {
 			f := g.dusk[p.ID]
 			pv.Alive, pv.GhostVotes, pv.Exiled, pv.Revealed, pv.Traveller = f.alive, f.ghostVotes, f.exiled, f.revealed, f.traveller
-			role, given = f.role, f.given
+			role, given, markers = f.role, f.given, slices.Clone(f.markers)
 		}
 		switch {
 		case leads || over || g.unveiled[p.ID] || (stage != table.Lobby && (pv.Revealed || g.rules.Reveal && !pv.Alive)):
@@ -236,7 +246,7 @@ func (g *Game) view(viewer *table.Person) View {
 			}
 			pv.Markers, pv.Messages = slices.Clone(p.markers), p.messages
 		} else {
-			pv.Markers = publicMarkers(p.markers)
+			pv.Markers = markers
 		}
 		v.Players[p.ID] = pv
 	}

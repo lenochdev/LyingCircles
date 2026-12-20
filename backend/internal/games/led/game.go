@@ -138,6 +138,15 @@ type fate struct {
 	traveller  bool
 	role       string
 	given      string
+	markers    []Marker // the public ones
+}
+
+// common is what everybody knew about the whole table when the night began.
+type common struct {
+	markers     []Marker // the public ones
+	fabled      []string
+	votePolicy  VotePolicy
+	talksLocked bool
 }
 
 // The chat with the leaders fades like the other chats, and empty seats can
@@ -157,6 +166,7 @@ type Game struct {
 	round             int
 	state             map[string]*player // person id -> player, see players
 	dusk              map[string]fate    // public state during the night, see toNight
+	duskTable         common             // the same for the whole table
 	bluffs            []string           // demon / minion bluffs (role ids)
 	fabled            []string           // active global storyteller roles (fabled / loric)
 	markers           []Marker           // global / center storyteller markers
@@ -178,7 +188,12 @@ type Game struct {
 	// master has changed a role by hand since the roles were last dealt.
 	modifiers     []string
 	changedByHand bool
-	now           func() time.Time
+	// shown are the rolesets that those who do not see everything get, by
+	// the roles added to the script that they see, see Content. They were
+	// made of shownFrom.
+	shown     map[string]*roleset.Set
+	shownFrom *roleset.Set
+	now       func() time.Time
 }
 
 // Kind offers a roleset as a game of its own.
@@ -273,7 +288,77 @@ func (g *Game) furnish() {
 	g.table.SetSpaces(spaces...)
 }
 
-func (g *Game) Content() any { return g.set }
+// Content is the roleset as the viewer may know it. Whoever sees everything
+// gets all of it. Everybody else gets the roles of the script, of those added
+// to it during the game only the ones they see in play, and none of the texts
+// meant for the game masters.
+func (g *Game) Content(viewer *table.Person) any {
+	if g.knowsAll(viewer) {
+		return g.set
+	}
+	return g.shownTo(viewer)
+}
+
+// shownTo is the roleset for somebody who does not see everything, see
+// Content. Those who see the same roles in play get the same set, so that it
+// is not sent again while nothing changes for them.
+func (g *Game) shownTo(viewer *table.Person) *roleset.Set {
+	known := g.known(viewer)
+	var extra []string
+	for _, r := range g.set.Roles {
+		if g.baseSet.Role(r.ID) == nil && slices.Contains(known, r.ID) {
+			extra = append(extra, r.ID)
+		}
+	}
+	if g.shownFrom != g.set {
+		g.shown, g.shownFrom = map[string]*roleset.Set{}, g.set
+	}
+	key := strings.Join(extra, " ")
+	if s := g.shown[key]; s != nil {
+		return s
+	}
+	s := g.set.Clone()
+	s.Roles = slices.DeleteFunc(s.Roles, func(r roleset.Role) bool {
+		return g.baseSet.Role(r.ID) == nil && !slices.Contains(extra, r.ID)
+	})
+	hidden := func(id string) bool { return g.set.Role(id) != nil && s.Role(id) == nil }
+	s.Jinxes = slices.DeleteFunc(s.Jinxes, func(j roleset.Jinx) bool { return hidden(j.Roles[0]) || hidden(j.Roles[1]) })
+	s.Groups = slices.DeleteFunc(s.Groups, func(group roleset.Group) bool {
+		return g.baseSet.Group(group.ID) == nil && !slices.ContainsFunc(s.Roles, func(r roleset.Role) bool { return r.Group == group.ID })
+	})
+	for i := range s.Roles {
+		r := &s.Roles[i]
+		r.Hint, r.FirstNightReminder, r.OtherNightReminder = text.Text{}, text.Text{}, text.Text{}
+	}
+	for i := range s.NightInfo {
+		s.NightInfo[i].FirstHint, s.NightInfo[i].OtherHint = text.Text{}, text.Text{}
+	}
+	g.shown[key] = s
+	return s
+}
+
+// known are the roles that somebody sees in play in their view of the game.
+func (g *Game) known(viewer *table.Person) []string {
+	v := g.view(viewer)
+	ids := append(slices.Clone(v.Fabled), v.Bluffs...)
+	ids = append(ids, v.Role)
+	markers := slices.Clone(v.Markers)
+	for _, p := range v.Players {
+		ids = append(ids, p.Role)
+		markers = append(markers, p.Markers...)
+	}
+	if v.Grimoire != nil {
+		ids = append(ids, v.Grimoire.Bluffs...)
+		for _, p := range v.Grimoire.Players {
+			ids = append(ids, p.Role)
+			markers = append(markers, p.Markers...)
+		}
+	}
+	for _, m := range markers {
+		ids = append(ids, m.Role)
+	}
+	return ids
+}
 
 func (g *Game) players() []*player {
 	var out []*player
@@ -340,6 +425,7 @@ func (g *Game) Joined(person *table.Person) {
 
 func (g *Game) clearRoles() {
 	for _, p := range g.state {
+		p.markers = nil
 		p.role, p.given, p.own, p.side, p.ownSide = "", "", "", "", ""
 		p.hideRole, p.hideSide, p.traveller = false, false, false
 		p.handed, p.sideGiven = false, false
@@ -473,6 +559,9 @@ func (g *Game) assign(target, role string, side roleset.Side, hideRole, hideSide
 	if p == nil {
 		return table.ErrPerson
 	}
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	// Keeping their role or side from somebody changes nothing about who has which.
 	changes := g.table.Stage() == table.Lobby && (role != p.role || side.Valid() && side != p.side)
 	if changes {
@@ -557,7 +646,8 @@ func (g *Game) setOwnRole(p *player, role string, side roleset.Side) error {
 		p.own, p.ownSide = "", ""
 		return nil
 	}
-	if g.set.Role(role) == nil || g.set.IsFabled(role) {
+	// Only roles the player knows of, which says nothing about the others.
+	if g.shownTo(p.Person).Role(role) == nil || g.set.IsFabled(role) {
 		return text.Err("server.led.noRole")
 	}
 	if side != "" && !side.Valid() {
@@ -577,6 +667,9 @@ func (g *Game) setSide(target string, side roleset.Side) error {
 	if p == nil {
 		return table.ErrPerson
 	}
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	if !side.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
@@ -592,6 +685,9 @@ func (g *Game) setSide(target string, side roleset.Side) error {
 }
 
 func (g *Game) setBluffs(roles []string) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	if len(roles) > maxBluffs {
 		return text.Err("server.led.tooManyBluffs")
 	}
@@ -609,6 +705,9 @@ func (g *Game) setBluffs(roles []string) error {
 }
 
 func (g *Game) addFabled(role string) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	next, r, err := g.set.WithCatalogRole(role, roleset.GroupFabled)
 	if err != nil {
 		return setError(err)
@@ -621,6 +720,9 @@ func (g *Game) addFabled(role string) error {
 }
 
 func (g *Game) removeFabled(role string) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	i := slices.Index(g.fabled, role)
 	if i < 0 {
 		i = slices.Index(g.fabled, roleset.NormalizeID(role))
@@ -660,6 +762,9 @@ func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, trave
 	if p == nil {
 		return table.ErrPerson
 	}
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	if hideRole != nil {
 		p.hideRole = *hideRole
 		if !p.hideRole && g.running() && p.handed && p.given == "" {
@@ -695,6 +800,9 @@ func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *b
 	if p == nil {
 		return table.ErrPerson
 	}
+	if !g.running() {
+		return table.ErrPhase
+	}
 	if maxNom != nil {
 		if *maxNom < -1 || *maxNom > maxNominations {
 			return text.Err("server.led.badNominationCount")
@@ -711,6 +819,9 @@ func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *b
 }
 
 func (g *Game) setTalksLocked(locked bool) error {
+	if !g.running() {
+		return table.ErrPhase
+	}
 	g.talksLocked = locked
 	if locked && g.phase == Day {
 		g.table.Gather()
@@ -771,16 +882,16 @@ func (g *Game) Start() error {
 			return text.Err("server.led.handOutFirst")
 		}
 	}
+	// The reminders put before the start stay, they are part of the setup.
 	active := make(map[string]*player, len(players))
 	for _, p := range players {
 		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
 		p.revealed, p.grimoire, p.seesNight = false, false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
-		p.markers, p.messages, p.allies = nil, nil, nil
+		p.messages, p.allies = nil, nil
 	}
 	g.state = active
-	g.markers = nil
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
 	g.candidateOverride = nil
@@ -817,9 +928,12 @@ func (g *Game) resetDay() {
 
 func (g *Game) toNight() {
 	g.phase, g.nominationsOpen = Night, false
-	g.table.Gather()
 	// Whatever the leaders change at night becomes public in the morning.
 	g.dusk = map[string]fate{}
+	g.duskTable = common{
+		markers: publicMarkers(g.markers), fabled: slices.Clone(g.fabled),
+		votePolicy: g.votePolicy, talksLocked: g.talksLocked,
+	}
 	for _, p := range g.players() {
 		// Everybody spends the night together in the hall, out of side rooms
 		// and talks. Who is woken, nobody sees; whoever does not speak mutes.
@@ -827,8 +941,12 @@ func (g *Game) toNight() {
 		g.dusk[p.ID] = fate{
 			alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled,
 			revealed: p.revealed, traveller: p.traveller, role: p.role, given: p.given,
+			markers: publicMarkers(p.markers),
 		}
 	}
+	// The players are there already, so the gong only asks game masters who
+	// are still away.
+	g.table.Gather()
 	g.table.Freeze()
 }
 
@@ -939,6 +1057,9 @@ func (g *Game) setVoteWeight(target string, weight int) error {
 	if p == nil {
 		return table.ErrPerson
 	}
+	if !g.running() {
+		return table.ErrPhase
+	}
 	if weight < minVoteWeight || weight > maxVoteWeight {
 		return text.Err("server.led.badVoteWeight")
 	}
@@ -979,7 +1100,12 @@ func (g *Game) removeTraveller(target string) error {
 	return nil
 }
 
+// addMarker puts a reminder on a player or on the table, also before the
+// start, as in a grimoire that is set up: who is the Drunk, for example.
 func (g *Game) addMarker(target, role, label string, public bool, votes *int) error {
+	if g.table.Stage() == table.Ended {
+		return table.ErrPhase
+	}
 	label = strings.TrimSpace(label)
 	if label == "" || utf8.RuneCountInString(label) > maxMarkerLen {
 		return text.Err("server.led.markerLength").With("max", maxMarkerLen)

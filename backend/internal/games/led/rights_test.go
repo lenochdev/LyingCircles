@@ -1,11 +1,13 @@
 package led
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 	"time"
 
 	"lyingcircles.com/internal/roleset"
+	"lyingcircles.com/internal/table"
 )
 
 // The page only offers what the server says is possible, so both have to agree.
@@ -183,5 +185,163 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 	after := g.ViewFor("p2").Game.Nominations[0].Hands
 	if !slices.Equal(before, after) {
 		t.Errorf("hands order changed after night swap: %v -> %v", before, after)
+	}
+}
+
+// What lies on the table becomes public in the morning, like everything else
+// the game masters change at night: nobody notices that anything happens.
+func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "addMarker", Text: "On the table", Public: true})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "Seen by all", Public: true})
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+
+	quiet := g.ViewFor("p2").json()
+	set, err := json.Marshal(g.Game.Content(g.Person("p2")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	must(t, g, "L", Command{Type: "removeMarker", Text: "On the table"})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Text: "New", Public: true})
+	must(t, g, "L", Command{Type: "removeMarker", Target: "p1", Text: "Seen by all"})
+	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{Blind: true}})
+	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
+	must(t, g, "L", Command{Type: "addFabled", Role: "sentinel"})
+	if after := g.ViewFor("p2").json(); after != quiet {
+		t.Errorf("p2 notices what happens at night:\n%s\n%s", quiet, after)
+	}
+	if after, _ := json.Marshal(g.Game.Content(g.Person("p2"))); string(after) != string(set) {
+		t.Error("p2 learns about the new Fabled at night")
+	}
+	if v := g.ViewFor("L").Game; !v.VotePolicy.Blind || !v.TalksLocked || len(v.Markers) != 0 || !slices.Contains(v.Fabled, "sentinel") {
+		t.Errorf("the game master must see the changes: %+v", v)
+	}
+
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	v := g.ViewFor("p2").Game
+	if !v.VotePolicy.Blind || !v.TalksLocked || len(v.Markers) != 0 || !slices.Contains(v.Fabled, "sentinel") ||
+		len(v.Players["p1"].Markers) != 0 || len(v.Players["p3"].Markers) != 1 {
+		t.Errorf("in the morning everybody must see the changes: %+v", v)
+	}
+}
+
+// Everybody but the game masters gets the script without the texts meant for
+// the game masters, and of the roles added to it only those they see in play.
+func TestPlayersOnlyGetTheRolesTheyKnowOf(t *testing.T) {
+	g, _ := newBotCGame(t) // first night
+	content := func(id string) *roleset.Set { return g.Game.Content(g.Person(id)).(*roleset.Set) }
+	raw := func(id string) string {
+		b, err := json.Marshal(content(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	if r := content("p2").Role("washerwoman"); r == nil || !r.FirstNightReminder.IsZero() {
+		t.Errorf("a player gets what the game masters read at night: %+v", r)
+	}
+	if r := content("L").Role("washerwoman"); r == nil || r.FirstNightReminder.IsZero() {
+		t.Errorf("the game master must get the whole role: %+v", r)
+	}
+
+	// A traveller who comes at night is known in the morning, and only to
+	// them before; a traveller noted for somebody else stays with the game
+	// masters.
+	if err := g.Join("p6", "Reisende"); err != nil {
+		t.Fatal(err)
+	}
+	quiet := raw("p2")
+	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "gunslinger"})
+	must(t, g, "L", Command{Type: "assign", Target: "p4", Role: "scapegoat"})
+	if raw("p2") != quiet {
+		t.Error("p2 learns about travellers at night")
+	}
+	if content("p6").Role("gunslinger") == nil || content("L").Role("scapegoat") == nil {
+		t.Error("the traveller and the game master must know the roles")
+	}
+	fails(t, g, "p2", Command{Type: "setOwnRole", Role: "scapegoat"})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if p2 := content("p2"); p2.Role("gunslinger") == nil || p2.Role("scapegoat") != nil || p2.Role("washerwoman") == nil {
+		t.Error("in the morning p2 must know the traveller, and only that")
+	}
+	if content("p2") != content("p3") {
+		t.Error("those who know the same must get the same, so that it is not sent again")
+	}
+}
+
+// Some things only matter while the game goes on, others only until it is
+// over. What is set up before the start stays.
+func TestGameMastersChangeWhatMattersNow(t *testing.T) {
+	g := newTable(t)
+	ids := joinPlayers(t, g, 3)
+	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "vakuum")
+	for _, c := range []Command{
+		{Type: "setVoteWeight", Target: "p1", Weight: 2},
+		{Type: "setPlayerVote", Target: "p1", FreeVote: ptrBool(true)},
+		{Type: "setVotePolicy", VotePolicy: &VotePolicy{Blind: true}},
+		{Type: "setTalksLocked", On: true},
+	} {
+		fails(t, g, "L", c)
+	}
+	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Role: "vakuum", Text: "Setup"})
+	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"souffleuse"}})
+	must(t, g, "L", Command{Type: "setVisibility", Target: "p2", HideSide: ptrBool(true)})
+	begin(t, g, "L")
+	if m := g.ViewFor("L").Game.Players["p3"].Markers; len(m) != 1 || m[0].Text != "Setup" {
+		t.Errorf("the reminder from the setup must stay: %+v", m)
+	}
+
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	for _, c := range []Command{
+		{Type: "addMarker", Target: "p1", Text: "Late"},
+		{Type: "assign", Target: "p1", Role: "teemeister"},
+		{Type: "setSide", Target: "p1", Side: roleset.Evil},
+		{Type: "setBluffs", Roles: []string{"chronist"}},
+		{Type: "setVisibility", Target: "p1", HideRole: ptrBool(true)},
+		{Type: "setVoteWeight", Target: "p1", Weight: 2},
+		{Type: "setVotePolicy", VotePolicy: &VotePolicy{}},
+	} {
+		fails(t, g, "L", c)
+	}
+}
+
+// Whoever may no longer vote takes the hand down, unless their seat has been
+// counted already.
+func TestLosingTheVoteTakesTheHandDown(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	for _, id := range []string{"p3", "p4", "p5"} {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "stepVote"}) // counts p3
+	for _, id := range []string{"p3", "p4"} {
+		must(t, g, "L", Command{Type: "setAlive", Target: id, On: false})
+		must(t, g, "L", Command{Type: "setGhostVotes", Target: id, Count: 0})
+	}
+	if hands := g.ViewFor("L").Game.Nominations[0].Hands; !slices.Equal(hands, []string{"p3", "p5"}) {
+		t.Errorf("hands = %v, want p3, whose seat was counted, and p5", hands)
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+
+	must(t, g, "L", Command{Type: "openPoll", Text: "Who?", Options: []string{"a", "b"}})
+	must(t, g, "p5", Command{Type: "cast", Target: "a"})
+	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	must(t, g, "L", Command{Type: "setGhostVotes", Target: "p5", Count: 0})
+	if voters := g.ViewFor("L").Game.Polls[0].Voters; len(voters) != 0 {
+		t.Errorf("voters = %v", voters)
+	}
+}
+
+// At dusk everybody comes to the hall at once, so nobody is asked with a gong.
+func TestDuskSoundsNoGong(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "p1", Command{Type: "move", Space: "room-1"})
+	calls := g.ViewFor("p2").Calls
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+	if g.space("p1") != table.Hall || g.ViewFor("p2").Calls != calls || g.Called("p1") {
+		t.Errorf("p1 is in %q, the gong sounded %d times", g.space("p1"), g.ViewFor("p2").Calls-calls)
 	}
 }

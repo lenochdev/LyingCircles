@@ -54,6 +54,8 @@ export class LedTokens {
     const me = this.store.state()?.you.id;
     const own = this.ownToken();
     const leads = this.store.isLeader();
+    // Once the game is over, the leaders put no more reminders.
+    const ended = this.store.state()?.stage === 'ended';
     const choices = this.choices();
     const suggestions = leads ? this.leaderReminders() : this.allReminders();
     return (person: Person): { token: SeatToken; markers: SeatMarkers } => {
@@ -77,8 +79,10 @@ export class LedTokens {
           },
           markers: {
             list: shown,
-            add: (mark, shared) =>
-              this.led.send({ type: 'addMarker', target: person.id, ...mark, public: shared }),
+            add: ended
+              ? undefined
+              : (mark, shared) =>
+                  this.led.send({ type: 'addMarker', target: person.id, ...mark, public: shared }),
             sharable: true,
             weighs: true,
             suggestions,
@@ -148,13 +152,15 @@ export class LedTokens {
 
   /**
    * The leaders set the role of a player and the side. Before the start, chance
-   * decides who has which, unless the modifier for it is on.
+   * decides who has which, unless the modifier for it is on. Once the game is
+   * over, both stay as they were.
    */
   private leaderToken(player: Player): SeatToken {
     const { id, role, side } = player;
     const fixed = this.store.state()?.stage === 'lobby' && (!role || !this.led.byHand());
+    const ended = this.store.state()?.stage === 'ended';
     const fields: TokenField[] =
-      role && !fixed
+      role && !fixed && !ended
         ? [
             {
               label: this.i18n.t('games.led.personRole.side'),
@@ -164,7 +170,6 @@ export class LedTokens {
             },
           ]
         : [];
-    const ended = this.store.state()?.stage === 'ended';
     return {
       chosen: role,
       set:

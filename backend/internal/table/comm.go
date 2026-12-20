@@ -17,6 +17,11 @@ const TalkPrefix = "talk-"
 const (
 	maxChatMessageLen = 1000
 	maxChatMessages   = 200
+	// maxChatBytes is how much text a chat keeps, and maxAllChatBytes how
+	// much the chats between any two people keep all together. The oldest
+	// messages go first, as they would disappear first anyway, see MessageLife.
+	maxChatBytes    = 64 << 10
+	maxAllChatBytes = 1 << 20
 )
 
 // ChatScope controls who players may send text messages to.
@@ -128,10 +133,14 @@ type ChatThread struct {
 }
 
 // TalkInvite is a pending invitation to talk: into the talk the inviter is in,
-// or else into a new one with the two of them.
+// or else into a new one with the two of them. It stands as long as the
+// inviter stays where they asked from, see inviteHolds.
 type TalkInvite struct {
 	From string `json:"from"`
 	To   string `json:"to"`
+	// talk is the space of the talk the invitation is for, or empty for a new
+	// one.
+	talk string
 }
 
 // TalkInviteView is an invitation as those in it see it.
@@ -306,6 +315,29 @@ func (t *Table) talkOf(id string) *privateTalk {
 	return waiting
 }
 
+// talkSpace is the space of the talk somebody is in, or empty.
+func (t *Table) talkSpace(id string) string {
+	if t.InPrivateTalk(id) {
+		return t.Person(id).Space
+	}
+	return ""
+}
+
+// inviteHolds tells whether an invitation still stands: whoever asked is still
+// in the talk they asked into, or still in none. Otherwise the invitation
+// would bring somebody into a talk it was not meant for.
+func (t *Table) inviteHolds(inv TalkInvite) bool { return t.talkSpace(inv.From) == inv.talk }
+
+// settleInvites drops the invitations that no longer stand.
+func (t *Table) settleInvites() {
+	t.talkInvites = slices.DeleteFunc(t.talkInvites, func(inv TalkInvite) bool { return !t.inviteHolds(inv) })
+}
+
+// invitation returns where the invitation from one person to another is, or -1.
+func (t *Table) invitation(from, to string) int {
+	return slices.IndexFunc(t.talkInvites, func(inv TalkInvite) bool { return inv.From == from && inv.To == to })
+}
+
 func (t *Table) talkBySpace(space string) *privateTalk {
 	for _, tk := range t.talks {
 		if tk.space == space {
@@ -315,9 +347,10 @@ func (t *Table) talkBySpace(space string) *privateTalk {
 	return nil
 }
 
-// seesTalk reports whether somebody may know who is in a talk.
+// seesTalk reports whether somebody may know who is in a talk. Whoever it
+// waits for only learns that once they come, see ViewFor.
 func (t *Table) seesTalk(viewer *Person, tk *privateTalk) bool {
-	if t.SeesAll(viewer) || tk.has(viewer.ID) {
+	if t.SeesAll(viewer) || tk.has(viewer.ID) && viewer.Space == tk.space {
 		return true
 	}
 	if t.stage != Running {
@@ -403,19 +436,61 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 	if t.chats == nil {
 		t.chats = map[[2]string][]ChatMessage{}
 	}
-	msgs := t.chats[pair]
-	if len(msgs) >= maxChatMessages {
-		msgs = slices.Delete(msgs, 0, 1)
-	}
-	t.chats[pair] = append(msgs, ChatMessage{
+	t.chats[pair] = trimChat(append(t.chats[pair], ChatMessage{
 		From: actor.ID,
 		To:   target.ID,
 		Text: body,
 		At:   time.Now().UnixMilli(),
 
 		private: !t.comm.LeaderSeesChat,
-	})
+	}))
+	t.trimChats()
 	return nil
+}
+
+// trimChat drops the oldest messages of a chat until it keeps no more than
+// maxChatMessages with maxChatBytes of text.
+func trimChat(messages []ChatMessage) []ChatMessage {
+	size := 0
+	for _, m := range messages {
+		size += len(m.Text)
+	}
+	drop := 0
+	for len(messages)-drop > maxChatMessages || size > maxChatBytes {
+		size -= len(messages[drop].Text)
+		drop++
+	}
+	return slices.Delete(messages, 0, drop)
+}
+
+// trimChats drops the oldest messages between any two people while all of
+// them together keep more than maxAllChatBytes of text.
+func (t *Table) trimChats() {
+	size := 0
+	for _, messages := range t.chats {
+		for _, m := range messages {
+			size += len(m.Text)
+		}
+	}
+	for size > maxAllChatBytes {
+		var oldest [2]string
+		found := false
+		for pair, messages := range t.chats {
+			if len(messages) > 0 && (!found || messages[0].At < t.chats[oldest][0].At) {
+				oldest, found = pair, true
+			}
+		}
+		if !found {
+			return
+		}
+		messages := t.chats[oldest]
+		size -= len(messages[0].Text)
+		if messages = slices.Delete(messages, 0, 1); len(messages) == 0 {
+			delete(t.chats, oldest)
+		} else {
+			t.chats[oldest] = messages
+		}
+	}
 }
 
 // talkAllowed tells whether these people may talk alone now: outside a game
@@ -518,17 +593,20 @@ func (t *Table) inviteTalk(actor *Person, targetID string) error {
 	}
 
 	// If the target has already asked the actor, they agree.
-	if own == nil && slices.Contains(t.talkInvites, TalkInvite{From: target.ID, To: actor.ID}) {
+	if i := t.invitation(target.ID, actor.ID); own == nil && i >= 0 && t.inviteHolds(t.talkInvites[i]) {
 		return t.acceptTalk(actor, target.ID)
 	}
-	if !slices.Contains(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID}) {
-		t.talkInvites = append(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID})
+	if i := t.invitation(actor.ID, target.ID); i >= 0 {
+		t.talkInvites[i].talk = t.talkSpace(actor.ID)
+	} else {
+		t.talkInvites = append(t.talkInvites, TalkInvite{From: actor.ID, To: target.ID, talk: t.talkSpace(actor.ID)})
 	}
 	return nil
 }
 
 // acceptTalk goes into a talk that waits for the actor, or takes up an
 // invitation: into the talk of the inviter, or into a new one with them.
+// Without saying whose, there must be only one of them.
 func (t *Table) acceptTalk(actor *Person, fromID string) error {
 	if t.InGallery(actor) {
 		return text.Err("server.table.galleryNoTalks")
@@ -537,31 +615,41 @@ func (t *Table) acceptTalk(actor *Person, fromID string) error {
 		return t.bringIn(actor, fromID)
 	}
 
+	var waiting []*privateTalk
 	for _, tk := range t.talks {
 		if tk.has(actor.ID) && actor.Space != tk.space && (fromID == "" || tk.has(fromID)) {
-			if err := t.talkAllowed(tk.peers); err != nil {
-				return err
-			}
-			t.dropInvitesTo(actor.ID)
-			t.dropInvitesBetween(actor.ID, tk.peers)
-			t.Put(actor, tk.space)
-			t.game.Moved(actor)
-			return nil
+			waiting = append(waiting, tk)
 		}
+	}
+	idx, invites := -1, 0
+	for i, inv := range t.talkInvites {
+		if inv.To == actor.ID && (fromID == "" || inv.From == fromID) && t.inviteHolds(inv) {
+			idx = i
+			invites++
+		}
+	}
+	if fromID == "" && len(waiting)+invites > 1 {
+		return text.Err("server.table.chooseInvitation")
 	}
 
-	idx := -1
-	for i, inv := range t.talkInvites {
-		if inv.To != actor.ID {
-			continue
-		}
-		if fromID == "" || inv.From == fromID {
-			if idx >= 0 && fromID == "" {
-				return text.Err("server.table.chooseInvitation")
+	if len(waiting) > 0 {
+		// Rather the talk that the one named is in than one that waits for them, too.
+		tk := waiting[0]
+		if from := t.Person(fromID); from != nil {
+			if i := slices.IndexFunc(waiting, func(w *privateTalk) bool { return w.space == from.Space }); i >= 0 {
+				tk = waiting[i]
 			}
-			idx = i
 		}
+		if err := t.talkAllowed(tk.peers); err != nil {
+			return err
+		}
+		t.dropInvitesTo(actor.ID)
+		t.dropInvitesBetween(actor.ID, tk.peers)
+		t.Put(actor, tk.space)
+		t.game.Moved(actor)
+		return nil
 	}
+
 	if idx < 0 {
 		return text.Err("server.table.noInvitation")
 	}
@@ -601,7 +689,8 @@ func (t *Table) bringIn(actor *Person, fromID string) error {
 	}
 	own := t.talkOf(actor.ID)
 	from := t.Person(fromID)
-	asked := slices.Contains(t.talkInvites, TalkInvite{From: fromID, To: actor.ID})
+	i := t.invitation(fromID, actor.ID)
+	asked := i >= 0 && t.inviteHolds(t.talkInvites[i])
 	var waiting *privateTalk
 	for _, tk := range t.talks {
 		if tk != own && tk.has(actor.ID) && from != nil && tk.has(from.ID) && from.Space == tk.space {
@@ -635,8 +724,10 @@ func (t *Table) bringIn(actor *Person, fromID string) error {
 	return nil
 }
 
-// openTalk starts a talk of two. Whoever is in it cannot be asked into
-// another one, but invitations from them stay: they bring others along.
+// openTalk starts a talk of two, which a has asked for. Whoever is in it
+// cannot be asked into another one, but invitations from a stay: whoever
+// accepts first starts the talk, and the others come along. Those that b has
+// made from outside no longer stand, see inviteHolds.
 func (t *Table) openTalk(a, b *Person, moveBoth bool) error {
 	t.dropInvitesTo(a.ID)
 	t.dropInvitesBetween(a.ID, []string{b.ID})
@@ -646,6 +737,11 @@ func (t *Table) openTalk(a, b *Person, moveBoth bool) error {
 	t.talkSerial++
 	tk := &privateTalk{space: TalkPrefix + strconv.Itoa(t.talkSerial), peers: []string{a.ID, b.ID}}
 	t.talks = append(t.talks, tk)
+	for i, inv := range t.talkInvites {
+		if inv.From == a.ID && inv.talk == "" {
+			t.talkInvites[i].talk = tk.space
+		}
+	}
 	t.Put(a, tk.space)
 	t.game.Moved(a)
 	if moveBoth {
@@ -706,12 +802,20 @@ func (t *Table) declineTalk(actor *Person, otherID string) error {
 	return nil
 }
 
+// leaveTalk goes back to the hall from the talk the actor is in, also for
+// game masters who have only come along. A talk that waits for the actor is
+// turned down with declineTalk instead.
 func (t *Table) leaveTalk(actor *Person) error {
-	tk := t.talkOf(actor.ID)
+	tk := t.talkBySpace(actor.Space)
 	if tk == nil {
 		return text.Err("server.table.notInTalk")
 	}
-	t.leave(tk, actor.ID)
+	if tk.has(actor.ID) {
+		t.leave(tk, actor.ID)
+		return nil
+	}
+	t.Put(actor, t.spaces[0].ID)
+	t.game.Moved(actor)
 	return nil
 }
 
@@ -778,10 +882,7 @@ func (t *Table) sendGallery(actor *Person, body string) error {
 	if err != nil {
 		return err
 	}
-	if len(t.gallery) >= maxChatMessages {
-		t.gallery = slices.Delete(t.gallery, 0, 1)
-	}
-	t.gallery = append(t.gallery, ChatMessage{From: actor.ID, Text: body, At: time.Now().UnixMilli()})
+	t.gallery = trimChat(append(t.gallery, ChatMessage{From: actor.ID, Text: body, At: time.Now().UnixMilli()}))
 	return nil
 }
 
@@ -799,18 +900,15 @@ func (t *Table) sendTalk(actor *Person, body string) error {
 	if err != nil {
 		return err
 	}
-	if len(tk.messages) >= maxChatMessages {
-		tk.messages = slices.Delete(tk.messages, 0, 1)
-	}
 	var readers []string
 	for _, p := range t.people {
 		if p.Space == tk.space {
 			readers = append(readers, p.ID)
 		}
 	}
-	tk.messages = append(tk.messages, ChatMessage{
+	tk.messages = trimChat(append(tk.messages, ChatMessage{
 		From: actor.ID, Text: body, At: time.Now().UnixMilli(), readers: readers,
-	})
+	}))
 	return nil
 }
 
@@ -840,10 +938,7 @@ func (t *Table) rekey(from, to string) {
 		key := canonicalPeers(swap(pair[0]), swap(pair[1]))
 		merged := append(t.chats[key], msgs...)
 		slices.SortStableFunc(merged, func(a, b ChatMessage) int { return cmp.Compare(a.At, b.At) })
-		if len(merged) > maxChatMessages {
-			merged = merged[len(merged)-maxChatMessages:]
-		}
-		t.chats[key] = merged
+		t.chats[key] = trimChat(merged)
 	}
 	for i := range t.gallery {
 		t.gallery[i].From = swap(t.gallery[i].From)

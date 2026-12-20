@@ -66,6 +66,9 @@ func (g *Game) setVotePolicy(vp *VotePolicy) error {
 	if vp == nil {
 		return table.ErrCommand
 	}
+	if !g.running() {
+		return table.ErrPhase
+	}
 	if vp.MinVotes < 0 || vp.MinVotes > maxPlayers {
 		return text.Err("server.led.badMinVotes")
 	}
@@ -352,6 +355,25 @@ func (g *Game) mayVote(p *player) bool {
 		return g.pollError(v, p) == nil
 	}
 	return false
+}
+
+// dropLostVotes takes back the hands and votes of those who may no longer
+// vote, but no hand whose seat has already been counted.
+func (g *Game) dropLostVotes() {
+	if v := g.vote(); v != nil {
+		for id := range v.hands {
+			if p := g.player(id); p == nil || !v.counted(p) && g.handError(v, p) != nil {
+				delete(v.hands, id)
+			}
+		}
+	}
+	if v := g.poll(); v != nil {
+		for _, id := range v.votes.Voters() {
+			if p := g.player(id); p == nil || g.pollError(v, p) != nil {
+				v.votes.Cast(id, "")
+			}
+		}
+	}
 }
 
 func (g *Game) raiseHand(p *player, up bool) error {
