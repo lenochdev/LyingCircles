@@ -134,20 +134,27 @@ func (t *Table) ViewFor(id string) View {
 	}
 	// At night nobody sees who is woken, unless they may know where everybody is.
 	night := t.stage == Running && !t.game.CommState().Day
+	hall := t.spaces[0].ID
 	for _, p := range t.people {
 		knows := sees || t.stage != Running || t.game.Sees(viewer, p)
+		// Who listens in from the gallery is only known to those who see
+		// everything. For the others the gallery is always in the first space.
+		space := p.Space
+		if t.InGallery(p) && !sees && p != viewer {
+			space = hall
+		}
 		pv := PersonView{
 			ID: p.ID, Name: p.Name, Host: p.Host, Online: t.online(p.ID), Character: p.Character,
 			Free: p.Free, Spectator: p.Spectator && t.InGallery(p), Hand: t.handOf(p.ID),
 			Asking: p.Asking && t.InGallery(p) && (viewer.Host || viewer == p),
-			Away:   t.apart(viewer, p) && (knows || !night),
+			Away:   t.apart(space, viewer.Space) && (knows || !night),
 		}
 		// In the hall at night, who is still there would tell who is not.
-		together := p.Space == viewer.Space && (!night || p.Space != t.spaces[0].ID)
+		together := space == viewer.Space && (!night || space != hall)
 		if knows || together || p == viewer {
 			// The space of a talk tells who is in it, also if a leader has come along.
-			if tk := t.talkBySpace(p.Space); tk == nil || t.seesTalk(viewer, tk) {
-				pv.Space = p.Space
+			if tk := t.talkBySpace(space); tk == nil || t.seesTalk(viewer, tk) {
+				pv.Space = space
 			}
 		}
 		v.People = append(v.People, pv)

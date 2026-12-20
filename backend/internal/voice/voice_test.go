@@ -120,3 +120,21 @@ func TestProxyChecksTokens(t *testing.T) {
 		t.Error("an expired token passes")
 	}
 }
+
+// Whoever only listens is not shown to the others in the voice room, so that
+// nobody learns who listens in from the gallery.
+func TestListenersStayOutOfSight(t *testing.T) {
+	s, err := New("http://127.0.0.1:1", "key", testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for speaks, hidden := range map[bool]bool{true: false, false: true} {
+		c, err := s.verify(s.JoinToken("abc.talk-1", "ada", "Ada", speaks), time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.Video.Hidden != hidden {
+			t.Errorf("speaks %t: hidden %t, want %t", speaks, c.Video.Hidden, hidden)
+		}
+	}
+}

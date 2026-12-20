@@ -81,6 +81,8 @@ type grant struct {
 	CanPublish   *bool  `json:"canPublish,omitempty"`
 	CanSubscribe *bool  `json:"canSubscribe,omitempty"`
 	CanData      *bool  `json:"canPublishData,omitempty"`
+	// Hidden participants are not shown to the others in the room.
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 // JoinToken lets a person connect to one room. It only has to be valid while
@@ -92,7 +94,10 @@ func (s *Server) JoinToken(room, identity, name string, speaks bool, metadata ..
 	if len(metadata) > 0 {
 		meta = metadata[0]
 	}
-	return s.sign(identity, name, meta, grant{Room: room, RoomJoin: true, CanPublish: &speaks, CanSubscribe: &yes, CanData: &no})
+	// Whoever only listens, as the gallery does, stays out of sight of the
+	// others, so that nobody learns who listens in, not even in the browser's
+	// developer tools.
+	return s.sign(identity, name, meta, grant{Room: room, RoomJoin: true, CanPublish: &speaks, CanSubscribe: &yes, CanData: &no, Hidden: !speaks})
 }
 
 // sign creates a JWT (HS256).

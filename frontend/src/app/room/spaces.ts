@@ -52,18 +52,20 @@ export class Spaces {
     if (!state) return [];
     const { you } = state;
     const spaces = state.spaces.filter(({ id, private: talk }) => !talk && this.relevant()(id));
+    const first = state.spaces[0]?.id;
     return spaces.map((space) => {
       const here = state.you.space === space.id;
+      const inside = [...this.store.leaders(), ...this.store.players()].filter(
+        (p) => p.space === space.id,
+      );
+      // The gallery listens in where somebody is and it may go, see GalleryPanel.
+      const listens = !space.hidden && (space.id === first || inside.some((p) => !p.free));
       return {
         ...space,
         name: this.i18n.local(space.name),
         here,
-        // The gallery listens in where it may, but nobody goes where they must be sent.
-        canEnter: you.leads || (!this.confined() && !(you.gallery && space.hidden)),
-        people: [...this.store.leaders(), ...this.store.players()]
-          .filter((p) => p.space === space.id)
-          .map((p) => p.name)
-          .join(', '),
+        canEnter: you.leads || (!this.confined() && (!you.gallery || listens)),
+        people: inside.map((p) => p.name).join(', '),
       };
     });
   });

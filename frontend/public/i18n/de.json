@@ -370,10 +370,10 @@
       "allowOne": "{name} alles sehen lassen",
       "decline": "Ablehnen",
       "declineOne": "{name} nicht alles sehen lassen",
-      "following": "Du folgst {name}: Du gehst mit in jedes Privatgespräch und jeden Raum und hörst dort zu, ohne gehört oder gesehen zu werden.",
+      "following": "Du folgst {name}: Du gehst mit in jedes Privatgespräch und jeden Raum und hörst dort zu. Die Spielenden hören, sehen und bemerken dich nicht.",
       "unfollow": "Nicht mehr folgen",
       "back": "Zurück zu den anderen",
-      "followNote": "Folge der Spielleitung oder jemandem am Tisch, um mit in jedes Privatgespräch zu gehen. Gesprächen kannst du auch selbst zuhören, hinter der Tür.",
+      "followNote": "Folge der Spielleitung oder jemandem am Tisch, um mit in jedes Privatgespräch zu gehen. Gesprächen und Räumen, in denen jemand ist, kannst du auch selbst zuhören, hinter der Tür. Die Spielenden sehen nicht, dass du zuhörst.",
       "choose": "Person wählen …",
       "follow": "Folgen",
       "inTalk": "Du hörst dem Privatgespräch von {names} zu.",
@@ -1328,7 +1328,8 @@
       "hostsHere": "Jemand von der Leitung ist noch da oder gerade erst gegangen.",
       "playerCannotLead": "Du spielst in dieser Partie mit und kannst sie deshalb nicht leiten.",
       "followSeesAll": "Nur wer alles sehen darf, kann jemandem folgen.",
-      "galleryQuiet": "Aus dem Zuschauerbereich hörst du nur zu."
+      "galleryQuiet": "Aus dem Zuschauerbereich hörst du nur zu.",
+      "nobodyThere": "Dort ist niemand, dem du zuhören könntest."
     }
   }
 }

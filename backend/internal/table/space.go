@@ -106,11 +106,11 @@ func (t *Table) gather(move, ask, again bool, only map[string]bool) {
 	}
 }
 
-// apart tells whether two people are each where people meet, but not in the
-// same place: one in a room or a talk, the other elsewhere. Chambers and the
-// other hidden places of the night do not count, nobody meets there.
-func (t *Table) apart(viewer, p *Person) bool {
-	return p.Space != viewer.Space && t.meets(p.Space) && t.meets(viewer.Space)
+// apart tells whether two spaces are each where people meet, but not the
+// same: one a room or a talk, the other elsewhere. Chambers and the other
+// hidden places of the night do not count, nobody meets there.
+func (t *Table) apart(a, b string) bool {
+	return a != b && t.meets(a) && t.meets(b)
 }
 
 func (t *Table) meets(id string) bool {
@@ -203,9 +203,20 @@ func (t *Table) listenIn(p *Person, to string) error {
 	if s := t.space(to); s != nil && s.Hidden {
 		return errNoSpace
 	}
+	if to != t.spaces[0].ID && !t.someoneIn(to) {
+		return text.Err("server.table.nobodyThere")
+	}
 	p.follows = ""
 	t.Put(p, to)
 	return nil
+}
+
+// someoneIn tells whether a leader or a player is in a space, not only the
+// gallery.
+func (t *Table) someoneIn(space string) bool {
+	return slices.ContainsFunc(t.people, func(o *Person) bool {
+		return o.Space == space && !o.Free && !t.InGallery(o)
+	})
 }
 
 // follow lets somebody from the gallery who sees everything go along with a
@@ -231,7 +242,8 @@ func (t *Table) follow(p *Person, target string) error {
 // may not see everything is in the first space, and so is a player from there
 // who has come into a talk without belonging to it. Whoever follows somebody
 // is where that person is, until they go to the gallery or leave, or the
-// follower may no longer see everything.
+// follower may no longer see everything. A room or talk in which only the
+// gallery is left closes for it: they go back to the first space.
 func (t *Table) settleFollowers() {
 	hall := t.spaces[0].ID
 	for _, p := range t.people {
@@ -257,6 +269,11 @@ func (t *Table) settleFollowers() {
 			continue
 		}
 		t.Put(p, o.Space)
+	}
+	for _, p := range t.people {
+		if t.InGallery(p) && p.Space != hall && !t.someoneIn(p.Space) {
+			t.Put(p, hall)
+		}
 	}
 }
 

@@ -266,7 +266,7 @@ func TestHostsLetTheGallerySeeEverything(t *testing.T) {
 
 // Whoever may see everything can follow a leader or a player from the gallery,
 // into their private talks too, and go into talks themselves, but only ever
-// listens there.
+// listens there, unseen by the players.
 func TestSpectatorsFollowSomebody(t *testing.T) {
 	tb := talking(t, 0, TalkDirect)
 	for id, name := range map[string]string{"v": "Vera", "w": "Wim"} {
@@ -302,8 +302,18 @@ func TestSpectatorsFollowSomebody(t *testing.T) {
 		t.Error("v must not write in the talk")
 	}
 	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
-	if pv := tb.ViewFor("p3").People; !slices.ContainsFunc(pv, func(p PersonView) bool { return p.ID == "v" && p.Space == talk }) {
-		t.Error("those in the talk must see who listens")
+	seen := func(viewer string) PersonView {
+		i := slices.IndexFunc(tb.ViewFor(viewer).People, func(p PersonView) bool { return p.ID == "v" })
+		return tb.ViewFor(viewer).People[i]
+	}
+	if pv := seen("p3"); pv.Space != Hall {
+		t.Errorf("the players in the talk must not see who listens, but see v in %q", pv.Space)
+	}
+	if pv := seen("p4"); pv.Space != Hall || pv.Away {
+		t.Errorf("the others must see v in the hall, not away in %q", pv.Space)
+	}
+	if seen("p1").Space != talk || seen("w").Space != Hall {
+		t.Error("only who sees everything may know where v listens")
 	}
 	// When the talk ends, v goes back with p2, and along into the next one.
 	do(t, tb, "p2", map[string]any{"type": "leaveTalk"})
@@ -332,9 +342,23 @@ func TestSpectatorsFollowSomebody(t *testing.T) {
 	if space("v") != space("p2") || tb.ViewFor("v").You.Follows != "" {
 		t.Fatalf("v must listen in alone, but is in %q", space("v"))
 	}
-	do(t, tb, "v", map[string]any{"type": "move", "space": "nook"})
+	if err := applyCmd(t, tb, "v", map[string]any{"type": "move", "space": "nook"}); err == nil {
+		t.Error("v must not listen in where nobody is")
+	}
 	if err := applyCmd(t, tb, "v", map[string]any{"type": "move", "space": ChamberPrefix + "p2"}); err == nil {
 		t.Error("v must not go into a chamber by themselves")
+	}
+	// A room in which only the gallery is left closes for it.
+	do(t, tb, "p1", map[string]any{"type": "move", "space": "nook"})
+	do(t, tb, "v", map[string]any{"type": "move", "space": "nook"})
+	do(t, tb, "p1", map[string]any{"type": "move", "space": Hall})
+	if space("v") != Hall {
+		t.Fatalf("v must be back in the hall once nobody else is in the nook, but is in %q", space("v"))
+	}
+	do(t, tb, "v", map[string]any{"type": "move", "space": space("p2")})
+	do(t, tb, "p2", map[string]any{"type": "leaveTalk"})
+	if space("v") != Hall {
+		t.Fatalf("v must be back in the hall once the talk is over, but is in %q", space("v"))
 	}
 	do(t, tb, "v", map[string]any{"type": "follow", "target": "p4"})
 	if space("v") != space("p4") {

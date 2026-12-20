@@ -370,10 +370,10 @@
       "allowOne": "Let {name} see everything",
       "decline": "Decline",
       "declineOne": "Do not let {name} see everything",
-      "following": "You follow {name}: you go along into every private talk and room and listen there, without being heard or seen.",
+      "following": "You follow {name}: you go along into every private talk and room and listen there. The players do not hear, see or notice you.",
       "unfollow": "Stop following",
       "back": "Back to the others",
-      "followNote": "Follow a game master or somebody at the table to go along into every private talk. You can also listen in on talks yourself, behind the door.",
+      "followNote": "Follow a game master or somebody at the table to go along into every private talk. You can also listen in on talks and rooms where somebody is yourself, behind the door. The players do not see that you listen.",
       "choose": "Choose a person …",
       "follow": "Follow",
       "inTalk": "You listen in on the private talk of {names}.",
@@ -1328,7 +1328,8 @@
       "hostsHere": "Somebody who runs the room is still here, or has only just left.",
       "playerCannotLead": "You play in this game, so you cannot lead it.",
       "followSeesAll": "Only those who may see everything can follow somebody.",
-      "galleryQuiet": "From the gallery you only listen."
+      "galleryQuiet": "From the gallery you only listen.",
+      "nobodyThere": "There is nobody there to listen to."
     }
   }
 }
