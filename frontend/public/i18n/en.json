@@ -280,8 +280,11 @@
       "hint": "The circle looks the same for everybody and never turns. Otherwise everybody sees themselves at the bottom."
     },
     "settings": {
-      "label": "Game settings",
+      "label": "House rules",
       "view": "View"
+    },
+    "startMenu": {
+      "label": "{stage, select, running {Stop the game} ended {Another game} other {Start the game}}"
     },
     "spaces": {
       "title": "Rooms"
@@ -299,22 +302,13 @@
       "nobody": "Nobody has voted.",
       "votes": "{votes, plural, one {# vote} other {# votes}}"
     },
-    "voiceMenu": {
-      "label": "Voice",
-      "here": "You are here:",
-      "enable": "Turn on voice",
+    "voice": {
+      "join": "Join the voice chat",
       "connecting": "Connecting voice …",
-      "mute": "Mute",
-      "unmute": "Turn on microphone",
-      "cameraOff": "Turn off camera",
-      "cameraOn": "Turn on camera",
-      "problem": "there is a problem",
-      "off": "off",
-      "connectingStatus": "connecting",
-      "micOn": "microphone on",
-      "muted": "muted",
-      "listening": "You hear and see the others. As long as you watch from the gallery, nobody hears or sees you.",
-      "listeningStatus": "listening"
+      "micOn": "Microphone is on – click to mute",
+      "micOff": "Microphone is off – click to turn it on",
+      "cameraOn": "Camera is on – click to turn it off",
+      "cameraOff": "Camera is off – click to turn it on"
     },
     "sound": {
       "on": "Sound is on – click to mute",

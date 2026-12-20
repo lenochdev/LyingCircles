@@ -15,9 +15,9 @@ import { RoomStore } from '../core/room-store';
 import { backdropOf } from '../games/registry';
 import { Backdrop, Mood } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
-import { SoundButton } from './sound-button';
 import { TalkChat } from './contact/talk-chat';
 import { LanguageMenu } from './language-menu';
+import { VoiceButtons } from './voice-buttons';
 
 /** What a game says in the middle of the circle for a moment, see Herald. */
 export interface Tidings {
@@ -40,7 +40,8 @@ export class Herald {
 
 /**
  * The layout of every game. Mark the parts that have a place of their own:
- * corner for the menus at the top right, which end with the sound and the language for everybody;
+ * corner for the menus at the top right, which start with hearing, speaking and the camera
+ * and end with the language for everybody;
  * left-edge and right-edge for menus in the middle of the left and right edge, such as
  * the rooms and tools on the left and the rules on the right; and dock for the chat at
  * the bottom left. While you are in a talk, its own chat is at the bottom right. Everything else goes in the column of panels. On wide screens the
@@ -69,9 +70,9 @@ export class Herald {
     LucideDynamicIcon,
     LucideMoon,
     LucideSun,
-    SoundButton,
     TalkChat,
     TranslatePipe,
+    VoiceButtons,
   ],
   providers: [Herald],
   template: `
@@ -118,6 +119,7 @@ export class Herald {
       >
         <!-- Up to the corner of the window, past the menus of the right edge. -->
         <div class="flex flex-wrap justify-end gap-2 max-xl:order-first xl:-mr-14 xl:flex-nowrap">
+          <app-voice-buttons />
           <ng-content select="[corner]" />
           <div
             class="contents xl:fixed xl:bottom-[calc(50%-1.25rem)] xl:left-4 xl:z-10 xl:flex xl:flex-col xl:gap-2"
@@ -129,7 +131,6 @@ export class Herald {
           >
             <ng-content select="[right-edge]" />
           </div>
-          <app-sound-button />
           <app-language-menu />
         </div>
         <div class="flex flex-col gap-4 *:empty:hidden xl:min-h-0 xl:overflow-y-auto">

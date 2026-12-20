@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LucideAsterisk } from '@lucide/angular';
+import { LucideSlidersHorizontal } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 import { GamePicker } from './lobby/game-picker';
@@ -8,10 +8,12 @@ import { Menu } from './menu';
 import { SameView } from './same-view';
 
 /**
- * The menus of the hosts. In the lobby they choose the game and the seats in menus
- * of their own, and in games with a game master the seats during the game too, and a game can add one that is marked with menu. The last one has
- * everything else and the buttons to start and end a game, which are marked with
- * foot. Its other content is what only the current game has.
+ * The menus of the hosts, in the order in which a game is set up: the game, its
+ * house rules, the seats, what a game adds that is marked with menu, such as the
+ * roles, and last what is marked with start, see StartMenu. The house rules hold
+ * what only the current game has, and during a game whether everybody sees the
+ * same. The game and, in games without a game master, the seats are chosen in the
+ * lobby only.
  */
 @Component({
   selector: 'app-settings',
@@ -19,10 +21,6 @@ import { SameView } from './same-view';
   template: `
     @if (inLobby()) {
       <app-game-picker />
-    }
-    <ng-content select="[menu]" />
-    @if (seats()) {
-      <app-seats />
     }
     <app-menu name="settings" [label]="'room.settings.label' | translate" [icon]="icon">
       <ng-content />
@@ -32,8 +30,12 @@ import { SameView } from './same-view';
           <app-same-view />
         </section>
       }
-      <ng-content select="[foot]" ngProjectAs="[foot]" />
     </app-menu>
+    @if (seats()) {
+      <app-seats />
+    }
+    <ng-content select="[menu]" />
+    <ng-content select="[start]" />
   `,
   host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,7 +43,7 @@ import { SameView } from './same-view';
 export class Settings {
   private readonly store = inject(RoomStore);
 
-  protected readonly icon = LucideAsterisk;
+  protected readonly icon = LucideSlidersHorizontal;
   protected readonly inLobby = computed(() => this.store.state()?.stage === 'lobby');
   /** In games with a game master, seats are added during the game too. */
   protected readonly seats = computed(

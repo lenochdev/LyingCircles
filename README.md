@@ -179,20 +179,26 @@ a hidden room in the morning, come at once.
 On the left, in the middle, a door symbol leads to the rooms and the private talks going on. A number on
 the symbol shows how many talks you can see. Above it, the game master finds a tool case with the tools
 that are needed now and then. On the right, in the middle, a book holds the rules of each game, and with
-a game master a script beside it lists all roles. The menus are at the top right: for everybody an
-overview of the people with the invitation link, voice (its symbol shows whether the microphone is on),
-the character and the language; for the host also the settings of the game. In the lobby the host also
-has menus of their own there for choosing the game, the seats and, in games with a game master, the
-roles; with a game master the seats stay in the menu during the game. On narrow screens the symbols of the edges are with the other menus.
+a game master a script beside it lists all roles. The menus are at the top right, in groups. First
+three switches for everybody: hearing, speaking and the camera. Then your profile, with your name and
+your character, and an overview of everybody at the table with the invitation link. For the host the
+setup of a game follows in its order: choosing the game, the house rules, the seats, in games with a
+game master the roles, and starting the game; during a game the last one stops it, and after it starts
+the next one. The game is chosen in the lobby only; with a game master the seats stay during the game.
+The language comes last. On narrow screens the symbols of the edges are with the other menus.
 
-Once you have joined the voice chat, you cannot leave it: the game lives on it. If the connection
-breaks, it is tried again and again until it works. After the page is loaded anew, the first click or
-key anywhere connects you again, because browsers play sound only after one.
+The first click on the headphones joins the voice chat. Once you have joined it, you cannot leave it:
+the game lives on it. If the connection breaks, it is tried again and again until it works. After the
+page is loaded anew, the first click or key anywhere connects you again, because browsers play sound
+only after one. What goes wrong, such as a microphone the browser does not allow, is said below the
+switches.
 
-The loudspeaker among the menus at the top turns the sound of the page off and on again for you: the
-voices of the others and the gong. The others still hear you. Should the browser hold the voices back,
-as Safari and Firefox may when voice connects without a click, the loudspeaker is crossed out and
-marked with an exclamation mark, and a click on it brings the voices.
+After that, the headphones turn the sound of the page off and on again for you (key -): the voices of
+the others and the gong. The others still hear you. Should the browser hold the voices back, as Safari
+and Firefox may when voice connects without a click, the headphones are marked with an exclamation
+mark, and a click on them brings the voices. The microphone (key .) and the camera (key ,) turn on and
+off at once, before joining too, so that you can join muted. Whoever watches from the gallery only
+hears and sees, and has no microphone or camera.
 
 Keys, while you are not writing: Space raises or lowers your hand, and in a nomination your vote. Enter
 and then a click on somebody asks them to talk alone, or accepts if they have asked you; Esc cancels.

@@ -19,7 +19,7 @@ import { Result, Results } from '../../room/results';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
-import { VoiceMenu } from '../../room/voice-menu';
+import { StartMenu } from '../../room/start-menu';
 import { CouncilCenter } from './center';
 import { Council } from './council';
 import { DecreeBoard } from './decree-board';
@@ -47,8 +47,8 @@ import { RoleCard } from './role-card';
     RoomsMenu,
     Rules,
     Settings,
+    StartMenu,
     TranslatePipe,
-    VoiceMenu,
   ],
   providers: [Council],
   template: `
@@ -56,16 +56,15 @@ import { RoleCard } from './role-card';
       <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
         <app-council-center [selected]="selected()" />
       </app-circle>
-      <app-people corner [info]="info()" [(selected)]="selected" />
-      <app-voice-menu corner />
       <app-profile-menu corner />
+      <app-people corner [info]="info()" [(selected)]="selected" />
       <app-rooms-menu left-edge [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {
             <app-comm-settings />
           }
-          <app-host-panel foot />
+          <app-start-menu start><app-host-panel /></app-start-menu>
         </app-settings>
       }
       <app-gallery-panel />

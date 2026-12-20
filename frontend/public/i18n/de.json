@@ -280,8 +280,11 @@
       "hint": "Der Kreis steht bei allen gleich und dreht sich nie. Sonst sieht jede Person sich selbst unten."
     },
     "settings": {
-      "label": "Einstellungen zum Spiel",
+      "label": "Hausregeln",
       "view": "Ansicht"
+    },
+    "startMenu": {
+      "label": "{stage, select, running {Partie abbrechen} ended {Noch eine Partie} other {Partie beginnen}}"
     },
     "spaces": {
       "title": "Räume"
@@ -299,22 +302,13 @@
       "nobody": "Niemand hat gewählt.",
       "votes": "{votes, plural, one {# Stimme} other {# Stimmen}}"
     },
-    "voiceMenu": {
-      "label": "Sprachchat",
-      "here": "Du bist hier:",
-      "enable": "Sprachchat einschalten",
+    "voice": {
+      "join": "Dem Sprachchat beitreten",
       "connecting": "Sprachchat wird verbunden …",
-      "mute": "Stummschalten",
-      "unmute": "Mikrofon einschalten",
-      "cameraOff": "Kamera ausschalten",
-      "cameraOn": "Kamera einschalten",
-      "problem": "es gibt ein Problem",
-      "off": "aus",
-      "connectingStatus": "wird verbunden",
-      "micOn": "Mikrofon an",
-      "muted": "stummgeschaltet",
-      "listening": "Du hörst und siehst die anderen. Solange du aus dem Zuschauerbereich zuschaust, hört und sieht dich niemand.",
-      "listeningStatus": "hört zu"
+      "micOn": "Mikrofon ist an – klicken zum Stummschalten",
+      "micOff": "Mikrofon ist aus – klicken zum Einschalten",
+      "cameraOn": "Kamera ist an – klicken zum Ausschalten",
+      "cameraOff": "Kamera ist aus – klicken zum Einschalten"
     },
     "sound": {
       "on": "Ton ist an – klicken zum Stummschalten",

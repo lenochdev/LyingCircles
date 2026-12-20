@@ -19,8 +19,8 @@ import { Result, Results } from '../../room/results';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
+import { StartMenu } from '../../room/start-menu';
 import { tally } from '../../room/tally';
-import { VoiceMenu } from '../../room/voice-menu';
 import { WordspyCenter } from './center';
 import { WordspyState } from './protocol';
 import { TopicPicker } from './topic-picker';
@@ -42,9 +42,9 @@ import { WordCard } from './word-card';
     RoomsMenu,
     Rules,
     Settings,
+    StartMenu,
     TopicPicker,
     TranslatePipe,
-    VoiceMenu,
     WordCard,
     WordspyCenter,
   ],
@@ -53,9 +53,8 @@ import { WordCard } from './word-card';
       <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
         <app-wordspy-center [selected]="selected()" />
       </app-circle>
-      <app-people corner [info]="info()" [(selected)]="selected" />
-      <app-voice-menu corner />
       <app-profile-menu corner />
+      <app-people corner [info]="info()" [(selected)]="selected" />
       <app-rooms-menu left-edge [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>
@@ -63,7 +62,7 @@ import { WordCard } from './word-card';
             <app-topic-picker />
             <app-comm-settings />
           }
-          <app-host-panel foot />
+          <app-start-menu start><app-host-panel /></app-start-menu>
         </app-settings>
       }
       <app-gallery-panel />

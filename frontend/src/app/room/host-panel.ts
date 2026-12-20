@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
 
-/** Starts and ends games that the server leads. Goes in the foot of the settings. */
+/** Starts and ends games that the server leads. Goes in the start menu, see StartMenu. */
 @Component({
   selector: 'app-host-panel',
   imports: [TranslatePipe],
@@ -14,7 +14,7 @@ import { RoomStore } from '../core/room-store';
         <button
           type="button"
           class="btn btn-primary w-full"
-          popovertarget="settings"
+          popovertarget="start"
           popovertargetaction="hide"
           [disabled]="!!problem()"
           (click)="store.send({ type: 'start' })"
@@ -39,7 +39,7 @@ import { RoomStore } from '../core/room-store';
           <button
             type="button"
             class="btn btn-primary"
-            popovertarget="settings"
+            popovertarget="start"
             popovertargetaction="hide"
             [disabled]="!!problem()"
             (click)="again()"

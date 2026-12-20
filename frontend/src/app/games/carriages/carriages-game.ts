@@ -18,8 +18,8 @@ import { Card } from './protocol';
 import { Result, Results } from '../../room/results';
 import { Rules } from '../../room/rules';
 import { Settings } from '../../room/settings';
+import { StartMenu } from '../../room/start-menu';
 import { RoomsMenu } from '../../room/rooms-menu';
-import { VoiceMenu } from '../../room/voice-menu';
 import { Carriages } from './carriages';
 import { CarriagesCenter } from './center';
 import { ChoosePanel } from './choose-panel';
@@ -46,9 +46,9 @@ import { PersonPanel } from './person-panel';
     Results,
     Rules,
     Settings,
+    StartMenu,
     RoomsMenu,
     TranslatePipe,
-    VoiceMenu,
   ],
   providers: [Carriages],
   template: `
@@ -56,9 +56,8 @@ import { PersonPanel } from './person-panel';
       <app-circle [info]="info()" [choices]="choices()" [(selected)]="selected">
         <app-carriages-center />
       </app-circle>
-      <app-people corner [info]="info()" [(selected)]="selected" />
-      <app-voice-menu corner />
       <app-profile-menu corner />
+      <app-people corner [info]="info()" [(selected)]="selected" />
       <app-rooms-menu
         left-edge
         [spaces]="!!game.state()?.phase"
@@ -70,7 +69,7 @@ import { PersonPanel } from './person-panel';
           @if (store.state()?.stage === 'lobby') {
             <app-pace-picker />
           }
-          <app-host-panel foot />
+          <app-start-menu start><app-host-panel /></app-start-menu>
         </app-settings>
       }
       <app-gallery-panel />

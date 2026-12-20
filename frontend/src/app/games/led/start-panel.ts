@@ -6,7 +6,7 @@ import { RoleChoice } from './role-choice';
 
 /**
  * Starts the game once everybody has been handed their role, and hands them out
- * if that is all that is missing. Goes in the foot of the settings.
+ * if that is all that is missing. Goes in the start menu, see StartMenu.
  */
 @Component({
   selector: 'app-start-panel',
@@ -31,7 +31,7 @@ import { RoleChoice } from './role-choice';
     <button
       type="button"
       class="btn w-full"
-      popovertarget="settings"
+      popovertarget="start"
       popovertargetaction="hide"
       [class.btn-primary]="roles.handed()"
       [disabled]="!roles.handed()"

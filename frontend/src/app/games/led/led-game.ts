@@ -19,8 +19,8 @@ import { GalleryPanel } from '../../room/gallery-panel';
 import { TalkButton } from '../../room/contact/talk-button';
 import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
+import { StartMenu } from '../../room/start-menu';
 import { RoomsMenu } from '../../room/rooms-menu';
-import { VoiceMenu } from '../../room/voice-menu';
 import { Bluffs } from './bluffs';
 import { Catalog } from './catalog';
 import { Center } from './center';
@@ -71,13 +71,13 @@ import { isCounted, nextSeat } from './votes';
     RoleCard,
     RoleSetup,
     Settings,
+    StartMenu,
     RoomsMenu,
     StartPanel,
     TableInfo,
     TalkButton,
     Thread,
     Toolbox,
-    VoiceMenu,
   ],
   providers: [Catalog, Led, LedTokens, RoleChoice],
   template: `
@@ -93,9 +93,8 @@ import { isCounted, nextSeat } from './votes';
       >
         <app-led-center [selected]="selected()" />
       </app-circle>
-      <app-people corner [info]="info()" [(selected)]="selected" />
-      <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
       <app-profile-menu corner />
+      <app-people corner [info]="info()" [(selected)]="selected" />
       <app-modifiers left-edge />
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />
@@ -113,7 +112,7 @@ import { isCounted, nextSeat } from './votes';
           }
           <app-comm-settings />
           @if (store.state()?.stage === 'lobby') {
-            <app-start-panel foot />
+            <app-start-menu start><app-start-panel /></app-start-menu>
           }
         </app-settings>
       }
