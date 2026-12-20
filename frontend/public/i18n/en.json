@@ -411,7 +411,10 @@
     },
     "tokenGrid": {
       "more": "{name}, {count, plural, =0 {not chosen yet} one {chosen once} other {chosen # times}}: once more",
-      "fewer": "{name} once less"
+      "fewer": "{name} once less",
+      "times": "{name}, {count, plural, one {chosen once} other {chosen # times}}: once less",
+      "again": "{name} once more",
+      "againHint": "Once more, by a special rule"
     },
     "markerPicker": {
       "title": "Reminder tokens by {name}",

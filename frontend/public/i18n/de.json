@@ -411,7 +411,10 @@
     },
     "tokenGrid": {
       "more": "{name}, {count, plural, =0 {noch nicht gewählt} one {einmal gewählt} other {#-mal gewählt}}: einmal mehr",
-      "fewer": "{name} einmal weniger"
+      "fewer": "{name} einmal weniger",
+      "times": "{name}, {count, plural, one {einmal gewählt} other {#-mal gewählt}}: einmal weniger",
+      "again": "{name} noch einmal",
+      "againHint": "Noch einmal, nach einer Sonderregel"
     },
     "markerPicker": {
       "title": "Marker bei {name}",

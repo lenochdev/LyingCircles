@@ -169,6 +169,8 @@ export class RoleSetup {
       : '',
   );
   protected readonly hasSuggestion = computed(() => this.split() !== undefined);
+  /** Scripts allow any role more than once, as their special rules may want it. */
+  private readonly extra = computed(() => !!this.led.set()?.botc);
   protected readonly groups = computed(() =>
     this.led.playable().map((group) => ({
       ...group,
@@ -180,6 +182,7 @@ export class RoleSetup {
         about: this.i18n.local(role.ability),
         count: this.chosen().get(role.id) ?? 0,
         max: role.max ?? 1,
+        extra: this.extra(),
       })),
       count: group.roles.reduce((sum, role) => sum + (this.chosen().get(role.id) ?? 0), 0),
       wanted: group.kind ? undefined : this.split() && (this.split()?.[group.id] ?? 0),
