@@ -258,3 +258,23 @@ func TestGalleryIsolationNoSpuriousGongAndNoSetComm(t *testing.T) {
 		t.Errorf("stood-up player space = %q, want %q", got, table.Hall)
 	}
 }
+
+// A round ends early once everybody is ready. Hosts can go on for those who
+// are gone, such as a seat that nobody has taken over.
+func TestReadyForThoseWhoAreGone(t *testing.T) {
+	tb, g := start(t)
+	must(t, tb, "p3", command{"type": "stand"})
+	for _, p := range g.players {
+		if p.ID != "p3" {
+			must(t, tb, p.ID, command{"type": "ready", "on": true})
+		}
+	}
+	if g.phase != Talk || !slices.Equal(g.Waiting(), []string{"p3"}) {
+		t.Fatalf("phase %s, waiting for %v", g.phase, g.Waiting())
+	}
+	fails(t, tb, "p1", command{"type": "skip", "target": "p3"})
+	must(t, tb, "p0", command{"type": "skip", "target": "p3"})
+	if g.phase != Exchange {
+		t.Errorf("phase %s", g.phase)
+	}
+}
