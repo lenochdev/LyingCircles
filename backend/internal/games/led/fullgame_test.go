@@ -148,7 +148,6 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	}
 	must(t, g, "p2", map[string]any{"type": "leaveTalk"})
 	must(t, g, "p3", map[string]any{"type": "hand", "on": true})
-	must(t, g, "L", Command{Type: "openNominations", On: true})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p7"})
 	for _, id := range []string{"p1", "p2", "p3", "p4", "p5"} {
 		must(t, g, id, Command{Type: "raiseHand", On: true})
@@ -378,10 +377,11 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		t.Fatal("players must not see who was where")
 	}
 	must(t, g, ids[4], map[string]any{"type": "hand", "on": true})
-	must(t, g, "L", Command{Type: "openNominations", On: true})
-	// The gong calls back whoever is away; they come by themselves.
+	// Everybody stays together now: the gong calls back whoever is away, and
+	// they come by themselves.
+	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
 	if !g.Called(void) || !g.Called(thief) || g.Called(innkeeper) {
-		t.Fatal("the nominations must call back those in side rooms")
+		t.Fatal("keeping everybody together must call back those in side rooms")
 	}
 	fails(t, g, void, map[string]any{"type": "move", "space": "room-2"})
 	must(t, g, void, map[string]any{"type": "move", "space": table.Hall})

@@ -42,6 +42,7 @@ import { RoleSetup } from './role-setup';
 import { StartPanel } from './start-panel';
 import { TableInfo } from './table-info';
 import { Thread } from './thread';
+import { EndPanel } from './end-panel';
 import { Toolbox } from './toolbox';
 import { isCounted, nextSeat } from './votes';
 
@@ -60,6 +61,7 @@ const TICK_MS = 120;
     ContactPanel,
     Controls,
     DayLog,
+    EndPanel,
     GalleryPanel,
     HouseRules,
     LeaderChat,
@@ -114,6 +116,10 @@ const TICK_MS = 120;
           <app-comm-settings />
           @if (store.state()?.stage === 'lobby') {
             <app-start-menu start><app-start-panel /></app-start-menu>
+          } @else if (store.state()?.stage === 'running' && led.set()) {
+            <app-start-menu start [label]="endLabel()">
+              <app-end-panel />
+            </app-start-menu>
           }
         </app-settings>
       }
@@ -295,10 +301,12 @@ export class LedGame {
     return (person: Person): SeatInfo => ({ lit: true, status: [], ...seat(person) });
   });
 
+  protected readonly endLabel = computed(() => this.i18n.t('games.led.endPanel.title'));
+
   protected readonly confined = computed(() => {
     if (this.store.isLeader()) return null;
     if (this.led.state()?.phase === 'night') return this.i18n.t('games.led.ledGame.night');
-    if (this.led.state()?.nominationsOpen || this.led.vote() || this.led.poll()) {
+    if (this.led.vote() || this.led.poll()) {
       return this.i18n.t('games.led.ledGame.vote');
     }
     if (this.led.state()?.talksLocked) return this.i18n.t('games.led.ledGame.locked');

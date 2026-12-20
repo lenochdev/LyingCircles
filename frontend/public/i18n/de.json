@@ -817,8 +817,8 @@
         "noVotes": "Niemand hat gewählt.",
         "stayTogether": "Alle bleiben zusammen.",
         "talk": "Zeit für Gespräche.",
-        "openPick": "Nominierungen sind offen. Wähle im Kreis, wen jemand nominiert.",
-        "open": "Nominierungen sind offen. Sag der Spielleitung, wen du nominierst.",
+        "openPick": "Wähle im Kreis, wen jemand nominiert.",
+        "open": "Sag der Spielleitung, wen du nominierst.",
         "judging": "Die Spielleitung entscheidet, ob die Nominierung gilt.",
         "rejected": "Die Spielleitung hat die Nominierung abgelehnt.",
         "doomed": "{name} wird am Ende des Tages {banished}.",
@@ -840,13 +840,10 @@
         "banishStay": "{name} {banish}, aber im Spiel lassen",
         "again": "Noch einmal wählen lassen",
         "openPoll": "Wahl eröffnen",
-        "closeNominations": "Nominierungen schließen",
-        "openNominations": "Nominierungen öffnen",
         "gather": "Alle zusammenrufen",
         "night": "Nacht beginnen",
         "together": "Alle bleiben zusammen",
-        "togetherHint": "Niemand kann in einen Nebenraum gehen oder ein Privatgespräch beginnen.",
-        "end": "Partie beenden",
+        "togetherHint": "Niemand geht in einen Nebenraum, und Privatgespräche gibt es nur mit der Spielleitung.",
         "wins": "{side} gewinnt"
       },
       "nightList": {
@@ -862,12 +859,6 @@
         "talking": "Im Gespräch",
         "nobody": "Heute Nacht wacht niemand auf.",
         "rooms": "Heute in den Räumen"
-      },
-      "markers": {
-        "example": "z. B. Fähigkeit benutzt",
-        "put": "Setzen",
-        "forAll": "Neue Marker sind für alle sichtbar",
-        "label": "Neuer Marker"
       },
       "dayLog": {
         "exileOf": "Exil für {name}",
@@ -899,9 +890,7 @@
         "noRole": "noch keine Rolle"
       },
       "toolbox": {
-        "title": "Werkzeuge",
-        "markers": "Marker für den Tisch",
-        "newMarker": "Neuer Marker für den Tisch"
+        "title": "Werkzeuge"
       },
       "tableInfo": {
         "title": "Für alle",
@@ -1085,6 +1074,10 @@
         "reveal": "Rolle allen zeigen",
         "hideRole": "Rolle wieder verbergen",
         "notesHint": "Mit den Notizen sieht {name} bis zum Morgen, was du über alle notiert hast, und die Bluffs. Eine gezeigte Rolle sehen alle, bis du sie wieder verbirgst."
+      },
+      "endPanel": {
+        "title": "Partie beenden",
+        "about": "Wer hat gewonnen? Danach werden die Rollen aufgedeckt."
       }
     }
   },
@@ -1153,14 +1146,12 @@
       "badRoleChoice": "Die Rollenauswahl ist ungültig.",
       "badSet": "Das Rollenset ist ungültig.",
       "badVoteWeight": "Ungültiges Stimmgewicht.",
-      "votesOnPerson": "Nur ein Marker an einer Person kann ändern, wie ihre Hand zählt.",
       "cannotVoteFor": "Für diese Person kannst du nicht stimmen.",
       "chooseSomebody": "Es muss mindestens eine Person gewählt sein.",
       "exileTravellers": "Nur lebende Reisende können ins Exil geschickt werden.",
       "fabledInactive": "Dieses Fabelwesen ist nicht aktiv.",
       "fabledNotDealt": "Fabelwesen werden nicht an Personen vergeben.",
       "ghostVotes": "Geisterstimmen müssen zwischen 0 und {max} liegen.",
-      "globalMarkersFull": "Mehr globale Marker passen hier nicht hin.",
       "groupNotTogether": "Diese Gruppe wacht nicht gemeinsam auf.",
       "livingMayNotVote": "Lebende dürfen gerade nicht abstimmen.",
       "markerLength": "Marker dürfen 1 bis {max} Zeichen lang sein.",

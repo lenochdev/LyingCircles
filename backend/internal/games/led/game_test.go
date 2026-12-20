@@ -382,7 +382,6 @@ func TestVoteAndBanish(t *testing.T) {
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
 	fails(t, g, "p1", Command{Type: "nominate", Target: "p2"}) // only game masters nominate
-	must(t, g, "L", Command{Type: "openNominations", On: true})
 	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 
 	// A hand that is up when the vote begins stays up in it, as a vote.
@@ -500,7 +499,6 @@ func TestTheGameMastersAcceptNominations(t *testing.T) {
 func TestCancelledVoteDoesNotCount(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
-	must(t, g, "L", Command{Type: "openNominations", On: true})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	must(t, g, "L", Command{Type: "cancelVote"})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
@@ -522,8 +520,9 @@ func TestSpaces(t *testing.T) {
 		t.Error("leader must see the visits of the day")
 	}
 
-	// Calling everybody together asks p1 back. Meanwhile nobody goes to a side room.
-	must(t, g, "L", Command{Type: "openNominations", On: true})
+	// Calling everybody together asks p1 back, and the gong sounds for all.
+	calls := g.ViewFor("p3").Calls
+	must(t, g, "L", Command{Type: "gather"})
 	if g.space("p1") != "room-1" || !g.Called("p1") {
 		t.Error("p1 must be asked back, not pulled out")
 	}
@@ -531,8 +530,14 @@ func TestSpaces(t *testing.T) {
 	if g.Called("p1") {
 		t.Error("p1 has come back")
 	}
+	must(t, g, "L", Command{Type: "gather"})
+	if g.ViewFor("p3").Calls != calls+2 {
+		t.Errorf("the gong must sound for everybody each time, also with all there: %d calls", g.ViewFor("p3").Calls-calls)
+	}
+	// During a vote nobody goes to a side room.
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	fails(t, g, "p2", Command{Type: "move", Space: "room-1"})
-	must(t, g, "L", Command{Type: "openNominations", On: false})
+	must(t, g, "L", Command{Type: "cancelVote"})
 	must(t, g, "p2", Command{Type: "move", Space: "room-1"})
 }
 
@@ -543,7 +548,7 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 		"setVotePolicy", "setPlayerVote", "setCandidate", "judgeNomination", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
-		"openNominations", "startVote", "pauseVote", "closeVote", "cancelVote",
+		"startVote", "pauseVote", "closeVote", "cancelVote",
 		"banish", "execute", "exile", "removeTraveller",
 		"gather", "movePlayer", "end", "reset"} {
 		if err := g.Apply("p1", Command{Type: c, Target: "p1"}); err != table.ErrLeaderOnly {
@@ -708,7 +713,6 @@ func TestBallot(t *testing.T) {
 	if r := g.ViewFor("p4").Game.Players["p6"].Role; r != "dorfbewohner" {
 		t.Errorf("the role of p6 must be revealed, got %q", r)
 	}
-	fails(t, g, "L", Command{Type: "openNominations", On: true})
 	fails(t, g, "p3", Command{Type: "cast", Target: "p1"})
 	must(t, g, "L", Command{Type: "openPoll"})
 	fails(t, g, "p6", Command{Type: "cast", Target: "p1"}) // no ghost votes here

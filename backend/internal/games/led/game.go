@@ -28,19 +28,18 @@ const (
 )
 
 const (
-	maxPlayers      = 20
-	maxMarkerLen    = 40
-	maxMarkers      = 12
-	maxGlobalMarker = 20
-	maxMessageLen   = 1000
-	maxMessages     = 400
-	maxBluffs       = 20
-	maxGhostVotes   = 5
-	minVoteWeight   = -5
-	maxVoteWeight   = 10
-	maxNominations  = 10
-	maxPollOptions  = 20
-	maxPollTextLen  = 200
+	maxPlayers     = 20
+	maxMarkerLen   = 40
+	maxMarkers     = 12
+	maxMessageLen  = 1000
+	maxMessages    = 400
+	maxBluffs      = 20
+	maxGhostVotes  = 5
+	minVoteWeight  = -5
+	maxVoteWeight  = 10
+	maxNominations = 10
+	maxPollOptions = 20
+	maxPollTextLen = 200
 )
 
 // denPrefix + group id is where a group wakes up together.
@@ -144,7 +143,6 @@ type fate struct {
 
 // common is what everybody knew about the whole table when the night began.
 type common struct {
-	markers     []Marker // the public ones
 	fabled      []string
 	votePolicy  VotePolicy
 	talksLocked bool
@@ -170,13 +168,11 @@ type Game struct {
 	duskTable         common             // the same for the whole table
 	bluffs            []string           // demon / minion bluffs (role ids)
 	fabled            []string           // active global storyteller roles (fabled / loric)
-	markers           []Marker           // global / center storyteller markers
 	votePolicy        VotePolicy         // global voting overrides
 	talksLocked       bool               // Matron: blocks side rooms & free private talks
 	candidateOverride *string            // Judge / Legion / Scapegoat block override
 	executed          []string           // players executed today
 	left              map[string]string  // person id -> name of those who left today
-	nominationsOpen   bool
 	nominations       []*nomination
 	polls             []*poll
 	visits            map[string][]string // space id -> person ids, today
@@ -223,7 +219,6 @@ func (g *Game) use(set *roleset.Set) {
 	g.rules.VoteSeconds = roleset.NearestVoteSeconds(g.rules.VoteSeconds)
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(set)
-	g.markers = nil
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
 	g.candidateOverride = nil
@@ -260,7 +255,7 @@ func (g *Game) CommState() table.CommState {
 	day := g.phase == Day
 	return table.CommState{
 		Day:  day,
-		Free: day && !g.nominationsOpen && !g.voting() && !g.talksLocked,
+		Free: day && !g.voting() && !g.talksLocked,
 	}
 }
 
@@ -344,7 +339,7 @@ func (g *Game) known(viewer *table.Person) []string {
 	v := g.view(viewer)
 	ids := append(slices.Clone(v.Fabled), v.Bluffs...)
 	ids = append(ids, v.Role)
-	markers := slices.Clone(v.Markers)
+	var markers []Marker
 	for _, p := range v.Players {
 		ids = append(ids, p.Role)
 		markers = append(markers, p.Markers...)
@@ -439,7 +434,6 @@ func (g *Game) clearRoles() {
 func (g *Game) Demoted() {
 	g.clearRoles()
 	g.bluffs = nil
-	g.markers = nil
 }
 
 func (g *Game) setRoleset(raw json.RawMessage) error {
@@ -832,7 +826,7 @@ func (g *Game) setTalksLocked(locked bool) error {
 	}
 	g.talksLocked = locked
 	if locked && g.phase == Day {
-		g.table.Gather()
+		g.table.GatherBesideLeaders()
 	}
 	return nil
 }
@@ -919,7 +913,6 @@ func (g *Game) Reset() {
 	}
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(g.set)
-	g.markers = nil
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
 	g.candidateOverride = nil
@@ -929,18 +922,17 @@ func (g *Game) Reset() {
 // --- running the game ---
 
 func (g *Game) resetDay() {
-	g.nominations, g.nominationsOpen, g.polls, g.executed, g.left = nil, false, nil, nil, nil
+	g.nominations, g.polls, g.executed, g.left = nil, nil, nil, nil
 	g.candidateOverride = nil
 	g.visits = map[string][]string{}
 }
 
 func (g *Game) toNight() {
-	g.phase, g.nominationsOpen = Night, false
+	g.phase = Night
 	// Whatever the leaders change at night becomes public in the morning.
 	g.dusk = map[string]fate{}
 	g.duskTable = common{
-		markers: publicMarkers(g.markers), fabled: slices.Clone(g.fabled),
-		votePolicy: g.votePolicy, talksLocked: g.talksLocked,
+		fabled: slices.Clone(g.fabled), votePolicy: g.votePolicy, talksLocked: g.talksLocked,
 	}
 	for _, p := range g.players() {
 		// Everybody spends the night together in the hall, out of side rooms
@@ -1124,17 +1116,7 @@ func (g *Game) addMarker(target, role, label string, public bool, votes *int) er
 	if votes != nil && (*votes < minVoteWeight || *votes > maxVoteWeight) {
 		return text.Err("server.led.badVoteWeight")
 	}
-	if votes != nil && target == "" {
-		return text.Err("server.led.votesOnPerson")
-	}
 	m := Marker{Role: role, Text: label, Public: public, Votes: votes}
-	if target == "" {
-		if len(g.markers) >= maxGlobalMarker {
-			return text.Err("server.led.globalMarkersFull")
-		}
-		g.markers = append(g.markers, m)
-		return nil
-	}
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
@@ -1148,14 +1130,11 @@ func (g *Game) addMarker(target, role, label string, public bool, votes *int) er
 
 func (g *Game) removeMarker(target, role, label string) error {
 	label = strings.TrimSpace(label)
-	list := &g.markers
-	if target != "" {
-		p := g.player(target)
-		if p == nil {
-			return table.ErrPerson
-		}
-		list = &p.markers
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
 	}
+	list := &p.markers
 	i := slices.IndexFunc(*list, func(m Marker) bool {
 		return m.Role == role && m.Text == label
 	})
@@ -1187,7 +1166,7 @@ func (g *Game) end(winner roleset.Side) error {
 	for _, p := range g.state {
 		p.grimoire = false
 	}
-	g.phase, g.winner, g.nominationsOpen = None, winner, false
+	g.phase, g.winner = None, winner
 	// The game masters uncover the roles first, and tell what happened.
 	g.unveiling, g.unveiled = true, map[string]bool{}
 	g.finishUnveiling()
@@ -1242,7 +1221,7 @@ func (g *Game) CanEnter(p *table.Person, space string) error {
 	switch {
 	case g.phase == Night || strings.HasPrefix(space, table.ChamberPrefix):
 		return text.Err("server.led.nightAlone")
-	case space != table.Hall && (g.nominationsOpen || g.voting()):
+	case space != table.Hall && g.voting():
 		// Whoever has been called back can always come.
 		return text.Err("server.led.voteTogether")
 	case g.talksLocked && space != table.Hall:

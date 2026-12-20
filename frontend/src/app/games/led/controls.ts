@@ -123,19 +123,6 @@ import { lastBallot } from './votes';
                   (voted() ? 'games.led.controls.again' : 'games.led.controls.openPoll') | translate
                 }}
               </button>
-            } @else {
-              <button
-                type="button"
-                class="btn"
-                (click)="send({ type: 'openNominations', on: !state.nominationsOpen })"
-              >
-                {{
-                  (state.nominationsOpen
-                    ? 'games.led.controls.closeNominations'
-                    : 'games.led.controls.openNominations'
-                  ) | translate
-                }}
-              </button>
             }
             <button type="button" class="btn" (click)="send({ type: 'gather' })">
               {{ 'games.led.controls.gather' | translate }}
@@ -153,19 +140,6 @@ import { lastBallot } from './votes';
             [on]="state.talksLocked"
             (toggled)="send({ type: 'setTalksLocked', on: $event })"
           />
-        }
-        @if (state.phase && led.set()) {
-          <details class="mt-3">
-            <summary class="text-muted">{{ 'games.led.controls.end' | translate }}</summary>
-            <div class="mt-2 grid grid-cols-2 gap-2">
-              <button type="button" class="btn" (click)="send({ type: 'end', side: 'good' })">
-                {{ 'games.led.controls.wins' | translate: { side: led.sideName('good') } }}
-              </button>
-              <button type="button" class="btn" (click)="send({ type: 'end', side: 'evil' })">
-                {{ 'games.led.controls.wins' | translate: { side: led.sideName('evil') } }}
-              </button>
-            </div>
-          </details>
         }
       </section>
     }

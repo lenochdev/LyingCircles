@@ -21,20 +21,18 @@ type View struct {
 	// Bluffs are the roles not in play as the game masters note them, for
 	// those who know everything, or else as a player notes them alone.
 	Bluffs      []string   `json:"bluffs,omitempty"`
-	Markers     []Marker   `json:"markers,omitempty"`
 	VotePolicy  VotePolicy `json:"votePolicy,omitempty"`
 	TalksLocked bool       `json:"talksLocked,omitempty"`
 	Executed    []string   `json:"executed,omitempty"`
 	// LeadersNominable is set if the game masters can be nominated, as with the Atheist.
 	LeadersNominable bool `json:"leadersNominable,omitempty"`
 	// Left has the names of those who left today, as the votes still mention them.
-	Left            map[string]string `json:"left,omitempty"`
-	NominationsOpen bool              `json:"nominationsOpen"`
-	Nominations     []NominationView  `json:"nominations"`
-	Polls           []PollView        `json:"polls"`
-	VotesNeeded     int               `json:"votesNeeded"`
-	ExileNeeded     int               `json:"exileNeeded,omitempty"`
-	Candidate       string            `json:"candidate,omitempty"`
+	Left        map[string]string `json:"left,omitempty"`
+	Nominations []NominationView  `json:"nominations"`
+	Polls       []PollView        `json:"polls"`
+	VotesNeeded int               `json:"votesNeeded"`
+	ExileNeeded int               `json:"exileNeeded,omitempty"`
+	Candidate   string            `json:"candidate,omitempty"`
 	// CandidateSet tells leaders that one of them has overruled the votes.
 	CandidateSet bool `json:"candidateSet,omitempty"`
 	// Tied tells that accepted nominations came to a tie, which saves
@@ -186,7 +184,6 @@ func (g *Game) view(viewer *table.Person) View {
 		Left:             maps.Clone(g.left),
 		Polls:            []PollView{},
 		Players:          map[string]PlayerView{},
-		NominationsOpen:  g.nominationsOpen,
 		Nominations:      []NominationView{},
 		Unveiling:        g.unveiling,
 	}
@@ -197,15 +194,9 @@ func (g *Game) view(viewer *table.Person) View {
 		v.Unveiled = append(v.Unveiled, id)
 	}
 	slices.Sort(v.Unveiled)
-	switch {
-	case leads:
-		v.Markers = slices.Clone(g.markers)
-	case asAtDusk:
-		v.Markers = slices.Clone(g.duskTable.markers)
+	if asAtDusk {
 		v.Fabled = slices.Clone(g.duskTable.fabled)
 		v.VotePolicy, v.TalksLocked = g.duskTable.votePolicy, g.duskTable.talksLocked
-	default:
-		v.Markers = publicMarkers(g.markers)
 	}
 	if leads && g.rules.Bluffs {
 		v.Bluffs = slices.Clone(g.bluffs)

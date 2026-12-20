@@ -74,9 +74,6 @@ func TestNominators(t *testing.T) {
 	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p5", MaxNominations: ptrInt(1)})
 	check("exception", "p1", "p2", "p3", "p4", "p5")
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
-	if !g.ViewFor("p3").Game.NominationsOpen {
-		t.Error("a nomination opens the nominations")
-	}
 	must(t, g, "L", Command{Type: "closeVote"})
 	check("after the vote", "p2", "p3", "p4", "p5")
 	fails(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p3"})
@@ -188,12 +185,11 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 	}
 }
 
-// What lies on the table becomes public in the morning, like everything else
+// What the game masters change about the table becomes public in the morning, like everything else
 // the game masters change at night: nobody notices that anything happens.
 func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
 	g, _ := newBotCGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
-	must(t, g, "L", Command{Type: "addMarker", Text: "On the table", Public: true})
 	must(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "Seen by all", Public: true})
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 
@@ -202,7 +198,6 @@ func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	must(t, g, "L", Command{Type: "removeMarker", Text: "On the table"})
 	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Text: "New", Public: true})
 	must(t, g, "L", Command{Type: "removeMarker", Target: "p1", Text: "Seen by all"})
 	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{Blind: true}})
@@ -214,13 +209,13 @@ func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
 	if after, _ := json.Marshal(g.Game.Content(g.Person("p2"))); string(after) != string(set) {
 		t.Error("p2 learns about the new Fabled at night")
 	}
-	if v := g.ViewFor("L").Game; !v.VotePolicy.Blind || !v.TalksLocked || len(v.Markers) != 0 || !slices.Contains(v.Fabled, "sentinel") {
+	if v := g.ViewFor("L").Game; !v.VotePolicy.Blind || !v.TalksLocked || !slices.Contains(v.Fabled, "sentinel") {
 		t.Errorf("the game master must see the changes: %+v", v)
 	}
 
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	v := g.ViewFor("p2").Game
-	if !v.VotePolicy.Blind || !v.TalksLocked || len(v.Markers) != 0 || !slices.Contains(v.Fabled, "sentinel") ||
+	if !v.VotePolicy.Blind || !v.TalksLocked || !slices.Contains(v.Fabled, "sentinel") ||
 		len(v.Players["p1"].Markers) != 0 || len(v.Players["p3"].Markers) != 1 {
 		t.Errorf("in the morning everybody must see the changes: %+v", v)
 	}

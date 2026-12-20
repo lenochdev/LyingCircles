@@ -39,7 +39,6 @@ export class TableInfo {
 
   protected readonly lines = computed(() => {
     const local = this.i18n.local.bind(this.i18n);
-    const state = this.led.state();
     const ended = this.store.state()?.stage === 'ended';
     const all = this.store.seesAll();
     // Players have their own in their own menu, and nobody else sees those.
@@ -49,12 +48,6 @@ export class TableInfo {
     const secret = (text: string, on: boolean) =>
       on ? this.i18n.t('games.led.tableInfo.secret', { text }) : text;
     return [
-      ...(state?.markers ?? [])
-        .filter((marker) => all || marker.public)
-        .map((marker) => ({
-          title: this.led.markerText(marker),
-          text: secret('', !marker.public),
-        })),
       ...this.led
         .fabled()
         .map((role) => ({ title: `${local(role.name)}:`, text: local(role.ability) })),

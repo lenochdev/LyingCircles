@@ -70,14 +70,29 @@ func (t *Table) exists(id string) bool {
 // are somewhere they cannot stay, such as a chamber at dawn, come at once.
 func (t *Table) Gather() { t.gather(true, true, false, nil) }
 
-// Call is Gather when a leader asks for it: the gong sounds again for
-// everybody who is still away.
+// Call is Gather when a leader asks for it: the gong sounds for everybody,
+// also if all are there already, to have their attention.
 func (t *Table) Call() { t.gather(true, true, true, nil) }
+
+// GatherBesideLeaders is Gather for when everybody is to stay together:
+// talks with a leader go on.
+func (t *Table) GatherBesideLeaders() {
+	only := map[string]bool{}
+	for _, p := range t.people {
+		if !t.InPrivateTalk(p.ID) || !slices.ContainsFunc(t.talkOf(p.ID).peers, func(id string) bool {
+			peer := t.Person(id)
+			return peer != nil && t.Leads(peer)
+		}) {
+			only[p.ID] = true
+		}
+	}
+	t.gather(true, true, false, only)
+}
 
 // gather, with move, brings those who cannot stay where they are to the first
 // space and, with ask, asks the others who are elsewhere to come. If only is
 // non-nil, only the listed ids are asked. The gong sounds if somebody is asked
-// who was not asked yet, or with again if anybody is away.
+// who was not asked yet, and always with again.
 func (t *Table) gather(move, ask, again bool, only map[string]bool) {
 	hall := t.spaces[0].ID
 	gong := false
@@ -88,7 +103,7 @@ func (t *Table) gather(move, ask, again bool, only map[string]bool) {
 		}
 		if s := t.space(p.Space); s != nil && !s.Hidden || t.talkBySpace(p.Space) != nil {
 			if ask && !p.Free && (only == nil || only[p.ID]) {
-				gong = gong || again || !t.called[p.ID]
+				gong = gong || !t.called[p.ID]
 				if t.called == nil {
 					t.called = map[string]bool{}
 				}
@@ -101,7 +116,7 @@ func (t *Table) gather(move, ask, again bool, only map[string]bool) {
 			delete(t.called, p.ID)
 		}
 	}
-	if gong {
+	if gong || again {
 		t.calls++
 	}
 }

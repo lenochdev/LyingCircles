@@ -193,8 +193,8 @@ func TestTheGongAsksPeopleBack(t *testing.T) {
 		t.Error("who has come back, or whose talk has ended, is not asked any longer")
 	}
 	tb.Call()
-	if tb.ViewFor("p4").Calls != 2 {
-		t.Error("with everybody there, there is nobody to call")
+	if tb.ViewFor("p4").Calls != 3 {
+		t.Error("with everybody there, the gong still sounds when a leader calls, for attention")
 	}
 }
 

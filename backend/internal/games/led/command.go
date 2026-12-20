@@ -153,8 +153,6 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.addMarker(c.Target, c.Role, c.Text, c.Public, c.Votes)
 	case "removeMarker":
 		return g.removeMarker(c.Target, c.Role, c.Text)
-	case "openNominations":
-		return g.openNominations(c.On)
 	case "openPoll":
 		return g.openPoll(c.Text, c.Options, c.AllowDead)
 	case "startVote":

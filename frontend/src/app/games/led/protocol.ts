@@ -245,7 +245,6 @@ export interface LedState {
   round: number;
   rules: Rules;
   players: Record<string, Fate>;
-  nominationsOpen: boolean;
   /** Those of today for the leaders; the others get the one going on or the last. */
   nominations: Nomination[];
   polls: Poll[];
@@ -274,8 +273,6 @@ export interface LedState {
   modifiers?: Modifier[];
   /** Roles that nobody has. Only for leaders until the end. */
   bluffs?: string[];
-  /** Those on the table, not on a person. */
-  markers?: Marker[];
   votePolicy?: VotePolicy;
   talksLocked?: boolean;
   /** Known once the game is over and every role is uncovered. */
@@ -303,7 +300,7 @@ export type LedCommand =
   | { type: 'whisper'; text: string; target?: string }
   | { type: 'nominate'; target: string; by: string }
   | { type: 'cast' | 'callExile' | 'exile' | 'removeTraveller'; target: string }
-  | { type: 'raiseHand' | 'openNominations'; on: boolean }
+  | { type: 'raiseHand'; on: boolean }
   | { type: 'setRoleset'; set: RoleSet }
   | { type: 'setRules'; rules: Rules }
   | { type: 'wake' | 'sleep'; group: string }

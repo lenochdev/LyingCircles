@@ -187,21 +187,6 @@ func (g *Game) vote() *nomination {
 	return nil
 }
 
-// openNominations calls everybody together, where they stay until closed.
-func (g *Game) openNominations(open bool) error {
-	if g.phase != Day || g.rules.Vote != roleset.Nominations {
-		return table.ErrPhase
-	}
-	if g.voting() {
-		return errVoteOpen
-	}
-	g.nominationsOpen = open
-	if open {
-		g.table.Gather()
-	}
-	return nil
-}
-
 func (g *Game) clockwiseOrder(target string) []string {
 	players := g.players()
 	ids := make([]string, len(players))
@@ -302,7 +287,6 @@ func (g *Game) nominate(byID, targetID string) error {
 			return text.Err("server.led.alreadyNominated")
 		}
 	}
-	g.nominationsOpen = true
 	g.table.Gather()
 	base, bar := g.effectiveVotesNeeded(), g.bar()
 	v := &nomination{
@@ -859,7 +843,6 @@ func (g *Game) banish() error {
 	if p == nil || !p.alive {
 		return text.Err("server.led.nobodyHit")
 	}
-	g.nominationsOpen = false
 	g.executed = append(g.executed, p.ID)
 	return g.setAlive(p.ID, false)
 }
@@ -870,7 +853,6 @@ func (g *Game) executeLeader(id string) bool {
 	if g.leader(id) == nil || !g.leadersNominable() {
 		return false
 	}
-	g.nominationsOpen = false
 	g.executed = append(g.executed, id)
 	return true
 }
@@ -895,7 +877,6 @@ func (g *Game) execute(target string, survives bool) error {
 	if p == nil {
 		return text.Err("server.led.nobodyHit")
 	}
-	g.nominationsOpen = false
 	g.executed = append(g.executed, p.ID)
 	if !survives && p.alive {
 		return g.setAlive(p.ID, false)

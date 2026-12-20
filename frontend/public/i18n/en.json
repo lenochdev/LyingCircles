@@ -817,8 +817,8 @@
         "noVotes": "Nobody voted.",
         "stayTogether": "Everybody stays together.",
         "talk": "Time to talk.",
-        "openPick": "Nominations are open. Choose whom somebody nominates in the circle.",
-        "open": "Nominations are open. Tell the game master whom you nominate.",
+        "openPick": "Choose whom somebody nominates in the circle.",
+        "open": "Tell the game master whom you nominate.",
         "judging": "The game master decides whether the nomination stands.",
         "rejected": "The game master has rejected the nomination.",
         "doomed": "{name} will be {banished} at the end of the day.",
@@ -840,13 +840,10 @@
         "banishStay": "{banish} {name}, but keep them in the game",
         "again": "Let them vote again",
         "openPoll": "Open the vote",
-        "closeNominations": "Close nominations",
-        "openNominations": "Open nominations",
         "gather": "Call everybody together",
         "night": "Begin the night",
         "together": "Everybody stays together",
-        "togetherHint": "Nobody can go to a side room or start a private talk.",
-        "end": "End the game",
+        "togetherHint": "Nobody goes to a side room, and private talks are only with the game master.",
         "wins": "{side} wins"
       },
       "nightList": {
@@ -862,12 +859,6 @@
         "talking": "Talking",
         "nobody": "Nobody wakes up tonight.",
         "rooms": "Today in the rooms"
-      },
-      "markers": {
-        "example": "e.g. ability used",
-        "put": "Put",
-        "forAll": "New reminder tokens are visible to everybody",
-        "label": "New reminder token"
       },
       "dayLog": {
         "exileOf": "Exile of {name}",
@@ -899,9 +890,7 @@
         "noRole": "no role yet"
       },
       "toolbox": {
-        "title": "Tools",
-        "markers": "Reminder tokens for the table",
-        "newMarker": "New reminder token for the table"
+        "title": "Tools"
       },
       "tableInfo": {
         "title": "For everybody",
@@ -1085,6 +1074,10 @@
         "reveal": "Show the role to all",
         "hideRole": "Hide the role again",
         "notesHint": "With the notes, {name} sees until the morning what you have noted about everybody, and the bluffs. A shown role stays in view for everybody until you hide it."
+      },
+      "endPanel": {
+        "title": "End the game",
+        "about": "Who has won? Then the roles are uncovered."
       }
     }
   },
@@ -1153,14 +1146,12 @@
       "badRoleChoice": "The choice of roles is invalid.",
       "badSet": "The role set is invalid.",
       "badVoteWeight": "Invalid vote weight.",
-      "votesOnPerson": "Only a marker on a person can change how their hand counts.",
       "cannotVoteFor": "You cannot vote for this person.",
       "chooseSomebody": "At least one person has to be chosen.",
       "exileTravellers": "Only living travellers can be exiled.",
       "fabledInactive": "This Fabled is not active.",
       "fabledNotDealt": "Fabled are not given to people.",
       "ghostVotes": "Ghost votes must be between 0 and {max}.",
-      "globalMarkersFull": "No more global markers fit here.",
       "groupNotTogether": "This group does not wake up together.",
       "livingMayNotVote": "The living may not vote right now.",
       "markerLength": "Markers must be 1 to {max} characters long.",

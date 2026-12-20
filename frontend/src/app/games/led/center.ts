@@ -235,7 +235,7 @@ export class Center {
   /** How many votes the next nomination needs, for everybody to see. */
   protected readonly needed = computed(() => {
     const state = this.led.state();
-    if (state?.phase !== 'day' || !this.led.byNomination() || !state.nominationsOpen) return '';
+    if (state?.phase !== 'day' || !this.led.byNomination()) return '';
     if (state.executed?.length) return '';
     return this.i18n.t('games.led.center.nextNeeded', { needed: state.votesNeeded });
   });
@@ -383,11 +383,8 @@ export class Center {
     if (last && !this.led.byNomination()) {
       return this.i18n.t(last.voters.length ? 'games.led.center.tie' : 'games.led.center.noVotes');
     }
-    if (!state?.nominationsOpen) {
-      return this.i18n.t(
-        state?.talksLocked ? 'games.led.center.stayTogether' : 'games.led.center.talk',
-      );
-    }
+    if (state?.talksLocked) return this.i18n.t('games.led.center.stayTogether');
+    if (!this.led.byNomination()) return this.i18n.t('games.led.center.talk');
     return this.i18n.t(
       this.store.isLeader() ? 'games.led.center.openPick' : 'games.led.center.open',
     );
