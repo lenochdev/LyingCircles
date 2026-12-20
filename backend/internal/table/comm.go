@@ -17,6 +17,11 @@ const TalkPrefix = "talk-"
 const (
 	maxChatMessageLen = 1000
 	maxChatMessages   = 200
+	// maxChatBytes is how much text a chat keeps, and maxAllChatBytes how
+	// much the chats between any two people keep all together. The oldest
+	// messages go first, as they would disappear first anyway, see MessageLife.
+	maxChatBytes    = 64 << 10
+	maxAllChatBytes = 1 << 20
 )
 
 // ChatScope controls who players may send text messages to.
@@ -431,19 +436,61 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 	if t.chats == nil {
 		t.chats = map[[2]string][]ChatMessage{}
 	}
-	msgs := t.chats[pair]
-	if len(msgs) >= maxChatMessages {
-		msgs = slices.Delete(msgs, 0, 1)
-	}
-	t.chats[pair] = append(msgs, ChatMessage{
+	t.chats[pair] = trimChat(append(t.chats[pair], ChatMessage{
 		From: actor.ID,
 		To:   target.ID,
 		Text: body,
 		At:   time.Now().UnixMilli(),
 
 		private: !t.comm.LeaderSeesChat,
-	})
+	}))
+	t.trimChats()
 	return nil
+}
+
+// trimChat drops the oldest messages of a chat until it keeps no more than
+// maxChatMessages with maxChatBytes of text.
+func trimChat(messages []ChatMessage) []ChatMessage {
+	size := 0
+	for _, m := range messages {
+		size += len(m.Text)
+	}
+	drop := 0
+	for len(messages)-drop > maxChatMessages || size > maxChatBytes {
+		size -= len(messages[drop].Text)
+		drop++
+	}
+	return slices.Delete(messages, 0, drop)
+}
+
+// trimChats drops the oldest messages between any two people while all of
+// them together keep more than maxAllChatBytes of text.
+func (t *Table) trimChats() {
+	size := 0
+	for _, messages := range t.chats {
+		for _, m := range messages {
+			size += len(m.Text)
+		}
+	}
+	for size > maxAllChatBytes {
+		var oldest [2]string
+		found := false
+		for pair, messages := range t.chats {
+			if len(messages) > 0 && (!found || messages[0].At < t.chats[oldest][0].At) {
+				oldest, found = pair, true
+			}
+		}
+		if !found {
+			return
+		}
+		messages := t.chats[oldest]
+		size -= len(messages[0].Text)
+		if messages = slices.Delete(messages, 0, 1); len(messages) == 0 {
+			delete(t.chats, oldest)
+		} else {
+			t.chats[oldest] = messages
+		}
+	}
 }
 
 // talkAllowed tells whether these people may talk alone now: outside a game
@@ -835,10 +882,7 @@ func (t *Table) sendGallery(actor *Person, body string) error {
 	if err != nil {
 		return err
 	}
-	if len(t.gallery) >= maxChatMessages {
-		t.gallery = slices.Delete(t.gallery, 0, 1)
-	}
-	t.gallery = append(t.gallery, ChatMessage{From: actor.ID, Text: body, At: time.Now().UnixMilli()})
+	t.gallery = trimChat(append(t.gallery, ChatMessage{From: actor.ID, Text: body, At: time.Now().UnixMilli()}))
 	return nil
 }
 
@@ -856,18 +900,15 @@ func (t *Table) sendTalk(actor *Person, body string) error {
 	if err != nil {
 		return err
 	}
-	if len(tk.messages) >= maxChatMessages {
-		tk.messages = slices.Delete(tk.messages, 0, 1)
-	}
 	var readers []string
 	for _, p := range t.people {
 		if p.Space == tk.space {
 			readers = append(readers, p.ID)
 		}
 	}
-	tk.messages = append(tk.messages, ChatMessage{
+	tk.messages = trimChat(append(tk.messages, ChatMessage{
 		From: actor.ID, Text: body, At: time.Now().UnixMilli(), readers: readers,
-	})
+	}))
 	return nil
 }
 
@@ -897,10 +938,7 @@ func (t *Table) rekey(from, to string) {
 		key := canonicalPeers(swap(pair[0]), swap(pair[1]))
 		merged := append(t.chats[key], msgs...)
 		slices.SortStableFunc(merged, func(a, b ChatMessage) int { return cmp.Compare(a.At, b.At) })
-		if len(merged) > maxChatMessages {
-			merged = merged[len(merged)-maxChatMessages:]
-		}
-		t.chats[key] = merged
+		t.chats[key] = trimChat(merged)
 	}
 	for i := range t.gallery {
 		t.gallery[i].From = swap(t.gallery[i].From)
