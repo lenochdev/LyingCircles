@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } fr
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
+import { Fabled } from './fabled';
 import { Led } from './led';
 import { Rules } from './protocol';
 import { VoteSpeed } from './vote-speed';
@@ -12,7 +13,7 @@ import { VoteSpeed } from './vote-speed';
  */
 @Component({
   selector: 'app-house-rules',
-  imports: [TranslatePipe, VoteSpeed],
+  imports: [Fabled, TranslatePipe, VoteSpeed],
   template: `
     @if (lobby() || led.running()) {
       <section class="panel" aria-labelledby="house-rules-title">
@@ -33,6 +34,23 @@ import { VoteSpeed } from './vote-speed';
         @if (clock()) {
           <app-vote-speed class="mt-2" />
         }
+        <h3 class="mt-4 font-medium">{{ 'games.led.modifiers.title' | translate }}</h3>
+        <label class="mt-1 flex items-start gap-2">
+          <input
+            type="checkbox"
+            class="accent-lamp mt-1 size-4 shrink-0"
+            [checked]="led.byHand()"
+            [disabled]="!lobby() || byHandFixed()"
+            (change)="led.send({ type: 'setModifier', modifier: 'byHand', on: !led.byHand() })"
+          />
+          <span>
+            {{ 'games.led.modifiers.byHand.name' | translate }}
+            <span class="text-muted block text-sm text-pretty">{{ byHandHint() }}</span>
+          </span>
+        </label>
+        @if (fabled()) {
+          <app-fabled class="mt-4" />
+        }
       </section>
     }
   `,
@@ -44,6 +62,18 @@ export class HouseRules {
   private readonly i18n = inject(I18n);
 
   protected readonly lobby = computed(() => this.store.state()?.stage === 'lobby');
+  protected readonly fabled = computed(() => Fabled.offered(this.led));
+  /** Roles changed by hand, or a Fabled, keep the modifier for it on. */
+  protected readonly byHandFixed = computed(
+    () => this.led.byHand() && (this.changed() || this.led.fabledModifiers().has('byHand')),
+  );
+  private readonly changed = computed(() => !!this.led.state()?.changedByHand);
+  protected readonly byHandHint = computed(() => {
+    const by = this.led.fabled().find((role) => role.modifiers?.includes('byHand'));
+    if (by) return this.i18n.t('games.led.modifiers.byFabled', { name: this.i18n.local(by.name) });
+    if (this.led.byHand() && this.changed()) return this.i18n.t('games.led.modifiers.changed');
+    return this.i18n.t('games.led.roleSetup.byHandAbout');
+  });
   /** Whether hands are counted around the circle, with a time per seat. */
   protected readonly clock = computed(() => this.led.byNomination() && !!this.current()?.clockwise);
 

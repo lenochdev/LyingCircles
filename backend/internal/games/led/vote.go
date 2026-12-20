@@ -292,7 +292,7 @@ func (g *Game) nominate(byID, targetID string) error {
 	v := &nomination{
 		by:      byID,
 		target:  targetID,
-		blind:   g.votePolicy.Blind,
+		blind:   g.blindVotes(),
 		needed:  max(base, bar+1),
 		base:    base,
 		bar:     bar,
@@ -672,6 +672,31 @@ func (g *Game) cancelVote() error {
 	g.polls = slices.DeleteFunc(g.polls, func(v *poll) bool { return v.open })
 	g.nominations = slices.DeleteFunc(g.nominations, func(n *nomination) bool { return n.open })
 	return nil
+}
+
+// blindVotes tells whether the next vote is secret: because the game
+// masters say so, or because of a role, see secretBy.
+func (g *Game) blindVotes() bool { return g.votePolicy.Blind || g.secretBy() != "" }
+
+// secretBy is the role that keeps the votes secret now, if any: one with
+// SecretVotes that somebody alive has, unless an impairment lies on them.
+func (g *Game) secretBy() string {
+	for _, p := range g.players() {
+		if r := g.set.Role(p.role); r != nil && r.SecretVotes && p.alive && !g.impaired(p) {
+			return r.ID
+		}
+	}
+	return ""
+}
+
+// impaired tells whether a reminder lies on somebody that takes their ability
+// away, such as poisoned or drunk, see roleset.Set.Impairments.
+func (g *Game) impaired(p *player) bool {
+	return slices.ContainsFunc(p.markers, func(m Marker) bool {
+		return slices.ContainsFunc(g.set.Impairments, func(t text.Text) bool {
+			return strings.EqualFold(m.Text, t.En) || strings.EqualFold(m.Text, t.De)
+		})
+	})
 }
 
 // busy tells why the day cannot go on right now: a vote going on, or a

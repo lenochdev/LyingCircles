@@ -34,12 +34,16 @@ because a player would get to know every secret. Those who come back stay hosts 
 Chance decides who gets which role: the game master picks the roles for the game and draws them. In the
 menus, roles and reminders are chosen by their tokens, as they lie in the circle, which light up
 when chosen. Only
-with the modifier “Roles by hand”, which everybody sees, may the game master change before the start who
-has which role or side. For somebody who believes to have another role, like the Drunk, the game master
+with the modifier “Roles by hand”, which everybody sees and the game master switches on in the house
+rules, may the game master change before the start who has which role or side. For somebody who believes to have another role, like the Drunk, the game master
 draws that role instead and notes the truth with a reminder token, as in a grimoire.
 Modifiers that are on are listed in a menu on the left edge, for players and spectators too, and when
 one is switched on or off, the middle of the circle says so. Once a role was changed by hand, the
-modifier stays on until the roles are drawn again.
+modifier stays on until the roles are drawn again. Roles that belong to nobody and change the rules,
+the Fabled of a Clocktower script, are with them: the game master chooses them in the house rules,
+before or during the game. A Fabled that the app can help with switches on its modifier, as the
+Gardener has the game master hand out the roles. Likewise a role can keep every vote secret, as the
+Organ Grinder does while alive and neither drunk nor poisoned, by a reminder token on them.
 
 The game starts only after the game master has handed out the roles with “Hand out”, so that everybody
 can read up on their own before the first night. Each player's token then turns up spinning and shines
@@ -470,6 +474,9 @@ The game master can load a JSON file in the lobby. Templates are in
 | `image`                     | Pictures instead of the icon, `https://` links: for its own side, then the other |
 | `hint`                      | A hint only the game master sees                                                 |
 | `reminders`                 | Suggested reminders that go with the role                                        |
+| `modifiers`                 | Modifiers the role switches on as a Fabled, such as `["byHand"]`                 |
+| `secretVotes`               | Votes are secret while somebody alive has the role and none of `impairments`     |
+| `impairments`               | Reminders that take an ability away, such as `["Poisoned", "Drunk"]`             |
 | `den` (group)               | The group wakes up together in this room at night                                |
 | `rules.vote`                | `nominations`: one after another with raised hands, `ballot`: all at once        |
 | `rules.talks`               | Side rooms during the day                                                        |

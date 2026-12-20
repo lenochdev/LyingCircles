@@ -922,12 +922,11 @@
       },
       "fabled": {
         "title": "Fabled",
-        "active": "{n} active",
-        "about": "They belong to nobody and change the rules. Everybody sees which are active."
+        "about": "They belong to nobody and change the rules. Everybody sees them on the left edge, with the modifiers. Some switch on a modifier of the app as well."
       },
       "modifiers": {
         "title": "Modifiers",
-        "about": "They change how the game is set up. Everybody sees which are on.",
+        "about": "They change the rules for everybody, and everybody sees which are on.",
         "byHand": {
           "name": "Roles by hand",
           "about": "The game master may change who gets which role and side before the start. Without this modifier, chance alone decides."
@@ -935,7 +934,11 @@
         "off": "Switch off",
         "changed": "You have changed roles by hand. Draw again to switch the modifier off.",
         "switchedOn": "Modifier on: {name}",
-        "switchedOff": "Modifier off: {name}"
+        "switchedOff": "Modifier off: {name}",
+        "by": "With it: {name}.",
+        "byFabled": "On as long as “{name}” is in play.",
+        "fabledOn": "In play now: {name}",
+        "fabledOff": "No longer in play: {name}"
       },
       "newcomer": {
         "joined": "{name} joined during the game and has no role yet.",
@@ -1035,7 +1038,8 @@
         "later": "Secret votes and “Votes needed” apply from the next nomination on.",
         "today": "On whom it falls today",
         "asVoted": "As voted",
-        "nobody": "Nobody"
+        "nobody": "Nobody",
+        "secretBy": "Secret anyway because of “{name}”, as long as whoever has the role is alive and neither drunk nor poisoned."
       },
       "voteSpeed": {
         "label": "Time per seat when counting",
@@ -1047,8 +1051,7 @@
         "random": "Random choice",
         "noSuggestion": "This set has no suggestion for {n, plural, one {# person} other {# people}}.",
         "of": "{count} of {wanted}",
-        "after": "Chance decides who gets which role. With “Hand out” everybody sees their role, and only then can the game begin. What you change afterwards stays with the game master until you hand out again. Drawing again takes back the roles handed out.",
-        "byHand": "Modifier “Roles by hand”",
+        "after": "Chance decides who gets which role. With “Hand out” everybody sees their role, and only then can the game begin. What you change afterwards stays with the game master until you hand out again. Drawing again takes back the roles handed out. To decide yourself who gets which role, switch on “Roles by hand” in the house rules.",
         "byHandAbout": "Lets you change who gets which role and side after the draw. Everybody sees that it is on.",
         "chosen": "{roles, plural, one {# role} other {# roles}} chosen for {people, plural, one {# person} other {# people}}.",
         "again": "Draw again",
@@ -1174,7 +1177,7 @@
       "questionTooLong": "The question is too long.",
       "rolesMissing": "Not everybody has a role yet.",
       "dealFirst": "Draw the roles first.",
-      "byHandOff": "Chance decides who gets which role. To change it, switch on the modifier “Roles by hand”. Everybody sees that.",
+      "byHandOff": "Chance decides who gets which role. To change it, switch on the modifier “Roles by hand” in the house rules. Everybody sees that.",
       "changedByHand": "You have changed roles by hand. Draw again before you switch the modifier off.",
       "handOutFirst": "Hand out the roles first.",
       "rolesPerPlayer": "Exactly as many roles as there are players have to be chosen.",
@@ -1209,7 +1212,9 @@
       "splitSum": "The split for {count} people adds up to {sum} roles.",
       "catalogText": "“{field}” must be a text of its own: a string, or an object with en and de.",
       "badLink": "The link under “{field}” must start with https:// or http://.",
-      "badImage": "Role “{id}” may link up to {max} pictures, and each link must start with https:// or http://."
+      "badImage": "Role “{id}” may link up to {max} pictures, and each link must start with https:// or http://.",
+      "impairments": "impairments can have at most {max} words of 1 to 30 characters.",
+      "unknownModifier": "Role {id} has a modifier that does not exist."
     },
     "json": {
       "syntax": "Something is wrong in line {line}, column {column}.",

@@ -20,10 +20,12 @@ type View struct {
 	Modifiers []string              `json:"modifiers,omitempty"`
 	// Bluffs are the roles not in play as the game masters note them, for
 	// those who know everything, or else as a player notes them alone.
-	Bluffs      []string   `json:"bluffs,omitempty"`
-	VotePolicy  VotePolicy `json:"votePolicy,omitempty"`
-	TalksLocked bool       `json:"talksLocked,omitempty"`
-	Executed    []string   `json:"executed,omitempty"`
+	Bluffs     []string   `json:"bluffs,omitempty"`
+	VotePolicy VotePolicy `json:"votePolicy,omitempty"`
+	// SecretBy is the role that keeps the votes secret now, for the leaders.
+	SecretBy    string   `json:"secretBy,omitempty"`
+	TalksLocked bool     `json:"talksLocked,omitempty"`
+	Executed    []string `json:"executed,omitempty"`
 	// LeadersNominable is set if the game masters can be nominated, as with the Atheist.
 	LeadersNominable bool `json:"leadersNominable,omitempty"`
 	// Left has the names of those who left today, as the votes still mention them.
@@ -177,7 +179,7 @@ func (g *Game) view(viewer *table.Person) View {
 		Round:            g.round,
 		Rules:            g.rules,
 		Fabled:           slices.Clone(g.fabled),
-		Modifiers:        slices.Clone(g.modifiers),
+		Modifiers:        g.activeModifiers(g.fabled),
 		VotePolicy:       g.votePolicy,
 		TalksLocked:      g.talksLocked,
 		LeadersNominable: g.leadersNominable(),
@@ -196,6 +198,7 @@ func (g *Game) view(viewer *table.Person) View {
 	slices.Sort(v.Unveiled)
 	if asAtDusk {
 		v.Fabled = slices.Clone(g.duskTable.fabled)
+		v.Modifiers = g.activeModifiers(v.Fabled)
 		v.VotePolicy, v.TalksLocked = g.duskTable.votePolicy, g.duskTable.talksLocked
 	}
 	if leads && g.rules.Bluffs {
@@ -315,6 +318,7 @@ func (g *Game) view(viewer *table.Person) View {
 	}
 	if leads {
 		v.CandidateSet = g.candidateOverride != nil
+		v.SecretBy = g.secretBy()
 		v.ChangedByHand = g.changedByHand
 		v.Visits = g.visits
 		if g.phase == Day && g.rules.Vote == roleset.Nominations {

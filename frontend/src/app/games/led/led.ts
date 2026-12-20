@@ -112,6 +112,13 @@ export class Led {
   readonly modifiers = computed(() => this.state()?.modifiers ?? []);
   /** Whether game masters may change the roles dealt at random before the start. */
   readonly byHand = computed(() => this.modifiers().includes('byHand'));
+  /** The modifiers that Fabled in play switch on, and those switched on by themselves. */
+  readonly fabledModifiers = computed(
+    () => new Set(this.fabled().flatMap((role) => role.modifiers ?? [])),
+  );
+  readonly ownModifiers = computed(() =>
+    this.modifiers().filter((id) => !this.fabledModifiers().has(id)),
+  );
   readonly running = computed(() => this.state()?.phase !== undefined);
   /**
    * Whether the leaders still uncover the roles after the end. Until all are

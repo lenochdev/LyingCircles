@@ -117,6 +117,10 @@ export interface Role {
   reminders?: Text[];
   /** Markers that make sense even if nobody has the role. */
   remindersGlobal?: Text[];
+  /** Modifiers the role switches on while it is in play as a Fabled. */
+  modifiers?: Modifier[];
+  /** Votes are secret while somebody alive and unimpaired has the role. */
+  secretVotes?: boolean;
 }
 
 export interface Message {
@@ -256,6 +260,8 @@ export interface LedState {
   candidate?: string;
   /** A leader has overruled the votes. */
   candidateSet?: boolean;
+  /** For leaders: the role that keeps the votes secret now, see Role.secretVotes. */
+  secretBy?: string;
   /** Accepted nominations came to a tie, which saves everybody. */
   tied?: boolean;
   /**

@@ -73,7 +73,16 @@ type Set struct {
 	// Setup maps a player count to the suggested number of roles per group.
 	Setup map[int]map[string]int `json:"setup"`
 	Roles []Role                 `json:"roles"`
+	// Impairments are reminders that take the ability away from whoever they
+	// lie on, such as poisoned or drunk, in the words of the reminders.
+	Impairments []text.Text `json:"impairments,omitempty"`
 }
+
+// ByHand is a modifier of the app that lets game masters change who has which
+// role after the roles are dealt at random. Modifiers lists all there are.
+const ByHand = "byHand"
+
+var Modifiers = []string{ByHand}
 
 // Words are what things are called in the world of the set.
 type Words struct {
@@ -166,6 +175,13 @@ type Role struct {
 	Image              []string    `json:"image,omitempty"`
 	Setup              bool        `json:"setup,omitempty"`
 	Flavor             text.Text   `json:"flavor,omitzero"`
+	// Modifiers are those of the app that the role switches on while it is
+	// in play as a Fabled, such as ByHand where the game master hands out the
+	// roles.
+	Modifiers []string `json:"modifiers,omitempty"`
+	// SecretVotes keeps the votes secret while somebody who is alive has the
+	// role, unless one of the Impairments of the set lies on them.
+	SecretVotes bool `json:"secretVotes,omitempty"`
 }
 
 const (
@@ -175,6 +191,7 @@ const (
 	maxRoleCopies   = 100
 	maxSetupPlayers = 100
 	maxIDLen        = 64
+	maxImpairments  = 10
 	maxIconLen      = 40
 	// maxImages is how many pictures a role may link: for its own side, for the
 	// other one, and a third that scripts sometimes bring along.
@@ -301,6 +318,11 @@ func (s *Set) Validate() error {
 		groups[g.ID] = g.Kind
 	}
 	roles, available := map[string]bool{}, map[string]int{}
+	if len(s.Impairments) > maxImpairments || slices.ContainsFunc(s.Impairments, func(t text.Text) bool {
+		return t.IsZero() || t.Len() > maxWordLen
+	}) {
+		return text.Err("server.roleset.impairments").With("max", maxImpairments)
+	}
 	for _, r := range s.Roles {
 		if strings.TrimSpace(r.ID) == "" || len(r.ID) > maxIDLen || r.Name.IsZero() || r.Ability.IsZero() {
 			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
@@ -310,6 +332,9 @@ func (s *Set) Validate() error {
 		}
 		if len(r.Image) > maxImages || slices.ContainsFunc(r.Image, func(l string) bool { return !webLink(l) }) {
 			return text.Err("server.roleset.badImage").With("id", r.ID).With("max", maxImages)
+		}
+		if slices.ContainsFunc(r.Modifiers, func(m string) bool { return !slices.Contains(Modifiers, m) }) {
+			return text.Err("server.roleset.unknownModifier").With("id", r.ID)
 		}
 		if roles[r.ID] {
 			return text.Err("server.roleset.roleTwice").With("id", r.ID)

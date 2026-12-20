@@ -922,12 +922,11 @@
       },
       "fabled": {
         "title": "Fabelwesen",
-        "active": "{n} aktiv",
-        "about": "Sie gehören niemandem und ändern die Regeln. Alle sehen, welche aktiv sind."
+        "about": "Sie gehören niemandem und ändern die Regeln. Alle sehen sie am linken Rand, bei den Modifikatoren. Manche schalten auch einen Modifikator der App ein."
       },
       "modifiers": {
         "title": "Modifikatoren",
-        "about": "Sie ändern, wie die Partie vorbereitet wird. Alle sehen, welche an sind.",
+        "about": "Sie ändern die Regeln für alle, und alle sehen, welche an sind.",
         "byHand": {
           "name": "Rollen von Hand",
           "about": "Die Spielleitung darf vor dem Start ändern, wer welche Rolle und Seite bekommt. Ohne diesen Modifikator entscheidet allein das Los."
@@ -935,7 +934,11 @@
         "off": "Abschalten",
         "changed": "Du hast Rollen von Hand verändert. Lose neu aus, um den Modifikator abzuschalten.",
         "switchedOn": "Modifikator an: {name}",
-        "switchedOff": "Modifikator aus: {name}"
+        "switchedOff": "Modifikator aus: {name}",
+        "by": "Damit: {name}.",
+        "byFabled": "An, solange „{name}“ im Spiel ist.",
+        "fabledOn": "Jetzt im Spiel: {name}",
+        "fabledOff": "Nicht mehr im Spiel: {name}"
       },
       "newcomer": {
         "joined": "{name} ist während der Partie dazugekommen und hat noch keine Rolle.",
@@ -1035,7 +1038,8 @@
         "later": "Verdeckt und „Nötige Stimmen“ gelten ab der nächsten Nominierung.",
         "today": "Wen es heute trifft",
         "asVoted": "Wie abgestimmt",
-        "nobody": "Niemanden"
+        "nobody": "Niemanden",
+        "secretBy": "Ohnehin verdeckt durch „{name}“, solange die Person mit dieser Rolle lebt und weder betrunken noch vergiftet ist."
       },
       "voteSpeed": {
         "label": "Zeit je Platz beim Zählen",
@@ -1047,8 +1051,7 @@
         "random": "Zufällige Auswahl",
         "noSuggestion": "Für {n, plural, one {# Person} other {# Personen}} hat dieses Set keinen Vorschlag.",
         "of": "{count} von {wanted}",
-        "after": "Wer welche Rolle bekommt, entscheidet das Los. Mit „Austeilen“ sieht jede Person ihre Rolle, und erst dann kann die Partie beginnen. Was du danach änderst, bleibt bei der Spielleitung, bis du neu austeilst. Neu auslosen nimmt ausgeteilte Rollen zurück.",
-        "byHand": "Modifikator „Rollen von Hand“",
+        "after": "Wer welche Rolle bekommt, entscheidet das Los. Mit „Austeilen“ sieht jede Person ihre Rolle, und erst dann kann die Partie beginnen. Was du danach änderst, bleibt bei der Spielleitung, bis du neu austeilst. Neu auslosen nimmt ausgeteilte Rollen zurück. Um selbst zu entscheiden, wer welche Rolle bekommt, schalte in den Hausregeln „Rollen von Hand“ ein.",
         "byHandAbout": "Damit darfst du nach dem Auslosen ändern, wer welche Rolle und Seite bekommt. Alle sehen, dass er an ist.",
         "chosen": "{roles, plural, one {# Rolle} other {# Rollen}} für {people, plural, one {# Person} other {# Personen}} gewählt.",
         "again": "Neu auslosen",
@@ -1174,7 +1177,7 @@
       "questionTooLong": "Die Frage ist zu lang.",
       "rolesMissing": "Es haben noch nicht alle eine Rolle.",
       "dealFirst": "Lose die Rollen zuerst aus.",
-      "byHandOff": "Wer welche Rolle bekommt, entscheidet das Los. Um es zu ändern, schalte den Modifikator „Rollen von Hand“ ein. Alle sehen das.",
+      "byHandOff": "Wer welche Rolle bekommt, entscheidet das Los. Um es zu ändern, schalte in den Hausregeln den Modifikator „Rollen von Hand“ ein. Alle sehen das.",
       "changedByHand": "Du hast Rollen von Hand verändert. Lose neu aus, bevor du den Modifikator abschaltest.",
       "handOutFirst": "Teile zuerst die Rollen aus.",
       "rolesPerPlayer": "Es müssen genau so viele Rollen wie Mitspielende gewählt sein.",
@@ -1209,7 +1212,9 @@
       "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen.",
       "catalogText": "„{field}“ muss ein eigener Text sein: eine Zeichenkette oder ein Objekt mit en und de.",
       "badLink": "Der Link unter „{field}“ muss mit https:// oder http:// beginnen.",
-      "badImage": "Rolle „{id}“ darf bis zu {max} Bilder verlinken, und jeder Link muss mit https:// oder http:// beginnen."
+      "badImage": "Rolle „{id}“ darf bis zu {max} Bilder verlinken, und jeder Link muss mit https:// oder http:// beginnen.",
+      "impairments": "impairments darf höchstens {max} Wörter mit 1 bis 30 Zeichen haben.",
+      "unknownModifier": "Rolle {id} hat einen Modifikator, den es nicht gibt."
     },
     "json": {
       "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",

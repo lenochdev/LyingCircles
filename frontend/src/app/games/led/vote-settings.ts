@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Toggle } from '../../room/toggle';
 import { Led } from './led';
@@ -30,6 +31,11 @@ const AS_VOTED = 'as-voted';
               [on]="policy().blind"
               (toggled)="change({ blind: $event })"
             />
+            @if (secretBy(); as name) {
+              <p class="text-lamp text-sm text-pretty">
+                {{ 'games.led.voteSettings.secretBy' | translate: { name } }}
+              </p>
+            }
             <app-toggle
               [text]="'games.led.voteSettings.freeDead' | translate"
               [on]="policy().freeDeadVotes"
@@ -82,6 +88,7 @@ const AS_VOTED = 'as-voted';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VoteSettings {
+  private readonly i18n = inject(I18n);
   protected readonly led = inject(Led);
   private readonly store = inject(RoomStore);
 
@@ -93,6 +100,11 @@ export class VoteSettings {
     ...(this.led.state()?.leadersNominable ? this.store.leaders() : []),
   ]);
   /** Changed right away, so that the next change does not undo one that is on its way. */
+  /** The role that keeps the votes secret now anyway, by its name. */
+  protected readonly secretBy = computed(() => {
+    const role = this.led.role(this.led.state()?.secretBy ?? '');
+    return role ? this.i18n.local(role.name) : '';
+  });
   protected readonly policy = linkedSignal<VotePolicy>(() => this.led.state()?.votePolicy ?? {});
   /** Whom the leaders have chosen instead of the votes, '' for nobody. */
   protected readonly overruled = computed(() => {

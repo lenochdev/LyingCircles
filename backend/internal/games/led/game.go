@@ -47,10 +47,32 @@ const denPrefix = "den-"
 
 // Modifiers change how a game is set up, and everybody sees which are on.
 // byHand lets game masters change the roles dealt at random before the start,
-// deciding who gets which; without it, chance alone decides.
-const byHand = "byHand"
+// deciding who gets which; without it, chance alone decides. A Fabled in play
+// can switch modifiers on as well, see roleset.Role.Modifiers.
+const byHand = roleset.ByHand
 
-var modifiers = []string{byHand}
+// hasModifier tells whether a modifier is on, by itself or by a Fabled.
+func (g *Game) hasModifier(id string) bool {
+	return slices.Contains(g.activeModifiers(g.fabled), id)
+}
+
+// activeModifiers are all that are on with these Fabled in play, in the order
+// they came: those switched on by themselves, then those of the Fabled.
+func (g *Game) activeModifiers(fabled []string) []string {
+	out := slices.Clone(g.modifiers)
+	var byFabled []string
+	for _, id := range fabled {
+		if r := g.set.Role(id); r != nil {
+			byFabled = append(byFabled, r.Modifiers...)
+		}
+	}
+	for _, id := range byFabled {
+		if !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
 
 type Message struct {
 	From  string `json:"from"` // person id
@@ -532,7 +554,7 @@ func (g *Game) mayChangeByHand(p *player) error {
 	if p.role == "" {
 		return text.Err("server.led.dealFirst")
 	}
-	if !slices.Contains(g.modifiers, byHand) {
+	if !g.hasModifier(byHand) {
 		return text.Err("server.led.byHandOff")
 	}
 	return nil
@@ -545,7 +567,7 @@ func (g *Game) setModifier(id string, on bool) error {
 	if g.table.Stage() != table.Lobby {
 		return table.ErrPhase
 	}
-	if !slices.Contains(modifiers, id) {
+	if !slices.Contains(roleset.Modifiers, id) {
 		return table.ErrCommand
 	}
 	i := slices.Index(g.modifiers, id)
@@ -760,7 +782,12 @@ func (g *Game) removeFabled(role string) error {
 	if i < 0 {
 		return text.Err("server.led.fabledInactive")
 	}
+	// Roles changed by hand keep that modifier on, see setModifier.
+	byHandBefore := g.hasModifier(byHand)
 	g.fabled = slices.Delete(g.fabled, i, i+1)
+	if byHandBefore && g.changedByHand && !g.hasModifier(byHand) {
+		g.modifiers = append(g.modifiers, byHand)
+	}
 	return nil
 }
 
