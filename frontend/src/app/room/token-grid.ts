@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideMinus } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { RoleToken, Tone } from './role-token';
+import { RoleToken, TokenFace, Tone } from './role-token';
 
 /** A role to choose in a TokenGrid, as often as max allows. */
-export interface GridToken {
+export interface GridToken extends TokenFace {
   id: string;
   name: string;
   tone?: Tone;
@@ -46,7 +46,10 @@ export interface TokenChange {
               "
               (click)="changed.emit({ id: item.id, by: 1 })"
             >
-              <app-role-token class="w-full" [token]="{ name: item.name, tone: item.tone }" />
+              <app-role-token
+                class="w-full"
+                [token]="{ name: item.name, tone: item.tone, icon: item.icon, image: item.image }"
+              />
             </button>
             @if (item.count > 0) {
               <span class="token-count" aria-hidden="true">{{ item.count }}</span>
@@ -69,7 +72,10 @@ export interface TokenChange {
               [attr.aria-pressed]="item.count > 0"
               (click)="changed.emit({ id: item.id, by: item.count > 0 ? -1 : 1 })"
             >
-              <app-role-token class="w-full" [token]="{ name: item.name, tone: item.tone }" />
+              <app-role-token
+                class="w-full"
+                [token]="{ name: item.name, tone: item.tone, icon: item.icon, image: item.image }"
+              />
             </button>
           }
         </li>

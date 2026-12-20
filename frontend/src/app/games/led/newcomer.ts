@@ -86,6 +86,8 @@ export class Newcomer {
     const chosen = this.role();
     const tokens = (roles: Role[], side?: Side) =>
       roles.map((role) => ({
+        icon: role.icon,
+        image: role.image?.[0],
         id: role.id,
         name: this.i18n.local(role.name),
         tone: side,

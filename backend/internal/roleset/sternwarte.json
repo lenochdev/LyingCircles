@@ -79,6 +79,7 @@
       "id": "kartografin",
       "name": { "en": "Cartographer", "de": "Kartografin" },
       "group": "beobachtende",
+      "icon": "map",
       "otherNights": 60,
       "ability": {
         "en": "Once per game, at night: Name two people. You learn how many seats the nearer of the two sits from the Void.",
@@ -93,6 +94,7 @@
       "id": "protokollant",
       "name": { "en": "Recorder", "de": "Protokollant" },
       "group": "beobachtende",
+      "icon": "notebook-pen",
       "otherNights": 61,
       "ability": {
         "en": "Each night, name a vote of the past day. You learn whether most of the raised hands belonged to the Circle.",
@@ -104,6 +106,7 @@
       "id": "huettenwirtin",
       "name": { "en": "Hut Keeper", "de": "Hüttenwirtin" },
       "group": "beobachtende",
+      "icon": "hotel",
       "otherNights": 62,
       "ability": {
         "en": "Each night, name a side room. You learn how many people of the Darkness entered it today.",
@@ -118,6 +121,7 @@
       "id": "laternentraegerin",
       "name": { "en": "Lantern Bearer", "de": "Laternenträgerin" },
       "group": "beobachtende",
+      "icon": "lamp",
       "otherNights": 20,
       "ability": {
         "en": "Once per game, at night: Light your lantern. Nobody goes out that night, and in the morning everybody learns that the lantern was burning.",
@@ -128,6 +132,7 @@
       "id": "linsenschleifer",
       "name": { "en": "Lens Grinder", "de": "Linsenschleifer" },
       "group": "beobachtende",
+      "icon": "lens",
       "firstNight": 40,
       "ability": {
         "en": "On the first night, you learn three roles. Exactly two of them are in play.",
@@ -138,6 +143,7 @@
       "id": "brieftraeger",
       "name": { "en": "Mail Carrier", "de": "Briefträger" },
       "group": "beobachtende",
+      "icon": "mail",
       "otherNights": 80,
       "ability": {
         "en": "Leave a claim about the game with the game master. If you go out at night, it is read aloud in the morning, and everybody learns whether it is true.",
@@ -152,6 +158,7 @@
       "id": "pendelleserin",
       "name": { "en": "Pendulum Reader", "de": "Pendelleserin" },
       "group": "beobachtende",
+      "icon": "metronome",
       "firstNight": 41,
       "ability": {
         "en": "On the first night, you learn in which direction around the circle the Void sits closer to you: left, right or exactly opposite.",
@@ -162,6 +169,7 @@
       "id": "teemeister",
       "name": { "en": "Tea Master", "de": "Teemeister" },
       "group": "beobachtende",
+      "icon": "coffee",
       "otherNights": 63,
       "ability": {
         "en": "At night, name a person you were alone with in a side room today. You learn whether they told you their true role there.",
@@ -176,6 +184,7 @@
       "id": "bergfuehrerin",
       "name": { "en": "Mountain Guide", "de": "Bergführerin" },
       "group": "beobachtende",
+      "icon": "mountain",
       "ability": {
         "en": "Once per game, during the day: Publicly declare a running nomination invalid. Both people involved count as not nominated today.",
         "de": "Einmal pro Partie, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Beide Beteiligten gelten heute als nicht nominiert."
@@ -189,6 +198,7 @@
       "id": "chronist",
       "name": { "en": "Chronicler", "de": "Chronist" },
       "group": "beobachtende",
+      "icon": "scroll-text",
       "otherNights": 64,
       "ability": {
         "en": "On the second, fourth and sixth night, you learn how many people of the Darkness still shine.",
@@ -199,6 +209,7 @@
       "id": "schlafwandler",
       "name": { "en": "Sleepwalker", "de": "Schlafwandler" },
       "group": "befangene",
+      "icon": "footprints",
       "ability": {
         "en": "If you enter more than two different side rooms in one day, you might go out the following night.",
         "de": "Betrittst du an einem Tag mehr als zwei verschiedene Gesprächsräume, erlischst du vielleicht in der folgenden Nacht."
@@ -212,6 +223,7 @@
       "id": "schuldner",
       "name": { "en": "Debtor", "de": "Schuldner" },
       "group": "befangene",
+      "icon": "hand-coins",
       "firstNight": 30,
       "ability": {
         "en": "At the start, you learn the name of a person you owe something to. If you raise your hand in a vote against them, your vote counts for nobody, and you might go out.",
@@ -222,6 +234,7 @@
       "id": "doppelbelichtung",
       "name": { "en": "Double Exposure", "de": "Doppelbelichtung" },
       "group": "befangene",
+      "icon": "aperture",
       "ability": {
         "en": "You are shown the role of another person. Each night, only one of you two gets true information.",
         "de": "Dir wird die Rolle einer anderen Person gezeigt. Von euch beiden bekommt jede Nacht nur eine echte Hinweise."
@@ -235,6 +248,7 @@
       "id": "glasblaeserin",
       "name": { "en": "Glassblower", "de": "Glasbläserin" },
       "group": "befangene",
+      "icon": "glass-water",
       "ability": {
         "en": "If you are banished, there are no nominations the next day.",
         "de": "Wirst du verbannt, finden am nächsten Tag keine Nominierungen statt."
@@ -244,6 +258,7 @@
       "id": "kulissenschieber",
       "name": { "en": "Stagehand", "de": "Kulissenschieber" },
       "group": "verdunkler",
+      "icon": "theater",
       "otherNights": 70,
       "ability": {
         "en": "Once per game, at night: Name two people. In the morning, they have swapped seats.",
@@ -258,6 +273,7 @@
       "id": "souffleuse",
       "name": { "en": "Prompter", "de": "Souffleuse" },
       "group": "verdunkler",
+      "icon": "message-square-quote",
       "firstNight": 50,
       "otherNights": 50,
       "ability": {
@@ -269,6 +285,7 @@
       "id": "sicherungsdieb",
       "name": { "en": "Fuse Thief", "de": "Sicherungsdieb" },
       "group": "verdunkler",
+      "icon": "zap-off",
       "firstNight": 51,
       "otherNights": 51,
       "ability": {
@@ -284,6 +301,7 @@
       "id": "hoerrohr",
       "name": { "en": "Ear Trumpet", "de": "Hörrohr" },
       "group": "verdunkler",
+      "icon": "ear",
       "otherNights": 52,
       "ability": {
         "en": "Each night, name two people. You learn whether both of them entered the same side room today.",
@@ -294,6 +312,7 @@
       "id": "vakuum",
       "name": { "en": "The Vacuum", "de": "Das Vakuum" },
       "group": "leerstelle",
+      "icon": "circle-dashed",
       "firstNight": 10,
       "otherNights": 30,
       "ability": {
@@ -309,6 +328,7 @@
       "id": "nachhall",
       "name": { "en": "The Echo", "de": "Der Nachhall" },
       "group": "leerstelle",
+      "icon": "audio-waveform",
       "firstNight": 10,
       "otherNights": 30,
       "ability": {

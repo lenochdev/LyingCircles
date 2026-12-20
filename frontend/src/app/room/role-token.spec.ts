@@ -1,4 +1,4 @@
-import { breakAt, fit } from './role-token';
+import { BELOW, breakAt, fit } from './role-token';
 
 describe('role tokens', () => {
   // Every letter half an em wide, a space too.
@@ -24,6 +24,13 @@ describe('role tokens', () => {
 
   it('lets two words take two lines', () => {
     expect(fit(['Lead', 'Wolf'], width)).toEqual({ size: 30, across: 84 });
+  });
+
+  it('keeps a name below an icon to the lower part of the token', () => {
+    expect(fit(['Seer'], width, BELOW)).toEqual({ size: 24, across: 86 });
+    const two = fit(['Is', 'the', 'Drunk'], width, BELOW);
+    expect(two.size * 0.95 * 2).toBeLessThanOrEqual(BELOW.down);
+    expect(two.across).toBe(72);
   });
 
   it('splits a word that would otherwise be tiny', () => {

@@ -36,7 +36,13 @@ import { MarkerGroup, MarkerText, SeatMarker } from './seat-markers';
                 class="w-full"
                 [class.ring-2]="marker.shared"
                 [class.ring-lamp]="marker.shared"
-                [token]="{ name: marker.text, tone: marker.tone, noted: marker.noted }"
+                [token]="{
+                  name: marker.text,
+                  tone: marker.tone,
+                  icon: marker.icon,
+                  image: marker.image,
+                  noted: marker.noted,
+                }"
               />
             </button>
             <span class="token-remove" aria-hidden="true"><svg lucideX size="12"></svg></span>
@@ -48,7 +54,13 @@ import { MarkerGroup, MarkerText, SeatMarker } from './seat-markers';
               [title]="marker.text"
               [attr.aria-label]="marker.text"
               role="img"
-              [token]="{ name: marker.text, tone: marker.tone, noted: marker.noted }"
+              [token]="{
+                name: marker.text,
+                tone: marker.tone,
+                icon: marker.icon,
+                image: marker.image,
+                noted: marker.noted,
+              }"
             />
           }
         </li>
@@ -87,7 +99,15 @@ export class PlacedMarkers {
                 [attr.aria-label]="'room.markerPicker.putOne' | translate: { marker: item.text }"
                 (click)="put.emit(item)"
               >
-                <app-role-token class="w-full" [token]="{ name: item.text, tone: group.tone }" />
+                <app-role-token
+                  class="w-full"
+                  [token]="{
+                    name: item.text,
+                    tone: group.tone,
+                    icon: group.icon,
+                    image: group.image,
+                  }"
+                />
               </button>
             </li>
           }

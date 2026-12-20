@@ -96,6 +96,10 @@ export interface Role {
   name: Text;
   group: string;
   ability: Text;
+  /** The Lucide icon that stands for the role, see room/role-icons.ts. */
+  icon?: string;
+  /** Pictures its set links for it instead, for its own side and for the other. */
+  image?: string[];
   /** How many people can have the role, 1 if missing. */
   max?: number;
   firstNight?: number;

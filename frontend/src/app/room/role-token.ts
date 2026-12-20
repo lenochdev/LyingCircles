@@ -9,13 +9,24 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
+import { ROLE_ICONS } from './role-icons';
 
 export type Tone = 'good' | 'evil';
 
+/**
+ * What stands for a role on its tokens beside the name: one of the icons of
+ * role-icons.ts, or a picture that its set links instead.
+ */
+export interface TokenFace {
+  icon?: string;
+  image?: string;
+}
+
 /** A role that a token can show. */
-export interface TokenChoice {
+export interface TokenChoice extends TokenFace {
   /** What a note stores, such as the id of the role. */
   id: string;
   name: string;
@@ -27,7 +38,7 @@ export interface TokenChoice {
 }
 
 /** The round token beside somebody's picture: whom you take them for. */
-export interface SeatToken {
+export interface SeatToken extends TokenFace {
   /** The name of the role, missing while it is unknown. */
   name?: string;
   tone?: Tone;
@@ -87,6 +98,8 @@ export function tokenFor(
   return {
     name: shown?.name,
     tone: shown?.tone,
+    icon: shown?.icon,
+    image: shown?.image,
     noted: !!note,
     chosen: note?.id,
     set: noting ? (role) => store.send({ type: 'note', target: person.id, role }) : undefined,
@@ -117,12 +130,13 @@ export class TokenFit {
     this.document.fonts?.addEventListener('loadingdone', again);
   }
 
-  fit(name: string): Fit {
+  fit(name: string, shape = WHOLE): Fit {
     this.fonts();
-    let found = this.sizes.get(name);
+    const key = shape === WHOLE ? name : `\u0000${name}`;
+    let found = this.sizes.get(key);
     if (found === undefined) {
-      found = fit(name.split(/\s+/), (text) => this.width(text));
-      this.sizes.set(name, found);
+      found = fit(name.split(/\s+/), (text) => this.width(text), shape);
+      this.sizes.set(key, found);
     }
     return found;
   }
@@ -146,33 +160,56 @@ export interface Fit {
   text?: string;
 }
 
-/** A round token is widest in the middle, so one line may run wider than several. */
-const ACROSS = [92, 84, 74];
-const DOWN = 78;
-const LINE = 0.95;
-/** Below this size a long word had better be split, in two lines at most. */
-const SPLIT = 20;
+/**
+ * The room for a name in a token, in percent of it: how wide one, two or three lines
+ * may run, how high they may stack, and the sizes to try, in percent of the width.
+ * Below the size to split at, a long word had better be split, in two lines at most.
+ */
+export interface Shape {
+  across: readonly number[];
+  down: number;
+  largest: number;
+  smallest: number;
+  split: number;
+}
 
-export function fit(words: string[], width: (text: string) => number): Fit {
-  let whole: Fit = { size: 12, across: ACROSS[2] };
-  search: for (let size = 30; size > 12; size--) {
-    for (const [i, across] of ACROSS.entries()) {
+/** A round token is widest in the middle, so one line may run wider than several. */
+export const WHOLE: Shape = {
+  across: [92, 84, 74],
+  down: 78,
+  largest: 30,
+  smallest: 12,
+  split: 20,
+};
+/** Below an icon a name has the lower part of the token, which narrows downwards. */
+export const BELOW: Shape = { across: [86, 72], down: 36, largest: 24, smallest: 10, split: 15 };
+const LINE = 0.95;
+
+export function fit(words: string[], width: (text: string) => number, shape = WHOLE): Fit {
+  let whole: Fit = { size: shape.smallest, across: shape.across[shape.across.length - 1] };
+  search: for (let size = shape.largest; size > shape.smallest; size--) {
+    for (const [i, across] of shape.across.entries()) {
       const lines = wrap(words, width, across / size);
-      if (lines !== undefined && lines <= i + 1 && lines * size * LINE <= DOWN) {
+      if (lines !== undefined && lines <= i + 1 && lines * size * LINE <= shape.down) {
         whole = { size, across };
         break search;
       }
     }
   }
-  if (whole.size >= SPLIT) return whole;
-  const split = hyphenate(words, width);
+  if (whole.size >= shape.split) return whole;
+  const split = hyphenate(words, width, shape);
   return split && split.size > whole.size ? split : whole;
 }
 
 /** The largest size at which splitting the long words gives two lines at most. */
-function hyphenate(words: string[], width: (text: string) => number): Fit | undefined {
-  for (let size = 30; size > 12; size--) {
-    const room = ACROSS[1] / size;
+function hyphenate(
+  words: string[],
+  width: (text: string) => number,
+  shape: Shape,
+): Fit | undefined {
+  for (let size = shape.largest; size > shape.smallest; size--) {
+    if (2 * size * LINE > shape.down) continue;
+    const room = shape.across[1] / size;
     const pieces: string[] = [];
     const shown: string[] = [];
     for (const word of words) {
@@ -187,7 +224,7 @@ function hyphenate(words: string[], width: (text: string) => number): Fit | unde
     }
     const lines = wrap(pieces, width, room);
     if (lines !== undefined && lines <= 2) {
-      return { size, across: ACROSS[1], text: shown.join(' ') };
+      return { size, across: shape.across[1], text: shown.join(' ') };
     }
   }
   return undefined;
@@ -232,24 +269,52 @@ function wrap(words: string[], width: (text: string) => number, room: number): n
 }
 
 /**
- * A token as a round field: the name of the role in the color of its side, or
- * the sign of Lying Circles while it is unknown. A note has a dashed border.
- * Its size comes from outside; on small tokens the name shrinks to its start.
+ * A token as a round field: the icon of the role over its name, both in the color of
+ * its side, or the sign of Lying Circles while it is unknown. A note has a dashed
+ * border. Its size comes from outside; on small tokens the icon stands alone, or
+ * without one the name shrinks to its start.
  */
 @Component({
   selector: 'app-role-token',
-  imports: [NgOptimizedImage],
+  imports: [LucideDynamicIcon, NgOptimizedImage],
   template: `
     @if (token().name; as name) {
-      <span
-        class="hidden text-center leading-[0.95] font-semibold [overflow-wrap:anywhere] @min-[2.5rem]:block"
-        [style.font-size.cqw]="fitted().size"
-        [style.width.%]="fitted().across"
-        >{{ fitted().text ?? name }}</span
-      >
-      <span class="text-[42cqw] leading-none font-semibold @min-[2.5rem]:hidden">{{
-        short()
-      }}</span>
+      @let src = picture();
+      @let drawing = icon();
+      @if (src || drawing) {
+        <span class="flex size-full flex-col items-center justify-center gap-[2cqw]">
+          @if (src) {
+            <img
+              [src]="src"
+              alt=""
+              referrerpolicy="no-referrer"
+              class="size-[66cqw] object-contain @min-[2.5rem]:size-[36cqw]"
+            />
+          } @else if (drawing) {
+            <svg
+              [lucideIcon]="drawing"
+              class="size-[62cqw] @min-[2.5rem]:size-[30cqw]"
+              aria-hidden="true"
+            ></svg>
+          }
+          <span
+            class="hidden text-center leading-[0.95] font-semibold [overflow-wrap:anywhere] @min-[2.5rem]:block"
+            [style.font-size.cqw]="below().size"
+            [style.width.%]="below().across"
+            >{{ below().text ?? name }}</span
+          >
+        </span>
+      } @else {
+        <span
+          class="hidden text-center leading-[0.95] font-semibold [overflow-wrap:anywhere] @min-[2.5rem]:block"
+          [style.font-size.cqw]="fitted().size"
+          [style.width.%]="fitted().across"
+          >{{ fitted().text ?? name }}</span
+        >
+        <span class="text-[42cqw] leading-none font-semibold @min-[2.5rem]:hidden">{{
+          short()
+        }}</span>
+      }
     } @else {
       <img ngSrc="favicon-128.png" width="128" height="128" alt="" class="size-full scale-112" />
     }
@@ -274,5 +339,16 @@ export class RoleToken {
     return 'border-muted text-ink';
   });
   protected readonly fitted = computed(() => this.fits.fit(this.token().name ?? ''));
+  protected readonly below = computed(() => this.fits.fit(this.token().name ?? '', BELOW));
+  /** A picture the set links, if it is one the web can show. */
+  protected readonly picture = computed(() => {
+    const image = this.token().image;
+    return image && /^https?:\/\//.test(image) ? image : undefined;
+  });
+  protected readonly icon = computed((): LucideIconData | undefined => {
+    const name = this.token().icon;
+    const node = name ? ROLE_ICONS[name] : undefined;
+    return name && node ? { name, node } : undefined;
+  });
   protected readonly short = computed(() => [...(this.token().name ?? '')].slice(0, 2).join(''));
 }

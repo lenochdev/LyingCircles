@@ -87,8 +87,9 @@ So that the game master can handle unusual abilities too, there are tools for it
 starts it, but plays along and learns nothing secret. If somebody loses the connection and everybody is
 waiting, the host can let the server make a random move for that person.
 
-**Role tokens:** Beside every picture in the circle sits a round token with the role, or the sign of
-Lying Circles while it is unknown. During a game players set each token to the role they suspect,
+**Role tokens:** Beside every picture in the circle sits a round token with the icon and the name of the
+role, or the sign of Lying Circles while it is unknown. Reminder tokens carry the icon of the role they
+come from, so that they can be told apart where there is no room for its name. During a game players set each token to the role they suspect,
 their own included. Pointing at a seat shows empty places towards the middle of the circle, where they
 put reminder tokens, from the roles or in their own words. Only they see these notes, which have a
 dashed border and stay with the seat. Players note the game masters in the corner the same way, because
@@ -351,6 +352,8 @@ The game master can load a JSON file in the lobby. Templates are in
 | `setup`                     | Suggestion per number of people: how many roles from which group                 |
 | `firstNight`, `otherNights` | Order at night; without it the role sleeps                                       |
 | `max`                       | How many people can have the role, otherwise one                                 |
+| `icon`                      | A [Lucide](https://lucide.dev/icons) icon for its tokens, such as `flask-round`  |
+| `image`                     | Pictures instead of the icon, by link: for its own side, then for the other      |
 | `hint`                      | A hint only the game master sees                                                 |
 | `reminders`                 | Suggested reminders that go with the role                                        |
 | `den` (group)               | The group wakes up together in this room at night                                |
@@ -366,3 +369,8 @@ The game master can load a JSON file in the lobby. Templates are in
 
 Without `words` or `rules`, those of the Observatory apply. The rules except `vote` can be switched in the
 lobby.
+
+Every role of the built-in sets and of the Clocktower catalog has an icon of its own, the latter in
+`botc_icons.json`. The page carries only those icons: after giving a role one it did not have yet, run
+`npm run icons` in `frontend`. The catalog leaves the pictures of the publisher out. A script or catalog
+that somebody loads may link pictures of its own for its characters, which the tokens then show.

@@ -139,6 +139,9 @@ type Role struct {
 	Name    text.Text `json:"name"`
 	Group   string    `json:"group"`
 	Ability text.Text `json:"ability"`
+	// Icon names the Lucide icon that stands for the role on its tokens. Image
+	// holds pictures that its own set links instead, for good and for evil.
+	Icon string `json:"icon,omitempty"`
 	// Max is how many people can have the role, 1 by default.
 	Max int `json:"max,omitempty"`
 	// FirstNight and OtherNights are positions in the night order, 0 = sleeps.
@@ -162,6 +165,7 @@ const (
 	maxRoleCopies   = 100
 	maxSetupPlayers = 100
 	maxIDLen        = 64
+	maxIconLen      = 40
 )
 
 // MaxVoteSeconds is the longest time per seat in a clockwise vote.
@@ -265,7 +269,7 @@ func (s *Set) Validate() error {
 		if strings.TrimSpace(r.ID) == "" || len(r.ID) > maxIDLen || r.Name.IsZero() || r.Ability.IsZero() {
 			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
 		}
-		if r.Max < 0 || r.Max > maxRoleCopies || r.FirstNight < 0 || r.OtherNights < 0 {
+		if r.Max < 0 || r.Max > maxRoleCopies || r.FirstNight < 0 || r.OtherNights < 0 || !validIcon(r.Icon) {
 			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
 		}
 		if roles[r.ID] {
@@ -294,6 +298,20 @@ func (s *Set) Validate() error {
 		}
 	}
 	return nil
+}
+
+// validIcon tells whether an icon is missing or looks like the name of one, such as
+// "flask-round".
+func validIcon(icon string) bool {
+	if len(icon) > maxIconLen {
+		return false
+	}
+	for _, c := range icon {
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Set) Group(id string) *Group {

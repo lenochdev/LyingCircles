@@ -22,6 +22,7 @@ export class LedTokens {
   readonly choices = computed<TokenChoice[]>(() =>
     this.led.playable().flatMap((group) =>
       group.roles.map((role) => ({
+        ...this.led.look(role),
         id: role.id,
         name: this.i18n.local(role.name),
         tone: group.side,
@@ -59,11 +60,21 @@ export class LedTokens {
       const player = this.led.player(person.id);
       const role = this.led.role(player?.role);
       const side = player?.side ?? this.led.roleSide(role);
-      const known = role && { id: role.id, name: this.i18n.local(role.name), tone: side };
+      const known = role && {
+        ...this.led.look(role, side),
+        id: role.id,
+        name: this.i18n.local(role.name),
+      };
       const shown = (player?.markers ?? []).map((marker) => this.marker(person, marker, leads));
       if (leads && player) {
         return {
-          token: { ...this.leaderToken(player), name: known?.name, tone: known?.tone },
+          token: {
+            ...this.leaderToken(player),
+            name: known?.name,
+            tone: known?.tone,
+            icon: known?.icon,
+            image: known?.image,
+          },
           markers: {
             list: shown,
             add: (mark, shared) =>
@@ -77,7 +88,7 @@ export class LedTokens {
       return {
         token: person.id === me && own ? own : tokenFor(this.store, person, known, choices),
         markers: marksFor(this.store, person, shown, suggestions, (id) =>
-          this.led.roleSide(this.led.role(id)),
+          this.led.look(this.led.role(id)),
         ),
       };
     };
@@ -90,7 +101,7 @@ export class LedTokens {
   readonly leader = computed(() => {
     const choices = this.choices();
     const suggestions = this.allReminders();
-    const tone = (id: string | undefined) => this.led.roleSide(this.led.role(id));
+    const tone = (id: string | undefined) => this.led.look(this.led.role(id));
     return (person: Person): { token?: SeatToken; markers?: SeatMarkers } =>
       mayNote(this.store)
         ? {
@@ -125,8 +136,8 @@ export class LedTokens {
           ]
         : [];
     return {
+      ...this.led.look(role, side ?? this.led.roleSide(role)),
       name: role && this.i18n.local(role.name),
-      tone: side ?? this.led.roleSide(role),
       chosen: role?.id,
       set: running ? (id) => this.led.send({ type: 'setOwnRole', role: id }) : undefined,
       clearable: running && !!role,
@@ -169,8 +180,8 @@ export class LedTokens {
   private marker(person: Person, marker: Marker, leads: boolean): SeatMarker {
     return {
       // How it changes the hand, which only matters to those who see it.
+      ...this.led.look(this.led.role(marker.role)),
       text: marker.votes === undefined ? marker.text : `${marker.text} (×${marker.votes})`,
-      tone: this.led.roleSide(this.led.role(marker.role)),
       shared: leads && marker.public,
       remove: leads
         ? () => this.led.send({ type: 'removeMarker', target: person.id, ...marker })
@@ -192,8 +203,8 @@ export class LedTokens {
       }))
       .filter(({ texts }) => texts.length > 0)
       .map(({ role, texts }) => ({
+        ...this.led.look(role),
         name: this.i18n.local(role.name),
-        tone: this.led.roleSide(role),
         items: texts.map((text) => ({ role: role.id, text })),
       }));
   }

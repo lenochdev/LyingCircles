@@ -72,6 +72,7 @@
       "id": "kommissarin",
       "name": { "en": "Inspector", "de": "Kommissarin" },
       "group": "ermittelnde",
+      "icon": "fingerprint-pattern",
       "firstNight": 40,
       "otherNights": 40,
       "ability": {
@@ -83,6 +84,7 @@
       "id": "aerztin",
       "name": { "en": "Doctor", "de": "Ärztin" },
       "group": "ermittelnde",
+      "icon": "stethoscope",
       "firstNight": 10,
       "otherNights": 10,
       "ability": {
@@ -94,6 +96,7 @@
       "id": "leibwaechter",
       "name": { "en": "Bodyguard", "de": "Leibwächter" },
       "group": "ermittelnde",
+      "icon": "shield-user",
       "firstNight": 11,
       "otherNights": 11,
       "ability": {
@@ -105,6 +108,7 @@
       "id": "reporterin",
       "name": { "en": "Reporter", "de": "Reporterin" },
       "group": "ermittelnde",
+      "icon": "newspaper",
       "firstNight": 45,
       "otherNights": 45,
       "ability": {
@@ -120,6 +124,7 @@
       "id": "zeugin",
       "name": { "en": "Witness", "de": "Zeugin" },
       "group": "ermittelnde",
+      "icon": "eye",
       "firstNight": 46,
       "ability": {
         "en": "On the first night, you learn the name of a person who belongs to the city.",
@@ -130,6 +135,7 @@
       "id": "barkeeper",
       "name": { "en": "Bartender", "de": "Barkeeper" },
       "group": "ermittelnde",
+      "icon": "martini",
       "firstNight": 5,
       "otherNights": 5,
       "ability": {
@@ -145,6 +151,7 @@
       "id": "raecherin",
       "name": { "en": "Avenger", "de": "Rächerin" },
       "group": "ermittelnde",
+      "icon": "sword",
       "firstNight": 35,
       "otherNights": 35,
       "ability": {
@@ -156,6 +163,7 @@
       "id": "buergermeister",
       "name": { "en": "Mayor", "de": "Bürgermeister" },
       "group": "ermittelnde",
+      "icon": "landmark",
       "ability": {
         "en": "Once per game, you may reveal yourself before the count. On a tie, you then decide.",
         "de": "Einmal pro Partie darfst du dich vor dem Auszählen zu erkennen geben. Bei einem Gleichstand entscheidest dann du."
@@ -169,6 +177,7 @@
       "id": "buergerin",
       "name": { "en": "Citizen", "de": "Bürgerin" },
       "group": "buerger",
+      "icon": "user-round",
       "max": 12,
       "ability": {
         "en": "You have no special ability, but you have a vote and good connections. Use both.",
@@ -179,6 +188,7 @@
       "id": "mafioso",
       "name": { "en": "Mafioso", "de": "Mafioso" },
       "group": "mafia",
+      "icon": "hat-glasses",
       "max": 5,
       "firstNight": 20,
       "otherNights": 20,
@@ -191,6 +201,7 @@
       "id": "patin",
       "name": { "en": "Godmother", "de": "Patin" },
       "group": "mafia",
+      "icon": "crown",
       "firstNight": 20,
       "otherNights": 20,
       "ability": {
@@ -202,6 +213,7 @@
       "id": "anwalt",
       "name": { "en": "Lawyer", "de": "Anwalt" },
       "group": "mafia",
+      "icon": "briefcase",
       "firstNight": 20,
       "otherNights": 20,
       "ability": {
@@ -217,6 +229,7 @@
       "id": "spitzel",
       "name": { "en": "Informer", "de": "Spitzel" },
       "group": "mafia",
+      "icon": "ear",
       "firstNight": 20,
       "otherNights": 20,
       "ability": {

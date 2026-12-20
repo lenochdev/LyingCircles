@@ -49,6 +49,39 @@ func TestBuiltin(t *testing.T) {
 	}
 }
 
+// Every role has an icon of its own, so that its tokens and the reminders it brings
+// along can be told apart where there is no room for its name.
+func TestIcons(t *testing.T) {
+	unique := func(where string, roles []Role) {
+		seen := map[string]string{}
+		for _, r := range roles {
+			if r.Icon == "" || !validIcon(r.Icon) {
+				t.Errorf("%s: %s has no icon", where, r.ID)
+			}
+			if other, ok := seen[r.Icon]; ok {
+				t.Errorf("%s: %s and %s both have the icon %q", where, other, r.ID, r.Icon)
+			}
+			seen[r.Icon] = r.ID
+		}
+	}
+	for _, s := range Builtin() {
+		unique(s.ID, s.Roles)
+	}
+	unique("catalog", CatalogRoles(""))
+	for id := range botcIcons {
+		if _, ok := catalog.Roles[id]; !ok {
+			t.Errorf("catalog: icon for %s, who is not in it", id)
+		}
+	}
+	// The pictures of the publisher stay out, also when a script names the character.
+	if s, err := ParseBotC([]byte(`["imp", {"id": "poisoner", "ability": "Own words."}]`)); err != nil {
+		t.Fatal(err)
+	} else if imp, poisoner := s.Role("imp"), s.Role("poisoner"); imp.Icon != "flame" || len(imp.Image) > 0 ||
+		poisoner.Icon != "flask-round" || len(poisoner.Image) > 0 {
+		t.Errorf("imp %+v, poisoner %+v", imp, poisoner)
+	}
+}
+
 // The suggested splits keep evil a minority of a fifth to two fifths, as in
 // the games these sets follow, and the Clocktower table is the usual one.
 func TestSuggestionsAreBalanced(t *testing.T) {

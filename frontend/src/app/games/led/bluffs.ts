@@ -58,6 +58,7 @@ export class Bluffs {
       .map((group) => ({
         ...group,
         tokens: group.roles.map((role) => ({
+          ...this.led.look(role),
           id: role.id,
           name: this.i18n.local(role.name),
           tone: group.side,

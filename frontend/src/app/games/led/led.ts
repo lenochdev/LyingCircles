@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Arg, I18n, Text } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
+import { TokenFace, Tone } from '../../room/role-token';
 import {
   CHAMBER_PREFIX,
   LedCommand,
@@ -237,6 +238,16 @@ export class Led {
   /** The side a role belongs to, if it always does. */
   roleSide(role: Role | undefined): Side | undefined {
     return this.groupOf(role)?.side;
+  }
+
+  /**
+   * How the tokens of a role and its reminders look: in the color of the side, with
+   * its icon, or with the picture its set links for that side.
+   */
+  look(role: Role | undefined, side = this.roleSide(role)): TokenFace & { tone?: Tone } {
+    if (!role) return {};
+    const other = side !== undefined && side !== this.roleSide(role);
+    return { tone: side, icon: role.icon, image: role.image?.[other ? 1 : 0] ?? role.image?.[0] };
   }
 
   roleKind(id: string): RoleGroup['kind'] {

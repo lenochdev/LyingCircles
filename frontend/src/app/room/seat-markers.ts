@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
-import { RoleToken, SeatToken, Tone, mayNote } from './role-token';
+import { RoleToken, SeatToken, TokenFace, Tone, mayNote } from './role-token';
 
-/** A reminder by somebody's picture. */
-export interface SeatMarker {
+/** A reminder by somebody's picture, with the icon of the role it comes from. */
+export interface SeatMarker extends TokenFace {
   text: string;
   tone?: Tone;
   /** Whether it is your own note. */
@@ -24,8 +24,8 @@ export interface MarkerText {
   votes?: number;
 }
 
-/** The reminders a role brings along. */
-export interface MarkerGroup {
+/** The reminders a role brings along, and how they look. */
+export interface MarkerGroup extends TokenFace {
   name: string;
   tone?: Tone;
   items: MarkerText[];
@@ -52,7 +52,7 @@ export function marksFor(
   person: Person,
   shown: SeatMarker[] = [],
   suggestions?: MarkerGroup[],
-  tone?: (role: string | undefined) => Tone | undefined,
+  look?: (role: string | undefined) => TokenFace & { tone?: Tone },
 ): SeatMarkers {
   const noting = mayNote(store);
   const own = noting ? (store.state()?.you.marks?.[person.id] ?? []) : [];
@@ -62,8 +62,8 @@ export function marksFor(
     list: [
       ...shown,
       ...own.map((mark) => ({
+        ...look?.(mark.role),
         text: mark.text,
-        tone: tone?.(mark.role),
         noted: true,
         remove: () => send(mark, false),
       })),
@@ -191,7 +191,13 @@ export class SeatMarks {
         left: `calc(50% + ${x} * ${d} - var(--mark) / 2)`,
         top: `calc(var(--picture) / 2 + ${y} * ${d} - var(--mark) / 2)`,
         marker,
-        token: marker && { name: marker.text, tone: marker.tone, noted: marker.noted },
+        token: marker && {
+          name: marker.text,
+          tone: marker.tone,
+          icon: marker.icon,
+          image: marker.image,
+          noted: marker.noted,
+        },
       };
     });
   });
