@@ -136,12 +136,20 @@ func (t *Table) Put(p *Person, space string) {
 	t.cleanupTalkAfterMove(p, prev)
 }
 
-// Move is for people who go somewhere, or who are sent there by a leader.
+// Move is for people who go somewhere, or who are sent there by a leader. A
+// player sent into a talk belongs to it like everybody else in it, while
+// leaders who go there themselves only come along.
 func (t *Table) Move(p *Person, to string, byLeader bool) error {
 	if !t.exists(to) {
 		return errNoSpace
 	}
 	var joinedTalk *privateTalk
+	if tk := t.talkBySpace(to); byLeader && tk != nil && !t.Leads(p) {
+		if p.Free {
+			return ErrPerson
+		}
+		joinedTalk = tk
+	}
 	if !byLeader {
 		if tk := t.talkBySpace(to); tk != nil {
 			if !tk.has(p.ID) {
@@ -174,6 +182,9 @@ func (t *Table) Move(p *Person, to string, byLeader bool) error {
 		t.dropInvitesBetween(p.ID, joinedTalk.peers)
 	}
 	t.Put(p, to)
+	if joinedTalk != nil && !joinedTalk.has(p.ID) {
+		joinedTalk.peers = append(joinedTalk.peers, p.ID)
+	}
 	t.game.Moved(p)
 	return nil
 }

@@ -358,6 +358,7 @@ func find(people []*Person, id string) *Person {
 func (t *Table) Apply(actorID string, raw json.RawMessage) error {
 	err := t.apply(actorID, raw)
 	t.settleSeats()
+	t.settleInvites()
 	return err
 }
 

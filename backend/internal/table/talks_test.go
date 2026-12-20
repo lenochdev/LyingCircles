@@ -1,6 +1,10 @@
 package table
 
-import "testing"
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
 
 // Outside a game everybody at the table can talk alone, by invitation if the
 // room has no talks. Leaders can always talk, with each other and with players.
@@ -292,5 +296,128 @@ func TestWritingInATalk(t *testing.T) {
 	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
 	if chat := tb.ViewFor("p2").TalkChat; len(chat) != 0 {
 		t.Fatalf("a new talk: %+v", chat)
+	}
+}
+
+// An invitation is for the talk the inviter is in, or for a new one. It ends
+// when the inviter goes elsewhere, so that nobody comes into a talk it was not
+// meant for.
+func TestAnInvitationIsForTheTalkItWasMadeFor(t *testing.T) {
+	tb := talking(t, 1, TalkByInvite)
+	asked := func(id string) int { return len(tb.ViewFor(id).TalkInvites) }
+
+	// From the hall into a talk somebody else asked for.
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p4", map[string]any{"type": "inviteTalk", "target": "p2"})
+	do(t, tb, "p2", map[string]any{"type": "acceptTalk", "target": "p4"})
+	if asked("p3") != 0 {
+		t.Error("p3 must no longer be asked once p2 has gone into the talk of p4")
+	}
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"}); err == nil || tb.Person("p3").Space != Hall {
+		t.Fatal("p3 came into a talk that p2 did not ask for")
+	}
+
+	// From a talk that p2 then leaves.
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p2", map[string]any{"type": "leaveTalk"})
+	if asked("p3") != 0 {
+		t.Error("p3 must no longer be asked once p2 has left the talk")
+	}
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"}); err == nil {
+		t.Fatal("p3 accepted an invitation into a talk that is over")
+	}
+
+	// Asked again, from the hall, it holds.
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	if !tb.InPrivateTalk("p3") || tb.Person("p3").Space != tb.Person("p2").Space {
+		t.Fatal("p2 and p3 must talk")
+	}
+}
+
+// Whoever a talk waits for is asked in by whoever is inside, but learns what
+// goes on there only by coming in: neither who has come nor whether a game
+// master has come along.
+func TestAWaitingTalkKeepsItsInsideToItself(t *testing.T) {
+	tb := talking(t, 0, TalkDirect) // p1 leads
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	talk := tb.Person("p2").Space
+	inv := tb.ViewFor("p3").TalkInvites
+	if len(inv) != 1 || inv[0].From != "p2" || len(inv[0].With) != 0 {
+		t.Fatalf("p3 must be asked by p2: %+v", inv)
+	}
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p4"})
+	do(t, tb, "p4", map[string]any{"type": "acceptTalk", "target": "p2"})
+	do(t, tb, "p1", map[string]any{"type": "move", "space": talk})
+	v := tb.ViewFor("p3")
+	if len(v.TalkInvites) != 1 || len(v.TalkInvites[0].With) != 1 || v.TalkInvites[0].With[0] != "p4" {
+		t.Errorf("p3 must learn who else belongs to the talk: %+v", v.TalkInvites)
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), TalkPrefix) {
+		t.Errorf("p3 learns what goes on in the talk: %s", raw)
+	}
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	if v := tb.ViewFor("p3"); len(v.Talks) != 1 || len(v.TalkInvites) != 0 {
+		t.Errorf("inside, p3 sees the talk: %+v %+v", v.Talks, v.TalkInvites)
+	}
+}
+
+// Without saying whose, only one invitation can be accepted.
+func TestAcceptingWithoutANameNeedsOneInvitation(t *testing.T) {
+	tb := talking(t, 1, TalkDirect)
+	do(t, tb, "p1", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "acceptTalk"}); err == nil || tb.Person("p3").Space != Hall {
+		t.Fatal("p3 came into one of two talks without choosing")
+	}
+	do(t, tb, "p3", map[string]any{"type": "declineTalk", "target": "p1"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk"})
+	if tb.Person("p3").Space != tb.Person("p2").Space {
+		t.Fatal("with only one left, p3 must come into the talk of p2")
+	}
+}
+
+// Leaving is for the talk you are in. A talk that waits for you, you turn
+// down; and game masters who have come along leave like everybody else.
+func TestLeavingIsForTheTalkYouAreIn(t *testing.T) {
+	tb := talking(t, 0, TalkDirect) // p1 leads
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	talk := tb.Person("p2").Space
+	if err := applyCmd(t, tb, "p3", map[string]any{"type": "leaveTalk"}); err == nil {
+		t.Error("p3 left a talk without being in it")
+	}
+	if tb.talkBySpace(talk) == nil || tb.Person("p2").Space != talk {
+		t.Fatal("the talk must still wait for p3")
+	}
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	do(t, tb, "p1", map[string]any{"type": "move", "space": talk})
+	do(t, tb, "p1", map[string]any{"type": "leaveTalk"})
+	if tb.Person("p1").Space != Hall || tb.Person("p2").Space != talk || tb.Person("p3").Space != talk {
+		t.Fatal("the game master must go back to the hall, and the talk go on")
+	}
+}
+
+// A game master who sends a player into a talk makes them part of it.
+func TestSentIntoATalkIsInIt(t *testing.T) {
+	tb := talking(t, 0, TalkByInvite) // p1 leads
+	do(t, tb, "p2", map[string]any{"type": "inviteTalk", "target": "p3"})
+	do(t, tb, "p3", map[string]any{"type": "acceptTalk", "target": "p2"})
+	talk := tb.Person("p2").Space
+	if err := tb.Move(tb.Person("p4"), talk, true); err != nil {
+		t.Fatal(err)
+	}
+	if !tb.InPrivateTalk("p4") || len(tb.ViewFor("p4").Talks) != 1 || len(tb.talkBySpace(talk).peers) != 3 {
+		t.Fatal("p4 must be in the talk like the others")
+	}
+	do(t, tb, "p4", map[string]any{"type": "leaveTalk"})
+	if tb.Person("p4").Space != Hall || len(tb.talkBySpace(talk).peers) != 2 {
+		t.Fatal("p4 must be able to leave the talk again")
+	}
+	if err := tb.Move(tb.Person("p1"), talk, true); err != nil || tb.talkBySpace(talk).has("p1") {
+		t.Fatal("a game master who comes along is not part of the talk")
 	}
 }
