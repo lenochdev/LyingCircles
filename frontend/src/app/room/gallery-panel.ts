@@ -95,12 +95,15 @@ export class GalleryPanel {
   protected readonly me = this.store.me;
   protected readonly asking = computed(() => this.store.gallery().filter((p) => p.asking));
   private readonly stage = computed(() => this.store.state()?.stage);
+  private readonly you = computed(() => this.store.state()?.you);
   /** Whether the running game still takes people on a seat of their own, and has room. */
   protected readonly canJoin = computed(
     () =>
       this.stage() === 'running' &&
       !!this.store.state()?.joinable &&
       !this.me()?.spectator &&
+      !this.you()?.sawAll &&
+      !this.you()?.ownSeat &&
       !this.store.freeSeats().length &&
       this.store.seats().length < MAX_PEOPLE,
   );
@@ -112,6 +115,11 @@ export class GalleryPanel {
         return free ? 'room.gallery.lobbyFree' : 'room.gallery.lobbyFull';
       case 'running':
         if (this.me()?.spectator) return 'room.gallery.seesAll';
+        if (this.you()?.sawAll) return 'room.gallery.sawAll';
+        if (this.you()?.ownSeat) {
+          const own = this.store.freeSeats().some((p) => p.id === this.you()?.ownSeat);
+          return own ? 'room.gallery.ownSeat' : 'room.gallery.ownSeatTaken';
+        }
         if (this.store.freeSeats().length) return 'room.gallery.takeOver';
         return this.canJoin() ? 'room.gallery.join' : 'room.gallery.wait';
       default:

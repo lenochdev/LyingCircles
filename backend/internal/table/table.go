@@ -68,6 +68,8 @@ var (
 	ErrCharacter  = text.Err("server.table.noCharacter")
 	ErrGallery    = text.Err("server.table.galleryOnly")
 	ErrSpectator  = text.Err("server.table.spectatorSits")
+	ErrSawAll     = text.Err("server.table.sawAllSits")
+	ErrOwnSeat    = text.Err("server.table.ownSeatOnly")
 
 	errNoSeat = text.Err("server.table.noSeat")
 )
@@ -98,10 +100,18 @@ type Person struct {
 	// Free is set for a seat that waits for somebody to take it over.
 	Free bool
 	// Spectator is set for somebody in the gallery whom the hosts let see
-	// everything. They cannot sit down during a game.
+	// everything. They cannot sit down during a game, and it ends with it.
 	Spectator bool
 	// Asking is set for somebody in the gallery who wants to see everything.
 	Asking bool
+
+	// sawAll is set for whoever has seen everything during the game that
+	// runs: they cannot sit down before it is over, even once the hosts
+	// have taken it back.
+	sawAll bool
+	// ownSeat is the seat somebody has left during the game that runs. Until
+	// it is over, they may sit down there again, and nowhere else.
+	ownSeat string
 }
 
 // Handover tells that the person who was From is now To.
@@ -658,8 +668,8 @@ func (t *Table) sit(p *Person, seat int) error {
 	if !t.InGallery(p) {
 		return ErrGallery
 	}
-	if p.Spectator {
-		return ErrSpectator
+	if err := t.mayTakeSeat(p, ""); err != nil {
+		return err
 	}
 	if !t.game.CanJoin() {
 		return ErrRunning
@@ -741,6 +751,9 @@ func (t *Table) stand(p *Person) error {
 		return ErrPhase
 	}
 	watcher := &Person{ID: NewID(), Name: p.Name, Host: p.Host, Space: t.spaces[0].ID, Character: p.Character}
+	if !lobby {
+		watcher.ownSeat = p.ID
+	}
 	t.cleanupPersonComm(p.ID)
 	t.rekey(p.ID, watcher.ID)
 	p.Free, p.Host = true, false
@@ -781,11 +794,36 @@ func (t *Table) takeOver(p *Person, target string) error {
 	if !t.InGallery(p) {
 		return ErrGallery
 	}
-	if p.Spectator {
-		return ErrSpectator
+	if err := t.mayTakeSeat(p, seat.ID); err != nil {
+		return err
 	}
 	t.takeSeat(p, seat)
 	return nil
+}
+
+// mayTakeSeat tells whether somebody from the gallery may sit down during the
+// game, on the free seat of the person seat, or on a new one if seat is empty.
+// Whoever has seen everything waits for the next game, and whoever has stood
+// up may only come back to their own seat: neither must bring what they know
+// to another one.
+func (t *Table) mayTakeSeat(p *Person, seat string) error {
+	switch {
+	case p.Spectator:
+		return ErrSpectator
+	case p.sawAll:
+		return ErrSawAll
+	case p.ownSeat != "" && p.ownSeat != seat:
+		return ErrOwnSeat
+	}
+	return nil
+}
+
+// endRound forgets who has seen everything and who has left which seat, once
+// a game is over: the next one starts afresh.
+func (t *Table) endRound() {
+	for _, p := range t.people {
+		p.Spectator, p.Asking, p.sawAll, p.ownSeat = false, false, false, ""
+	}
 }
 
 // takeOverInLobby sits somebody down on a free seat in the lobby. Players
@@ -828,6 +866,9 @@ func (t *Table) letSee(actor *Person, target string, on bool) error {
 		return ErrPhase
 	}
 	p.Spectator, p.Asking = on, false
+	if on && t.stage == Running {
+		p.sawAll = true
+	}
 	return nil
 }
 
@@ -875,6 +916,11 @@ func (t *Table) start() error {
 	t.clearNotes()
 	t.clearHands()
 	t.stage = Running
+	for _, p := range t.Gallery() {
+		if p.Spectator {
+			p.sawAll = true
+		}
+	}
 	// Talks the game allows go on; the gong asks those still in them to come.
 	// Where the game has just put everybody stays as it is.
 	t.endForbiddenTalks()
@@ -891,6 +937,7 @@ func (t *Table) start() error {
 // End is called by the game when it is over. Everybody meets to talk about it.
 func (t *Table) End() {
 	t.stage, t.frozen = Ended, nil
+	t.endRound()
 	t.Gather()
 }
 
@@ -901,6 +948,7 @@ func (t *Table) reset() error {
 		return ErrPhase
 	}
 	t.stage, t.frozen = Lobby, nil
+	t.endRound()
 	t.clearNotes()
 	t.clearHands()
 	t.clearFree()

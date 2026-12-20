@@ -122,20 +122,49 @@ func TestStandingUpDuringAGameLeavesTheSeatToTakeOver(t *testing.T) {
 		t.Error("nobody can write to a free seat")
 	}
 
-	// Spectators know too much to sit down.
+	// Spectators know too much to sit down, also once the hosts take it back.
 	must(t, tb, "v", command{"type": "askToSee", "on": true})
 	must(t, tb, "H", command{"type": "letSee", "target": "v", "on": true})
 	fails(t, tb, "v", command{"type": "takeOver", "target": "b"})
 	must(t, tb, "H", command{"type": "letSee", "target": "v", "on": false})
+	fails(t, tb, "v", command{"type": "takeOver", "target": "b"})
+	if !tb.ViewFor("v").You.SawAll {
+		t.Error("v must learn to wait for the next game")
+	}
 
-	must(t, tb, "v", command{"type": "takeOver", "target": "b"})
-	if h := tb.Handovers(); len(h) != 1 || h[0] != (Handover{From: "v", To: "b"}) {
+	// Whoever stood up may only come back to their own seat.
+	must(t, tb, "a", command{"type": "stand"})
+	if tb.ViewFor(gone.ID).You.OwnSeat != "b" {
+		t.Error("whoever stood up from b must learn that b is theirs")
+	}
+	if err := apply(tb, gone.ID, command{"type": "takeOver", "target": "a"}); err != ErrOwnSeat {
+		t.Errorf("taking over another seat: %v", err)
+	}
+	must(t, tb, gone.ID, command{"type": "takeOver", "target": "b"})
+	if h := tb.Handovers(); len(h) != 2 || h[1] != (Handover{From: gone.ID, To: "b"}) {
 		t.Fatalf("handovers %v", h)
 	}
-	if b.Free || b.Name != "Visitor" || tb.Person("v") != nil || tb.Player("b") != b {
-		t.Error("v must play on as b")
+	if b.Free || b.Name != "Person b" || tb.Player("b") != b {
+		t.Error("b must play on")
 	}
-	fails(t, tb, gone.ID, command{"type": "takeOver", "target": "b"})
+
+	// Somebody new may take over any free seat.
+	if err := tb.Enter("w", "Watcher"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, tb, "w", command{"type": "takeOver", "target": "a"})
+	if a := tb.Person("a"); a.Free || a.Name != "Watcher" || tb.Person("w") != nil {
+		t.Error("w must play on as a")
+	}
+
+	// Once the game is over, everybody starts afresh.
+	must(t, tb, "H", command{"type": "reset"})
+	if you := tb.ViewFor("v").You; you.SawAll || tb.Person("v").Spectator {
+		t.Error("v must be a visitor like any other after the game")
+	}
+	if err := tb.mayTakeSeat(tb.Person("v"), ""); err != nil {
+		t.Errorf("v may not sit down after the game: %v", err)
+	}
 }
 
 func TestFreeSeatsAreEmptyAgainInTheLobby(t *testing.T) {

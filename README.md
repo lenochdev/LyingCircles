@@ -113,8 +113,10 @@ lobby as well, takes them over with their role. The game master takes out the se
 before the start, and adds seats during the game, for instance for a traveller; such a seat goes again
 when its traveller leaves. The gallery has a chat of its own, which the game master reads and
 writes too, and can always write to the hosts. Visitors only see what players see openly. Whoever wants
-to see everything asks the host or game master, who can also take that back. Spectators who see
-everything cannot sit down while a game is running.
+to see everything asks the host or game master, who can also take that back. Whoever has seen everything
+during a game cannot sit down before it is over, even once that has been taken back; when it is over,
+everybody in the gallery is a visitor again. Whoever stands up during a game may only go back to their
+own seat, not take over another one.
 
 **Chat and private talks:** The chat sits at the bottom left and can be folded away. It lists the game
 master and everybody who sits next to you. An empty seat beside you is a place as well: nobody there

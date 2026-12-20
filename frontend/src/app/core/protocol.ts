@@ -116,6 +116,10 @@ export interface TableState {
      * first space, so that nobody there notices that you have left.
      */
     linger?: string;
+    /** Whether you have seen everything during this game and must wait for the next one to sit down. */
+    sawAll?: boolean;
+    /** The seat you have left during this game, the only one you may take again before it is over. */
+    ownSeat?: string;
   };
   stage: Stage;
   kind: string;

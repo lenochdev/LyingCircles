@@ -368,7 +368,7 @@ export class Circle {
       case 'lobby':
         return this.canSit();
       case 'running':
-        return this.store.inGallery() && !this.store.seesAll();
+        return this.store.inGallery() && !this.store.seesAll() && !this.store.state()?.you.sawAll;
       default:
         return false;
     }
@@ -551,7 +551,9 @@ export class Circle {
     const info = visibleInfo(this.store, given);
     const own = person.id === this.store.state()?.you.id;
     const words = describe(person, info, this.contacts, this.i18n);
-    const takeable = !!person.free && this.canTakeOver();
+    // Whoever has stood up during the game may only go back to their own seat.
+    const ownSeat = this.store.state()?.stage === 'running' && this.store.state()?.you.ownSeat;
+    const takeable = !!person.free && this.canTakeOver() && (!ownSeat || ownSeat === person.id);
     return {
       ...info,
       person,

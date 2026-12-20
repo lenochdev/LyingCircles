@@ -60,6 +60,12 @@ type You struct {
 	// Linger is the space whose voice room you keep without being there, see
 	// Table.Lingers.
 	Linger string `json:"linger,omitempty"`
+	// SawAll is set if you have seen everything during this game and must
+	// wait for the next one to sit down.
+	SawAll bool `json:"sawAll,omitempty"`
+	// OwnSeat is the seat you have left during this game, the only one you
+	// may take again before it is over.
+	OwnSeat string `json:"ownSeat,omitempty"`
 }
 
 type PersonView struct {
@@ -104,7 +110,7 @@ func (t *Table) ViewFor(id string) View {
 			ID: viewer.ID, Host: viewer.Host, Leads: leads, Space: viewer.Space,
 			Gallery: t.InGallery(viewer), SeesAll: sees, Listens: t.Listens(viewer),
 			Notes: t.notesOf(viewer.ID), Marks: t.marksOf(viewer.ID), Called: t.called[viewer.ID],
-			Linger: t.Lingers(viewer),
+			Linger: t.Lingers(viewer), SawAll: viewer.sawAll, OwnSeat: viewer.ownSeat,
 		},
 		Calls:     t.calls,
 		Stage:     t.stage,
