@@ -47,9 +47,9 @@
     "id": "jobs",
     "name": { "en": "Jobs", "de": "Berufe" },
     "words": [
-      { "en": "Firefighter", "de": "Feuerwehr" },
-      { "en": "Dentist's office", "de": "Zahnarztpraxis" },
-      { "en": "Bakery", "de": "Bäckerei" },
+      { "en": "Firefighter", "de": "Feuerwehrmann" },
+      { "en": "Dentist", "de": "Zahnärztin" },
+      { "en": "Baker", "de": "Bäcker" },
       { "en": "Pilot", "de": "Pilotin" },
       { "en": "Chimney sweep", "de": "Schornsteinfeger" },
       { "en": "Detective", "de": "Detektivin" },
@@ -58,7 +58,7 @@
       { "en": "Clown", "de": "Clown" },
       { "en": "Diver", "de": "Taucherin" },
       { "en": "Gardener", "de": "Gärtner" },
-      { "en": "Conductor", "de": "Dirigentin" },
+      { "en": "Orchestra conductor", "de": "Dirigentin" },
       { "en": "Cook", "de": "Koch" },
       { "en": "Teacher", "de": "Lehrerin" },
       { "en": "Mail carrier", "de": "Postbote" },
@@ -105,7 +105,7 @@
       { "en": "Boxing", "de": "Boxen" },
       { "en": "Rowing", "de": "Rudern" },
       { "en": "Ski jumping", "de": "Skispringen" },
-      { "en": "Bowling", "de": "Kegeln" },
+      { "en": "Bowling", "de": "Bowling" },
       { "en": "Yoga", "de": "Yoga" }
     ]
   },

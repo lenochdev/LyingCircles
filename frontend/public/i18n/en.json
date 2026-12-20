@@ -646,6 +646,7 @@
         },
         "courier": "Courier",
         "igniter": "Igniter",
+        "teamOnly": "{name} (team only)",
         "cars": {
           "front": "Front carriage",
           "rear": "Rear carriage"
@@ -699,7 +700,6 @@
       "ownCard": {
         "title": "Your card",
         "seenBy": "Seen by: {names}",
-        "teamOnly": "{name} (team only)",
         "courier": "At the end, do not sit in the same carriage as the igniter.",
         "igniter": "At the end, sit in the same carriage as the courier.",
         "stowaway": "You belong to nobody. You win if you sit with the courier at the end.",
@@ -1185,7 +1185,16 @@
       "roleTwice": "Role “{id}” appears twice.",
       "unknownGroup": "Role “{id}” belongs to the unknown group “{group}”.",
       "badSplit": "The split for {count} people is invalid.",
-      "splitSum": "The split for {count} people adds up to {sum} roles."
+      "splitSum": "The split for {count} people adds up to {sum} roles.",
+      "catalogText": "“{field}” must be a text of its own: a string, or an object with en and de.",
+      "badLink": "The link under “{field}” must start with https:// or http://.",
+      "badImage": "Role “{id}” may link up to {max} pictures, and each link must start with https:// or http://."
+    },
+    "json": {
+      "syntax": "Something is wrong in line {line}, column {column}.",
+      "kind": "The value of “{field}” has the wrong type.",
+      "text": "A text must be a string or an object with en and de.",
+      "form": "A value has the wrong type."
     },
     "botc": {
       "noFit": "Role “{id}” does not fit here.",
@@ -1198,7 +1207,7 @@
       "badScriptEntry": "Invalid entry in the BotC script.",
       "badObject": "Invalid object in the BotC script: {detail}",
       "badMeta": "Invalid _meta data in the BotC script: {detail}",
-      "badRole": "Invalid role in the BotC script: {detail}",
+      "badRole": "Invalid role “{id}” in the BotC script: {detail}",
       "roleWithoutId": "A role in the BotC script has no id.",
       "badTeam": "Role “{id}” has no valid team.",
       "noRoles": "The BotC script contains no roles.",

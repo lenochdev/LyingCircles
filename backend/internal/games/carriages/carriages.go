@@ -515,9 +515,19 @@ func (g *Game) Expire() {
 	}
 }
 
+// Waiting is whoever is not ready yet while people talk, as a round only ends
+// early once everybody is, and the leaders who have not chosen yet during the
+// exchange.
 func (g *Game) Waiting() []string {
 	var ids []string
-	if g.phase == Exchange {
+	switch g.phase {
+	case Talk:
+		for _, p := range g.players {
+			if !p.ready {
+				ids = append(ids, p.ID)
+			}
+		}
+	case Exchange:
 		for _, c := range g.cars {
 			if c.leaving == nil {
 				ids = append(ids, c.leader)
@@ -527,7 +537,13 @@ func (g *Game) Waiting() []string {
 	return ids
 }
 
+// Skip makes somebody who is gone ready while people talk, so that a seat
+// nobody has taken over does not keep the others waiting for the clock.
+// During the exchange it chooses at random for a leader who is gone.
 func (g *Game) Skip(p *table.Person) error {
+	if g.phase == Talk {
+		return g.setReady(g.player(p.ID), true)
+	}
 	g.chooseAtRandom(g.player(p.ID).car)
 	return nil
 }

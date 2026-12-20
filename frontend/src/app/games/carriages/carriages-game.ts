@@ -147,7 +147,7 @@ export class CarriagesGame {
           ready.has(person.id) ? t.ready : '',
         ],
         badges: leads ? [LucideStar] : ready.has(person.id) ? [LucideCheck] : [],
-        token: tokenFor(this.store, person, card && this.cardChoice(card), choices),
+        token: tokenFor(this.store, person, card && this.knownChoice(card), choices),
         markers: marksFor(this.store, person),
         note: compartment ? this.store.spaceName(person.space) : undefined,
       };
@@ -162,6 +162,11 @@ export class CarriagesGame {
       name: this.game.cardName(card),
       tone: card.team === 'escort' ? 'good' : card.team === 'sparks' ? 'evil' : undefined,
     };
+  }
+
+  /** A card you know of as a token, which tells whether you have only seen the team. */
+  private knownChoice(card: Card): TokenChoice {
+    return { ...this.cardChoice(card), name: this.game.knownName(card) };
   }
 
   protected readonly relevant = computed(() => {

@@ -105,6 +105,12 @@ func spies(players int) int {
 	}
 }
 
+// CommState makes free time of the hints, so that chats and talks that the
+// hosts allow only then stop for the vote and for the guess of a spy.
+func (g *Game) CommState() table.CommState {
+	return table.CommState{Day: true, Free: g.phase == Hints}
+}
+
 func (g *Game) Start() error {
 	g.pickWord()
 	g.round, g.results, g.caught, g.guess, g.winner = 0, nil, nil, text.Text{}, ""
@@ -282,6 +288,8 @@ func (g *Game) takeGuess(word text.Text) {
 		g.end(SpiesWin)
 		return
 	}
+	// A spy who is caught later does not choose from words already ruled out.
+	g.options = slices.DeleteFunc(g.options, func(w text.Text) bool { return w == word })
 	g.goOn()
 }
 

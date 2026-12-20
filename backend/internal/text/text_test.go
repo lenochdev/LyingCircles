@@ -26,10 +26,10 @@ func TestUnmarshal(t *testing.T) {
 			t.Errorf("%s: got %#v, want %#v", in, got, want)
 		}
 	}
-	for _, in := range []string{`3`, `{"key":"x","args":[1]}`} {
+	for _, in := range []string{`3`, `{"key":"x","args":[1]}`, `{"en":3}`, `["Seer"]`} {
 		var got Text
-		if err := json.Unmarshal([]byte(in), &got); err == nil {
-			t.Errorf("%s is not a text", in)
+		if err := json.Unmarshal([]byte(in), &got); !errors.Is(err, ErrNotText) {
+			t.Errorf("%s is not a text: %v", in, err)
 		}
 	}
 }

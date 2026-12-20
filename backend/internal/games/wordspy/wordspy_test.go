@@ -62,7 +62,7 @@ func TestRandomGames(t *testing.T) {
 			if g.winner != GroupWins && g.winner != SpiesWin {
 				t.Fatalf("winner %q", g.winner)
 			}
-			must(t, tb, "p0", command{"type": "reset"})
+			gametest.Reset(t, tb)
 		}
 	})
 }
@@ -196,4 +196,27 @@ func TestTopics(t *testing.T) {
 		t.Errorf("only %d different words in a row", len(had))
 	}
 	g.pickWord() // starts over
+}
+
+// Hosts may allow chats and talks only in free time, which is while people give
+// hints, not while they vote or a spy guesses.
+func TestFreeTime(t *testing.T) {
+	tb := gametest.New(t, Kind(), 4)
+	must(t, tb, "p0", command{"type": "setComm", "comm": map[string]any{
+		"playerChat": "anyone", "playerChatWhen": "free", "leaderChatWhen": "never",
+		"privateTalk": "invite", "privateTalkWhen": "free",
+	}})
+	must(t, tb, "p0", command{"type": "start"})
+	g := tb.Game().(*Game)
+	free := func(want bool) {
+		t.Helper()
+		if a := tb.ViewFor("p1").Allowed; a.PlayerChat != want || a.PrivateTalk != want {
+			t.Errorf("in phase %s: %+v", g.phase, a)
+		}
+	}
+	free(true)
+	for g.phase == Hints {
+		must(t, tb, g.queue[0].id, command{"type": "done"})
+	}
+	free(false)
 }

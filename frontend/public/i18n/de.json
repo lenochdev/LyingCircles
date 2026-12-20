@@ -646,6 +646,7 @@
         },
         "courier": "Kurierin",
         "igniter": "Zündler",
+        "teamOnly": "{name} (nur Team)",
         "cars": {
           "front": "Vorderer Waggon",
           "rear": "Hinterer Waggon"
@@ -699,7 +700,6 @@
       "ownCard": {
         "title": "Deine Karte",
         "seenBy": "Gesehen von: {names}",
-        "teamOnly": "{name} (nur Team)",
         "courier": "Sitz am Ende nicht im selben Waggon wie der Zündler.",
         "igniter": "Sitz am Ende im selben Waggon wie die Kurierin.",
         "stowaway": "Du gehörst zu niemandem. Du gewinnst, wenn du am Ende bei der Kurierin sitzt.",
@@ -1185,7 +1185,16 @@
       "roleTwice": "Rolle „{id}“ ist doppelt.",
       "unknownGroup": "Rolle „{id}“ gehört zur unbekannten Gruppe „{group}“.",
       "badSplit": "Aufteilung für {count} Personen ist ungültig.",
-      "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen."
+      "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen.",
+      "catalogText": "„{field}“ muss ein eigener Text sein: eine Zeichenkette oder ein Objekt mit en und de.",
+      "badLink": "Der Link unter „{field}“ muss mit https:// oder http:// beginnen.",
+      "badImage": "Rolle „{id}“ darf bis zu {max} Bilder verlinken, und jeder Link muss mit https:// oder http:// beginnen."
+    },
+    "json": {
+      "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",
+      "kind": "Der Wert von „{field}“ hat den falschen Typ.",
+      "text": "Ein Text muss eine Zeichenkette sein oder ein Objekt mit en und de.",
+      "form": "Ein Wert hat den falschen Typ."
     },
     "botc": {
       "noFit": "Rolle „{id}“ passt hier nicht.",
@@ -1198,7 +1207,7 @@
       "badScriptEntry": "Ungültiger Eintrag im BotC-Skript.",
       "badObject": "Ungültiges Objekt im BotC-Skript: {detail}",
       "badMeta": "Ungültige _meta-Daten im BotC-Skript: {detail}",
-      "badRole": "Ungültige Rolle im BotC-Skript: {detail}",
+      "badRole": "Ungültige Rolle „{id}“ im BotC-Skript: {detail}",
       "roleWithoutId": "Eine Rolle im BotC-Skript hat keine ID.",
       "badTeam": "Rolle „{id}“ hat kein gültiges Team.",
       "noRoles": "Das BotC-Skript enthält keine Rollen.",

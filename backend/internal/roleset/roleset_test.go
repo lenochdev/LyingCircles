@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -166,6 +167,11 @@ func TestValidate(t *testing.T) {
 		{"huge max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = 1 << 62 }},
 		{"negative max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = -1 }},
 		{"unknown side", "server.roleset.needSides", 0, func(s *Set) { s.Sides["neutral"] = text.Same("Neutral") }},
+		// Pages and pictures only come from the web.
+		{"logo", "server.roleset.badLink", 0, func(s *Set) { s.Logo = "javascript:alert(1)" }},
+		{"almanac", "server.roleset.badLink", 0, func(s *Set) { s.Almanac = "//example.org/almanac" }},
+		{"picture", "server.roleset.badImage", 0, func(s *Set) { s.Roles[0].Image = []string{"https://example.org/a.png", "data:image/png;base64,AA"} }},
+		{"pictures", "server.roleset.badImage", 0, func(s *Set) { s.Roles[0].Image = slices.Repeat([]string{"https://example.org/a.png"}, 4) }},
 	} {
 		s := load("werwoelfe")
 		c.change(s)
@@ -177,5 +183,38 @@ func TestValidate(t *testing.T) {
 	}
 	if got := CatalogRoles("not-a-team"); got == nil || len(got) != 0 {
 		t.Errorf("CatalogRoles unknown team = %v, want empty slice", got)
+	}
+}
+
+// The sets that come with the server are templates for sets of one's own, so
+// they can be loaded as they are. Messages of the catalog cannot: only the
+// server names them.
+func TestParseOwnSets(t *testing.T) {
+	for _, id := range []string{"sternwarte", "werwoelfe", "mafia"} {
+		b, _ := files.ReadFile(id + ".json")
+		if _, err := Parse(b); err != nil {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	for at, change := range map[string]func(m map[string]any){
+		"roles.2.name": func(m map[string]any) {
+			m["roles"].([]any)[2].(map[string]any)["name"] = map[string]any{"key": "server.table.full"}
+		},
+		"words.rooms.1": func(m map[string]any) {
+			m["words"].(map[string]any)["rooms"] = []any{"Kitchen", map[string]any{"key": "server.botc.words.mill"}}
+		},
+	} {
+		b, _ := files.ReadFile("werwoelfe.json")
+		var m map[string]any
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		change(m)
+		b, _ = json.Marshal(m)
+		_, err := Parse(b)
+		var e text.Error
+		if !errors.As(err, &e) || e != text.Err("server.roleset.catalogText").With("field", at) {
+			t.Errorf("%s: got %v", at, err)
+		}
 	}
 }

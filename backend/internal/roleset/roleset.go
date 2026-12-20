@@ -5,8 +5,10 @@ package roleset
 import (
 	"embed"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"math"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -166,6 +168,10 @@ const (
 	maxSetupPlayers = 100
 	maxIDLen        = 64
 	maxIconLen      = 40
+	// maxImages is how many pictures a role may link: for its own side, for the
+	// other one, and a third that scripts sometimes bring along.
+	maxImages  = 3
+	maxLinkLen = 2000
 )
 
 // MaxVoteSeconds is the longest time per seat in a clockwise vote.
@@ -233,6 +239,11 @@ func (s *Set) Validate() error {
 	if !ValidVoteSeconds(s.Rules.VoteSeconds) {
 		return text.Err("server.roleset.voteSeconds").With("max", MaxVoteSeconds)
 	}
+	for _, l := range []struct{ field, link string }{{"logo", s.Logo}, {"background", s.Background}, {"almanac", s.Almanac}} {
+		if l.link != "" && !webLink(l.link) {
+			return text.Err("server.roleset.badLink").With("field", l.field)
+		}
+	}
 	w := s.Words
 	if len(w.Rooms) > maxRooms {
 		return text.Err("server.roleset.tooManyRooms").With("max", maxRooms)
@@ -272,6 +283,9 @@ func (s *Set) Validate() error {
 		if r.Max < 0 || r.Max > maxRoleCopies || r.FirstNight < 0 || r.OtherNights < 0 || !validIcon(r.Icon) {
 			return text.Err("server.roleset.roleIncomplete").With("id", r.ID)
 		}
+		if len(r.Image) > maxImages || slices.ContainsFunc(r.Image, func(l string) bool { return !webLink(l) }) {
+			return text.Err("server.roleset.badImage").With("id", r.ID).With("max", maxImages)
+		}
 		if roles[r.ID] {
 			return text.Err("server.roleset.roleTwice").With("id", r.ID)
 		}
@@ -298,6 +312,75 @@ func (s *Set) Validate() error {
 		}
 	}
 	return nil
+}
+
+// catalogText returns where a set names a message of the catalog instead of
+// giving a text of its own, or "" if nowhere. Only the server names messages,
+// so sets that people load must not: their messages would read as if the server
+// said them, and would not count towards the limits on length.
+func (s *Set) catalogText() string {
+	var found string
+	see := func(at string, t text.Text) {
+		if found == "" && t.Key != "" {
+			found = at
+		}
+	}
+	seeAll := func(at string, list []text.Text) {
+		for i, t := range list {
+			see(fmt.Sprintf("%s.%d", at, i), t)
+		}
+	}
+	see("name", s.Name)
+	see("text", s.Text)
+	see("intro", s.Intro)
+	for i, j := range s.Jinxes {
+		see(fmt.Sprintf("jinxes.%d.reason", i), j.Reason)
+	}
+	for i, n := range s.NightInfo {
+		at := fmt.Sprintf("nightInfo.%d.", i)
+		see(at+"name", n.Name)
+		see(at+"firstHint", n.FirstHint)
+		see(at+"otherHint", n.OtherHint)
+	}
+	w := s.Words
+	see("words.hall", w.Hall)
+	seeAll("words.rooms", w.Rooms)
+	see("words.chamber", w.Chamber)
+	see("words.alive", w.Alive)
+	see("words.dead", w.Dead)
+	see("words.kill", w.Kill)
+	see("words.revive", w.Revive)
+	see("words.banish", w.Banish)
+	see("words.banished", w.Banished)
+	see("sides.good", s.Sides[Good])
+	see("sides.evil", s.Sides[Evil])
+	for i, g := range s.Groups {
+		at := fmt.Sprintf("groups.%d.", i)
+		see(at+"name", g.Name)
+		see(at+"den", g.Den)
+	}
+	for i, r := range s.Roles {
+		at := fmt.Sprintf("roles.%d.", i)
+		see(at+"name", r.Name)
+		see(at+"ability", r.Ability)
+		see(at+"hint", r.Hint)
+		see(at+"firstNightReminder", r.FirstNightReminder)
+		see(at+"otherNightReminder", r.OtherNightReminder)
+		seeAll(at+"reminders", r.Reminders)
+		seeAll(at+"remindersGlobal", r.RemindersGlobal)
+		see(at+"flavor", r.Flavor)
+	}
+	return found
+}
+
+// webLink tells whether a link leads to a page or picture on the web, such as
+// https://example.org/logo.png. Tokens only show pictures from there.
+func webLink(link string) bool {
+	if len(link) > maxLinkLen || !strings.HasPrefix(link, "https://") && !strings.HasPrefix(link, "http://") {
+		return false
+	}
+	u, err := url.Parse(link)
+	return err == nil && u.Host != ""
 }
 
 // validIcon tells whether an icon is missing or looks like the name of one, such as

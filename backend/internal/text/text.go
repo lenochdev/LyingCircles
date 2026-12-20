@@ -110,14 +110,21 @@ func (t Text) MarshalJSON() ([]byte, error) {
 	return json.Marshal(wire{Key: t.Key, Args: json.RawMessage(t.args), En: t.En, De: t.De})
 }
 
+// ErrNotText is what reading a text from JSON fails with when it has neither
+// of the forms that Text describes.
+var ErrNotText = errors.New("a text must be a string or an object with en and de, or a key and its args")
+
 func (t *Text) UnmarshalJSON(data []byte) error {
 	if bytes.HasPrefix(bytes.TrimSpace(data), []byte(`"`)) {
 		*t = Text{}
-		return json.Unmarshal(data, &t.En)
+		if err := json.Unmarshal(data, &t.En); err != nil {
+			return ErrNotText
+		}
+		return nil
 	}
 	var w wire
 	if err := json.Unmarshal(data, &w); err != nil {
-		return err
+		return ErrNotText
 	}
 	if w.En == "" {
 		// A text in German only is shown to everybody.
@@ -127,7 +134,7 @@ func (t *Text) UnmarshalJSON(data []byte) error {
 	if len(w.Args) > 0 && !bytes.Equal(w.Args, []byte("null")) {
 		var args map[string]any
 		if err := json.Unmarshal(w.Args, &args); err != nil {
-			return errors.New("the args of a text must be an object")
+			return ErrNotText
 		}
 		if len(args) > 0 {
 			b, err := json.Marshal(args)

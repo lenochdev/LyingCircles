@@ -39,7 +39,7 @@ export class OwnCard {
     Object.entries(this.game.state()?.shown ?? {})
       .map(([id, full]) => {
         const name = this.store.name(id);
-        return full ? name : this.i18n.t('games.carriages.ownCard.teamOnly', { name });
+        return full ? name : this.i18n.t('games.carriages.carriages.teamOnly', { name });
       })
       .join(', '),
   );
