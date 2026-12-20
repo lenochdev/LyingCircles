@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, effect, inject, signal, untracked } from '@angular/core';
 import type {
   LocalParticipant,
+  LocalTrack,
   Participant,
   RemoteTrack,
   Room,
@@ -78,7 +79,9 @@ interface Line {
  * Keeps the voice connection in the space the person is in. Each space is a
  * separate LiveKit room, so changing spaces means leaving one and joining
  * another; only the room you linger in (see Place.linger) stays connected,
- * silent and unheard, until you come back or need it no longer. Once
+ * silent and unheard, until you come back or need it no longer. Camera and
+ * microphone go along from room to room (see spare) rather than being opened
+ * anew, which phones and headsets take badly. Once
  * somebody has joined, there is no way out: the connection is what the
  * game lives on, so it is tried again and again, and after the page is
  * loaded anew the first click or key brings it back.
@@ -123,6 +126,11 @@ export class Voice implements OnDestroy {
   private disconnects = 0;
   private connectedAt = 0;
   private readonly applying: Record<Device, boolean> = { mic: false, camera: false };
+  /**
+   * The tracks of the room you have just left, for the next one to publish
+   * instead of opening the devices anew. Whatever it does not take is stopped.
+   */
+  private readonly spare: Partial<Record<Device, LocalTrack>> = {};
   private retry?: ReturnType<typeof setTimeout>;
   /** Takes the listeners for the first click or key away again, see enableIfAllowed. */
   private stopWaiting?: () => void;
@@ -161,6 +169,8 @@ export class Voice implements OnDestroy {
     this.enabled = false;
     this.disconnects = 0;
     clearTimeout(this.retry);
+    this.dropSpare('mic');
+    this.dropSpare('camera');
     return this.sync();
   }
 
@@ -293,6 +303,8 @@ export class Voice implements OnDestroy {
       this.enabled = false;
       await this.leave(undefined);
       await this.stopLingering();
+      this.dropSpare('mic');
+      this.dropSpare('camera');
       this.problem.set(error instanceof TextError ? error.text : { key: 'core.voice.failed' });
     } finally {
       this.busy = false;
@@ -324,9 +336,61 @@ export class Voice implements OnDestroy {
       line.silent = true;
       quiet(line, this.sound.on());
       this.lingering = line;
+      // Your picture goes with you; the microphone stays, sending silence.
+      this.keepSpare(line, 'camera');
       return;
     }
+    if (next !== undefined) {
+      this.keepSpare(line, 'mic');
+      this.keepSpare(line, 'camera');
+    }
     await close(line);
+  }
+
+  /**
+   * Takes a track of yours out of a room without stopping it, see spare. A
+   * camera that is off has already let go of its device and is not kept.
+   */
+  private keepSpare(line: Line, device: Device): void {
+    const local = line.room.localParticipant;
+    // Microphones are the only sound anybody sends here, and cameras the only pictures.
+    const publications =
+      device === 'mic' ? local.audioTrackPublications : local.videoTrackPublications;
+    const track = [...publications.values()][0]?.track;
+    if (!track || track.mediaStreamTrack.readyState !== 'live') return;
+    if (device === 'camera' && track.isMuted) return;
+    // LiveKit takes the track out at once and only then tells the room, which
+    // nobody has to wait for, least of all when the room is left anyway.
+    void local.unpublishTrack(track, false).catch(() => undefined);
+    if ([...local.trackPublications.values()].some((p) => p.track === track)) return;
+    this.dropSpare(device);
+    this.spare[device] = track;
+  }
+
+  private dropSpare(device: Device): void {
+    this.spare[device]?.stop();
+    delete this.spare[device];
+  }
+
+  /**
+   * Publishes the track kept from the room you left in the room you are in, if
+   * it has none of its own yet; a camera only where it is wanted. Otherwise
+   * the track is stopped, and LiveKit opens the device itself if needed.
+   */
+  private async adopt(line: Line, device: Device, on: boolean): Promise<void> {
+    const track = this.spare[device];
+    if (!track) return;
+    delete this.spare[device];
+    const local = line.room.localParticipant;
+    const usable =
+      (on || device === 'mic') &&
+      track.mediaStreamTrack.readyState === 'live' &&
+      !local.getTrackPublication(track.source);
+    if (!usable) {
+      track.stop();
+      return;
+    }
+    await local.publishTrack(track).catch(() => track.stop());
   }
 
   /** Takes the room you lingered in back, with your microphone as you left it. */
@@ -429,6 +493,9 @@ export class Voice implements OnDestroy {
       this.videos.set(collectVideos(room));
       this.mics.set(collectMics(room));
     };
+    const restarted = () => {
+      if (line.silent) quiet(line, this.sound.on());
+    };
     const measure = (publication: TrackPublication, participant: Participant) => {
       const track = publication.track;
       if (track?.kind === 'audio') {
@@ -457,13 +524,13 @@ export class Voice implements OnDestroy {
       .on(RoomEvent.LocalTrackPublished, (publication, participant) => {
         if (!isOurs()) return;
         // LiveKit switches a microphone it restarts back on.
-        publication.track?.on('restarted', () => {
-          if (line.silent) quiet(line, this.sound.on());
-        });
+        publication.track?.on('restarted', restarted);
         measure(publication, participant);
         refresh();
       })
       .on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        // A track that goes on to the next room takes no listener of this one along.
+        publication.track?.off('restarted', restarted);
         if (!isOurs()) return;
         levels.remove(publication.trackSid);
         refresh();
@@ -602,27 +669,36 @@ export class Voice implements OnDestroy {
     enable: (local: LocalParticipant, on: boolean) => Promise<unknown>,
   ): Promise<void> {
     const line = this.line;
+    // A camera kept for the next room goes off as soon as it is not wanted.
+    if (this.listening() || (device === 'camera' && !wanted())) this.dropSpare(device);
     if (!line || this.listening() || this.applying[device]) return;
     this.applying[device] = true;
     try {
       let on: boolean;
       do {
         on = wanted();
+        await this.adopt(line, device, on);
         await enable(line.room.localParticipant, on);
-        // Whoever has gone on meanwhile only lingers here.
+        // Whoever has gone on meanwhile only lingers here, and their picture
+        // goes with them.
         if (line.silent) quiet(line, this.sound.on());
+        if (line.silent && device === 'camera') this.keepSpare(line, device);
         // It may have been switched off while the device was still opening.
       } while (this.line === line && wanted() !== on);
       if (this.line === line && this.problem()?.key === 'core.voice.blocked') {
         this.problem.set(null);
       }
     } catch {
-      if (this.line !== line) return; // it only failed because we have left
-      failed();
-      this.problem.set(deviceProblem(device));
+      // It only failed because we have left.
+      if (this.line === line) {
+        failed();
+        this.problem.set(deviceProblem(device));
+      }
     } finally {
       this.applying[device] = false;
     }
+    // Whoever has gone on meanwhile gets the device where they are now.
+    if (this.line && this.line !== line) await this.apply(device, wanted, failed, enable);
   }
 }
 

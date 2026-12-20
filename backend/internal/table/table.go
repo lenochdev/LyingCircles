@@ -365,12 +365,14 @@ func (t *Table) SeesAll(p *Person) bool { return t.Leads(p) || p.Spectator && t.
 func (t *Table) Listens(p *Person) bool { return t.InGallery(p) }
 
 // Lingers is the space whose voice room somebody keeps without being there,
-// or empty. At night, whoever has gone from the first space into a talk or a
-// den stays connected to it, sending silence, so that nobody there notices
-// who leaves, not even in the browser's developer tools.
+// or empty. Whoever has gone from the first space into a talk, a den or
+// another room stays connected to it, sending silence and hearing nothing:
+// at night, so that nobody there notices who leaves, not even in the
+// browser's developer tools, and always, so that coming back takes no new
+// connection, which phones and headsets are slow to make.
 func (t *Table) Lingers(p *Person) string {
 	hall := t.spaces[0].ID
-	if t.stage != Running || t.game.CommState().Day || p.Free || p.Space == hall {
+	if p.Free || p.Space == hall {
 		return ""
 	}
 	return hall

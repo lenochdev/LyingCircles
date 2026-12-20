@@ -440,10 +440,12 @@ Three rules keep secrets secret and strangers out:
 - Clients only get what the person may know. The `view.go` of each game decides that. New secret fields
   also belong in its test (`TestPlayersOnlySeeTheirOwnSecrets` or `secrets`).
 - Every voice room is a LiveKit room of its own. The server only issues tokens for the current room and
-  throws out everybody who belongs elsewhere. At night, whoever goes from the hall into a talk or a den
-  keeps the voice room of the hall as well (`Table.Lingers`): the client sends silence there by
-  disabling the microphone track, which LiveKit tells nobody, and plays nothing from it. Cameras send at
-  night only in private talks. A client only gets a new state when its view has changed.
+  throws out everybody who belongs elsewhere. Whoever goes from the hall into a talk, a den or another
+  room keeps the voice room of the hall as well (`Table.Lingers`): the client sends silence there by
+  disabling the microphone track, which LiveKit tells nobody, and plays nothing from it. At night nobody
+  notices who leaves, and coming back to the hall never takes a new connection. Camera and microphone
+  move along from room to room instead of being opened anew, so that phones and headsets are
+  interrupted as little as possible. Cameras send at night only in private talks. A client only gets a new state when its view has changed.
 - TURN is only open to people in a voice room. LiveKit hands out the credentials with the voice token and
   checks them. Its TURN port only takes connections from the app, which tells it who is really calling.
 

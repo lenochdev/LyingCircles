@@ -970,11 +970,12 @@ func TestAtNightNobodySeesWhoIsAway(t *testing.T) {
 		t.Fatalf("p1=%q L=%q", g.space("p1"), g.space("L"))
 	}
 
-	// By day everybody sees again who is away, and nobody lingers.
+	// By day everybody sees again who is away. Whoever goes keeps the hall
+	// all the same, so that coming back takes no new connection.
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "p2", map[string]any{"type": "move", "space": "room-1"})
-	if v := g.ViewFor("p2"); v.You.Linger != "" {
-		t.Errorf("by day nobody lingers: %q", v.You.Linger)
+	if v := g.ViewFor("p2"); v.You.Linger != table.Hall {
+		t.Errorf("by day too, p2 must linger in the hall: %q", v.You.Linger)
 	}
 	for _, p := range g.ViewFor("p3").People {
 		if p.ID == "p2" && (!p.Away || p.Space != "room-1") {
