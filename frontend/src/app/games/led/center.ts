@@ -179,7 +179,7 @@ export class Center {
   protected readonly count = computed(() => {
     const vote = this.vote();
     if (!vote) return '';
-    const secret = vote.blind && !this.store.showsAll();
+    const secret = vote.blind && !this.store.seesAll();
     if (!vote.open) {
       return secret
         ? this.i18n.t('games.led.center.secretResult')
@@ -191,7 +191,7 @@ export class Center {
     }
     // Markers can change what a hand is worth until its seat is counted, so only
     // those who see everything learn what the hands would come to now.
-    if (!this.store.showsAll()) {
+    if (!this.store.seesAll()) {
       return this.i18n.t('games.led.center.needed', { needed: vote.needed });
     }
     const hands = this.i18n.t('games.led.center.hands', {
@@ -311,11 +311,9 @@ export class Center {
   }
 
   /**
-   * Who is awake in a den: players only learn about where they are themselves. Nobody
-   * learns it while you cover your secrets.
+   * Who is awake in a den: players only learn about where they are themselves.
    */
   private awake(): string {
-    if (this.store.covered()) return '';
     const you = this.store.state()?.you;
     if (you && !you.leads && isDen(you.space)) {
       return this.i18n.t('games.led.center.together', { space: this.store.spaceName(you.space) });
@@ -339,7 +337,7 @@ export class Center {
     const candidate = this.led.nominee(state?.candidate);
     if (candidate) return this.i18n.t('games.led.center.candidate', { name: candidate.name });
     if (state?.candidateSet) return this.i18n.t('games.led.center.noCandidate');
-    if (state?.nominations.some((n) => !n.open && !n.exile && n.blind) && !this.store.showsAll()) {
+    if (state?.nominations.some((n) => !n.open && !n.exile && n.blind) && !this.store.seesAll()) {
       return this.i18n.t('games.led.center.secret');
     }
     const last = lastBallot(state?.polls ?? []);

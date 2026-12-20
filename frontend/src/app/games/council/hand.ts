@@ -18,48 +18,44 @@ import { Decree } from './protocol';
               state.phase === 'discard' ? ('games.council.hand.discardTitle' | translate) : title()
             }}
           </h2>
-          @if (!store.covered()) {
-            <div class="flex gap-2">
-              @for (decree of hand; track $index) {
-                <button
-                  type="button"
-                  class="btn min-h-20 flex-1"
-                  [class.text-good]="decree === 'light'"
-                  [class.text-evil]="decree === 'fog'"
-                  [disabled]="state.phase === 'veto'"
-                  [attr.aria-label]="label(decree, $index)"
-                  (click)="choose($index)"
-                >
-                  {{ game.decreeName(decree) }}
-                </button>
-              }
-            </div>
-            @if (state.canVeto) {
-              <button type="button" class="btn mt-2 w-full" (click)="game.send({ type: 'veto' })">
-                {{ 'games.council.hand.proposeVeto' | translate }}
+          <div class="flex gap-2">
+            @for (decree of hand; track $index) {
+              <button
+                type="button"
+                class="btn min-h-20 flex-1"
+                [class.text-good]="decree === 'light'"
+                [class.text-evil]="decree === 'fog'"
+                [disabled]="state.phase === 'veto'"
+                [attr.aria-label]="label(decree, $index)"
+                (click)="choose($index)"
+              >
+                {{ game.decreeName(decree) }}
               </button>
             }
+          </div>
+          @if (state.canVeto) {
+            <button type="button" class="btn mt-2 w-full" (click)="game.send({ type: 'veto' })">
+              {{ 'games.council.hand.proposeVeto' | translate }}
+            </button>
           }
         </section>
       } @else if (state.next; as next) {
         <section class="panel" aria-labelledby="next-title">
           <h2 id="next-title" class="panel-title">{{ 'games.council.hand.next' | translate }}</h2>
-          @if (!store.covered()) {
-            <ol class="list-decimal pl-5">
-              @for (decree of next; track $index) {
-                <li [class.text-good]="decree === 'light'" [class.text-evil]="decree === 'fog'">
-                  {{ game.decreeName(decree) }}
-                </li>
-              }
-            </ol>
-            <button
-              type="button"
-              class="btn btn-primary mt-3 w-full"
-              (click)="game.send({ type: 'use' })"
-            >
-              {{ 'games.council.hand.noted' | translate }}
-            </button>
-          }
+          <ol class="list-decimal pl-5">
+            @for (decree of next; track $index) {
+              <li [class.text-good]="decree === 'light'" [class.text-evil]="decree === 'fog'">
+                {{ game.decreeName(decree) }}
+              </li>
+            }
+          </ol>
+          <button
+            type="button"
+            class="btn btn-primary mt-3 w-full"
+            (click)="game.send({ type: 'use' })"
+          >
+            {{ 'games.council.hand.noted' | translate }}
+          </button>
         </section>
       } @else if (state.phase === 'veto' && game.isChair()) {
         <section class="panel" aria-labelledby="veto-title">

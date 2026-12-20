@@ -14,32 +14,26 @@ import { Carriages } from './carriages';
         <h2 id="offers-title" class="panel-title">
           {{ 'games.carriages.personPanel.offers' | translate }}
         </h2>
-        @if (store.covered()) {
-          <p class="text-muted text-sm text-pretty">
-            {{ 'games.carriages.personPanel.covered' | translate }}
-          </p>
-        } @else {
-          <ul class="space-y-2">
-            @for (offer of offers(); track offer.id) {
-              <li class="flex items-center gap-2">
-                <span class="min-w-0 flex-1 text-pretty">{{
-                  'games.carriages.personPanel.wants'
-                    | translate: { name: offer.name, trade: offer.full ? 'cards' : 'teams' }
-                }}</span>
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  [attr.aria-label]="
-                    'games.carriages.personPanel.acceptLabel' | translate: { name: offer.name }
-                  "
-                  (click)="trade(offer.id, offer.full, true)"
-                >
-                  {{ 'games.carriages.personPanel.accept' | translate }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
+        <ul class="space-y-2">
+          @for (offer of offers(); track offer.id) {
+            <li class="flex items-center gap-2">
+              <span class="min-w-0 flex-1 text-pretty">{{
+                'games.carriages.personPanel.wants'
+                  | translate: { name: offer.name, trade: offer.full ? 'cards' : 'teams' }
+              }}</span>
+              <button
+                type="button"
+                class="btn btn-primary"
+                [attr.aria-label]="
+                  'games.carriages.personPanel.acceptLabel' | translate: { name: offer.name }
+                "
+                (click)="trade(offer.id, offer.full, true)"
+              >
+                {{ 'games.carriages.personPanel.accept' | translate }}
+              </button>
+            </li>
+          }
+        </ul>
       </section>
     }
     <section class="panel" aria-labelledby="person-title">
@@ -64,33 +58,25 @@ import { Carriages } from './carriages';
             <button type="button" class="btn" (click)="show(person.id, true)">
               {{ 'games.carriages.personPanel.showCard' | translate }}
             </button>
-            <!-- Whether you offered a trade is covered with your card. -->
-            @if (!store.covered()) {
-              @if (person.offered === undefined) {
-                <button type="button" class="btn" (click)="trade(person.id, false, true)">
-                  {{ 'games.carriages.personPanel.tradeTeams' | translate }}
-                </button>
-                <button type="button" class="btn" (click)="trade(person.id, true, true)">
-                  {{ 'games.carriages.personPanel.tradeCards' | translate }}
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn col-span-2"
-                  (click)="trade(person.id, person.offered, false)"
-                >
-                  {{ 'games.carriages.personPanel.withdraw' | translate }}
-                </button>
-              }
+            @if (person.offered === undefined) {
+              <button type="button" class="btn" (click)="trade(person.id, false, true)">
+                {{ 'games.carriages.personPanel.tradeTeams' | translate }}
+              </button>
+              <button type="button" class="btn" (click)="trade(person.id, true, true)">
+                {{ 'games.carriages.personPanel.tradeCards' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn col-span-2"
+                (click)="trade(person.id, person.offered, false)"
+              >
+                {{ 'games.carriages.personPanel.withdraw' | translate }}
+              </button>
             }
           </div>
           <p class="text-muted mt-2 text-sm text-pretty">
-            {{
-              (store.covered()
-                ? 'games.carriages.personPanel.coveredTrade'
-                : 'games.carriages.personPanel.howShowing'
-              ) | translate
-            }}
+            {{ 'games.carriages.personPanel.howShowing' | translate }}
           </p>
         } @else if (person.id !== game.me()) {
           <p class="text-muted mt-3 text-sm text-pretty">

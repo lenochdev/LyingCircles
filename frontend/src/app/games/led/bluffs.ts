@@ -12,7 +12,7 @@ import { Led } from './led';
  * house rules have it. Like the tokens in the circle, everybody notes them for
  * themselves: the game masters one list together, for those who need something to
  * pretend, and each player their own, such as what the game masters told them.
- * Nobody else sees a player's list, unless looking at their screen.
+ * Nobody else sees a player's list, unless they share their screen.
  */
 @Component({
   selector: 'app-bluffs',
@@ -24,39 +24,33 @@ import { Led } from './led';
         edge="left"
         [label]="'games.led.bluffs.title' | translate"
         [icon]="icon"
-        [badge]="store.covered() ? undefined : led.bluffs().length || undefined"
+        [badge]="led.bluffs().length || undefined"
       >
-        @if (store.covered()) {
-          <p class="text-muted text-sm text-pretty">
-            {{ 'games.led.bluffs.covered' | translate }}
-          </p>
-        } @else {
-          @if (names(); as names) {
-            <p class="font-medium text-pretty">{{ names }}</p>
-          }
-          <p class="text-muted mt-2 text-sm text-pretty">
-            {{ (leads() ? 'games.led.bluffs.about' : 'games.led.bluffs.aboutOwn') | translate }}
-          </p>
-          @for (group of groups(); track group.id) {
-            <h3
-              class="mt-3 mb-2 text-sm font-semibold"
-              [class.text-evil]="group.side === 'evil'"
-              [class.text-good]="group.side === 'good'"
-            >
-              {{ group.name | local }}
-            </h3>
-            <app-token-grid [tokens]="group.tokens" (changed)="toggle($event)" />
-          }
-          @if (leads()) {
-            <button
-              type="button"
-              class="btn mt-4 w-full"
-              [disabled]="free().length < 3"
-              (click)="draw()"
-            >
-              {{ 'games.led.bluffs.draw' | translate }}
-            </button>
-          }
+        @if (names(); as names) {
+          <p class="font-medium text-pretty">{{ names }}</p>
+        }
+        <p class="text-muted mt-2 text-sm text-pretty">
+          {{ (leads() ? 'games.led.bluffs.about' : 'games.led.bluffs.aboutOwn') | translate }}
+        </p>
+        @for (group of groups(); track group.id) {
+          <h3
+            class="mt-3 mb-2 text-sm font-semibold"
+            [class.text-evil]="group.side === 'evil'"
+            [class.text-good]="group.side === 'good'"
+          >
+            {{ group.name | local }}
+          </h3>
+          <app-token-grid [tokens]="group.tokens" (changed)="toggle($event)" />
+        }
+        @if (leads()) {
+          <button
+            type="button"
+            class="btn mt-4 w-full"
+            [disabled]="free().length < 3"
+            (click)="draw()"
+          >
+            {{ 'games.led.bluffs.draw' | translate }}
+          </button>
         }
       </app-menu>
     }

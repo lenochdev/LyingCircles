@@ -15,7 +15,6 @@ import { CharacterMenu } from '../../room/character-menu';
 import { Arrow, Circle, HandAction, SeatInfo, Sweep } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
-import { CoverToggle } from '../../room/cover-toggle';
 import { GalleryPanel } from '../../room/gallery-panel';
 import { TalkButton } from '../../room/contact/talk-button';
 import { People } from '../../room/people';
@@ -58,7 +57,6 @@ import { isCounted, nextSeat } from './votes';
     CommSettings,
     ContactPanel,
     Controls,
-    CoverToggle,
     GalleryPanel,
     DayLog,
     HouseRules,
@@ -98,10 +96,6 @@ import { isCounted, nextSeat } from './votes';
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
       <app-character-menu corner />
-      <!-- Players cover their secrets with their role, see RoleCard. -->
-      @if (store.seesAll()) {
-        <app-cover-toggle corner />
-      }
       <app-modifiers left-edge />
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />
@@ -129,16 +123,11 @@ import { isCounted, nextSeat } from './votes';
         @if (store.state()?.stage !== 'lobby') {
           <app-controls (picked)="open($event)" />
         }
-        <!-- Hidden while covered, but they keep what is ticked off and open. -->
         @if (editedPlayer(); as person) {
-          <app-person-editor
-            [hidden]="store.covered()"
-            [person]="person"
-            (closed)="editing.set(false)"
-          />
+          <app-person-editor [person]="person" (closed)="editing.set(false)" />
         }
         @if (led.state()?.phase === 'night') {
-          <app-night-list [hidden]="store.covered()" (picked)="open($event)" />
+          <app-night-list (picked)="open($event)" />
         }
       } @else if (!store.inGallery()) {
         <app-role-card />
@@ -227,12 +216,9 @@ export class LedGame {
     const seat = this.tokens.seat();
     const editing = this.editing();
     const selected = this.selected();
-    const covered = this.store.covered();
-    const over = this.led.over();
     // While the roles are uncovered after the end, the leaders see whose are left.
     const unveiled = this.led.unveiling() ? new Set(this.led.state()?.unveiled) : undefined;
     const leads = this.store.isLeader();
-    const reveal = !!this.led.state()?.rules.reveal;
     const running = this.led.running();
     // In a nomination, the hand at your own picture votes, if you may.
     const me = this.store.state()?.you.id;
@@ -251,14 +237,7 @@ export class LedGame {
       const alive = player?.alive ?? true;
       const raised = hands.has(person.id);
       const side = player?.side ?? this.led.roleSide(role);
-      const showSide =
-        !!role &&
-        !!side &&
-        (!covered ||
-          over ||
-          !!unveiled?.has(person.id) ||
-          !!player?.revealed ||
-          (reveal && !alive));
+      const showSide = !!role && !!side;
       return {
         lit: alive,
         status: [
@@ -295,7 +274,7 @@ export class LedGame {
         voteTurn: next === person.id,
         voteCount: counts[person.id],
         menu:
-          this.store.isLeader() && !covered && player && (running || !!player.given)
+          this.store.isLeader() && player && (running || !!player.given)
             ? {
                 label: this.i18n.t('games.led.ledGame.menu', { name: person.name }),
                 open: editing && selected === person.id,

@@ -113,16 +113,6 @@ export function describe(person: Person, info: SeatInfo, contacts: Contacts, i18
   ].filter(Boolean);
 }
 
-/**
- * While you cover your secrets, tokens are blank and reminders gone, also before the
- * start, when leaders and those handed their role already know some. At the end
- * everybody knows.
- */
-export function visibleInfo(store: RoomStore, info: SeatInfo): SeatInfo {
-  if (!store.covered() || store.state()?.stage === 'ended') return info;
-  return { ...info, token: info.token && {}, markers: undefined };
-}
-
 function tokenWords(token: SeatToken | undefined, i18n: I18n): string {
   if (!token?.name) return '';
   return token.noted ? i18n.t('room.token.noted', { role: token.name }) : token.name;
@@ -548,7 +538,7 @@ export class Circle {
 
   /** What the circle shows of somebody, from what the game knows. */
   private view(person: Person, { x, y }: { x: number; y: number }, given: SeatInfo): SeatView {
-    const info = visibleInfo(this.store, given);
+    const info = given;
     const own = person.id === this.store.state()?.you.id;
     const words = describe(person, info, this.contacts, this.i18n);
     // Whoever has stood up during the game may only go back to their own seat.

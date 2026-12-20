@@ -12,34 +12,30 @@ import { Led } from './led';
     @if (led.state()?.grimoire) {
       <section class="panel" aria-labelledby="notes-title">
         <h2 id="notes-title" class="panel-title">{{ 'games.led.notes.title' | translate }}</h2>
-        @if (store.covered()) {
-          <p class="text-muted text-sm">{{ 'games.led.notes.covered' | translate }}</p>
-        } @else {
-          <p class="text-muted mb-3 text-sm">{{ 'games.led.notes.until' | translate }}</p>
-          <ul class="space-y-2">
-            @for (entry of entries(); track entry.id) {
-              <li>
-                <p>
-                  <span class="font-medium">{{ entry.name }}:</span>
-                  {{ entry.role }}
-                  <span
-                    class="text-sm"
-                    [class.text-evil]="entry.side === 'evil'"
-                    [class.text-good]="entry.side === 'good'"
-                    >{{ led.sideName(entry.side) }}</span
-                  >
-                </p>
-                @if (entry.details) {
-                  <p class="text-muted text-sm text-pretty">{{ entry.details }}</p>
-                }
-              </li>
-            }
-          </ul>
-          @if (bluffs(); as bluffs) {
-            <p class="mt-3 text-sm text-pretty">
-              {{ 'games.led.notes.bluffs' | translate: { names: bluffs } }}
-            </p>
+        <p class="text-muted mb-3 text-sm">{{ 'games.led.notes.until' | translate }}</p>
+        <ul class="space-y-2">
+          @for (entry of entries(); track entry.id) {
+            <li>
+              <p>
+                <span class="font-medium">{{ entry.name }}:</span>
+                {{ entry.role }}
+                <span
+                  class="text-sm"
+                  [class.text-evil]="entry.side === 'evil'"
+                  [class.text-good]="entry.side === 'good'"
+                  >{{ led.sideName(entry.side) }}</span
+                >
+              </p>
+              @if (entry.details) {
+                <p class="text-muted text-sm text-pretty">{{ entry.details }}</p>
+              }
+            </li>
           }
+        </ul>
+        @if (bluffs(); as bluffs) {
+          <p class="mt-3 text-sm text-pretty">
+            {{ 'games.led.notes.bluffs' | translate: { names: bluffs } }}
+          </p>
         }
       </section>
     }

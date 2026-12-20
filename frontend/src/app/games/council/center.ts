@@ -23,7 +23,6 @@ import { Council } from './council';
             }}
           </p>
           @if (votes()) {
-            <!-- While your secrets are covered, so is your vote. -->
             <div class="flex gap-2">
               @for (choice of choices(); track choice.on) {
                 <button
@@ -37,9 +36,6 @@ import { Council } from './council';
                 </button>
               }
             </div>
-            @if (store.covered() && state.vote !== undefined) {
-              <p class="text-muted text-sm">{{ 'games.council.center.coveredVote' | translate }}</p>
-            }
           }
         }
         @if (action(); as action) {
@@ -64,9 +60,7 @@ export class CouncilCenter {
     { text: this.i18n.t('games.council.center.no'), on: false },
   ]);
   protected readonly votes = computed(() => this.game.inCouncil().includes(this.game.me()));
-  protected readonly own = computed(() =>
-    this.store.covered() ? undefined : this.game.state()?.vote,
-  );
+  protected readonly own = computed(() => this.game.state()?.vote);
 
   protected readonly title = computed(() => {
     const state = this.game.state();

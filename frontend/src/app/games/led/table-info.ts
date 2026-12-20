@@ -41,7 +41,7 @@ export class TableInfo {
     const local = this.i18n.local.bind(this.i18n);
     const state = this.led.state();
     const ended = this.store.state()?.stage === 'ended';
-    const all = this.store.showsAll();
+    const all = this.store.seesAll();
     // Players have their own in their own menu, and nobody else sees those.
     const bluffs = all ? this.led.bluffs() : [];
     // Leaders have all of it in their tools while the game is running.

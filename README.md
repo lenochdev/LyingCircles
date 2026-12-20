@@ -68,7 +68,7 @@ So that the game master can handle unusual abilities too, there are tools for it
   takes for not in play. Like the tokens, everybody notes them for themselves: the game masters one
   list together, which a player sees only with their notes, and each player one of their own during
   the game, such as the roles the game master told them. Nobody else sees a player's list, not even
-  at the end, unless looking at their screen.
+  at the end, unless they share their screen.
 - **Nominations:** players do not nominate themselves; they tell the game master, who selects the
   nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
   the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
@@ -108,8 +108,7 @@ Atheist on the script, a game master can also be nominated and executed like a p
 of it, and the game master decides what follows, as good winning when the Atheist is in play. With a
 game master, your own token is the role on your role card, and the game masters set the real roles on
 the tokens. Their reminder tokens are seen by the game masters and spectators, and by everybody if
-they say so. Covering your secrets blanks all tokens and hides the reminders. At the end every token
-shows the truth.
+they say so. At the end every token shows the truth.
 
 **Gallery:** Whoever follows the invitation link watches from the gallery first. Voice connects right
 away, or asks for a click if the browser wants one or a permission. Visitors and spectators hear and see

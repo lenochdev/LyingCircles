@@ -165,7 +165,6 @@
       "voted": "{voted} von {total} haben gewählt",
       "voteFor": "Für {name} stimmen",
       "yours": "Du stimmst für {name}.",
-      "coveredVote": "Du hast abgestimmt. Für wen, bleibt verdeckt.",
       "withdraw": "Stimme zurückziehen",
       "pick": "Wähle jemanden im Kreis."
     },
@@ -205,11 +204,6 @@
       "freeSeat": "freier Platz",
       "takeOver": ", diesen Platz übernehmen",
       "markers": "Marker: {list}"
-    },
-    "coverToggle": {
-      "label": "Geheimes verdecken",
-      "hint": "Alles verdecken, was nur du weißt, etwa wenn du deinen Bildschirm teilst",
-      "covered": "Verdeckt. Klick, um es wieder zu zeigen"
     },
     "hostPanel": {
       "start": "Partie beginnen",
@@ -273,10 +267,6 @@
     "sameView": {
       "text": "Gleiche Ansicht für alle",
       "hint": "Der Kreis steht bei allen gleich und dreht sich nie. Sonst sieht jede Person sich selbst unten."
-    },
-    "secretCard": {
-      "show": "Aufdecken",
-      "hide": "Verdecken"
     },
     "settings": {
       "label": "Einstellungen zum Spiel",
@@ -490,7 +480,6 @@
       },
       "center": {
         "voted": "{voted} von {all} haben abgestimmt",
-        "coveredVote": "Du hast abgestimmt. Wie, bleibt verdeckt.",
         "yes": "Ja",
         "no": "Nein",
         "yourChair": "Du hast den Vorsitz",
@@ -749,8 +738,6 @@
         "tradeCards": "Karten tauschen",
         "withdraw": "Angebot zurückziehen",
         "howShowing": "Zeigen wirkt sofort. Beim Tauschen seht ihr die Karten erst, wenn beide zustimmen.",
-        "covered": "Verdeckt, solange auch deine Karte verdeckt ist.",
-        "coveredTrade": "Zeigen wirkt sofort. Zum Tauschen deck zuerst deine Karte wieder auf.",
         "sameRoom": "Um Karten zu zeigen, müsst ihr im selben Raum sein.",
         "fellows": "Mitreisende",
         "pick": "Wähle im Kreis jemanden aus deinem Waggon, um Karten zu zeigen oder die Leitung zu wählen.",
@@ -898,7 +885,6 @@
       },
       "notes": {
         "title": "Notizen der Spielleitung",
-        "covered": "Verdeckt, solange auch deine Rolle verdeckt ist.",
         "until": "Du siehst sie bis zum nächsten Morgen.",
         "bluffs": "Nicht im Spiel: {names}",
         "noRole": "noch keine Rolle"
@@ -919,8 +905,7 @@
         "start": "Partie beginnen"
       },
       "questionCard": {
-        "secret": "Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück.",
-        "covered": "{answered, select, yes {Du hast geantwortet. Welche Antwort, bleibt verdeckt.} other {Bis zur Auszählung sieht niemand deine Antwort.}}"
+        "secret": "Bis zur Auszählung sieht niemand deine Antwort. Noch einmal antippen zieht sie zurück."
       },
       "questionForm": {
         "title": "Eine Frage zur Wahl stellen",
@@ -992,8 +977,7 @@
         "title": "Nicht im Spiel",
         "about": "Rollen, die niemand hat. Nenne sie einer Person, die sich für eine davon ausgeben soll. Die Spielleitung teilt diese Liste; Spieler sehen sie nur, wenn du ihnen die Notizen zeigst.",
         "draw": "Drei zufällig ziehen",
-        "aboutOwn": "Notiere dir Rollen, die nicht im Spiel sind, etwa die, die dir die Spielleitung genannt hat. Niemand sonst sieht diese Liste.",
-        "covered": "Verdeckt, solange du deine Geheimnisse verdeckst."
+        "aboutOwn": "Notiere dir Rollen, die nicht im Spiel sind, etwa die, die dir die Spielleitung genannt hat. Niemand sonst sieht diese Liste."
       },
       "personRole": {
         "side": "Seite",

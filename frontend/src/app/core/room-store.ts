@@ -24,8 +24,6 @@ export class RoomStore implements OnDestroy {
   readonly error = signal<Text | null>(null);
   readonly link = signal('');
   readonly room = signal<RoomRef | undefined>(undefined);
-  /** Hides everything only you may know, e.g. while you share your screen. */
-  readonly covered = signal(false);
   /**
    * Counts up whenever the server refuses a command or one cannot be sent. What a
    * control shows ahead of the server goes back to the state then, see Toggle.
@@ -40,8 +38,6 @@ export class RoomStore implements OnDestroy {
   readonly inGallery = computed(() => this.state()?.you.gallery ?? false);
   /** Whether you know everything, as leaders and spectators do. */
   readonly seesAll = computed(() => this.state()?.you.seesAll ?? false);
-  /** Whether the page shows everything you know: not while you cover it, see covered. */
-  readonly showsAll = computed(() => this.seesAll() && !this.covered());
   readonly hosts = computed(() => (this.state()?.people ?? []).filter((p) => p.host));
   readonly leaders = computed(() => (this.kind()?.led ? this.hosts() : []));
   /**

@@ -33,7 +33,7 @@ export class DayLog {
     const polls = (state?.polls ?? []).filter((p) => !p.open);
     return [
       ...nominations.map((n) => {
-        const secret = n.blind && !this.store.showsAll() && !this.led.over();
+        const secret = n.blind && !this.store.seesAll() && !this.led.over();
         const target = n.target ? name(n.target) : t('games.led.dayLog.leader');
         const by = n.by ? name(n.by) : t('games.led.dayLog.byLeader');
         const hands = n.hands.map(name).join(', ') || t('games.led.dayLog.none');

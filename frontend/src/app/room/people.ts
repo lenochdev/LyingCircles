@@ -13,7 +13,7 @@ import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
-import { SeatInfo, describe, visibleInfo } from './circle';
+import { SeatInfo, describe } from './circle';
 import { Contacts } from './contact/contacts';
 import { InviteLink } from './invite-link';
 import { Menu } from './menu';
@@ -210,7 +210,7 @@ export class People {
   protected readonly players = computed(() => {
     const neighbors = new Set(this.store.state()?.neighbors);
     return this.store.players().map((person) => {
-      const info = visibleInfo(this.store, this.info()(person));
+      const info = this.info()(person);
       const you = person.id === this.store.state()?.you.id;
       const status = [
         ...describe(person, info, this.contacts, this.i18n),
