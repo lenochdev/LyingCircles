@@ -242,7 +242,7 @@
   transform-box: view-box;
   transform-origin: 50% 50%;
   transition-property: stroke-dashoffset;
-  transition-timing-function: linear;
+  transition-timing-function: ease-out;
 }
 
 .sweep-hand {
@@ -254,7 +254,8 @@
   transform-box: view-box;
   transform-origin: 50% 50%;
   transition-property: rotate;
-  transition-timing-function: linear;
+  /* It jumps on and swings a little past, like the second hand of a clock. */
+  transition-timing-function: cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 
 .arrow-line {

@@ -955,8 +955,6 @@
         "pause": "Anhalten",
         "goOn": "Weiterzählen",
         "start": "Reihum zählen",
-        "countNow": "{name} jetzt zählen",
-        "next": "Nächste Stimme",
         "all": "Alle auf einmal zählen",
         "count": "Auszählen",
         "cancelPoll": "Wahl abbrechen",
@@ -965,9 +963,6 @@
       },
       "houseRules": {
         "title": "Hausregeln",
-        "seconds": "Zeit je Platz",
-        "secondsValue": "{n} Sekunden",
-        "noClock": "Ohne Uhr",
         "talks": "Nebenräume für private Gespräche",
         "reveal": "Rolle beim Ausscheiden aufdecken",
         "ghostVote": "Eine letzte Stimme nach dem Aus",
@@ -1044,8 +1039,7 @@
       },
       "voteSpeed": {
         "label": "Zeit je Platz beim Zählen",
-        "value": "{seconds} s",
-        "byHand": "von Hand"
+        "value": "{seconds} s"
       },
       "roleSetup": {
         "label": "Rollen auswählen",
@@ -1187,7 +1181,7 @@
       "tooManyPlayers": "Mehr als {max} Mitspielende passen nicht in den Kreis.",
       "voteFixed": "Deine Stimme steht bereits fest.",
       "voteOpen": "Es läuft noch eine Abstimmung.",
-      "voteSeconds": "Die Zeit je Platz geht in halben Sekunden von 0 bis {max} Sekunden.",
+      "voteSeconds": "Die Zeit je Platz geht von 0,4 bis 3 Sekunden, in Schritten von 0,2 Sekunden.",
       "voteTogether": "Während der Abstimmung bleiben alle zusammen.",
       "bluffsOff": "Laut Hausregeln notiert niemand, was nicht im Spiel ist."
     },
@@ -1195,7 +1189,6 @@
       "needIdAndName": "Rollenset braucht id und name.",
       "needSides": "Rollenset braucht Namen für die Seiten good und evil.",
       "voteRule": "rules braucht für vote nominations oder ballot.",
-      "voteSeconds": "voteSeconds muss zwischen 0 und {max} liegen, in Schritten von 0,5.",
       "tooManyRooms": "Rollenset darf höchstens {max} Nebenräume haben.",
       "wordLength": "Wörter unter words müssen 1 bis {max} Zeichen lang sein.",
       "roleCount": "Rollenset braucht 1 bis {max} Rollen.",

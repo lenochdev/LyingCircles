@@ -4,13 +4,15 @@ import { I18n } from '../../core/i18n';
 import { Led } from './led';
 import { decimal } from './votes';
 
-/** The range of the slider, in seconds per seat. */
+/** The range of the slider, in seconds per seat, and its steps, as the server takes them. */
 const SLOWEST = 3;
-const FASTEST = 1;
+const FASTEST = 0.4;
+const STEP = 0.2;
+const USUAL = 2;
 
 /**
- * How fast the hands are counted around the circle. The game masters can change it
- * at any time, also while a vote goes on.
+ * How fast the hands are counted around the circle, in the house rules. The game
+ * masters can change it at any time, also while a vote goes on.
  */
 @Component({
   selector: 'app-vote-speed',
@@ -24,7 +26,7 @@ const FASTEST = 1;
       <input
         type="range"
         class="accent-lamp mt-1 w-full"
-        step="0.5"
+        [step]="step"
         [min]="fastest"
         [max]="slowest"
         [value]="seconds()"
@@ -43,25 +45,26 @@ export class VoteSpeed {
 
   protected readonly fastest = FASTEST;
   protected readonly slowest = SLOWEST;
-  /** As set, 0 for by hand. */
-  private readonly set = computed(() => this.led.state()?.rules.voteSeconds ?? 0);
+  protected readonly step = STEP;
+  private readonly set = computed(() => this.led.state()?.rules.voteSeconds || USUAL);
   /** Where the slider was moved to, until the new time is set. */
   private readonly moved = linkedSignal<number, number | undefined>({
     source: this.set,
     computation: () => undefined,
   });
   protected readonly seconds = computed(
-    () => this.moved() ?? Math.min(SLOWEST, Math.max(FASTEST, this.set() || 2)),
+    () => this.moved() ?? Math.min(SLOWEST, Math.max(FASTEST, this.set())),
   );
-  protected readonly shown = computed(() => {
-    const seconds = this.moved() ?? this.set();
-    return seconds
-      ? this.i18n.t('games.led.voteSpeed.value', { seconds: decimal(seconds, this.i18n.lang()) })
-      : this.i18n.t('games.led.voteSpeed.byHand');
-  });
+  protected readonly shown = computed(() =>
+    this.i18n.t('games.led.voteSpeed.value', {
+      seconds: decimal(this.seconds(), this.i18n.lang()),
+    }),
+  );
 
   protected move(event: Event): void {
-    this.moved.set(Number((event.target as HTMLInputElement).value));
+    // Steps of 0.2 do not add up exactly in binary, so the value is rounded to them.
+    const value = Number((event.target as HTMLInputElement).value);
+    this.moved.set(Math.round(value / STEP) * STEP);
   }
 
   protected send(): void {

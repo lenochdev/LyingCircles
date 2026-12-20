@@ -46,19 +46,21 @@ import { Toolbox } from './toolbox';
 import { isCounted, nextSeat } from './votes';
 
 /** Games with nights and days that a human leads. */
+/** How long the hand of the clock takes to jump on to the next seat, in milliseconds. */
+const TICK_MS = 120;
+
 @Component({
   selector: 'app-led-game',
   imports: [
     Bluffs,
     Board,
     Center,
-    ProfileMenu,
     Circle,
     CommSettings,
     ContactPanel,
     Controls,
-    GalleryPanel,
     DayLog,
+    GalleryPanel,
     HouseRules,
     LeaderChat,
     Modifiers,
@@ -66,13 +68,14 @@ import { isCounted, nextSeat } from './votes';
     Notes,
     People,
     PersonEditor,
+    ProfileMenu,
     QuestionCard,
     RoleBook,
     RoleCard,
     RoleSetup,
+    RoomsMenu,
     Settings,
     StartMenu,
-    RoomsMenu,
     StartPanel,
     TableInfo,
     TalkButton,
@@ -107,9 +110,7 @@ import { isCounted, nextSeat } from './votes';
           @if (store.state()?.stage === 'lobby') {
             <app-role-setup menu />
           }
-          @if (store.state()?.stage === 'lobby') {
-            <app-house-rules />
-          }
+          <app-house-rules />
           <app-comm-settings />
           @if (store.state()?.stage === 'lobby') {
             <app-start-menu start><app-start-panel /></app-start-menu>
@@ -181,16 +182,15 @@ export class LedGame {
   });
 
   /**
-   * While hands are counted one seat after another, the hand of the clock gets to
-   * each seat when it is counted. Until it runs by itself, it waits at the last one.
+   * While hands are counted one seat after another, the hand of the clock jumps on
+   * to each seat the moment it is counted, like the second hand of a clock, and
+   * waits there for the next.
    */
   protected readonly sweep = computed((): Sweep | undefined => {
     const vote = this.led.vote();
     const order = vote?.order ?? [];
     if (!vote || !this.led.state()?.rules.clockwise || !order.length) return undefined;
-    const locked = vote.locked ?? 0;
-    if (vote.running && vote.left) return { order, at: locked, ms: vote.left };
-    return { order, at: locked - 1, ms: 400 };
+    return { order, at: (vote.locked ?? 0) - 1, ms: TICK_MS };
   });
 
   protected readonly info = computed(() => {

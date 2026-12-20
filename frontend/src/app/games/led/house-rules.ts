@@ -4,54 +4,48 @@ import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 import { Rules } from './protocol';
-import { decimal } from './votes';
+import { VoteSpeed } from './vote-speed';
 
-/** What leaders can change about a game before it starts. */
+/**
+ * What leaders can change about a game: the rules before it starts, and the time
+ * per seat in a vote around the circle at any time.
+ */
 @Component({
   selector: 'app-house-rules',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, VoteSpeed],
   template: `
-    <section class="panel" aria-labelledby="house-rules-title">
-      <h2 id="house-rules-title" class="panel-title">
-        {{ 'games.led.houseRules.title' | translate }}
-      </h2>
-      @for (rule of rules(); track rule.key) {
-        <label class="flex min-h-8 items-center gap-2">
-          <input
-            type="checkbox"
-            class="accent-lamp size-4 shrink-0"
-            [checked]="rule.on"
-            (change)="toggle(rule.key)"
-          />
-          <span>{{ rule.text }}</span>
-        </label>
-      }
-      @if (led.byNomination() && current()?.clockwise) {
-        <label class="mt-1 flex items-center gap-3">
-          <span class="flex-1">{{ 'games.led.houseRules.seconds' | translate }}</span>
-          <select class="field w-auto" (change)="setSeconds($event)">
-            @for (seconds of times(); track seconds) {
-              <option [value]="seconds" [selected]="seconds === (current()?.voteSeconds ?? 0)">
-                {{
-                  seconds
-                    ? ('games.led.houseRules.secondsValue'
-                      | translate: { n: decimal(seconds, i18n.lang()) })
-                    : ('games.led.houseRules.noClock' | translate)
-                }}
-              </option>
-            }
-          </select>
-        </label>
-      }
-    </section>
+    @if (lobby() || clock()) {
+      <section class="panel" aria-labelledby="house-rules-title">
+        <h2 id="house-rules-title" class="panel-title">
+          {{ 'games.led.houseRules.title' | translate }}
+        </h2>
+        @for (rule of lobby() ? rules() : []; track rule.key) {
+          <label class="flex min-h-8 items-center gap-2">
+            <input
+              type="checkbox"
+              class="accent-lamp size-4 shrink-0"
+              [checked]="rule.on"
+              (change)="toggle(rule.key)"
+            />
+            <span>{{ rule.text }}</span>
+          </label>
+        }
+        @if (clock()) {
+          <app-vote-speed class="mt-2" />
+        }
+      </section>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HouseRules {
   private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
-  protected readonly i18n = inject(I18n);
-  protected readonly decimal = decimal;
+  private readonly i18n = inject(I18n);
+
+  protected readonly lobby = computed(() => this.store.state()?.stage === 'lobby');
+  /** Whether hands are counted around the circle, with a time per seat. */
+  protected readonly clock = computed(() => this.led.byNomination() && !!this.current()?.clockwise);
 
   /**
    * Changed right away, so that the next change does not undo one that is on its way,
@@ -60,13 +54,6 @@ export class HouseRules {
   protected readonly current = linkedSignal(() => {
     this.store.refused();
     return this.led.state()?.rules;
-  });
-
-  /** By hand, or a time per seat; the leaders can change it during the game as well. */
-  protected readonly times = computed(() => {
-    const base = [0, 1, 1.5, 2, 2.5, 3];
-    const current = this.current()?.voteSeconds ?? 0;
-    return base.includes(current) ? base : [...base, current].sort((a, b) => a - b);
   });
 
   protected readonly rules = computed(() => {
@@ -89,10 +76,6 @@ export class HouseRules {
   protected toggle(key: Exclude<keyof Rules, 'vote' | 'voteSeconds'>): void {
     const rules = this.current();
     if (rules) this.change({ [key]: !rules[key] });
-  }
-
-  protected setSeconds(event: Event): void {
-    this.change({ voteSeconds: Number((event.target as HTMLSelectElement).value) });
   }
 
   private change(part: Partial<Rules>): void {

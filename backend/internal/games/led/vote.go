@@ -21,7 +21,7 @@ var (
 	errLeadersNominate = text.Err("server.led.leadersNominate")
 	errOnBehalf        = text.Err("server.led.onBehalf")
 
-	errVoteSeconds = text.Err("server.led.voteSeconds").With("max", roleset.MaxVoteSeconds)
+	errVoteSeconds = text.Err("server.led.voteSeconds")
 )
 
 type nomination struct {
@@ -33,7 +33,7 @@ type nomination struct {
 	order      []string      // clockwise seat order starting after target, ending on target
 	locked     int           // number of seats in order already locked
 	running    bool          // clockwise timer active
-	perSeat    time.Duration // time per seat when running (0 = manual step)
+	perSeat    time.Duration // time per seat
 	tickFrom   time.Time     // when the time of order[locked] began
 	nextTick   time.Time     // when order[locked] will lock automatically
 	open       bool
@@ -411,19 +411,20 @@ func (g *Game) raiseHand(p *player, up bool) error {
 
 // perSeat is how long each seat has in a clockwise vote.
 func perSeat(seconds float64) time.Duration {
-	return time.Duration(seconds * float64(time.Second))
+	return time.Duration(roleset.NearestVoteSeconds(seconds) * float64(time.Second))
 }
 
-// startVote starts or resumes the clockwise voting clock for the open nomination.
+// startVote starts or resumes the clockwise voting clock for the open
+// nomination, with another time per seat if seconds is not zero.
 func (g *Game) startVote(seconds float64) error {
 	v := g.vote()
 	if v == nil {
 		return errNoVote
 	}
-	if !roleset.ValidVoteSeconds(seconds) {
+	if seconds != 0 && !roleset.ValidVoteSeconds(seconds) {
 		return errVoteSeconds
 	}
-	if seconds > 0 {
+	if seconds != 0 {
 		v.perSeat = perSeat(seconds)
 	}
 	v.running = true
@@ -435,9 +436,9 @@ func (g *Game) startVote(seconds float64) error {
 	return nil
 }
 
-// tick gives the next seat its time, if the clock runs by itself.
+// tick gives the next seat its time, if the clock runs.
 func (g *Game) tick(v *nomination) {
-	if !v.running || v.perSeat <= 0 {
+	if !v.running {
 		v.tickFrom, v.nextTick = time.Time{}, time.Time{}
 		return
 	}
@@ -459,9 +460,6 @@ func (g *Game) setVoteSpeed(seconds float64) error {
 	v.perSeat = perSeat(seconds)
 	switch {
 	case !v.running:
-	case v.perSeat <= 0:
-		v.running = false
-		g.tick(v)
 	case v.tickFrom.IsZero():
 		g.tick(v)
 	default:
@@ -481,7 +479,8 @@ func (g *Game) pauseVote() error {
 	return nil
 }
 
-// stepVote immediately locks the next seat in clockwise order and advances.
+// stepVote locks the next seat in clockwise order and advances, once its time
+// is up.
 func (g *Game) stepVote() error {
 	v := g.vote()
 	if v == nil {

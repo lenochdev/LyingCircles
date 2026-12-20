@@ -117,8 +117,8 @@ type Rules struct {
 	Travellers bool `json:"travellers,omitempty"`
 	// Clockwise runs nominations with a clockwise clock locking seats one by one.
 	Clockwise bool `json:"clockwise,omitempty"`
-	// VoteSeconds is the time per seat in a clockwise vote, in steps of half a
-	// second (0 = manual step). See ValidVoteSeconds.
+	// VoteSeconds is the time per seat in a clockwise vote, see
+	// MinVoteSeconds.
 	VoteSeconds float64 `json:"voteSeconds,omitempty"`
 	// HideRoles and HideSides keep from everybody their own role and side, as
 	// the Tor does. The game master tells them when it is time, and they note
@@ -177,13 +177,32 @@ const (
 	maxLinkLen = 2000
 )
 
-// MaxVoteSeconds is the longest time per seat in a clockwise vote.
-const MaxVoteSeconds = 60
+// The time per seat in a clockwise vote goes from MinVoteSeconds to
+// MaxVoteSeconds in steps of a fifth of a second. Sets that do not say have
+// DefaultVoteSeconds.
+const (
+	MinVoteSeconds     = 0.4
+	MaxVoteSeconds     = 3.0
+	DefaultVoteSeconds = 2.0
+	voteSecondsSteps   = 5 // per second
+)
 
-// ValidVoteSeconds reports whether a time per seat can be used: none, or up to
-// MaxVoteSeconds in steps of half a second.
+// ValidVoteSeconds reports whether a time per seat can be used, see
+// MinVoteSeconds.
 func ValidVoteSeconds(s float64) bool {
-	return s >= 0 && s <= MaxVoteSeconds && s*2 == math.Trunc(s*2)
+	const e = 1e-9
+	steps := s * voteSecondsSteps
+	return s >= MinVoteSeconds-e && s <= MaxVoteSeconds+e && math.Abs(steps-math.Round(steps)) < e
+}
+
+// NearestVoteSeconds is the time per seat that can be used closest to s, or
+// DefaultVoteSeconds for none, so that sets written for other times still work.
+func NearestVoteSeconds(s float64) float64 {
+	if s <= 0 {
+		return DefaultVoteSeconds
+	}
+	s = min(MaxVoteSeconds, max(MinVoteSeconds, s))
+	return math.Round(s*voteSecondsSteps) / voteSecondsSteps
 }
 
 // Complete fills in what a set does not say. Sets used to be written for the
@@ -203,6 +222,7 @@ func (s *Set) Complete() {
 		r := *sternwarte.Rules
 		s.Rules = &r
 	}
+	s.Rules.VoteSeconds = NearestVoteSeconds(s.Rules.VoteSeconds)
 	if s.Setup == nil {
 		s.Setup = map[int]map[string]int{}
 	}
@@ -238,9 +258,6 @@ func (s *Set) Validate() error {
 	}
 	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
 		return text.Err("server.roleset.voteRule")
-	}
-	if !ValidVoteSeconds(s.Rules.VoteSeconds) {
-		return text.Err("server.roleset.voteSeconds").With("max", MaxVoteSeconds)
 	}
 	for _, l := range []struct{ field, link string }{{"logo", s.Logo}, {"background", s.Background}, {"almanac", s.Almanac}} {
 		if l.link != "" && !webLink(l.link) {

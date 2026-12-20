@@ -161,8 +161,6 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.setVoteSpeed(c.Seconds)
 	case "pauseVote":
 		return g.pauseVote()
-	case "stepVote":
-		return g.stepVote()
 	case "closeVote":
 		return g.closeVote()
 	case "cancelVote":

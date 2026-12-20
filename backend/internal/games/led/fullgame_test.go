@@ -155,7 +155,7 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	}
 	must(t, g, "L", Command{Type: "startVote", Seconds: 3})
 	for range ids {
-		must(t, g, "L", Command{Type: "stepVote"})
+		countNext(t, g)
 	}
 	if n := g.ViewFor("p8").Game.Nominations[0]; n.Open || n.Votes != 5 || n.Needed != 4 {
 		t.Fatalf("first vote: %+v", n)

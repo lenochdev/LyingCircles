@@ -4,7 +4,10 @@ import { I18n } from '../../core/i18n';
 import { Led } from './led';
 import { nextSeat } from './votes';
 
-/** Counts the vote that is going on, all at once or one seat after another. */
+/**
+ * Counts the vote that is going on, all at once or one seat after another with the
+ * time per seat of the house rules.
+ */
 @Component({
   selector: 'app-vote-controls',
   imports: [TranslatePipe],
@@ -14,7 +17,7 @@ import { nextSeat } from './votes';
         <button type="button" class="btn btn-primary" (click)="led.send({ type: 'pauseVote' })">
           {{ 'games.led.voteControls.pause' | translate }}
         </button>
-      } @else if (clock.timed) {
+      } @else {
         <button type="button" class="btn btn-primary" (click)="led.send({ type: 'startVote' })">
           {{
             (clock.begun ? 'games.led.voteControls.goOn' : 'games.led.voteControls.start')
@@ -22,14 +25,6 @@ import { nextSeat } from './votes';
           }}
         </button>
       }
-      <button
-        type="button"
-        class="btn"
-        [class.btn-primary]="!clock.timed"
-        (click)="led.send({ type: 'stepVote' })"
-      >
-        {{ 'games.led.voteControls.countNow' | translate: { name: clock.next } }}
-      </button>
     }
     <button
       type="button"
@@ -54,16 +49,7 @@ export class VoteControls {
     const vote = this.led.vote();
     const rules = this.led.state()?.rules;
     if (!vote || !rules?.clockwise) return undefined;
-    const timed = (rules.voteSeconds ?? 0) > 0;
-    const next = nextSeat(vote);
-    return {
-      timed,
-      running: timed && vote.running,
-      begun: next !== undefined,
-      next:
-        this.led.player(next ?? vote.order?.[0])?.name ??
-        this.i18n.t('games.led.voteControls.next'),
-    };
+    return { running: !!vote.running, begun: nextSeat(vote) !== undefined };
   });
 
   protected readonly cancel = computed(() => {

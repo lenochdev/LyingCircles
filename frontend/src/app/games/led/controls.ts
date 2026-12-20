@@ -5,13 +5,12 @@ import { Toggle } from '../../room/toggle';
 import { Led } from './led';
 import { LedCommand } from './protocol';
 import { VoteControls } from './vote-controls';
-import { VoteSpeed } from './vote-speed';
 import { lastBallot } from './votes';
 
 /** The buttons that move the game forward. */
 @Component({
   selector: 'app-controls',
-  imports: [Toggle, TranslatePipe, VoteControls, VoteSpeed],
+  imports: [Toggle, TranslatePipe, VoteControls],
   template: `
     @if (led.state(); as state) {
       <section class="panel" aria-labelledby="controls-title">
@@ -146,9 +145,6 @@ import { lastBallot } from './votes';
             </button>
           }
         </div>
-        @if (state.phase && led.byNomination() && state.rules.clockwise) {
-          <app-vote-speed class="mt-3" />
-        }
         @if (state.phase && hasTalks()) {
           <app-toggle
             class="mt-3"

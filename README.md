@@ -73,14 +73,15 @@ So that the game master can handle unusual abilities too, there are tools for it
   nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
   the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
   unless the game master changes that for a player. During the vote an arrow points from who
-  nominates to whom. Only the game master gets a list of the day's nominations; everybody else sees
+  nominates to whom, always through the middle of the circle. Only the game master gets a list of the day's nominations; everybody else sees
   the vote going on or the last one, and has to remember or note the rest.
 - **Votes:** count around the circle, also with a clock, vote in secret,
-  overrule the result or put any question to the vote. Around the circle, the hand of a clock goes from
-  seat to seat on the ring in the middle and reaches each one as it is counted; the seat counted next
-  pulses. Raised hands are large and shine, and every counted hand shows how far the count had come
-  with it. The result stays for a few seconds. The time per seat, from 1 to 3 seconds in steps of half
-  a second, can be changed in the control panel at any time, also during a vote. A reminder token on a
+  overrule the result or put any question to the vote. Around the circle, the hand of a clock jumps
+  from seat to seat on the ring in the middle, like the second hand of a clock, the moment each one is
+  counted; the seat counted next pulses. Raised hands are large and shine, and every counted hand shows
+  how far the count had come with it. The result stays for a few seconds. The time per seat, from 0.4
+  to 3 seconds in steps of 0.2 seconds, is in the house rules and can be changed at any time, also
+  during a vote. The game master starts, pauses and goes on with the count, or counts all at once. A reminder token on a
   person can make their hand count three times, twice, not at all or negatively, as long as it lies
   there. This is worked out only when their seat is counted, so the game master can still change it
   during the vote; only the game master sees what the hands not counted yet would come to.

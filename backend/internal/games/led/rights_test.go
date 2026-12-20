@@ -44,7 +44,7 @@ func TestMayVoteAgreesWithTheRules(t *testing.T) {
 	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{}})
 
 	// The seat after the nominee is counted first.
-	must(t, g, "L", Command{Type: "stepVote"})
+	countNext(t, g)
 	check("counted", map[string]bool{"p3": false, "p4": true})
 	if g.ViewFor("L").Game.MayVote {
 		t.Error("leaders never vote")
@@ -88,10 +88,10 @@ func TestClockTellsTheTimeLeft(t *testing.T) {
 	g, now := newBotCGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
-	must(t, g, "L", Command{Type: "startVote", Seconds: 4})
+	must(t, g, "L", Command{Type: "startVote", Seconds: 3})
 	*now = now.Add(time.Second)
-	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 3000 {
-		t.Errorf("left = %d, want 3000", left)
+	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 2000 {
+		t.Errorf("left = %d, want 2000", left)
 	}
 	must(t, g, "L", Command{Type: "pauseVote"})
 	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 0 {
@@ -314,7 +314,7 @@ func TestLosingTheVoteTakesTheHandDown(t *testing.T) {
 	for _, id := range []string{"p3", "p4", "p5"} {
 		must(t, g, id, Command{Type: "raiseHand", On: true})
 	}
-	must(t, g, "L", Command{Type: "stepVote"}) // counts p3
+	countNext(t, g) // counts p3
 	for _, id := range []string{"p3", "p4"} {
 		must(t, g, "L", Command{Type: "setAlive", Target: id, On: false})
 		must(t, g, "L", Command{Type: "setGhostVotes", Target: id, Count: 0})

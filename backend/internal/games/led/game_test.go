@@ -97,6 +97,14 @@ func newGame(t *testing.T) fixture {
 	return g
 }
 
+// countNext counts the next seat at once, as when its time is up.
+func countNext(t *testing.T, g fixture) {
+	t.Helper()
+	if err := g.Game.stepVote(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // joinPlayers seats p1, p2 and so on, up to n of them.
 func joinPlayers(t *testing.T, g fixture, n int) []string {
 	t.Helper()
@@ -457,7 +465,7 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 		"setVotePolicy", "setPlayerVote", "setCandidate", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
-		"openNominations", "startVote", "pauseVote", "stepVote", "closeVote", "cancelVote",
+		"openNominations", "startVote", "pauseVote", "closeVote", "cancelVote",
 		"banish", "execute", "exile", "removeTraveller",
 		"gather", "movePlayer", "end", "reset"} {
 		if err := g.Apply("p1", Command{Type: c, Target: "p1"}); err != table.ErrLeaderOnly {
@@ -966,8 +974,8 @@ func TestMarkersChangeVotesWhenTheyAreCounted(t *testing.T) {
 	if o := g.ViewFor("L").Game.Nominations[0].Order; !slices.Equal(o, []string{"p5", "p1", "p2", "p3", "p4"}) {
 		t.Fatalf("order = %q", o)
 	}
-	must(t, g, "L", Command{Type: "stepVote"})
-	must(t, g, "L", Command{Type: "stepVote"})
+	countNext(t, g)
+	countNext(t, g)
 	if n := g.ViewFor("L").Game.Nominations[0]; n.Votes != 3 {
 		t.Fatalf("p1 must count 3: %+v", n)
 	}

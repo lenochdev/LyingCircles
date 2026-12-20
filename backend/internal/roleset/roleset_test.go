@@ -3,6 +3,7 @@ package roleset
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"reflect"
 	"slices"
 	"strings"
@@ -215,6 +216,15 @@ func TestParseOwnSets(t *testing.T) {
 		var e text.Error
 		if !errors.As(err, &e) || e != text.Err("server.roleset.catalogText").With("field", at) {
 			t.Errorf("%s: got %v", at, err)
+		}
+	}
+}
+
+// Sets written for other times per seat still work, with the nearest one.
+func TestTheTimePerSeatIsTheNearestThatWorks(t *testing.T) {
+	for in, want := range map[float64]float64{0: 2, 0.1: 0.4, 1.5: 1.6, 1.3: 1.4, 2: 2, 5: 3, 60: 3} {
+		if got := NearestVoteSeconds(in); math.Abs(got-want) > 1e-9 || !ValidVoteSeconds(got) {
+			t.Errorf("%v: %v, want %v", in, got, want)
 		}
 	}
 }

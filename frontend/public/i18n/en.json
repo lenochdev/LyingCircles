@@ -955,8 +955,6 @@
         "pause": "Pause",
         "goOn": "Go on counting",
         "start": "Count around the circle",
-        "countNow": "Count {name} now",
-        "next": "the next vote",
         "all": "Count all at once",
         "count": "Count",
         "cancelPoll": "Cancel the vote",
@@ -965,9 +963,6 @@
       },
       "houseRules": {
         "title": "House rules",
-        "seconds": "Time per seat",
-        "secondsValue": "{n} seconds",
-        "noClock": "No clock",
         "talks": "Side rooms for private talks",
         "reveal": "Reveal the role when somebody is out",
         "ghostVote": "One last vote after being out",
@@ -1044,8 +1039,7 @@
       },
       "voteSpeed": {
         "label": "Time per seat when counting",
-        "value": "{seconds} s",
-        "byHand": "by hand"
+        "value": "{seconds} s"
       },
       "roleSetup": {
         "label": "Choose roles",
@@ -1187,7 +1181,7 @@
       "tooManyPlayers": "No more than {max} players fit in the circle.",
       "voteFixed": "Your vote is already fixed.",
       "voteOpen": "A vote is still running.",
-      "voteSeconds": "The time per seat goes from 0 to {max} seconds in steps of half a second.",
+      "voteSeconds": "The time per seat goes from 0.4 to 3 seconds, in steps of 0.2 seconds.",
       "voteTogether": "During the vote, everybody stays together.",
       "bluffsOff": "The house rules leave out notes about roles not in the game."
     },
@@ -1195,7 +1189,6 @@
       "needIdAndName": "A role set needs an id and a name.",
       "needSides": "A role set needs names for the sides good and evil.",
       "voteRule": "The vote in rules must be nominations or ballot.",
-      "voteSeconds": "voteSeconds must be between 0 and {max}, in steps of 0.5.",
       "tooManyRooms": "A role set may have at most {max} side rooms.",
       "wordLength": "The words under words must be 1 to {max} characters long.",
       "roleCount": "A role set needs 1 to {max} roles.",

@@ -220,6 +220,7 @@ func (g *Game) clock() time.Time {
 // use switches to a roleset.
 func (g *Game) use(set *roleset.Set) {
 	g.baseSet, g.set, g.rules = set, set, *set.Rules
+	g.rules.VoteSeconds = roleset.NearestVoteSeconds(g.rules.VoteSeconds)
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(set)
 	g.markers = nil
@@ -469,11 +470,12 @@ func (g *Game) setRules(r *roleset.Rules) error {
 	if r == nil {
 		return table.ErrCommand
 	}
-	if !roleset.ValidVoteSeconds(r.VoteSeconds) {
+	if r.VoteSeconds != 0 && !roleset.ValidVoteSeconds(r.VoteSeconds) {
 		return errVoteSeconds
 	}
 	vote, talks := g.rules.Vote, g.rules.Talks
 	g.rules = *r
+	g.rules.VoteSeconds = roleset.NearestVoteSeconds(r.VoteSeconds)
 	g.rules.Vote = vote
 	if g.rules.Talks != talks {
 		g.furnish()

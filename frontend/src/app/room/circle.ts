@@ -67,7 +67,10 @@ export interface Arrow {
   to: string;
 }
 
-/** The hand of a clock that goes around the circle from seat to seat, as while hands are counted. */
+/**
+ * The hand of a clock that goes around the circle from seat to seat, as while hands
+ * are counted. Like the second hand of a clock, it jumps on to each seat.
+ */
 export interface Sweep {
   /** The seats in the order it passes them. It starts at the seat before the first. */
   order: string[];
@@ -167,6 +170,27 @@ function curve(a: Spot, b: Spot, middle: Point, inner: number, gap = GAP): strin
   const from = toward(a, control, a.r + gap);
   const to = toward(b, control, b.r + gap);
   return `M${point(from)} Q${point(control)} ${point(to)}`;
+}
+
+/**
+ * A curve from the edge of one picture to the edge of the other that always runs
+ * through the middle of the circle, as the arrow from who nominates to whom. Right
+ * across the circle it is straight; between neighbours it dips down to the middle.
+ */
+function throughMiddle(a: Spot, b: Spot, middle: Point, gap = GAP): string {
+  if (a.id === b.id) return '';
+  // A quadratic curve is halfway between the middle of its ends and its control
+  // point at its own middle. The ends move to the edges of the pictures, so the
+  // control point is worked out again from where they are then.
+  const control = (p: Point, q: Point) => ({
+    x: 2 * middle.x - (p.x + q.x) / 2,
+    y: 2 * middle.y - (p.y + q.y) / 2,
+  });
+  let c = control(a, b);
+  const from = toward(a, c, a.r + gap);
+  const to = toward(b, c, b.r + gap);
+  c = control(from, to);
+  return `M${point(from)} Q${point(c)} ${point(to)}`;
 }
 
 function toward(from: Point, to: Point, distance: number): Point {
@@ -517,11 +541,11 @@ export class Circle {
         return d ? [{ key: `${talk.space} ${a.id} ${b.id}`, d, own: talk.own }] : [];
       });
     });
-    // The arrow comes closer to the pictures, so that it also fits between neighbours.
+    // The arrow comes closer to the pictures and runs through the middle.
     const arrow = this.arrow();
     const [from] = arrow ? spot(arrow.from) : [];
     const [to] = arrow ? spot(arrow.to) : [];
-    const arrowPath = from && to ? curve(from, to, middle, inner, GAP / 2) : '';
+    const arrowPath = from && to ? throughMiddle(from, to, middle, GAP / 2) : '';
     const drawn = JSON.stringify([lines, arrowPath]);
     if (drawn === this.drawn) return;
     this.drawn = drawn;

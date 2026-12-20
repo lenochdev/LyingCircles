@@ -329,7 +329,7 @@ export type LedCommand =
   | { type: 'unveil'; target?: string }
   | { type: 'nextPhase'; from: Phase }
   | { type: 'openPoll'; text?: string; options?: string[]; allowDead?: boolean }
-  | { type: 'startVote' | 'pauseVote' | 'stepVote' | 'closeVote' | 'cancelVote' }
+  | { type: 'startVote' | 'pauseVote' | 'closeVote' | 'cancelVote' }
   /** The time per seat when hands are counted around the circle, also during a vote. */
   | { type: 'setVoteSpeed'; seconds: number }
   | { type: 'gather' };
