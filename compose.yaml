@@ -5,6 +5,8 @@ services:
   # The page, the games, HTTPS with its own certificates, and TURN on port 443.
   app:
     build: .
+    # Built here, or built elsewhere and loaded with docker load: see README.md.
+    image: lying-circles-app
     restart: unless-stopped
     # Like LiveKit in the network of the machine, so it reaches LiveKit at 127.0.0.1.
     # Port 443 there needs root, so binding low ports is the only right it keeps.

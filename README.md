@@ -286,6 +286,54 @@ and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`).
 
 Games are only kept in memory: a restart ends them.
 
+### Building the image elsewhere and copying it with SCP
+
+The server does not have to build the image itself. That spares it Node, the sources and a few minutes of
+work, and suits small servers. Any computer with Docker builds it, also Windows or a Mac, and SCP copies
+it over SSH. In the examples, `user@server` stands for the login on the server.
+
+**1. Find out the processor of the server.** `x86_64` means `linux/amd64`, `aarch64` means
+`linux/arm64`:
+
+```sh
+ssh user@server uname -m
+```
+
+**2. Build the image for it**, in the folder of the repository. The page and the server are built on the
+processor of the build computer, so an image for the other one takes no longer:
+
+```sh
+docker build --platform linux/amd64 -t lying-circles-app .
+```
+
+**3. Save it to a file and copy it to the server**, together with the two files Docker Compose needs
+there:
+
+```sh
+docker save -o lying-circles-app.tar lying-circles-app
+ssh user@server mkdir -p lying-circles
+scp lying-circles-app.tar compose.yaml .env.example user@server:lying-circles/
+```
+
+**4. Load it on the server and start it.** The first time, create `.env` from `.env.example` and fill
+in `DOMAIN` and `LIVEKIT_API_SECRET` (see above). `--no-build` makes Docker Compose take the loaded image
+instead of building one. It fetches the image of LiveKit itself.
+
+```sh
+ssh user@server
+cd lying-circles
+docker load -i lying-circles-app.tar
+cp -n .env.example .env   # only the first time, then edit .env
+docker compose up -d --no-build
+docker compose logs -f
+```
+
+The user on the server has to be in the group `docker`, or put `sudo` before the Docker commands.
+
+**For an update**, repeat steps 2 to 4 without touching `.env`. Docker Compose sees the new image and
+restarts the app with it, which ends the games that are running. The previous image stays on the server
+until `docker image prune` removes it.
+
 ## Structure
 
 ```
