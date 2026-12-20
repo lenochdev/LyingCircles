@@ -168,9 +168,11 @@
       "withdraw": "Stimme zurückziehen",
       "pick": "Wähle jemanden im Kreis."
     },
-    "characterMenu": {
-      "label": "Charakter",
-      "legend": "Dein Charakter",
+    "profileMenu": {
+      "label": "Profil",
+      "name": "Dein Name",
+      "rename": "Ändern",
+      "character": "Dein Charakter",
       "about": "Dein Bild im Kreis, wenn deine Kamera aus ist und in der Nacht. Mit deiner Rolle hat es nichts zu tun."
     },
     "characters": {

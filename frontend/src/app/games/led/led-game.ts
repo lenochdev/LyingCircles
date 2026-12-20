@@ -11,7 +11,7 @@ import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
-import { CharacterMenu } from '../../room/character-menu';
+import { ProfileMenu } from '../../room/profile-menu';
 import { Arrow, Circle, HandAction, SeatInfo, Sweep } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
@@ -52,7 +52,7 @@ import { isCounted, nextSeat } from './votes';
     Bluffs,
     Board,
     Center,
-    CharacterMenu,
+    ProfileMenu,
     Circle,
     CommSettings,
     ContactPanel,
@@ -95,7 +95,7 @@ import { isCounted, nextSeat } from './votes';
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
-      <app-character-menu corner />
+      <app-profile-menu corner />
       <app-modifiers left-edge />
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />

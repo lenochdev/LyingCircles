@@ -6,7 +6,7 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { AbsentPanel } from '../../room/absent-panel';
 import { Board } from '../../room/board';
-import { CharacterMenu } from '../../room/character-menu';
+import { ProfileMenu } from '../../room/profile-menu';
 import { Circle, SeatInfo } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
@@ -32,7 +32,7 @@ import { RoleCard } from './role-card';
   imports: [
     AbsentPanel,
     Board,
-    CharacterMenu,
+    ProfileMenu,
     Circle,
     CommSettings,
     ContactPanel,
@@ -58,7 +58,7 @@ import { RoleCard } from './role-card';
       </app-circle>
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner />
-      <app-character-menu corner />
+      <app-profile-menu corner />
       <app-rooms-menu left-edge [spaces]="false" />
       @if (store.isHost()) {
         <app-settings corner>

@@ -168,9 +168,11 @@
       "withdraw": "Take back your vote",
       "pick": "Choose somebody in the circle."
     },
-    "characterMenu": {
-      "label": "Character",
-      "legend": "Your character",
+    "profileMenu": {
+      "label": "Profile",
+      "name": "Your name",
+      "rename": "Change",
+      "character": "Your character",
       "about": "Your picture in the circle when your camera is off and at night. It has nothing to do with your role."
     },
     "characters": {

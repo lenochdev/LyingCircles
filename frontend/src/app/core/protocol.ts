@@ -180,6 +180,7 @@ export type TableCommand =
   | { type: 'inviteTalk' | 'acceptTalk' | 'declineTalk'; target: string }
   | { type: 'leaveTalk' }
   | { type: 'setCharacter'; character: string }
+  | { type: 'rename'; name: string }
   | { type: 'start' | 'reset' };
 
 export const MAX_HOSTS = 2;

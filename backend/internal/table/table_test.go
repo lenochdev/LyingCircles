@@ -335,3 +335,23 @@ func TestAnybodyMayTakeOverOnceTheHostsAreGone(t *testing.T) {
 		t.Error("v from the gallery must lead the game now")
 	}
 }
+
+func TestEverybodyMayChangeTheirName(t *testing.T) {
+	tb := newTable(t)
+	must(t, tb, "a", command{"type": "rename", "name": "  Ada   Lovelace "})
+	if got := tb.Person("a").Name; got != "Ada Lovelace" {
+		t.Errorf("name = %q", got)
+	}
+	if err := apply(tb, "b", command{"type": "rename", "name": "ada lovelace"}); err != ErrNameTaken {
+		t.Errorf("a name somebody has: %v", err)
+	}
+	if err := apply(tb, "b", command{"type": "rename", "name": " "}); err != ErrName {
+		t.Errorf("no name: %v", err)
+	}
+	must(t, tb, "a", command{"type": "rename", "name": "ADA LOVELACE"})
+	tb.stage = Running
+	must(t, tb, "H", command{"type": "rename", "name": "Leitung"})
+	if v := tb.ViewFor("b"); v.People[0].Name != "Leitung" {
+		t.Errorf("b sees %q", v.People[0].Name)
+	}
+}

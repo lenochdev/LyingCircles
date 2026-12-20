@@ -204,6 +204,22 @@ func (t *Table) setCharacter(p *Person, character string) error {
 	return nil
 }
 
+// rename gives somebody another name, at any time, as long as nobody else in
+// the room is called so.
+func (t *Table) rename(p *Person, name string) error {
+	name, err := cleanName(name)
+	if err != nil {
+		return err
+	}
+	for _, o := range t.people {
+		if o != p && strings.EqualFold(o.Name, name) {
+			return ErrNameTaken
+		}
+	}
+	p.Name = name
+	return nil
+}
+
 func sanitize(s string, allowNewline bool) (string, bool) {
 	if !utf8.ValidString(s) {
 		return "", false
@@ -398,8 +414,9 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 		Seat   int    `json:"seat"`
 		Count  int    `json:"count"`
 		Comm   *Comm  `json:"comm"`
-		// Character is the new one for setCharacter.
+		// Character is the new one for setCharacter, and Name for rename.
 		Character string `json:"character"`
+		Name      string `json:"name"`
 		// Role is what a note takes somebody for.
 		Role string `json:"role"`
 	}
@@ -410,6 +427,8 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 	switch c.Type {
 	case "setCharacter":
 		return t.setCharacter(actor, c.Character)
+	case "rename":
+		return t.rename(actor, c.Name)
 	case "move":
 		if t.InGallery(actor) {
 			return text.Err("server.table.galleryStays")
