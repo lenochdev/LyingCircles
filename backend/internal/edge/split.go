@@ -7,6 +7,16 @@ import (
 	"net"
 	"strings"
 	"time"
+
+	"lyingcircles.com/internal/limit"
+)
+
+// How many TLS handshakes may run at the same time, in all and from one
+// address: a handshake may take 10 s, and whoever starts very many of them
+// would otherwise keep the server busy for nothing.
+const (
+	maxHandshakes        = 1024
+	maxHandshakesPerAddr = 32
 )
 
 // Split accepts TLS connections from l and sorts them by the name the client
@@ -17,7 +27,9 @@ func Split(l net.Listener, conf *tls.Config, name string) (named, others net.Lis
 	a := &branch{l, ctx, cancel, make(chan net.Conn)}
 	b := &branch{l, ctx, cancel, make(chan net.Conn)}
 
-	sortIn := func(raw net.Conn) {
+	shaking := limit.NewCounter(maxHandshakes, maxHandshakesPerAddr)
+	sortIn := func(raw net.Conn, key string) {
+		defer shaking.Release(key)
 		c := tls.Server(raw, conf)
 		hctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
@@ -54,7 +66,12 @@ func Split(l net.Listener, conf *tls.Config, name string) (named, others net.Lis
 				case <-time.After(100 * time.Millisecond):
 				}
 			default:
-				go sortIn(raw)
+				key, _ := limit.Key(raw.RemoteAddr().String())
+				if !shaking.Acquire(key) {
+					raw.Close()
+					continue
+				}
+				go sortIn(raw, key)
 			}
 		}
 	}()

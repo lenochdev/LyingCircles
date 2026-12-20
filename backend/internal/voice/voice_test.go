@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestEnforceRemovesPeopleWhoLeftOrMayNotSpeak(t *testing.T) {
@@ -40,7 +41,7 @@ func TestEnforceRemovesPeopleWhoLeftOrMayNotSpeak(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	s, err := New(srv.URL, "key", "secret")
+	s, err := New(srv.URL, "key", testSecret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,10 +62,61 @@ func TestEnforceRemovesPeopleWhoLeftOrMayNotSpeak(t *testing.T) {
 	}
 }
 
+// testSecret is long enough for New.
+const testSecret = "0123456789abcdef0123456789abcdef"
+
 func TestNewRejectsIncompleteConfig(t *testing.T) {
-	for _, c := range [][3]string{{"ws://x", "k", "s"}, {"http://x", "", "s"}, {"http://x", "k", ""}} {
+	short := testSecret[1:]
+	for _, c := range [][3]string{{"ws://x", "k", testSecret}, {"http://x", "", testSecret}, {"http://x", "k", ""}, {"http://x", "k", short}} {
 		if _, err := New(c[0], c[1], c[2]); err == nil {
 			t.Errorf("%v must be rejected", c)
 		}
+	}
+}
+
+func TestProxyChecksTokens(t *testing.T) {
+	livekit := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("livekit"))
+	}))
+	defer livekit.Close()
+	s, err := New(livekit.URL, "key", testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, _ := New(livekit.URL, "key", strings.Repeat("x", 32))
+	// Ada is in the hall with the seat of epoch e1 and may speak; Ben only listens.
+	proxy := s.Proxy(func(room, identity, metadata string) (bool, bool) {
+		switch identity {
+		case "ada":
+			return room == "abc.hall" && metadata == "e1", true
+		case "ben":
+			return room == "abc.hall", false
+		}
+		return false, false
+	})
+	status := func(token string) int {
+		w := httptest.NewRecorder()
+		proxy.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/rtc?access_token="+token, nil))
+		return w.Code
+	}
+	for name, c := range map[string]struct {
+		token string
+		want  int
+	}{
+		"fresh":          {s.JoinToken("abc.hall", "ada", "Ada", true, "e1"), http.StatusOK},
+		"other room":     {s.JoinToken("abc.library", "ada", "Ada", true, "e1"), http.StatusUnauthorized},
+		"old seat":       {s.JoinToken("abc.hall", "ada", "Ada", true, "e0"), http.StatusUnauthorized},
+		"other secret":   {other.JoinToken("abc.hall", "ada", "Ada", true, "e1"), http.StatusUnauthorized},
+		"listener":       {s.JoinToken("abc.hall", "ben", "Ben", false), http.StatusOK},
+		"listener talks": {s.JoinToken("abc.hall", "ben", "Ben", true), http.StatusUnauthorized},
+		"admin token":    {s.sign("", "", "", grant{RoomAdmin: true, Room: "abc.hall"}), http.StatusUnauthorized},
+		"no token":       {"", http.StatusUnauthorized},
+	} {
+		if got := status(c.token); got != c.want {
+			t.Errorf("%s: %d, want %d", name, got, c.want)
+		}
+	}
+	if _, err := s.verify(s.JoinToken("abc.hall", "ada", "Ada", true, "e1"), time.Now().Add(time.Minute)); err == nil {
+		t.Error("an expired token passes")
 	}
 }

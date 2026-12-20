@@ -1112,7 +1112,9 @@
       "noRoom": "Diesen Raum gibt es nicht (mehr).",
       "notInRoom": "Du gehörst nicht zu diesem Raum.",
       "tooManyRooms": "Auf diesem Server sind gerade zu viele Räume offen.",
-      "broken": "Da ist etwas schiefgegangen."
+      "broken": "Da ist etwas schiefgegangen.",
+      "tooMany": "Von deiner Adresse kommt gerade zu viel. Warte einen Moment und versuch es dann noch einmal.",
+      "tooFast": "Du schickst zu viel auf einmal. Mach bitte etwas langsamer."
     },
     "led": {
       "alreadyExiled": "Für diese Person wurde heute schon ein Exil beantragt.",

@@ -20,9 +20,18 @@ import (
 	"lyingcircles.com/internal/voice"
 )
 
+// testSecret is long enough for voice.New.
+const testSecret = "0123456789abcdef0123456789abcdef"
+
 func newServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	v, err := voice.New("http://livekit.invalid", "key", "secret")
+	return newServerWith(t, "http://livekit.invalid")
+}
+
+// newServerWith reaches LiveKit at livekit.
+func newServerWith(t *testing.T, livekit string) *httptest.Server {
+	t.Helper()
+	v, err := voice.New(livekit, "key", testSecret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,5 +400,74 @@ func TestHTTPContentTypeAndBearerAndEpoch(t *testing.T) {
 	// Security headers present
 	if res.Header.Get("X-Content-Type-Options") != "nosniff" || res.Header.Get("Referrer-Policy") != "no-referrer" {
 		t.Errorf("missing security headers: %v", res.Header)
+	}
+}
+
+func TestOnlyWhoIsStillThereReachesLiveKit(t *testing.T) {
+	livekit := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("livekit"))
+	}))
+	defer livekit.Close()
+	srv := newServerWith(t, livekit.URL)
+	var leader, ada session
+	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
+	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
+	var grant struct{ Token string }
+	if code := post(t, srv.URL+"/api/rooms/"+leader.Code+"/voice", ada.Token, nil, &grant); code != http.StatusOK {
+		t.Fatalf("voice: %d", code)
+	}
+	validate := func(token string) int {
+		t.Helper()
+		res, err := http.Get(srv.URL + "/rtc/validate?access_token=" + token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if code := validate(grant.Token); code != http.StatusOK {
+		t.Fatalf("a fresh token: %d", code)
+	}
+	if code := validate(grant.Token[:len(grant.Token)-2] + "xx"); code != http.StatusUnauthorized {
+		t.Errorf("a forged token: %d", code)
+	}
+	if code := validate(""); code != http.StatusUnauthorized {
+		t.Errorf("no token: %d", code)
+	}
+	l, a := dial(t, srv, leader), dial(t, srv, ada)
+	st := a.until(func(m message) bool { return m.State != nil })
+	l.send(map[string]any{"type": "kick", "target": st.State.You.ID})
+	deadline := time.Now().Add(5 * time.Second)
+	for validate(grant.Token) != http.StatusUnauthorized {
+		if time.Now().After(deadline) {
+			t.Fatal("the token of whoever was thrown out still reaches LiveKit")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestAddressesThatAskTooOftenWait(t *testing.T) {
+	h := New(room.NewHub(room.Options{}), nil, nil)
+	status := func(addr string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/rooms", strings.NewReader(`{"name":"Ada"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = addr
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w.Code
+	}
+	for i := range 10 {
+		if code := status("198.51.100.1:1000"); code != http.StatusCreated {
+			t.Fatalf("room %d: %d", i+1, code)
+		}
+	}
+	if code := status("198.51.100.1:1001"); code != http.StatusTooManyRequests {
+		t.Errorf("the eleventh room at once: %d", code)
+	}
+	if code := status("198.51.100.2:1000"); code != http.StatusCreated {
+		t.Errorf("somebody else: %d", code)
+	}
+	if code := status("127.0.0.1:1000"); code != http.StatusCreated {
+		t.Errorf("this machine: %d", code)
 	}
 }

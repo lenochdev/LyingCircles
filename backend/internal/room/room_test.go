@@ -86,10 +86,42 @@ func TestDeadlines(t *testing.T) {
 		}
 		time.Sleep(10 * time.Minute)
 		synctest.Wait()
-		if game.ticks != 2 || r.Stage() != table.Ended || moves != 3 {
+		// Nobody went anywhere, so voice has nothing to check.
+		if game.ticks != 2 || r.Stage() != table.Ended || moves != 0 {
 			t.Errorf("ticks %d, stage %s, moves %d", game.ticks, r.Stage(), moves)
 		}
 	})
+}
+
+func TestVoiceIsCheckedWhenSomebodyMoves(t *testing.T) {
+	moves := 0
+	h := NewHub(Options{OnMove: func() { moves++ }, Kinds: []*table.Kind{{
+		ID: "clock", Min: 1, Max: 5, New: func(t *table.Table) table.Game {
+			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall")},
+				table.Space{ID: "garden", Name: text.Same("Garden")})
+			return &clock{table: t}
+		},
+	}}})
+	r, _, err := h.Create("Uhr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply := func(c string) {
+		t.Helper()
+		if err := r.Apply(host(r), json.RawMessage(c)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply(`{"type":"start"}`)
+	moves = 0
+	apply(`{"type":"later"}`)
+	if moves != 0 {
+		t.Errorf("a command that moves nobody checks voice %d times", moves)
+	}
+	apply(`{"type":"move","space":"garden"}`)
+	if moves != 1 {
+		t.Errorf("a move checks voice %d times", moves)
+	}
 }
 
 func TestSweep(t *testing.T) {
@@ -124,6 +156,7 @@ func TestSweep(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	running.Unsubscribe(running.Subscribe(ada))
 	used.Subscribe("somebody")
 
 	has := func(r *Room) bool { _, err := h.Get(r.Code); return err == nil }
@@ -138,6 +171,53 @@ func TestSweep(t *testing.T) {
 	h.Sweep(time.Now().Add(2 * time.Hour))
 	if has(running) || !has(used) {
 		t.Errorf("after 2 h: running %v, used %v", has(running), has(used))
+	}
+}
+
+func TestRoomsNobodyConnectedToGoSooner(t *testing.T) {
+	h := NewHub(Options{})
+	unused, _, err := h.Create("Leitung")
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, token, err := h.Create("Leitung")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := left.SubscribeToken(token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left.Unsubscribe(s)
+	h.Sweep(time.Now().Add(11 * time.Minute))
+	if _, err := h.Get(unused.Code); err == nil {
+		t.Error("a room nobody ever came into is kept")
+	}
+	if _, err := h.Get(left.Code); err != nil {
+		t.Error("a room its host has left for now is gone")
+	}
+}
+
+func TestConnectionsPerPersonAreLimited(t *testing.T) {
+	h := NewHub(Options{})
+	r, token, err := h.Create("Leitung")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var subs []*Sub
+	for range maxSubsPerPerson {
+		s, err := r.SubscribeToken(token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		subs = append(subs, s)
+	}
+	if _, err := r.SubscribeToken(token); err != ErrBusy {
+		t.Fatalf("one connection too many: %v", err)
+	}
+	r.Unsubscribe(subs[0])
+	if _, err := r.SubscribeToken(token); err != nil {
+		t.Errorf("after one has closed: %v", err)
 	}
 }
 

@@ -1,6 +1,9 @@
 // Command server runs Lying Circles: the page, the games and the way to the
 // media server. With DOMAIN it serves HTTPS on its own, gets the certificates
 // itself and shares port 443 with the TURN server of LiveKit.
+//
+// "server health" asks the running server whether it answers, for the health
+// check of the container, which has no other program to ask with.
 package main
 
 import (
@@ -30,6 +33,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "health" {
+		if err := health(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := loadBotCCatalog(); err != nil {
 		slog.Error("load botc catalog", "err", err)
 		os.Exit(1)
@@ -99,6 +109,39 @@ func run(ctx context.Context) error {
 		return err
 	}
 	return shutdownErr
+}
+
+// health asks the server on this machine for /healthz, the way it is served:
+// with DOMAIN over HTTPS on port 443, with its certificate checked, so that an
+// expired one shows too; otherwise over HTTP on ADDR.
+func health() error {
+	client := &http.Client{Timeout: 5 * time.Second}
+	url := "http://" + localAddr(cmp.Or(os.Getenv("ADDR"), ":8080")) + "/healthz"
+	if domain := strings.TrimSpace(os.Getenv("DOMAIN")); domain != "" {
+		url = "https://127.0.0.1/healthz"
+		client.Transport = &http.Transport{TLSClientConfig: &tls.Config{ServerName: domain}}
+	}
+	res, err := client.Get(url)
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode >= 300 {
+		return fmt.Errorf("health: %s", res.Status)
+	}
+	return nil
+}
+
+// localAddr is where on this machine a server listening on addr is reached.
+func localAddr(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return addr
+	}
+	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
+		host = "127.0.0.1"
+	}
+	return net.JoinHostPort(host, port)
 }
 
 // listen returns where the page is served. Without DOMAIN that is plain HTTP
@@ -196,19 +239,7 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 	}
 	hub := room.NewHub(opt)
 	if v != nil {
-		go v.Run(ctx, func(name, identity, metadata string) (in, speaks bool) {
-			code, space, ok := voice.SplitRoomName(name)
-			if !ok {
-				return true, true // not one of our rooms
-			}
-			r, err := hub.Get(code)
-			if err != nil {
-				return false, false
-			}
-			p := r.WhereaboutsEpoch(identity)
-			at := p.Space == space || p.Linger == space
-			return at && p.Epoch != "" && metadata == p.Epoch, p.Speaks
-		})
+		go v.Run(ctx, httpapi.VoiceAllowed(hub))
 	}
 	go func() {
 		tick := time.NewTicker(time.Minute)

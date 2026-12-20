@@ -1112,7 +1112,9 @@
       "noRoom": "This room does not exist (any more).",
       "notInRoom": "You are not part of this room.",
       "tooManyRooms": "Too many rooms are open on this server right now.",
-      "broken": "Something went wrong."
+      "broken": "Something went wrong.",
+      "tooMany": "Too much is coming from your address right now. Wait a moment and try again.",
+      "tooFast": "You are sending too much at once. Please slow down a little."
     },
     "led": {
       "alreadyExiled": "An exile has already been called for this person today.",

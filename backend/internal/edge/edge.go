@@ -8,21 +8,60 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"sync"
 	"time"
+
+	"lyingcircles.com/internal/limit"
+)
+
+// How many TURN connections may be open at the same time, in all and from one
+// address. Everybody behind the same router shares an address.
+const (
+	maxRelays        = 4096
+	maxRelaysPerAddr = 64
 )
 
 // ForwardTURN passes every connection from l on to the TURN server of LiveKit
 // at addr. TLS ends here, so LiveKit expects plain TURN there (external_tls)
 // and, first of all, a PROXY header (proxy_protocol) with the address of the
 // browser. TURN repeats that address to the browser, and Firefox gives up when
-// it is a local one instead. It returns when l is closed.
+// it is a local one instead. It returns when l is closed, after closing the
+// connections that are still open.
 func ForwardTURN(l net.Listener, addr string) {
+	relays := limit.NewCounter(maxRelays, maxRelaysPerAddr)
+	var (
+		mu   sync.Mutex
+		open = map[net.Conn]struct{}{}
+		wg   sync.WaitGroup
+	)
+	defer func() {
+		mu.Lock()
+		for c := range open {
+			c.Close()
+		}
+		mu.Unlock()
+		wg.Wait()
+	}()
 	for {
 		c, err := l.Accept()
 		if err != nil {
 			return // Split only fails once it is closed
 		}
-		go forward(c, addr)
+		key, _ := limit.Key(c.RemoteAddr().String())
+		if !relays.Acquire(key) {
+			c.Close()
+			continue
+		}
+		mu.Lock()
+		open[c] = struct{}{}
+		mu.Unlock()
+		wg.Go(func() {
+			defer relays.Release(key)
+			forward(c, addr)
+			mu.Lock()
+			delete(open, c)
+			mu.Unlock()
+		})
 	}
 }
 

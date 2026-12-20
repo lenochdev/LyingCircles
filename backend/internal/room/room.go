@@ -9,8 +9,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"time"
 
@@ -28,11 +30,18 @@ var (
 	ErrNotFound = errors.New("room: not found")
 	ErrTooMany  = errors.New("room: too many rooms")
 	ErrAuth     = errors.New("room: invalid token")
+	// ErrBusy means that somebody has too many connections open already.
+	ErrBusy = errors.New("room: too many connections")
 )
+
+// maxSubsPerPerson is how many connections one person may have open, such as
+// tabs and devices; more come from a client that has run amok.
+const maxSubsPerPerson = 8
 
 // Options configure a Hub. Zero values mean the defaults.
 type Options struct {
-	// OnMove is called after somebody may have changed the space.
+	// OnMove is called after somebody has changed the space, or whatever else
+	// decides about their voice, see Place. It must not block.
 	OnMove func()
 	// MaxRooms is how many rooms can be open at once, 500 by default.
 	MaxRooms int
@@ -41,6 +50,10 @@ type Options struct {
 	// LobbyTime is the same for rooms without a running game. It is IdleTime by
 	// default, because people may open a room hours before they meet.
 	LobbyTime time.Duration
+	// UnusedTime is the same for rooms nobody has ever connected to, 10 min by
+	// default: whoever opens a room is in it at once, so they come from
+	// somebody who only fills the server.
+	UnusedTime time.Duration
 	// Kinds are the games people can pick, all of them by default.
 	Kinds []*table.Kind
 }
@@ -61,6 +74,7 @@ func NewHub(opt Options) *Hub {
 	opt.MaxRooms = cmp.Or(opt.MaxRooms, 500)
 	opt.IdleTime = cmp.Or(opt.IdleTime, 12*time.Hour)
 	opt.LobbyTime = cmp.Or(opt.LobbyTime, opt.IdleTime)
+	opt.UnusedTime = cmp.Or(opt.UnusedTime, 10*time.Minute)
 	return &Hub{rooms: map[string]*Room{}, opt: opt}
 }
 
@@ -78,6 +92,8 @@ type Room struct {
 	subs       map[*Sub]struct{}
 	lastActive time.Time
 	closed     bool
+	used       bool   // somebody has connected
+	places     string // where everybody was heard, see voicePlaces
 }
 
 // Sub is one connected client. Dirty receives a value when there is a new view.
@@ -143,6 +159,9 @@ func (h *Hub) Sweep(now time.Time) {
 		limit := h.opt.IdleTime
 		if r.table.Stage() != table.Running {
 			limit = h.opt.LobbyTime
+		}
+		if !r.used {
+			limit = min(limit, h.opt.UnusedTime)
 		}
 		idle := len(r.subs) == 0 && now.Sub(r.lastActive) > limit
 		if idle {
@@ -222,8 +241,18 @@ func (r *Room) SubscribeToken(token string) (*Sub, error) {
 	if err != nil {
 		return nil, err
 	}
+	n := 0
+	for s := range r.subs {
+		if s.PersonID == id {
+			n++
+		}
+	}
+	if n >= maxSubsPerPerson {
+		return nil, ErrBusy
+	}
 	s := &Sub{PersonID: id, Dirty: make(chan struct{}, 1)}
 	r.subs[s] = struct{}{}
+	r.used = true
 	r.changed()
 	return s, nil
 }
@@ -322,7 +351,10 @@ func (r *Room) played() {
 		return
 	}
 	r.changed()
-	r.hub.opt.OnMove()
+	if places := r.voicePlaces(); places != r.places {
+		r.places = places
+		r.hub.opt.OnMove()
+	}
 	if r.deadline != nil {
 		r.deadline.Stop()
 		r.deadline = nil
@@ -349,6 +381,20 @@ func (r *Room) played() {
 	r.deadline = timer
 }
 
+// voicePlaces sums up where everybody is heard, so that voice is only checked
+// again when that has changed, not after every message or note.
+func (r *Room) voicePlaces() string {
+	var b strings.Builder
+	for _, p := range r.table.Everybody() {
+		if p.Free {
+			continue
+		}
+		at := r.placeLocked(p)
+		fmt.Fprintf(&b, "%s %s %s %t %s\n", at.ID, at.Space, at.Linger, at.Speaks, at.Epoch)
+	}
+	return b.String()
+}
+
 func (r *Room) Subscribe(personID string) *Sub {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -358,6 +404,7 @@ func (r *Room) Subscribe(personID string) *Sub {
 		return s
 	}
 	r.subs[s] = struct{}{}
+	r.used = true
 	r.changed()
 	return s
 }

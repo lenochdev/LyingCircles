@@ -16,6 +16,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"lyingcircles.com/internal/limit"
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
 	"lyingcircles.com/internal/table"
@@ -37,24 +38,44 @@ const (
 type API struct {
 	hub   *room.Hub
 	voice *voice.Server // nil if voice is not configured
+	// sockets counts the open connections of each address.
+	sockets *limit.Counter
 }
+
+// How often one address may ask for something, see limit: how many times at
+// once, and after how long once more. Everybody behind the same router shares
+// an address, so a whole round may come from one; this machine is not limited.
+var (
+	roomLimit   = limit.New(10, 30*time.Second)
+	joinLimit   = limit.New(30, 2*time.Second)
+	voiceLimit  = limit.New(120, 250*time.Millisecond) // every change of space
+	socketLimit = limit.New(60, time.Second)
+)
+
+const (
+	maxSockets        = 10000
+	maxSocketsPerAddr = 100
+	// What one connection may send: a burst of commands, then one per tick.
+	commandBurst = 200
+	commandTick  = 50 * time.Millisecond
+)
 
 // New returns the handler for everything. static may be nil in development.
 func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
-	a := &API{hub: hub, voice: v}
+	a := &API{hub: hub, voice: v, sockets: limit.NewCounter(maxSockets, maxSocketsPerAddr)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/botc/catalog", a.botcCatalog)
-	mux.HandleFunc("POST /api/rooms", a.create)
+	mux.HandleFunc("POST /api/rooms", limited(roomLimit, a.create))
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
-	mux.HandleFunc("POST /api/rooms/{code}/players", a.join)
-	mux.HandleFunc("POST /api/rooms/{code}/voice", a.joinVoice)
-	mux.HandleFunc("GET /api/rooms/{code}/ws", a.connect)
+	mux.HandleFunc("POST /api/rooms/{code}/players", limited(joinLimit, a.join))
+	mux.HandleFunc("POST /api/rooms/{code}/voice", limited(voiceLimit, a.joinVoice))
+	mux.HandleFunc("GET /api/rooms/{code}/ws", limited(socketLimit, a.connect))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		Fail(w, http.StatusNotFound, text.Key("server.http.notFound"))
 	})
 	if v != nil {
-		proxy := v.Proxy()
+		proxy := v.Proxy(VoiceAllowed(hub))
 		mux.Handle("/rtc", proxy)
 		mux.Handle("/rtc/", proxy)
 	} else {
@@ -77,6 +98,37 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+// VoiceAllowed tells voice who may be in which of its rooms: whoever is in
+// the space of that room, or lingers there, with the token of their current
+// seat, see room.Place.
+func VoiceAllowed(hub *room.Hub) voice.Allowed {
+	return func(name, identity, metadata string) (in, speaks bool) {
+		code, space, ok := voice.SplitRoomName(name)
+		if !ok {
+			return true, true // not one of our rooms
+		}
+		r, err := hub.Get(code)
+		if err != nil {
+			return false, false
+		}
+		p := r.WhereaboutsEpoch(identity)
+		at := p.Space == space || p.Linger == space
+		return at && p.Epoch != "" && metadata == p.Epoch, p.Speaks
+	}
+}
+
+// limited answers 429 to whoever asks more often than l allows.
+func limited(l *limit.Limiter, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if key, ok := limit.Key(r.RemoteAddr); ok && !l.Allow(key) {
+			w.Header().Set("Retry-After", "10")
+			Fail(w, http.StatusTooManyRequests, text.Key("server.http.tooMany"))
+			return
+		}
+		h(w, r)
+	}
 }
 
 type session struct {
@@ -189,6 +241,13 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
+	if key, ok := limit.Key(r.RemoteAddr); ok {
+		if !a.sockets.Acquire(key) {
+			Fail(w, http.StatusTooManyRequests, text.Key("server.http.tooMany"))
+			return
+		}
+		defer a.sockets.Release(key)
+	}
 	c, err := websocket.Accept(w, r, nil) // also checks the origin
 	if err != nil {
 		return
@@ -209,6 +268,10 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sub, err := rm.SubscribeToken(hello.Token)
+	if errors.Is(err, room.ErrBusy) {
+		c.Close(websocket.StatusTryAgainLater, "too many connections")
+		return
+	}
 	if err != nil {
 		c.Close(closeAuth, "invalid token")
 		return
@@ -224,10 +287,18 @@ func (a *API) connect(w http.ResponseWriter, r *http.Request) {
 				slog.Error("panic in command", "room", rm.Code, "err", rec, "stack", string(debug.Stack()))
 			}
 		}()
+		commands := limit.New(commandBurst, commandTick)
 		for {
 			var cmd json.RawMessage
 			if err := wsjson.Read(ctx, c, &cmd); err != nil {
 				return
+			}
+			if !commands.Allow("") {
+				select {
+				case errs <- text.Key("server.http.tooFast"):
+				default:
+				}
+				continue
 			}
 			if err := rm.Act(sub, cmd); err != nil {
 				msg, ok := table.RuleText(err)
