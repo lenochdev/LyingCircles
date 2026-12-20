@@ -308,6 +308,11 @@
       "listening": "Du hörst und siehst die anderen. Solange du aus dem Zuschauerbereich zuschaust, hört und sieht dich niemand.",
       "listeningStatus": "hört zu"
     },
+    "sound": {
+      "on": "Ton ist an – klicken zum Stummschalten",
+      "off": "Ton ist aus – klicken zum Einschalten",
+      "blocked": "Der Browser hält den Ton zurück – klicken, um die anderen zu hören"
+    },
     "lobby": {
       "gamePicker": {
         "label": "Spiel auswählen",
@@ -378,7 +383,9 @@
       "micOn": "Mikrofon an",
       "micOff": "Mikrofon aus",
       "cameraOn": "Kamera an",
-      "cameraOff": "Kamera aus"
+      "cameraOff": "Kamera aus",
+      "soundOn": "Ton an",
+      "soundOff": "Ton aus"
     },
     "voicePrompt": {
       "title": "Sprachchat",

@@ -308,6 +308,11 @@
       "listening": "You hear and see the others. As long as you watch from the gallery, nobody hears or sees you.",
       "listeningStatus": "listening"
     },
+    "sound": {
+      "on": "Sound is on – click to mute",
+      "off": "Sound is off – click to turn it on",
+      "blocked": "Your browser holds the sound back – click to hear the others"
+    },
     "lobby": {
       "gamePicker": {
         "label": "Choose a game",
@@ -378,7 +383,9 @@
       "micOn": "Microphone on",
       "micOff": "Microphone off",
       "cameraOn": "Camera on",
-      "cameraOff": "Camera off"
+      "cameraOff": "Camera off",
+      "soundOn": "Sound on",
+      "soundOff": "Sound off"
     },
     "voicePrompt": {
       "title": "Voice chat",

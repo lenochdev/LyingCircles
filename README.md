@@ -178,10 +178,15 @@ Once you have joined the voice chat, you cannot leave it: the game lives on it. 
 breaks, it is tried again and again until it works. After the page is loaded anew, the first click or
 key anywhere connects you again, because browsers play sound only after one.
 
+The loudspeaker among the menus at the top turns the sound of the page off and on again for you: the
+voices of the others and the gong. The others still hear you. Should the browser hold the voices back,
+as Safari and Firefox may when voice connects without a click, the loudspeaker is crossed out and
+marked with an exclamation mark, and a click on it brings the voices.
+
 Keys, while you are not writing: Space raises or lowers your hand, and in a nomination your vote. Enter
 and then a click on somebody asks them to talk alone, or accepts if they have asked you; Esc cancels.
 Backspace leaves the talk you are in. The full stop turns the microphone on and off, the comma the
-camera. Whoever moves through the page with Tab still presses buttons with Space and Enter.
+camera, and the hyphen the sound. Whoever moves through the page with Tab still presses buttons with Space and Enter.
 
 ## Development
 

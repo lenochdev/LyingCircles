@@ -10,6 +10,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
+import { Sound } from '../core/sound';
 import { Voice } from '../core/voice';
 import type { HandAction } from './circle';
 import { Contacts } from './contact/contacts';
@@ -18,13 +19,15 @@ import { Contacts } from './contact/contacts';
  * Keys for what is needed most at the table, while nobody types:
  * Space raises or lowers your hand (or your vote), Enter and then a click on
  * somebody asks them to talk alone, Backspace leaves the talk you are in, the
- * full stop turns the microphone on and off, and the comma the camera.
+ * full stop turns the microphone on and off, the comma the camera, and the
+ * hyphen the sound of the page.
  */
 @Injectable()
 export class Shortcuts {
   private readonly store = inject(RoomStore);
   private readonly contacts = inject(Contacts);
   private readonly voice = inject(Voice);
+  private readonly sound = inject(Sound);
   private readonly i18n = inject(I18n);
   private noticeTimer?: ReturnType<typeof setTimeout>;
 
@@ -66,6 +69,10 @@ export class Shortcuts {
         this.tell(
           this.i18n.t(this.voice.cameraOn() ? 'room.keys.cameraOn' : 'room.keys.cameraOff'),
         );
+        return true;
+      case '-':
+        void this.voice.toggleSound();
+        this.tell(this.i18n.t(this.sound.on() ? 'room.keys.soundOn' : 'room.keys.soundOff'));
         return true;
     }
     return false;
@@ -183,7 +190,7 @@ export class Keyboard {
     const focused = target?.closest(ACTIVATABLE);
     if ((event.key === ' ' || event.key === 'Enter') && focused && this.tabbing) return;
     if (event.repeat) {
-      if ([' ', 'Enter', 'Backspace', '.', ','].includes(event.key)) event.preventDefault();
+      if ([' ', 'Enter', 'Backspace', '.', ',', '-'].includes(event.key)) event.preventDefault();
       return;
     }
     if (this.shortcuts.press(event.key)) event.preventDefault();

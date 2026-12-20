@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, signal } from '@angular/core';
+import { Injectable, OnDestroy, effect, inject, signal, untracked } from '@angular/core';
 import type {
   LocalParticipant,
   Participant,
@@ -10,6 +10,7 @@ import type {
 import { TextError } from './core-text';
 import { Text } from './i18n';
 import { RoomRef, request, roomUrl } from './sessions';
+import { Sound } from './sound';
 import { readStorage, writeStorage } from './storage';
 import { Levels } from './voice-levels';
 
@@ -97,6 +98,13 @@ export class Voice implements OnDestroy {
   readonly listening = signal(false);
   /** Whether the person has joined the voice chat before, here or in another room. */
   readonly joinedBefore = signal(readStorage(JOINED_KEY) !== null);
+  /**
+   * Whether the browser holds the sound of the others back until a click,
+   * as Safari and Firefox may when voice connects without one.
+   */
+  readonly blocked = signal(false);
+
+  private readonly sound = inject(Sound);
 
   private ref?: RoomRef;
   private token = '';
@@ -124,6 +132,12 @@ export class Voice implements OnDestroy {
 
   constructor() {
     window.addEventListener('online', this.online);
+    effect(() => {
+      const hear = this.sound.on();
+      untracked(() => {
+        if (this.line) quiet(this.line, hear);
+      });
+    });
   }
 
   configure(ref: RoomRef, token: string): void {
@@ -193,6 +207,25 @@ export class Voice implements OnDestroy {
     this.place = place;
     void this.sync();
     if (pictures) void this.applyCamera();
+  }
+
+  /**
+   * Turns the sound of the page on and off; where the browser holds it back,
+   * turns it on. Must be called from a click or a key, see blocked.
+   */
+  async toggleSound(): Promise<void> {
+    const line = this.line;
+    if (!this.blocked() && this.sound.on()) {
+      this.sound.set(false);
+      return;
+    }
+    this.sound.set(true);
+    if (!line) return;
+    await line.room.startAudio().catch(() => undefined);
+    // LiveKit plays every element it starts, whatever was meant for it meanwhile.
+    if (this.line !== line) return;
+    quiet(line, this.sound.on());
+    this.blocked.set(!line.room.canPlaybackAudio);
   }
 
   async toggleMic(): Promise<void> {
@@ -289,7 +322,7 @@ export class Voice implements OnDestroy {
       await this.stopLingering();
       line.micOn = this.micOn();
       line.silent = true;
-      quiet(line);
+      quiet(line, this.sound.on());
       this.lingering = line;
       return;
     }
@@ -303,7 +336,8 @@ export class Voice implements OnDestroy {
     this.lingering = undefined;
     this.line = line;
     line.silent = false;
-    quiet(line);
+    quiet(line, this.sound.on());
+    this.blocked.set(!line.room.canPlaybackAudio);
     this.micOn.set(line.micOn);
     this.listening.set(!line.speaks);
     this.videos.set(collectVideos(line.room));
@@ -406,7 +440,7 @@ export class Voice implements OnDestroy {
         if (!isOurs()) return;
         if (track.kind === 'audio') {
           const element = track.attach();
-          element.muted = line.silent;
+          element.muted = line.silent || !this.sound.on();
           elements.set(track, element);
           speakers.append(element);
           measure(publication, participant);
@@ -424,7 +458,7 @@ export class Voice implements OnDestroy {
         if (!isOurs()) return;
         // LiveKit switches a microphone it restarts back on.
         publication.track?.on('restarted', () => {
-          if (line.silent) quiet(line);
+          if (line.silent) quiet(line, this.sound.on());
         });
         measure(publication, participant);
         refresh();
@@ -444,6 +478,9 @@ export class Voice implements OnDestroy {
         // A microphone that had stopped comes back as a new track.
         measure(publication, participant);
         refresh();
+      })
+      .on(RoomEvent.AudioPlaybackStatusChanged, () => {
+        if (isCurrent()) this.blocked.set(!room.canPlaybackAudio);
       })
       // Only if the browser does not let us measure the sound ourselves.
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
@@ -520,6 +557,7 @@ export class Voice implements OnDestroy {
     }
     this.connectedAt = Date.now();
     this.listening.set(!speaks);
+    this.blocked.set(!room.canPlaybackAudio);
     refresh();
     // Devices take a moment to open. Nobody has to wait for them, least of all
     // somebody who is moved on in the meantime.
@@ -529,6 +567,7 @@ export class Voice implements OnDestroy {
 
   private clearSignals(): void {
     this.listening.set(false);
+    this.blocked.set(false);
     this.speaking.set(new Set());
     this.videos.set(new Map());
     this.mics.set(new Map());
@@ -571,7 +610,7 @@ export class Voice implements OnDestroy {
         on = wanted();
         await enable(line.room.localParticipant, on);
         // Whoever has gone on meanwhile only lingers here.
-        if (line.silent) quiet(line);
+        if (line.silent) quiet(line, this.sound.on());
         // It may have been switched off while the device was still opening.
       } while (this.line === line && wanted() !== on);
       if (this.line === line && this.problem()?.key === 'core.voice.blocked') {
@@ -589,11 +628,14 @@ export class Voice implements OnDestroy {
 
 /**
  * Plays a room or not, and sends your microphone to it or silence, as the
- * line lingers or not. Unlike muting, which LiveKit tells everybody in the
+ * line lingers or not; with hear false, as the sound of the page is off, it
+ * is not played either. Unlike muting, which LiveKit tells everybody in the
  * room, a disabled track simply sends silence.
  */
-function quiet(line: Line): void {
-  for (const element of line.speakers.querySelectorAll('audio')) element.muted = line.silent;
+function quiet(line: Line, hear: boolean): void {
+  for (const element of line.speakers.querySelectorAll('audio')) {
+    element.muted = line.silent || !hear;
+  }
   for (const publication of line.room.localParticipant.audioTrackPublications.values()) {
     const track = publication.track;
     if (track) track.mediaStreamTrack.enabled = !line.silent && !track.isMuted;
