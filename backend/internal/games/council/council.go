@@ -166,6 +166,13 @@ func Kind() *table.Kind {
 	}
 }
 
+// CommState makes free time of proposing somebody and of using a power, so
+// that chats and talks that the hosts allow only then stop while the council
+// votes and while the two in charge choose a decree.
+func (g *Game) CommState() table.CommState {
+	return table.CommState{Day: true, Free: g.phase == Nominate || g.phase == Use}
+}
+
 func (g *Game) Start() error {
 	people := g.table.Players()
 	n := len(people)

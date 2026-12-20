@@ -323,3 +323,35 @@ func TestVetoChaosReshufflesBeforeFlipping(t *testing.T) {
 		}
 	}
 }
+
+// Hosts may allow chats and talks only in free time: while the chair proposes
+// somebody, not while the council votes or the two in charge choose a decree.
+func TestFreeTime(t *testing.T) {
+	tb := gametest.New(t, Kind(), 7)
+	must(t, tb, "p0", command{"type": "setComm", "comm": map[string]any{
+		"playerChat": "anyone", "playerChatWhen": "free", "leaderChatWhen": "never",
+		"privateTalk": "invite", "privateTalkWhen": "free",
+	}})
+	must(t, tb, "p0", command{"type": "start"})
+	g := tb.Game().(*Game)
+	free := func(want bool) {
+		t.Helper()
+		if a := tb.ViewFor("p1").Allowed; a.PlayerChat != want || a.PrivateTalk != want {
+			t.Errorf("in phase %s: %+v", g.phase, a)
+		}
+	}
+	free(true)
+	office := g.players[(slices.Index(g.players, g.chair)+1)%len(g.players)].id
+	must(t, tb, g.chair.id, command{"type": "nominate", "target": office})
+	free(false)
+	for _, p := range g.players {
+		must(t, tb, p.id, command{"type": "vote", "on": true})
+	}
+	free(false)
+	must(t, tb, g.chair.id, command{"type": "discard", "index": 0})
+	free(false)
+	must(t, tb, office, command{"type": "enact", "index": 0})
+	if g.phase == Nominate {
+		free(true)
+	}
+}
