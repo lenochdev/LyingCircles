@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
+import { RoomStore } from '../core/room-store';
 
 /** A checkbox with its text, and optionally an explanation below. */
 @Component({
@@ -8,8 +16,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <input
         type="checkbox"
         class="accent-lamp mt-1 size-4 shrink-0"
-        [checked]="on()"
-        (change)="toggled.emit(!on())"
+        [checked]="shown()"
+        (change)="toggle()"
       />
       <span class="min-w-0">
         {{ text() }}
@@ -23,8 +31,22 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Toggle {
+  private readonly store = inject(RoomStore);
+
   readonly text = input.required<string>();
   readonly hint = input('');
   readonly on = input.required<boolean | undefined>();
   readonly toggled = output<boolean>();
+
+  /** Changed at once by a click, and back to on if the server refuses it. */
+  protected readonly shown = linkedSignal(() => {
+    this.store.refused();
+    return !!this.on();
+  });
+
+  protected toggle(): void {
+    const on = !this.shown();
+    this.shown.set(on);
+    this.toggled.emit(on);
+  }
 }

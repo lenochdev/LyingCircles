@@ -26,6 +26,11 @@ export class RoomStore implements OnDestroy {
   readonly room = signal<RoomRef | undefined>(undefined);
   /** Hides everything only you may know, e.g. while you share your screen. */
   readonly covered = signal(false);
+  /**
+   * Counts up whenever the server refuses a command or one cannot be sent. What a
+   * control shows ahead of the server goes back to the state then, see Toggle.
+   */
+  readonly refused = signal(0);
 
   readonly kind = computed(() => this.kinds().find((k) => k.id === this.state()?.kind));
   readonly isHost = computed(() => this.state()?.you.host ?? false);
@@ -130,6 +135,7 @@ export class RoomStore implements OnDestroy {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(command));
     } else {
+      this.refused.update((n) => n + 1);
       this.showError({ key: 'common.disconnected' });
     }
   }
@@ -176,7 +182,10 @@ export class RoomStore implements OnDestroy {
   }
 
   private receive(message: ServerMessage): void {
-    if (message.type === 'error') return this.showError(message.message);
+    if (message.type === 'error') {
+      this.refused.update((n) => n + 1);
+      return this.showError(message.message);
+    }
     this.attempts = 0;
     this.status.set('open');
     if (message.kinds) this.kinds.set(message.kinds);

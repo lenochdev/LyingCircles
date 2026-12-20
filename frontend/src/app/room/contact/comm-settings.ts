@@ -76,8 +76,14 @@ export class CommSettings {
   private readonly store = inject(RoomStore);
   private readonly i18n = inject(I18n);
 
-  /** Changed right away, so that the next change does not undo one that is on its way. */
-  private readonly comm = linkedSignal(() => this.store.state()?.comm);
+  /**
+   * Changed right away, so that the next change does not undo one that is on its way,
+   * and back to the state of the server if it refuses one.
+   */
+  private readonly comm = linkedSignal(() => {
+    this.store.refused();
+    return this.store.state()?.comm;
+  });
   /** Only led games know day and night, and somebody to write to. */
   private readonly led = computed(() => this.store.kind()?.led ?? false);
   private readonly chats = computed(() => this.comm()?.playerChat !== 'none');
