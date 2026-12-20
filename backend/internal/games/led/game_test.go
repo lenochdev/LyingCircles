@@ -93,7 +93,6 @@ func newGame(t *testing.T) fixture {
 	g := newTable(t)
 	ids := joinPlayers(t, g, 5)
 	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum")
-	must(t, g, "L", Command{Type: "assign", Target: "p3", Role: "doppelbelichtung", Shown: "teemeister"})
 	begin(t, g, "L")
 	return g
 }
@@ -153,14 +152,14 @@ func TestPlayersOnlySeeTheirOwnSecrets(t *testing.T) {
 		if g.phase != phase {
 			must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
 		}
-		raw := g.ViewFor("p3").json()
+		raw := g.ViewFor("p2").json()
 		for _, secret := range []string{"kartografin", "souffleuse", "vakuum", "doppelbelichtung", "geheimer Marker", "nur für p1", "visits"} {
 			if strings.Contains(raw, secret) {
-				t.Errorf("%s: view of p3 leaks %q", phase, secret)
+				t.Errorf("%s: view of p2 leaks %q", phase, secret)
 			}
 		}
-		if v := g.ViewFor("p3"); v.Game.Role != "teemeister" {
-			t.Errorf("p3 should believe to be teemeister, got %q", v.Game.Role)
+		if v := g.ViewFor("p2"); v.Game.Role != "teemeister" {
+			t.Errorf("p2 should know to be teemeister, got %q", v.Game.Role)
 		}
 	}
 	if v := g.ViewFor("L"); v.Game.Players["p3"].Role != "doppelbelichtung" || v.Game.Players["p1"].Markers[0].Text != "geheimer Marker" {
@@ -188,10 +187,10 @@ func TestRolesAreHandedOutOnce(t *testing.T) {
 		}
 	}
 	own("p1", "kartografin", roleset.Good)
-	noted("p3", "doppelbelichtung", "teemeister")
+	noted("p3", "doppelbelichtung", "doppelbelichtung")
 
 	// Changes of the leader do not reach the player, whatever the phase is.
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum", Shown: "souffleuse"})
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	own("p1", "kartografin", roleset.Good)
 	noted("p1", "vakuum", "kartografin")
@@ -324,11 +323,10 @@ func TestRolesCanBeHandedOutBeforeTheStart(t *testing.T) {
 	}
 
 	// Without the modifier for it, game masters change nothing about who has
-	// which role or side, only how somebody sees their own.
+	// which role or side.
 	fails(t, g, "L", Command{Type: "assign", Target: good, Role: "souffleuse"})
 	fails(t, g, "L", Command{Type: "setSide", Target: good, Side: roleset.Evil})
-	must(t, g, "L", Command{Type: "assign", Target: good, Role: "kartografin", Shown: "teemeister"})
-	must(t, g, "L", Command{Type: "setSide", Target: good, Side: roleset.Good, ShownSide: roleset.Evil})
+	must(t, g, "L", Command{Type: "setSide", Target: good, Side: roleset.Good})
 	fails(t, g, "p1", Command{Type: "setModifier", Modifier: byHand, On: true})
 	fails(t, g, "L", Command{Type: "setModifier", Modifier: "luck", On: true})
 	modifiers()

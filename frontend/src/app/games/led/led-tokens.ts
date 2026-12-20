@@ -40,7 +40,7 @@ export class LedTokens {
 
   /** The reminders of the roles in the game, and those that make sense anyway. */
   private readonly leaderReminders = computed(() => {
-    const used = new Set(this.led.players().flatMap((p) => [p.role, p.shown]));
+    const used = new Set(this.led.players().map((p) => p.role));
     for (const role of this.led.fabled()) used.add(role.id);
     return this.reminders((role) => used.has(role.id));
   });
@@ -135,64 +135,31 @@ export class LedTokens {
   });
 
   /**
-   * The leaders set the role of a player, how the player sees it, and the side.
-   * Before the start, chance decides who has which role and side, unless the
-   * modifier for it is on; how somebody sees their own role is up to the leaders.
+   * The leaders set the role of a player and the side. Before the start, chance
+   * decides who has which, unless the modifier for it is on.
    */
   private leaderToken(player: Player): SeatToken {
-    const { id, role, shown, side, shownSide } = player;
-    const t = (key: string, args?: Record<string, string>) =>
-      this.i18n.t(`games.led.personRole.${key}`, args);
-    const shownRole = this.led.roleName(shown);
+    const { id, role, side } = player;
     const fixed = this.store.state()?.stage === 'lobby' && (!role || !this.led.byHand());
-    const fields: TokenField[] = role
-      ? [
-          {
-            label: t('shown'),
-            choices: this.choices().map(({ id, name }) => ({ id, name })),
-            chosen: shown,
-            none: t('really'),
-            set: (to) =>
-              this.led.send({ type: 'assign', target: id, role, shown: to, side, shownSide }),
-          },
-          ...(fixed
-            ? []
-            : [
-                {
-                  label: t('side'),
-                  choices: this.sides(),
-                  chosen: side,
-                  set: (to: string) =>
-                    this.led.send({ type: 'setSide', target: id, side: to as Side, shownSide }),
-                },
-              ]),
-          ...(!this.led.running() || player.hideSide
-            ? [
-                {
-                  label: t('shownSide'),
-                  choices: this.sides(),
-                  chosen: shownSide,
-                  none: shownRole ? t('as', { role: shownRole }) : t('reallySide'),
-                  set: (to: string) =>
-                    this.led.send({
-                      type: 'setSide',
-                      target: id,
-                      side: side ?? 'good',
-                      shownSide: (to || undefined) as Side | undefined,
-                    }),
-                },
-              ]
-            : []),
-        ]
-      : [];
+    const fields: TokenField[] =
+      role && !fixed
+        ? [
+            {
+              label: this.i18n.t('games.led.personRole.side'),
+              choices: this.sides(),
+              chosen: side,
+              set: (to) => this.led.send({ type: 'setSide', target: id, side: to as Side }),
+            },
+          ]
+        : [];
     const ended = this.store.state()?.stage === 'ended';
     return {
       chosen: role,
       set:
         ended || fixed
           ? undefined
-          : (to) => this.led.send({ type: 'assign', target: id, role: to, shown }),
-      fixed: fixed && role ? t('fixed') : undefined,
+          : (to) => this.led.send({ type: 'assign', target: id, role: to }),
+      fixed: fixed && role ? this.i18n.t('games.led.personRole.fixed') : undefined,
       shared: true,
       fields,
     };

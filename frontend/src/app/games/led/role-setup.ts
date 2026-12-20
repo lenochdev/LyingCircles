@@ -206,7 +206,7 @@ export class RoleSetup {
   protected readonly behind = computed(() =>
     this.handed()
       ? this.players()
-          .filter((p) => p.role && (!p.handed || (!p.hideRole && p.given !== (p.shown || p.role))))
+          .filter((p) => p.role && (!p.handed || (!p.hideRole && p.given !== p.role)))
           .map((p) => p.name)
           .join(', ')
       : '',

@@ -831,8 +831,7 @@
         "asked": "Invited",
         "talking": "Talking",
         "nobody": "Nobody wakes up tonight.",
-        "rooms": "Today in the rooms",
-        "believes": "{actual} (thinks: {shown})"
+        "rooms": "Today in the rooms"
       },
       "markers": {
         "remove": "Remove reminder token {marker}",
@@ -872,8 +871,7 @@
         "covered": "Covered as long as your role is covered too.",
         "until": "You see them until the next morning.",
         "bluffs": "Not in the game: {names}",
-        "noRole": "no role yet",
-        "believes": "thinks they are: {role}"
+        "noRole": "no role yet"
       },
       "toolbox": {
         "title": "Tools",
@@ -973,13 +971,8 @@
         "draw": "Draw three at random"
       },
       "personRole": {
-        "shown": "Thinks they are",
         "side": "Side",
-        "shownSide": "Thinks they belong to",
-        "as": "Same as {role}",
-        "really": "What they really are",
-        "reallySide": "Where they really belong",
-        "fixed": "Chance decided who has which role. Here you set what the person thinks they are. To swap roles, switch on the modifier “Roles by hand” in the menu “Choose roles”. Everybody sees that."
+        "fixed": "Chance decided who has which role. To swap roles, switch on the modifier “Roles by hand” in the menu “Choose roles”. Everybody sees that."
       },
       "roleCard": {
         "title": "Your role",
@@ -1048,7 +1041,7 @@
         "of": "{count} of {wanted}",
         "fewer": "{role} fewer",
         "more": "{role} more",
-        "after": "Chance decides who gets which role. Afterwards you set on somebody’s token what they think they are. With “Hand out” everybody sees their role, and only then can the game begin. What you change afterwards stays with the game master until you hand out again. Drawing again takes back the roles handed out.",
+        "after": "Chance decides who gets which role. With “Hand out” everybody sees their role, and only then can the game begin. What you change afterwards stays with the game master until you hand out again. Drawing again takes back the roles handed out.",
         "byHand": "Modifier “Roles by hand”",
         "byHandAbout": "Lets you change who gets which role and side after the draw. Everybody sees that it is on.",
         "chosen": "{roles} roles chosen for {people} people.",

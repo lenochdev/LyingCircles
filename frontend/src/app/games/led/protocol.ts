@@ -148,11 +148,8 @@ export interface Fate {
 
   // Only leaders get what follows, and everybody gets the side in the end.
   side?: Side;
-  shown?: string;
   /** What the player got when the roles were handed out. */
   given?: string;
-  /** The side the player was told, if it is another one than that of the role. */
-  shownSide?: Side;
   hideRole?: boolean;
   hideSide?: boolean;
   /** Got the role, which can happen before the start. */
@@ -303,11 +300,9 @@ export type LedCommand =
       type: 'assign';
       target: string;
       role: string;
-      shown?: string;
       side?: Side;
-      shownSide?: Side;
     }
-  | { type: 'setSide'; target: string; side: Side; shownSide?: Side }
+  | { type: 'setSide'; target: string; side: Side }
   | { type: 'setOwnRole'; role: string; side?: Side }
   | { type: 'setAlive' | 'setGrimoire' | 'setRevealed'; target: string; on: boolean }
   | ({ type: 'setVisibility'; target: string } & Visibility)

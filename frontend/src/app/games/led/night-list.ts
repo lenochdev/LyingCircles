@@ -193,20 +193,13 @@ export class NightList {
 
   private alone(): Entry[] {
     return this.led.players().flatMap((player) => {
-      const role = this.led.role(player.shown ?? player.role);
-      const actual = this.led.role(player.role);
+      const role = this.led.role(player.role);
       const order = this.order(role);
-      if (!role || !actual || order === 0 || this.den(actual)) return [];
+      if (!role || order === 0 || this.den(role)) return [];
       return {
         id: player.id,
         order,
-        title:
-          role === actual
-            ? this.local(role.name)
-            : this.i18n.t('games.led.nightList.believes', {
-                actual: this.local(actual.name),
-                shown: this.local(role.name),
-              }),
+        title: this.local(role.name),
         who: player.name,
         out: !player.alive,
         texts: [this.local(role.ability)],

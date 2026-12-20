@@ -88,8 +88,6 @@ type VotePolicy struct {
 type player struct {
 	*table.Person
 	role string
-	// shown is the role the player believes to have; empty means role.
-	shown string
 	// given is the role originally handed out to the player at start (or on first traveller assign).
 	given string
 	// own and ownSide are what the player privately notes as their own role & alignment.
@@ -103,8 +101,6 @@ type player struct {
 	dealt     int
 	// side is the player's true alignment, independent of role.
 	side roleset.Side
-	// shownSide overrides the alignment the player believes to have.
-	shownSide roleset.Side
 	// hideRole and hideSide hide the player's own role/alignment (Tor, Ogre).
 	hideRole bool
 	hideSide bool
@@ -344,7 +340,7 @@ func (g *Game) Joined(person *table.Person) {
 
 func (g *Game) clearRoles() {
 	for _, p := range g.state {
-		p.role, p.shown, p.given, p.own, p.side, p.shownSide, p.ownSide = "", "", "", "", "", "", ""
+		p.role, p.given, p.own, p.side, p.ownSide = "", "", "", "", ""
 		p.hideRole, p.hideSide, p.traveller = false, false, false
 		p.handed, p.sideGiven = false, false
 	}
@@ -422,7 +418,7 @@ func (g *Game) deal(roles []string) error {
 	rand.Shuffle(len(roles), func(i, j int) { roles[i], roles[j] = roles[j], roles[i] })
 	for i, p := range players {
 		id := roles[i]
-		p.role, p.shown, p.shownSide = id, "", ""
+		p.role = id
 		p.hideRole, p.hideSide = false, false
 		p.handed, p.sideGiven, p.given, p.own, p.ownSide = false, false, "", "", ""
 		p.traveller = g.set.IsTraveller(id)
@@ -472,13 +468,12 @@ func (g *Game) setModifier(id string, on bool) error {
 	return nil
 }
 
-func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, hideRole, hideSide *bool) error {
+func (g *Game) assign(target, role string, side roleset.Side, hideRole, hideSide *bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
 	}
-	// How the player sees their role may be set as the roles demand, such as
-	// for somebody who believes to have another one.
+	// Keeping their role or side from somebody changes nothing about who has which.
 	changes := g.table.Stage() == table.Lobby && (role != p.role || side.Valid() && side != p.side)
 	if changes {
 		if err := g.mayChangeByHand(p); err != nil {
@@ -500,20 +495,11 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	if nextSet.IsFabled(role) {
 		return text.Err("server.led.fabledNotDealt")
 	}
-	if shown != "" && (nextSet.Role(shown) == nil || nextSet.IsFabled(shown)) {
-		return text.Err("server.led.noRole")
-	}
 	if side != "" && !side.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
-	if shownSide != "" && !shownSide.Valid() {
-		return text.Err("server.led.badAlignment")
-	}
 	g.set = nextSet
-	if shown == role {
-		shown = ""
-	}
-	p.role, p.shown = role, shown
+	p.role = role
 	if g.table.Stage() == table.Lobby {
 		p.traveller = g.set.IsTraveller(role)
 	}
@@ -525,7 +511,6 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	case !p.side.Valid():
 		p.side = roleset.Good
 	}
-	p.shownSide = shownSide
 	if hideRole != nil {
 		p.hideRole = *hideRole
 	}
@@ -541,8 +526,8 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	return nil
 }
 
-// handOut gives a player their believed role and alignment, unless the house
-// rules keep them from everybody. What changes afterwards stays with the game
+// handOut gives a player their role and alignment, unless the house rules
+// keep them from everybody. What changes afterwards stays with the game
 // masters.
 func (g *Game) handOut(p *player) {
 	p.hideRole = p.hideRole || g.rules.HideRoles
@@ -550,13 +535,13 @@ func (g *Game) handOut(p *player) {
 	p.handed, p.sideGiven = true, !p.hideSide
 	p.dealt++
 	if !p.hideRole {
-		p.given = p.believed()
+		p.given = p.role
 		p.own = p.given
 	} else {
 		p.given, p.own = "", ""
 	}
 	if !p.hideSide {
-		p.ownSide = g.believedSide(p)
+		p.ownSide = g.sideOf(p)
 	} else {
 		p.ownSide = ""
 	}
@@ -587,15 +572,12 @@ func (g *Game) setOwnRole(p *player, role string, side roleset.Side) error {
 	return nil
 }
 
-func (g *Game) setSide(target string, side, shownSide roleset.Side) error {
+func (g *Game) setSide(target string, side roleset.Side) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
 	}
 	if !side.Valid() {
-		return text.Err("server.led.badAlignment")
-	}
-	if shownSide != "" && !shownSide.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
 	changes := g.table.Stage() == table.Lobby && side != p.side
@@ -605,7 +587,6 @@ func (g *Game) setSide(target string, side, shownSide roleset.Side) error {
 		}
 	}
 	p.side = side
-	p.shownSide = shownSide
 	g.changedByHand = g.changedByHand || changes
 	return nil
 }
@@ -682,14 +663,14 @@ func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, trave
 	if hideRole != nil {
 		p.hideRole = *hideRole
 		if !p.hideRole && g.running() && p.handed && p.given == "" {
-			p.given = p.believed()
+			p.given = p.role
 			p.own = p.given
 		}
 	}
 	if hideSide != nil {
 		p.hideSide = *hideSide
 		if !p.hideSide && g.running() && p.handed && !p.sideGiven {
-			p.ownSide, p.sideGiven = g.believedSide(p), true
+			p.ownSide, p.sideGiven = g.sideOf(p), true
 		}
 	}
 	if seesNight != nil {
@@ -698,7 +679,7 @@ func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, trave
 	if traveller != nil {
 		p.traveller = *traveller
 		if p.traveller && g.running() && p.role != "" && !p.hideRole {
-			p.given = p.believed()
+			p.given = p.role
 		}
 		if g.phase == Night && !p.traveller && !p.handed {
 			f := g.dusk[p.ID]

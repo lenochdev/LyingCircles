@@ -57,15 +57,13 @@ export class Notes {
       .players()
       .filter(({ id }) => id in notes)
       .map(({ id, name }) => {
-        const { role, shown, side, alive, markers = [] } = notes[id];
-        const believed = this.led.roleName(shown);
+        const { role, side, alive, markers = [] } = notes[id];
         return {
           id,
           name,
           side,
           role: this.led.roleName(role) ?? this.i18n.t('games.led.notes.noRole'),
           details: [
-            believed ? this.i18n.t('games.led.notes.believes', { role: believed }) : '',
             alive ? '' : (this.led.words()?.dead ?? ''),
             ...markers.map((marker) => this.led.markerText(marker)),
           ]

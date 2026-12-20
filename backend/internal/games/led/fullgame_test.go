@@ -94,15 +94,16 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// Five townsfolk, one outsider, one minion, one demon. The drunk thinks
-	// they are the monk; the demon gets three good roles to bluff with.
-	// The game master puts them in the order above, which everybody sees.
-	roles := []string{"washerwoman", "empath", "fortuneteller", "undertaker", "slayer", "drunk", "poisoner", "imp"}
+	// Five townsfolk, one outsider, one minion, one demon. The drunk gets the
+	// monk, and the game master marks it with a reminder, as in the grimoire;
+	// the demon gets three good roles to bluff with. The game master puts them
+	// in the order above, which everybody sees.
+	roles := []string{"washerwoman", "empath", "fortuneteller", "undertaker", "slayer", "monk", "poisoner", "imp"}
 	byHandRoles(t, g, "L", ids, roles...)
 	if v := g.ViewFor("p1").Game; !slices.Contains(v.Modifiers, byHand) {
 		t.Fatalf("p1 does not see that roles were set by hand: %v", v.Modifiers)
 	}
-	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "drunk", Shown: "monk"})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p6", Role: "drunk", Text: "Is the drunk"})
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chef", "mayor", "virgin"}})
 	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Role: "fortuneteller", Text: "Red herring"})
 	begin(t, g, "L")
@@ -207,7 +208,7 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	must(t, g, "L", Command{Type: "unveil", Target: "p8"})
 	must(t, g, "L", Command{Type: "unveil"})
 	v := g.ViewFor("p1").Game
-	if v.Winner != roleset.Good || v.Players["p6"].Role != "drunk" || len(v.Bluffs) != 3 {
+	if v.Winner != roleset.Good || v.Players["p6"].Role != "monk" || len(v.Bluffs) != 3 {
 		t.Fatalf("after the reveal: %+v", v)
 	}
 

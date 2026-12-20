@@ -70,7 +70,6 @@ type GrimoireView struct {
 
 type GrimoirePlayerView struct {
 	Role       string       `json:"role,omitempty"`
-	Shown      string       `json:"shown,omitempty"`
 	Side       roleset.Side `json:"side,omitempty"`
 	Alive      bool         `json:"alive"`
 	GhostVotes int          `json:"ghostVotes"`
@@ -90,10 +89,8 @@ type PlayerView struct {
 	// Markers. Handed tells whether the player got their role, which can be
 	// before the start.
 	Role           string       `json:"role,omitempty"`
-	Shown          string       `json:"shown,omitempty"`
 	Given          string       `json:"given,omitempty"`
 	Side           roleset.Side `json:"side,omitempty"`
-	ShownSide      roleset.Side `json:"shownSide,omitempty"`
 	HideRole       bool         `json:"hideRole,omitempty"`
 	HideSide       bool         `json:"hideSide,omitempty"`
 	Handed         bool         `json:"handed,omitempty"`
@@ -229,7 +226,7 @@ func (g *Game) view(viewer *table.Person) View {
 		}
 		if leads {
 			w := p.voteWeight
-			pv.Shown, pv.Given, pv.ShownSide, pv.VoteWeight = p.shown, p.given, p.shownSide, &w
+			pv.Given, pv.VoteWeight = p.given, &w
 			pv.HideRole, pv.HideSide, pv.Grimoire, pv.SeesNight = p.hideRole, p.hideSide, p.grimoire, p.seesNight
 			pv.Handed = p.handed
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken
@@ -333,7 +330,6 @@ func (g *Game) view(viewer *table.Person) View {
 		for _, p := range players {
 			grim.Players[p.ID] = GrimoirePlayerView{
 				Role:       p.role,
-				Shown:      p.shown,
 				Side:       p.side,
 				Alive:      p.alive,
 				GhostVotes: p.ghostVotes,
@@ -346,22 +342,8 @@ func (g *Game) view(viewer *table.Person) View {
 	return v
 }
 
-func (p *player) believed() string {
-	if p.shown != "" {
-		return p.shown
-	}
-	return p.role
-}
-
-func (g *Game) believedSide(p *player) roleset.Side {
-	if p.shownSide.Valid() {
-		return p.shownSide
-	}
-	if p.shown != "" {
-		if s := g.set.RoleSide(p.shown); s.Valid() {
-			return s
-		}
-	}
+// sideOf is the side of a player, or else that of their role.
+func (g *Game) sideOf(p *player) roleset.Side {
 	if p.side.Valid() {
 		return p.side
 	}

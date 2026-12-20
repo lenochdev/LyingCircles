@@ -831,8 +831,7 @@
         "asked": "Eingeladen",
         "talking": "Im Gespräch",
         "nobody": "Heute Nacht wacht niemand auf.",
-        "rooms": "Heute in den Räumen",
-        "believes": "{actual} (glaubt: {shown})"
+        "rooms": "Heute in den Räumen"
       },
       "markers": {
         "remove": "Marker {marker} entfernen",
@@ -872,8 +871,7 @@
         "covered": "Verdeckt, solange auch deine Rolle verdeckt ist.",
         "until": "Du siehst sie bis zum nächsten Morgen.",
         "bluffs": "Nicht im Spiel: {names}",
-        "noRole": "noch keine Rolle",
-        "believes": "hält sich für: {role}"
+        "noRole": "noch keine Rolle"
       },
       "toolbox": {
         "title": "Werkzeuge",
@@ -973,13 +971,8 @@
         "draw": "Drei zufällig ziehen"
       },
       "personRole": {
-        "shown": "Hält sich für",
         "side": "Seite",
-        "shownSide": "Glaubt zu gehören zu",
-        "as": "Wie {role}",
-        "really": "Was sie wirklich ist",
-        "reallySide": "Wohin sie wirklich gehört",
-        "fixed": "Wer welche Rolle hat, hat das Los entschieden. Hier stellst du ein, wofür sich die Person hält. Um Rollen zu tauschen, schalte im Menü „Rollen auswählen“ den Modifikator „Rollen von Hand“ ein. Alle sehen das."
+        "fixed": "Wer welche Rolle hat, hat das Los entschieden. Um Rollen zu tauschen, schalte im Menü „Rollen auswählen“ den Modifikator „Rollen von Hand“ ein. Alle sehen das."
       },
       "roleCard": {
         "title": "Deine Rolle",
@@ -1048,7 +1041,7 @@
         "of": "{count} von {wanted}",
         "fewer": "{role} weniger",
         "more": "{role} mehr",
-        "after": "Wer welche Rolle bekommt, entscheidet das Los. Über das Token einer Person stellst du danach ein, wofür sie sich hält. Mit „Austeilen“ sieht jede Person ihre Rolle, und erst dann kann die Partie beginnen. Was du danach änderst, bleibt bei der Spielleitung, bis du neu austeilst. Neu auslosen nimmt ausgeteilte Rollen zurück.",
+        "after": "Wer welche Rolle bekommt, entscheidet das Los. Mit „Austeilen“ sieht jede Person ihre Rolle, und erst dann kann die Partie beginnen. Was du danach änderst, bleibt bei der Spielleitung, bis du neu austeilst. Neu auslosen nimmt ausgeteilte Rollen zurück.",
         "byHand": "Modifikator „Rollen von Hand“",
         "byHandAbout": "Damit darfst du nach dem Auslosen ändern, wer welche Rolle und Seite bekommt. Alle sehen, dass er an ist.",
         "chosen": "{roles} Rollen für {people} Personen gewählt.",

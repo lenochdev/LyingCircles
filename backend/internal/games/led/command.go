@@ -13,9 +13,7 @@ type Command struct {
 	By             string          `json:"by"`
 	Target         string          `json:"target"`
 	Role           string          `json:"role"`
-	Shown          string          `json:"shown"`
 	Side           roleset.Side    `json:"side"`
-	ShownSide      roleset.Side    `json:"shownSide"`
 	Roles          []string        `json:"roles"`
 	Options        []string        `json:"options"`
 	Group          string          `json:"group"`
@@ -102,9 +100,9 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	case "setModifier":
 		return g.setModifier(c.Modifier, c.On)
 	case "assign":
-		return g.assign(c.Target, c.Role, c.Shown, c.Side, c.ShownSide, c.HideRole, c.HideSide)
+		return g.assign(c.Target, c.Role, c.Side, c.HideRole, c.HideSide)
 	case "setSide":
-		return g.setSide(c.Target, c.Side, c.ShownSide)
+		return g.setSide(c.Target, c.Side)
 	case "setBluffs":
 		return g.setBluffs(c.Roles)
 	case "addFabled":

@@ -27,9 +27,10 @@ table in `backend/internal/games/council/council.go`.
 second person can be added. The system does not carry out abilities itself; the game master does.
 Whom the game master takes out at night, the others only see in the morning.
 
-Chance decides who gets which role: the game master picks the roles for the game and draws them, and
-can set on a token what somebody thinks they are, as some roles need. Only with the modifier “Roles by
-hand”, which everybody sees, may the game master change before the start who has which role or side.
+Chance decides who gets which role: the game master picks the roles for the game and draws them. Only
+with the modifier “Roles by hand”, which everybody sees, may the game master change before the start who
+has which role or side. For somebody who believes to have another role, like the Drunk, the game master
+draws that role instead and notes the truth with a reminder token, as in a grimoire.
 Modifiers that are on are listed in a menu on the left edge, for players and spectators too, and when
 one is switched on or off, the middle of the circle says so. Once a role was changed by hand, the
 modifier stays on until the roles are drawn again.
@@ -49,10 +50,10 @@ has won.
 
 So that the game master can handle unusual abilities too, there are tools for it:
 
-- **Per person:** on the role token in the circle the role, the role the person thinks they have, and a
-  side independent of the role; beside it reminder tokens, which everybody may see if the game master
-  likes. Beside the token of the person selected in the circle, a button with three dots opens what
-  else the game master can do with them, such as voting rights of their own.
+- **Per person:** on the role token in the circle the role and a side independent of the role; beside
+  it reminder tokens, which everybody may see if the game master likes. Beside the token of the person
+  selected in the circle, a button with three dots opens what else the game master can do with them,
+  such as voting rights of their own.
 - **House rules:** besides votes, side rooms and travellers, whether anybody knows their own role or
   side. As with the Tor, the game master then tells people when it is time, and they note it on their
   token themselves.

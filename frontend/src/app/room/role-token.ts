@@ -57,9 +57,9 @@ export interface TokenField {
   set: (id: string) => void;
 }
 
-/** Whether there is anything to set with the token, so that it opens. */
+/** Whether there is anything to set with the token, or to say why not, so that it opens. */
 export function opens(token: SeatToken | undefined): boolean {
-  return !!token?.set || !!token?.fields?.length;
+  return !!token?.set || !!token?.fields?.length || !!token?.fixed;
 }
 
 /** Whether you can note things down about the others now: as a player, during the game. */

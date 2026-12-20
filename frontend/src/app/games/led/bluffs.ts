@@ -61,9 +61,9 @@ export class Bluffs {
       .join(', '),
   );
   private readonly ids = computed(() => this.led.bluffs().map((role) => role.id));
-  /** Good roles nobody has or believes to have. */
+  /** Good roles nobody has. */
   protected readonly free = computed(() => {
-    const used = new Set(this.led.players().flatMap((p) => [p.role, p.shown]));
+    const used = new Set(this.led.players().map((p) => p.role));
     return this.led
       .playable()
       .filter((group) => group.side === 'good' && !group.kind)
