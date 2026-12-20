@@ -172,6 +172,7 @@ func TestRoomFlow(t *testing.T) {
 	}
 
 	l.send(map[string]any{"type": "deal", "roles": []string{"chronist"}})
+	l.send(map[string]any{"type": "handOut"})
 	l.send(map[string]any{"type": "start"})
 	m := a.until(func(m message) bool { return m.State != nil && m.State.Game.Phase == "night" })
 	if m.State.Game.Role != "chronist" || m.Content != nil || m.Kinds != nil {
@@ -332,7 +333,8 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	lc.send(map[string]any{"type": "setRoleset", "set": script})
 	lc.until(func(m message) bool { return len(m.Content) > 0 && strings.Contains(string(m.Content), "washerwoman") })
 
-	lc.send(map[string]any{"type": "assign", "target": adaID, "role": "washerwoman"})
+	lc.send(map[string]any{"type": "deal", "roles": []string{"washerwoman"}})
+	lc.send(map[string]any{"type": "handOut"})
 	lc.send(map[string]any{"type": "start"})
 	lc.until(func(m message) bool { return m.State != nil && m.State.Stage == "running" })
 

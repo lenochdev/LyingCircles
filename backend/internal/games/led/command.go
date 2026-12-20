@@ -19,6 +19,7 @@ type Command struct {
 	Roles          []string        `json:"roles"`
 	Options        []string        `json:"options"`
 	Group          string          `json:"group"`
+	Modifier       string          `json:"modifier"`
 	Space          string          `json:"space"`
 	Text           string          `json:"text"`
 	On             bool            `json:"on"`
@@ -98,6 +99,8 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 		return g.deal(c.Roles)
 	case "handOut":
 		return g.handOutAll()
+	case "setModifier":
+		return g.setModifier(c.Modifier, c.On)
 	case "assign":
 		return g.assign(c.Target, c.Role, c.Shown, c.Side, c.ShownSide, c.HideRole, c.HideSide)
 	case "setSide":

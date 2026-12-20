@@ -11,7 +11,8 @@ import { suggestRoles } from './suggest';
 
 /**
  * The menu where the leaders pick the roles for the next game, deal them out to the
- * seats and hand them out, before the start if they like.
+ * seats at random and hand them out, which the start needs. To change who has which
+ * role afterwards, they switch on a modifier that everybody sees.
  */
 @Component({
   selector: 'app-role-setup',
@@ -110,6 +111,26 @@ import { suggestRoles } from './suggest';
           <p class="text-muted mt-3 text-sm text-pretty">
             {{ 'games.led.roleSetup.after' | translate }}
           </p>
+          <label class="mt-3 flex items-start gap-2">
+            <input
+              type="checkbox"
+              class="accent-lamp mt-1 size-4 shrink-0"
+              [checked]="led.byHand()"
+              [disabled]="led.byHand() && changed()"
+              (change)="led.send({ type: 'setModifier', modifier: 'byHand', on: !led.byHand() })"
+            />
+            <span>
+              <span class="font-medium">{{ 'games.led.roleSetup.byHand' | translate }}</span>
+              <span class="text-muted block text-sm text-pretty">
+                {{
+                  (led.byHand() && changed()
+                    ? 'games.led.modifiers.changed'
+                    : 'games.led.roleSetup.byHandAbout'
+                  ) | translate
+                }}
+              </span>
+            </span>
+          </label>
         </div>
       }
       <div foot>
@@ -174,6 +195,8 @@ export class RoleSetup {
     () => this.players().length - this.travellers().reduce((sum, [, count]) => sum + count, 0),
   );
   private readonly split = computed(() => this.led.set()?.setup?.[this.residents()]);
+  /** Whether a role was changed by hand since the roles were dealt. */
+  protected readonly changed = computed(() => !!this.led.state()?.changedByHand);
   /** Whether the roles were handed out before the start. */
   protected readonly handed = computed(() => this.players().some((p) => p.handed));
   /**

@@ -101,13 +101,9 @@ func TestQuestionsDoNotBanish(t *testing.T) {
 	g := newTable(t)
 	must(t, g, "L", map[string]any{"type": "pick", "game": "werwoelfe"})
 	g.Game = g.Table.Game().(*Game)
-	for _, id := range []string{"p1", "p2", "p3", "p4", "p5", "p6"} {
-		if err := g.Join(id, "Person "+id); err != nil {
-			t.Fatal(err)
-		}
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: g.set.Roles[0].ID})
-	}
-	must(t, g, "L", Command{Type: "start"})
+	joinPlayers(t, g, 6)
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"werwolf", "werwolf", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
+	begin(t, g, "L")
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 
 	ask := func(c Command, choice string) {
@@ -158,7 +154,7 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 		t.Fatal(err)
 	}
 	must(t, tb, "L", Command{Type: "letSee", Target: "s", On: true})
-	must(t, tb, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	must(t, tb, "L", Command{Type: "deal", Roles: []string{"vakuum"}})
 	if role := tb.ViewFor("s").Game.Players["p1"].Role; role != "" {
 		t.Errorf("lobby spectator saw role %q", role)
 	}

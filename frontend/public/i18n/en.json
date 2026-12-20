@@ -886,6 +886,7 @@
       },
       "startPanel": {
         "missing": "Not everybody has a role yet. Draw them in the menu “Choose roles”.",
+        "handOut": "Hand out the roles so that everybody sees theirs. Only then can the game begin.",
         "start": "Start the game"
       },
       "questionCard": {
@@ -917,6 +918,18 @@
         "removeRole": "Remove {name}",
         "add": "Add fabled",
         "pick": "Add …"
+      },
+      "modifiers": {
+        "title": "Modifiers",
+        "about": "They change how the game is set up. Everybody sees which are on.",
+        "byHand": {
+          "name": "Roles by hand",
+          "about": "The game master may change who gets which role and side before the start. Without this modifier, chance alone decides."
+        },
+        "off": "Switch off",
+        "changed": "You have changed roles by hand. Draw again to switch the modifier off.",
+        "switchedOn": "Modifier on: {name}",
+        "switchedOff": "Modifier off: {name}"
       },
       "newcomer": {
         "joined": "{name} joined during the game and has no role yet.",
@@ -965,7 +978,8 @@
         "shownSide": "Thinks they belong to",
         "as": "Same as {role}",
         "really": "What they really are",
-        "reallySide": "Where they really belong"
+        "reallySide": "Where they really belong",
+        "fixed": "Chance decided who has which role. Here you set what the person thinks they are. To swap roles, switch on the modifier “Roles by hand” in the menu “Choose roles”. Everybody sees that."
       },
       "roleCard": {
         "title": "Your role",
@@ -1034,7 +1048,9 @@
         "of": "{count} of {wanted}",
         "fewer": "{role} fewer",
         "more": "{role} more",
-        "after": "After the draw you can change single roles by choosing somebody in the circle. With “Hand out” everybody sees their role before the start; otherwise they get it with “Start the game”. What you change after handing out stays with the game master.",
+        "after": "Chance decides who gets which role. Afterwards you set on somebody’s token what they think they are. With “Hand out” everybody sees their role, and only then can the game begin. What you change afterwards stays with the game master until you hand out again. Drawing again takes back the roles handed out.",
+        "byHand": "Modifier “Roles by hand”",
+        "byHandAbout": "Lets you change who gets which role and side after the draw. Everybody sees that it is on.",
         "chosen": "{roles} roles chosen for {people} people.",
         "again": "Draw again",
         "draw": "Draw",
@@ -1148,6 +1164,10 @@
       "onlyTravellersLeave": "Only travellers can leave a running game.",
       "questionTooLong": "The question is too long.",
       "rolesMissing": "Not everybody has a role yet.",
+      "dealFirst": "Draw the roles first.",
+      "byHandOff": "Chance decides who gets which role. To change it, switch on the modifier “Roles by hand”. Everybody sees that.",
+      "changedByHand": "You have changed roles by hand. Draw again before you switch the modifier off.",
+      "handOutFirst": "Hand out the roles first.",
       "rolesPerPlayer": "Exactly as many roles as there are players have to be chosen.",
       "sideRoomsClosed": "Side rooms are closed right now.",
       "tooManyBluffs": "Too many bluffs.",

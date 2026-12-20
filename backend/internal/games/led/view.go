@@ -17,6 +17,7 @@ type View struct {
 	// Players is keyed by person id, so it says nothing about seats.
 	Players     map[string]PlayerView `json:"players"`
 	Fabled      []string              `json:"fabled,omitempty"`
+	Modifiers   []string              `json:"modifiers,omitempty"`
 	Bluffs      []string              `json:"bluffs,omitempty"`
 	Markers     []Marker              `json:"markers,omitempty"`
 	VotePolicy  VotePolicy            `json:"votePolicy,omitempty"`
@@ -34,6 +35,9 @@ type View struct {
 	Candidate       string            `json:"candidate,omitempty"`
 	// CandidateSet tells leaders that one of them has overruled the votes.
 	CandidateSet bool `json:"candidateSet,omitempty"`
+	// ChangedByHand tells leaders that a role was changed by hand since the
+	// roles were dealt, which keeps that modifier on.
+	ChangedByHand bool `json:"changedByHand,omitempty"`
 	// Winner is known once the game is over and every role is uncovered.
 	Winner roleset.Side `json:"winner,omitempty"`
 	// Unveiling is set after the end while the game masters still uncover
@@ -165,6 +169,7 @@ func (g *Game) view(viewer *table.Person) View {
 		Round:            g.round,
 		Rules:            g.rules,
 		Fabled:           slices.Clone(g.fabled),
+		Modifiers:        slices.Clone(g.modifiers),
 		VotePolicy:       g.votePolicy,
 		TalksLocked:      g.talksLocked,
 		LeadersNominable: g.leadersNominable(),
@@ -298,6 +303,7 @@ func (g *Game) view(viewer *table.Person) View {
 	}
 	if leads {
 		v.CandidateSet = g.candidateOverride != nil
+		v.ChangedByHand = g.changedByHand
 		v.Visits = g.visits
 		if g.phase == Day && g.rules.Vote == roleset.Nominations {
 			for _, p := range g.players() {

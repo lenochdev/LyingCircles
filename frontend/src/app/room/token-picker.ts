@@ -46,7 +46,10 @@ export interface TokenTarget {
               | translate
           }}
         </p>
-        @for (group of groups(); track group.name) {
+        @if (target.token.fixed) {
+          <p class="mt-3 text-sm text-pretty">{{ target.token.fixed }}</p>
+        }
+        @for (group of target.token.fixed ? [] : groups(); track group.name) {
           <section class="mt-3" [attr.aria-label]="group.name || null">
             @if (group.name) {
               <h3 class="text-muted mb-1 text-sm" aria-hidden="true">{{ group.name }}</h3>
@@ -72,7 +75,11 @@ export interface TokenTarget {
             @for (field of target.token.fields; track field.label) {
               <label class="block text-sm">
                 <span class="mb-1 block">{{ field.label }}</span>
-                <select class="field" [value]="field.chosen ?? ''" (change)="field.set(value($event))">
+                <select
+                  class="field"
+                  [value]="field.chosen ?? ''"
+                  (change)="field.set(value($event))"
+                >
                   @if (field.none !== undefined) {
                     <option value="" [selected]="!field.chosen">{{ field.none }}</option>
                   }

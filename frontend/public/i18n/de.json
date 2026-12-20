@@ -886,6 +886,7 @@
       },
       "startPanel": {
         "missing": "Noch haben nicht alle eine Rolle. Lose sie im Menü „Rollen auswählen“ aus.",
+        "handOut": "Teile die Rollen aus, damit alle ihre sehen. Erst dann kann die Partie beginnen.",
         "start": "Partie beginnen"
       },
       "questionCard": {
@@ -917,6 +918,18 @@
         "removeRole": "{name} entfernen",
         "add": "Fabelwesen dazuholen",
         "pick": "Dazuholen …"
+      },
+      "modifiers": {
+        "title": "Modifikatoren",
+        "about": "Sie ändern, wie die Partie vorbereitet wird. Alle sehen, welche an sind.",
+        "byHand": {
+          "name": "Rollen von Hand",
+          "about": "Die Spielleitung darf vor dem Start ändern, wer welche Rolle und Seite bekommt. Ohne diesen Modifikator entscheidet allein das Los."
+        },
+        "off": "Abschalten",
+        "changed": "Du hast Rollen von Hand verändert. Lose neu aus, um den Modifikator abzuschalten.",
+        "switchedOn": "Modifikator an: {name}",
+        "switchedOff": "Modifikator aus: {name}"
       },
       "newcomer": {
         "joined": "{name} ist während der Partie dazugekommen und hat noch keine Rolle.",
@@ -965,7 +978,8 @@
         "shownSide": "Glaubt zu gehören zu",
         "as": "Wie {role}",
         "really": "Was sie wirklich ist",
-        "reallySide": "Wohin sie wirklich gehört"
+        "reallySide": "Wohin sie wirklich gehört",
+        "fixed": "Wer welche Rolle hat, hat das Los entschieden. Hier stellst du ein, wofür sich die Person hält. Um Rollen zu tauschen, schalte im Menü „Rollen auswählen“ den Modifikator „Rollen von Hand“ ein. Alle sehen das."
       },
       "roleCard": {
         "title": "Deine Rolle",
@@ -1034,7 +1048,9 @@
         "of": "{count} von {wanted}",
         "fewer": "{role} weniger",
         "more": "{role} mehr",
-        "after": "Nach dem Auslosen kannst du einzelne Rollen ändern, indem du jemanden im Kreis auswählst. Mit „Austeilen“ sieht jede Person ihre Rolle schon vor dem Beginn, sonst bekommt sie sie mit „Partie beginnen“. Was du nach dem Austeilen änderst, bleibt bei der Spielleitung.",
+        "after": "Wer welche Rolle bekommt, entscheidet das Los. Über das Token einer Person stellst du danach ein, wofür sie sich hält. Mit „Austeilen“ sieht jede Person ihre Rolle, und erst dann kann die Partie beginnen. Was du danach änderst, bleibt bei der Spielleitung, bis du neu austeilst. Neu auslosen nimmt ausgeteilte Rollen zurück.",
+        "byHand": "Modifikator „Rollen von Hand“",
+        "byHandAbout": "Damit darfst du nach dem Auslosen ändern, wer welche Rolle und Seite bekommt. Alle sehen, dass er an ist.",
         "chosen": "{roles} Rollen für {people} Personen gewählt.",
         "again": "Neu auslosen",
         "draw": "Auslosen",
@@ -1148,6 +1164,10 @@
       "onlyTravellersLeave": "Nur Reisende können die laufende Partie verlassen.",
       "questionTooLong": "Die Frage ist zu lang.",
       "rolesMissing": "Es haben noch nicht alle eine Rolle.",
+      "dealFirst": "Lose die Rollen zuerst aus.",
+      "byHandOff": "Wer welche Rolle bekommt, entscheidet das Los. Um es zu ändern, schalte den Modifikator „Rollen von Hand“ ein. Alle sehen das.",
+      "changedByHand": "Du hast Rollen von Hand verändert. Lose neu aus, bevor du den Modifikator abschaltest.",
+      "handOutFirst": "Teile zuerst die Rollen aus.",
       "rolesPerPlayer": "Es müssen genau so viele Rollen wie Mitspielende gewählt sein.",
       "sideRoomsClosed": "Nebenräume sind gerade gesperrt.",
       "tooManyBluffs": "Zu viele Bluffs.",

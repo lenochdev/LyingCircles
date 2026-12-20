@@ -27,6 +27,7 @@ import { Controls } from './controls';
 import { DayLog } from './day-log';
 import { HouseRules } from './house-rules';
 import { LeaderChat } from './leader-chat';
+import { Modifiers } from './modifiers';
 import { Led } from './led';
 import { LedTokens } from './led-tokens';
 import { NightList } from './night-list';
@@ -58,6 +59,7 @@ import { isCounted, nextSeat } from './votes';
     DayLog,
     HouseRules,
     LeaderChat,
+    Modifiers,
     NightList,
     Notes,
     People,
@@ -92,6 +94,7 @@ import { isCounted, nextSeat } from './votes';
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-voice-menu corner [place]="led.spaceName(store.state()?.you?.space)" />
       <app-character-menu corner />
+      <app-modifiers left-edge />
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />
       }

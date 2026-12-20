@@ -91,17 +91,43 @@ func newTable(t *testing.T) fixture {
 func newGame(t *testing.T) fixture {
 	t.Helper()
 	g := newTable(t)
-	roles := []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}
-	for i, r := range roles {
-		id := "p" + string(rune('1'+i))
-		if err := g.Join(id, "Person "+id); err != nil {
+	ids := joinPlayers(t, g, 5)
+	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum")
+	must(t, g, "L", Command{Type: "assign", Target: "p3", Role: "doppelbelichtung", Shown: "teemeister"})
+	begin(t, g, "L")
+	return g
+}
+
+// joinPlayers seats p1, p2 and so on, up to n of them.
+func joinPlayers(t *testing.T, g fixture, n int) []string {
+	t.Helper()
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = "p" + string(rune('1'+i))
+		if err := g.Join(ids[i], "Person "+ids[i]); err != nil {
 			t.Fatal(err)
 		}
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: r})
 	}
-	must(t, g, "L", Command{Type: "assign", Target: "p3", Role: "doppelbelichtung", Shown: "teemeister"})
-	must(t, g, "L", Command{Type: "start"})
-	return g
+	return ids
+}
+
+// byHandRoles deals the roles, which is always at random, and then puts each
+// on the seat the test wants it on, as game masters may with the modifier for
+// it: the first role to the first of ids, and so on.
+func byHandRoles(t *testing.T, g fixture, actor string, ids []string, roles ...string) {
+	t.Helper()
+	must(t, g, actor, Command{Type: "deal", Roles: roles})
+	must(t, g, actor, Command{Type: "setModifier", Modifier: byHand, On: true})
+	for i, id := range ids {
+		must(t, g, actor, Command{Type: "assign", Target: id, Role: roles[i]})
+	}
+}
+
+// begin hands out the roles and starts the game.
+func begin(t *testing.T, g fixture, actor string) {
+	t.Helper()
+	must(t, g, actor, Command{Type: "handOut"})
+	must(t, g, actor, Command{Type: "start"})
 }
 
 func must(t *testing.T, g fixture, actor string, c any) {
@@ -202,14 +228,11 @@ func TestHiddenRolesAreHandedOutOnce(t *testing.T) {
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
 	must(t, g, "L", Command{Type: "reset"})
 	yes, no := true, false
-	for _, p := range g.Table.Players() {
-		c := Command{Type: "assign", Target: p.ID, Role: "kartografin"}
-		if p.ID == "p1" {
-			c.HideRole, c.HideSide = &yes, &yes
-		}
-		must(t, g, "L", c)
-	}
-	must(t, g, "L", Command{Type: "start"})
+	must(t, g, "L", Command{Type: "setModifier", Modifier: byHand})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	// Keeping their own role from somebody changes nothing about who has which.
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: g.player("p1").role, HideRole: &yes, HideSide: &yes})
+	begin(t, g, "L")
 	own := func(want string, side roleset.Side) {
 		t.Helper()
 		if v := g.ViewFor("p1").Game; v.Role != want || v.Side != side {
@@ -262,53 +285,89 @@ func TestRolesStayHiddenInLobby(t *testing.T) {
 
 func TestRolesCanBeHandedOutBeforeTheStart(t *testing.T) {
 	g := newTable(t)
-	for _, id := range []string{"p1", "p2", "p3"} {
-		if err := g.Join(id, "Person "+id); err != nil {
-			t.Fatal(err)
-		}
-	}
+	joinPlayers(t, g, 3)
 	sees := func(id, role string, side roleset.Side, dealt int) {
 		t.Helper()
 		if v := g.ViewFor(id).Game; v.Role != role || v.Side != side || v.Dealt != dealt {
 			t.Errorf("%s sees %q (%s), dealt %d times; want %q (%s), %d times", id, v.Role, v.Side, v.Dealt, role, side, dealt)
 		}
 	}
+	modifiers := func(want ...string) {
+		t.Helper()
+		for _, id := range []string{"L", "p1", "v"} {
+			if m := g.ViewFor(id).Game.Modifiers; !slices.Equal(m, want) {
+				t.Errorf("%s sees the modifiers %q, want %q", id, m, want)
+			}
+		}
+	}
+	if err := g.Enter("v", "Vera"); err != nil {
+		t.Fatal(err)
+	}
+	roles := []string{"kartografin", "teemeister", "vakuum"}
 
-	// Only game masters hand out, once everybody has a role.
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "kartografin"})
-	must(t, g, "L", Command{Type: "assign", Target: "p2", Role: "teemeister"})
+	// Chance decides first. Only game masters hand out, once everybody has a
+	// role, and before that the game cannot start.
 	fails(t, g, "L", Command{Type: "handOut"})
-	must(t, g, "L", Command{Type: "assign", Target: "p3", Role: "doppelbelichtung", Shown: "kartografin"})
+	fails(t, g, "L", Command{Type: "assign", Target: "p1", Role: "kartografin"})
+	must(t, g, "L", Command{Type: "deal", Roles: roles})
+	fails(t, g, "L", Command{Type: "start"})
 	fails(t, g, "p1", Command{Type: "handOut"})
 	must(t, g, "L", Command{Type: "handOut"})
-	sees("p1", "kartografin", roleset.Good, 1)
-	sees("p3", "kartografin", roleset.Good, 1)
-	if !g.ViewFor("L").Game.Players["p2"].Handed {
-		t.Error("the game master should see that p2 has the role")
+	who := holders(g)
+	good := who["kartografin"][0]
+	sees(good, "kartografin", roleset.Good, 1)
+	if !g.ViewFor("L").Game.Players[good].Handed {
+		t.Error("the game master should see who has their role")
 	}
-	if raw := g.ViewFor("p1").json(); strings.Contains(raw, "teemeister") || strings.Contains(raw, "handed") {
-		t.Error("p1 learns about the others")
+	if raw := g.ViewFor(good).json(); strings.Contains(raw, "teemeister") || strings.Contains(raw, "vakuum") || strings.Contains(raw, "handed") {
+		t.Error("a player learns about the others")
 	}
 
-	// What changes afterwards stays with the game masters until they hand
-	// out again.
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
-	sees("p1", "kartografin", roleset.Good, 1)
+	// Without the modifier for it, game masters change nothing about who has
+	// which role or side, only how somebody sees their own.
+	fails(t, g, "L", Command{Type: "assign", Target: good, Role: "souffleuse"})
+	fails(t, g, "L", Command{Type: "setSide", Target: good, Side: roleset.Evil})
+	must(t, g, "L", Command{Type: "assign", Target: good, Role: "kartografin", Shown: "teemeister"})
+	must(t, g, "L", Command{Type: "setSide", Target: good, Side: roleset.Good, ShownSide: roleset.Evil})
+	fails(t, g, "p1", Command{Type: "setModifier", Modifier: byHand, On: true})
+	fails(t, g, "L", Command{Type: "setModifier", Modifier: "luck", On: true})
+	modifiers()
+
+	// Switched on, everybody sees it. What changes afterwards stays with the
+	// game masters until they hand out again, and keeps the modifier on.
+	must(t, g, "L", Command{Type: "setModifier", Modifier: byHand, On: true})
+	modifiers(byHand)
+	must(t, g, "L", Command{Type: "assign", Target: good, Role: "souffleuse"})
+	sees(good, "kartografin", roleset.Good, 1)
+	if !g.ViewFor("L").Game.ChangedByHand || g.ViewFor(good).Game.ChangedByHand {
+		t.Error("only the game masters should know that a role was changed by hand")
+	}
+	fails(t, g, "L", Command{Type: "setModifier", Modifier: byHand})
 	must(t, g, "L", Command{Type: "handOut"})
-	sees("p1", "vakuum", roleset.Evil, 2)
-	sees("p2", "teemeister", roleset.Good, 2)
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "souffleuse"})
+	sees(good, "souffleuse", roleset.Evil, 2)
 
-	// The start keeps what was handed out, and hands out to whoever came later.
+	// Dealt again, the roles handed out are taken back, and the modifier may go.
+	must(t, g, "L", Command{Type: "deal", Roles: roles})
+	sees(good, "", "", 2)
+	must(t, g, "L", Command{Type: "setModifier", Modifier: byHand})
+	modifiers()
+
+	// Whoever comes later needs a role handed out too. The modifier stays in
+	// sight during the game.
 	if err := g.Join("p4", "Person p4"); err != nil {
 		t.Fatal(err)
 	}
-	must(t, g, "L", Command{Type: "assign", Target: "p4", Role: "chronist"})
-	sees("p4", "", "", 0)
-	must(t, g, "L", Command{Type: "start"})
-	sees("p1", "vakuum", roleset.Evil, 2)
-	sees("p4", "chronist", roleset.Good, 1)
 	fails(t, g, "L", Command{Type: "handOut"})
+	must(t, g, "L", Command{Type: "deal", Roles: append(roles, "chronist")})
+	fails(t, g, "L", Command{Type: "start"})
+	must(t, g, "L", Command{Type: "setModifier", Modifier: byHand, On: true})
+	begin(t, g, "L")
+	if v := g.ViewFor("p4").Game; v.Role == "" || v.Dealt != 1 {
+		t.Errorf("p4 sees %q, dealt %d times", v.Role, v.Dealt)
+	}
+	modifiers(byHand)
+	fails(t, g, "L", Command{Type: "handOut"})
+	fails(t, g, "L", Command{Type: "setModifier", Modifier: byHand})
 }
 
 func TestNightChangesBecomePublicInTheMorning(t *testing.T) {
@@ -454,7 +513,7 @@ func TestSecondLeader(t *testing.T) {
 	must(t, g, "L", Command{Type: "setSeats", Count: 4})
 	roles := []string{"teemeister", "doppelbelichtung", "souffleuse", "vakuum"}
 	must(t, g, "p1", Command{Type: "deal", Roles: roles})
-	must(t, g, "p1", Command{Type: "start"})
+	begin(t, g, "p1")
 
 	v := g.ViewFor("p1")
 	if !v.You.Leads || v.Game.Role != "" || len(v.People) != 6 || len(v.Seats) != 4 || v.Game.Players[v.Seats[0]].Role == "" {
@@ -535,14 +594,9 @@ func newHunt(t *testing.T) fixture {
 	g := newTable(t)
 	must(t, g, "L", map[string]string{"type": "pick", "game": "werwoelfe"})
 	g.Game = g.Table.Game().(*Game)
-	for i, r := range []string{"werwolf", "werwolf", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner"} {
-		id := "p" + string(rune('1'+i))
-		if err := g.Join(id, "Person "+id); err != nil {
-			t.Fatal(err)
-		}
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: r})
-	}
-	must(t, g, "L", Command{Type: "start"})
+	ids := joinPlayers(t, g, 6)
+	byHandRoles(t, g, "L", ids, "werwolf", "werwolf", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner")
+	begin(t, g, "L")
 	return g
 }
 
@@ -661,7 +715,7 @@ func TestHouseRules(t *testing.T) {
 	// The same role several times, but not more often than the set allows.
 	fails(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "seherin", "werwolf", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
 	must(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "werwolf", "werwolf", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
-	must(t, g, "L", Command{Type: "start"})
+	begin(t, g, "L")
 	must(t, g, "L", Command{Type: "setAlive", Target: "p6", On: false})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	if g.ViewFor("p1").Game.Players["p6"].Role != "" {
@@ -819,15 +873,9 @@ func TestNobodyKnowsTheirOwnRole(t *testing.T) {
 	rules := g.ViewFor("L").Game.Rules
 	rules.HideRoles, rules.HideSides = true, true
 	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
-	roles := []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}
-	for i, r := range roles {
-		id := "p" + string(rune('1'+i))
-		if err := g.Join(id, "Person "+id); err != nil {
-			t.Fatal(err)
-		}
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: r})
-	}
-	must(t, g, "L", Command{Type: "start"})
+	ids := joinPlayers(t, g, 5)
+	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum")
+	begin(t, g, "L")
 	if v := g.ViewFor("p1").Game; v.Role != "" || v.Side != "" {
 		t.Fatalf("p1 knows role %q and side %q", v.Role, v.Side)
 	}
@@ -894,7 +942,7 @@ func TestEmptySeatsBelongToTheGame(t *testing.T) {
 	}
 
 	// The seats stay when the game starts, and more come for travellers.
-	must(t, g, "L", Command{Type: "start"})
+	begin(t, g, "L")
 	if s := g.ViewFor("p2").Seats; len(s) != 5 {
 		t.Fatalf("all seats must stay: %q", s)
 	}

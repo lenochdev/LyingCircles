@@ -21,7 +21,7 @@ import { RoomStore } from '../core/room-store';
 import { Contacts } from './contact/contacts';
 import { Leaders } from './leaders';
 import { MarkerPicker, MarkerTarget } from './marker-picker';
-import { SeatToken, TokenChoice } from './role-token';
+import { SeatToken, TokenChoice, opens } from './role-token';
 import { Seat, SeatView } from './seat';
 import { SeatMarkers } from './seat-markers';
 import { seatDirections, seatSize } from './seating';
@@ -396,7 +396,9 @@ export class Circle {
   protected readonly picking = signal<{ id: string; what: 'token' | 'markers' } | null>(null);
   protected readonly tokenTarget = computed((): TokenTarget | null => {
     const seat = this.picked('token');
-    return seat?.token?.set ? { name: seat.person.name, own: seat.own, token: seat.token } : null;
+    return seat?.token && opens(seat.token)
+      ? { name: seat.person.name, own: seat.own, token: seat.token }
+      : null;
   });
   protected readonly markerTarget = computed((): MarkerTarget | null => {
     const seat = this.picked('markers');

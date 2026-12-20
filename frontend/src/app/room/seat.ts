@@ -26,7 +26,7 @@ import { Avatar } from './avatar';
 import { LeaveTalk } from './leave-talk';
 import type { HandAction, SeatInfo } from './circle';
 import { Shortcuts } from './keyboard';
-import { RoleToken } from './role-token';
+import { RoleToken, opens } from './role-token';
 import { SeatActions } from './seat-actions';
 import { SeatMarks } from './seat-markers';
 
@@ -245,7 +245,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
     <!-- Beside the picture, down on the right, clear of the badges and the name. It turns up when the role is handed to you. -->
     @if (seat.token; as token) {
       @for (flash of [token.flash ?? 0]; track flash) {
-        @if (token.set) {
+        @if (opens(token)) {
           <button
             type="button"
             class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
@@ -298,6 +298,7 @@ export class Seat {
   private readonly voice = inject(Voice);
   private readonly i18n = inject(I18n);
   protected readonly shortcuts = inject(Shortcuts);
+  protected readonly opens = opens;
 
   readonly view = input.required<SeatView>();
   readonly selected = input(false);

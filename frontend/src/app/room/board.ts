@@ -2,13 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injectable,
   computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
-import { LucideMoon, LucideSun } from '@lucide/angular';
+import { LucideDynamicIcon, LucideIcon, LucideMoon, LucideSun } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 import { backdropOf } from '../games/registry';
@@ -16,6 +17,25 @@ import { Backdrop, Mood } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
 import { TalkChat } from './contact/talk-chat';
 import { LanguageMenu } from './language-menu';
+
+/** What a game says in the middle of the circle for a moment, see Herald. */
+export interface Tidings {
+  text: string;
+  icon: LucideIcon;
+}
+
+/**
+ * Lets what is on the board say something in the middle of the circle for a
+ * moment, as the board itself does when the day begins.
+ */
+@Injectable()
+export class Herald {
+  readonly said = signal<(Tidings & { key: number }) | undefined>(undefined);
+
+  say(tidings: Tidings): void {
+    this.said.update((last) => ({ ...tidings, key: (last?.key ?? 0) + 1 }));
+  }
+}
 
 /**
  * The layout of every game. Mark the parts that have a place of their own:
@@ -37,11 +57,21 @@ import { LanguageMenu } from './language-menu';
  * on without you, and only those with you stand out, see circle.ts.
  *
  * In games with days and nights, the picture is warm by day and deep blue at night, and
- * when one begins, the board says so for a moment in the middle of the circle.
+ * when one begins, the board says so for a moment in the middle of the circle. What is
+ * on the board can say something there too, through the Herald.
  */
 @Component({
   selector: 'app-board',
-  imports: [Backdrop, LanguageMenu, LucideMoon, LucideSun, TalkChat, TranslatePipe],
+  imports: [
+    Backdrop,
+    LanguageMenu,
+    LucideDynamicIcon,
+    LucideMoon,
+    LucideSun,
+    TalkChat,
+    TranslatePipe,
+  ],
+  providers: [Herald],
   template: `
     <main
       class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pr-18 xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
@@ -66,12 +96,16 @@ import { LanguageMenu } from './language-menu';
               class="dawn bg-night/90 flex size-64 flex-col items-center justify-center gap-3 rounded-full p-8 text-center text-2xl font-semibold text-balance shadow-lg backdrop-blur-sm sm:size-80 sm:text-3xl"
               [class.text-lamp]="dawn.mood === 'day'"
             >
-              @if (dawn.mood === 'night') {
+              @if (dawn.icon) {
+                <svg class="text-lamp" size="48" aria-hidden="true" [lucideIcon]="dawn.icon"></svg>
+                {{ dawn.text }}
+              } @else if (dawn.mood === 'night') {
                 <svg lucideMoon size="48" aria-hidden="true"></svg>
+                {{ 'room.board.night' | translate }}
               } @else {
                 <svg lucideSun size="48" aria-hidden="true"></svg>
+                {{ 'room.board.day' | translate }}
               }
-              {{ 'room.board.' + dawn.mood | translate }}
             </p>
           }
         </div>
@@ -117,26 +151,34 @@ export class Board {
     if (this.apart()) return 0.9;
     return this.mood() === 'night' ? 0.86 : 0.8;
   });
-  /** The time of day that has just begun, while the board says so. */
-  protected readonly dawns = signal<{ mood: Mood; key: number }[]>([]);
+  /** The time of day that has just begun, or what the herald says, for a moment. */
+  protected readonly dawns = signal<
+    { mood?: Mood; text?: string; icon?: LucideIcon; key: number }[]
+  >([]);
 
   constructor() {
+    let key = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = (dawn: { mood?: Mood; text?: string; icon?: LucideIcon }, ms: number) => {
+      this.dawns.set([{ ...dawn, key: ++key }]);
+      clearTimeout(timer);
+      timer = setTimeout(() => this.dawns.set([]), ms);
+    };
     // Not when the page has just been loaded: only a change is news.
     let known = false;
     let before: Mood | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     effect(() => {
       const mood = this.mood();
       if (!this.store.state()) return;
       const news = known && mood !== undefined && mood !== before;
       known = true;
       before = mood;
-      if (!news) return;
-      untracked(() => {
-        this.dawns.update((shown) => [{ mood, key: (shown[0]?.key ?? 0) + 1 }]);
-        clearTimeout(timer);
-        timer = setTimeout(() => this.dawns.set([]), 3000);
-      });
+      if (news) untracked(() => show({ mood }, 3000));
+    });
+    const herald = inject(Herald);
+    effect(() => {
+      const said = herald.said();
+      if (said) untracked(() => show({ text: said.text, icon: said.icon }, 4000));
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(timer));
   }

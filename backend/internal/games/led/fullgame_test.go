@@ -96,15 +96,16 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	}
 	// Five townsfolk, one outsider, one minion, one demon. The drunk thinks
 	// they are the monk; the demon gets three good roles to bluff with.
+	// The game master puts them in the order above, which everybody sees.
 	roles := []string{"washerwoman", "empath", "fortuneteller", "undertaker", "slayer", "drunk", "poisoner", "imp"}
-	must(t, g, "L", Command{Type: "deal", Roles: roles})
-	for i, id := range ids {
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: roles[i]})
+	byHandRoles(t, g, "L", ids, roles...)
+	if v := g.ViewFor("p1").Game; !slices.Contains(v.Modifiers, byHand) {
+		t.Fatalf("p1 does not see that roles were set by hand: %v", v.Modifiers)
 	}
 	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "drunk", Shown: "monk"})
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chef", "mayor", "virgin"}})
 	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Role: "fortuneteller", Text: "Red herring"})
-	must(t, g, "L", Command{Type: "start"})
+	begin(t, g, "L")
 
 	evil := []string{"imp", "poisoner", "drunk", "Red herring", "chef"}
 	for _, id := range []string{"p1", "p2", "p6"} {
@@ -216,7 +217,7 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 		t.Fatalf("after the reset p1 still knows %q", w)
 	}
 	must(t, g, "L", Command{Type: "deal", Roles: roles})
-	must(t, g, "L", Command{Type: "start"})
+	begin(t, g, "L")
 	if g.Stage() != table.Running || g.ViewFor("p1").Game.Role == "" {
 		t.Fatal("the second game must start with new roles")
 	}
@@ -226,15 +227,9 @@ func TestAFullGameOfWerewolves(t *testing.T) {
 	g := newTable(t)
 	must(t, g, "L", map[string]string{"type": "pick", "game": "werwoelfe"})
 	g.Game = g.Table.Game().(*Game)
-	ids := []string{"p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"}
-	roles := []string{"werwolf", "werwolf", "seherin", "heilerin", "jaegerin", "dorfbewohner", "dorfbewohner", "dorfbewohner"}
-	for i, id := range ids {
-		if err := g.Join(id, "Person "+id); err != nil {
-			t.Fatal(err)
-		}
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: roles[i]})
-	}
-	must(t, g, "L", Command{Type: "start"})
+	ids := joinPlayers(t, g, 8)
+	byHandRoles(t, g, "L", ids, "werwolf", "werwolf", "seherin", "heilerin", "jaegerin", "dorfbewohner", "dorfbewohner", "dorfbewohner")
+	begin(t, g, "L")
 	if w := knows(g, "p3", "werwolf"); w != "" {
 		t.Fatal("the seer must not know the wolves")
 	}
@@ -326,17 +321,17 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		"vakuum",
 	}
 	suggested(t, g, roles)
-	dealt(t, g, roles)
-	// Then the game master puts them in the order above, so that the story
-	// below works out every time: the first is a plain observer.
-	for i, id := range ids {
-		must(t, g, "L", Command{Type: "assign", Target: id, Role: roles[i]})
+	// The game master puts them in the order above, so that the story below
+	// works out every time: the first is a plain observer.
+	byHandRoles(t, g, "L", ids, roles...)
+	if v := g.ViewFor("v").Game; !slices.Contains(v.Modifiers, byHand) {
+		t.Fatalf("the visitor does not see that roles were set by hand: %v", v.Modifiers)
 	}
 	who := holders(g)
 	void, thief, prompter := who["vakuum"][0], who["sicherungsdieb"][0], who["souffleuse"][0]
 	innkeeper, lantern := who["huettenwirtin"][0], who["laternentraegerin"][0]
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chronist", "bergfuehrerin", "brieftraeger"}})
-	must(t, g, "M", Command{Type: "start"})
+	begin(t, g, "M")
 
 	secret := []string{"vakuum", "sicherungsdieb", "souffleuse", "evil", "chronist"}
 	for _, id := range []string{innkeeper, "v"} {
@@ -459,7 +454,7 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 	// Another game with the same people.
 	must(t, g, "M", map[string]any{"type": "reset"})
 	who = dealt(t, g, roles)
-	must(t, g, "L", Command{Type: "start"})
+	begin(t, g, "L")
 	if g.Stage() != table.Running || g.ViewFor(ids[0]).Game.Role == "" || len(who["vakuum"]) != 1 {
 		t.Fatal("the second game must start")
 	}
@@ -480,7 +475,7 @@ func TestAFullGameOfMafia(t *testing.T) {
 	who := dealt(t, g, roles)
 	mob, boss, detective, doctor := who["mafioso"][0], who["patin"][0], who["kommissarin"][0], who["aerztin"][0]
 	citizens := who["buergerin"]
-	must(t, g, "L", Command{Type: "start"})
+	begin(t, g, "L")
 
 	// Night 1: the mafia meets in secret and picks the doctor's patient, so
 	// nobody disappears; the detective is fooled by the godmother.

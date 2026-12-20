@@ -94,6 +94,10 @@ export class Led {
     this.players().filter((p) => p.alive || p.ghostVotes > 0 || this.poll()?.allowDead),
   );
   readonly byNomination = computed(() => this.state()?.rules.vote === 'nominations');
+  /** What changes how the game is set up, which everybody sees. */
+  readonly modifiers = computed(() => this.state()?.modifiers ?? []);
+  /** Whether game masters may change the roles dealt at random before the start. */
+  readonly byHand = computed(() => this.modifiers().includes('byHand'));
   readonly running = computed(() => this.state()?.phase !== undefined);
   /**
    * Whether the leaders still uncover the roles after the end. Until all are

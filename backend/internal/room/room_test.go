@@ -119,7 +119,7 @@ func TestSweep(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The other seats would need roles.
-	for _, c := range []string{`{"type":"setSeats","count":1}`, `{"type":"deal","roles":["chronist"]}`, `{"type":"start"}`} {
+	for _, c := range []string{`{"type":"setSeats","count":1}`, `{"type":"deal","roles":["chronist"]}`, `{"type":"handOut"}`, `{"type":"start"}`} {
 		if err := running.Apply(host(running), json.RawMessage(c)); err != nil {
 			t.Fatal(err)
 		}

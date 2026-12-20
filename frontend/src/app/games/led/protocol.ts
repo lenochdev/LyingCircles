@@ -222,6 +222,13 @@ export interface Poll {
   votes: Record<string, string>;
 }
 
+/**
+ * What changes how a game is set up, and everybody sees which are on. With
+ * byHand, game masters may change the roles dealt at random before the start,
+ * deciding who gets which; without it, chance alone decides.
+ */
+export type Modifier = 'byHand';
+
 export interface LedState {
   /** Missing in the lobby and after the end. */
   phase?: Phase;
@@ -236,6 +243,11 @@ export interface LedState {
   candidate?: string;
   /** A leader has overruled the votes. */
   candidateSet?: boolean;
+  /**
+   * Leaders only: a role was changed by hand since the roles were dealt, which
+   * keeps that modifier on until they are dealt again.
+   */
+  changedByHand?: boolean;
   /** Who was banished today, even if they stay in the game. */
   executed?: string[];
   /** Whether the game masters can be nominated, as with the Atheist. */
@@ -246,6 +258,8 @@ export interface LedState {
   left?: Record<string, string>;
   /** Active roles that belong to nobody. */
   fabled?: string[];
+  /** What changes how the game is set up, see Modifier. Everybody sees it. */
+  modifiers?: Modifier[];
   /** Roles that nobody has. Only for leaders until the end. */
   bluffs?: string[];
   /** Those on the table, not on a person. */
@@ -284,6 +298,7 @@ export type LedCommand =
   | { type: 'deal'; roles: string[] }
   /** Hands the roles out before the start, or again. */
   | { type: 'handOut' }
+  | { type: 'setModifier'; modifier: Modifier; on: boolean }
   | {
       type: 'assign';
       target: string;

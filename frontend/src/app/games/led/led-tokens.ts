@@ -134,12 +134,17 @@ export class LedTokens {
     };
   });
 
-  /** The leaders set the role of a player, how the player sees it, and the side. */
+  /**
+   * The leaders set the role of a player, how the player sees it, and the side.
+   * Before the start, chance decides who has which role and side, unless the
+   * modifier for it is on; how somebody sees their own role is up to the leaders.
+   */
   private leaderToken(player: Player): SeatToken {
     const { id, role, shown, side, shownSide } = player;
     const t = (key: string, args?: Record<string, string>) =>
       this.i18n.t(`games.led.personRole.${key}`, args);
     const shownRole = this.led.roleName(shown);
+    const fixed = this.store.state()?.stage === 'lobby' && (!role || !this.led.byHand());
     const fields: TokenField[] = role
       ? [
           {
@@ -150,13 +155,17 @@ export class LedTokens {
             set: (to) =>
               this.led.send({ type: 'assign', target: id, role, shown: to, side, shownSide }),
           },
-          {
-            label: t('side'),
-            choices: this.sides(),
-            chosen: side,
-            set: (to) =>
-              this.led.send({ type: 'setSide', target: id, side: to as Side, shownSide }),
-          },
+          ...(fixed
+            ? []
+            : [
+                {
+                  label: t('side'),
+                  choices: this.sides(),
+                  chosen: side,
+                  set: (to: string) =>
+                    this.led.send({ type: 'setSide', target: id, side: to as Side, shownSide }),
+                },
+              ]),
           ...(!this.led.running() || player.hideSide
             ? [
                 {
@@ -179,9 +188,11 @@ export class LedTokens {
     const ended = this.store.state()?.stage === 'ended';
     return {
       chosen: role,
-      set: ended
-        ? undefined
-        : (to) => this.led.send({ type: 'assign', target: id, role: to, shown }),
+      set:
+        ended || fixed
+          ? undefined
+          : (to) => this.led.send({ type: 'assign', target: id, role: to, shown }),
+      fixed: fixed && role ? t('fixed') : undefined,
       shared: true,
       fields,
     };

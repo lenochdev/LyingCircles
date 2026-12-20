@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../../core/room-store';
+import { Led } from './led';
 import { RoleChoice } from './role-choice';
 
-/** Starts the game once everybody has a role. Goes in the foot of the settings. */
+/**
+ * Starts the game once everybody has been handed their role, and hands them out
+ * if that is all that is missing. Goes in the foot of the settings.
+ */
 @Component({
   selector: 'app-start-panel',
   imports: [TranslatePipe],
@@ -12,13 +16,25 @@ import { RoleChoice } from './role-choice';
       <p class="text-muted mb-2 text-sm text-pretty">
         {{ 'games.led.startPanel.missing' | translate }}
       </p>
+    } @else if (!roles.handed()) {
+      <p class="text-muted mb-2 text-sm text-pretty">
+        {{ 'games.led.startPanel.handOut' | translate }}
+      </p>
+      <button
+        type="button"
+        class="btn btn-primary mb-2 w-full"
+        (click)="led.send({ type: 'handOut' })"
+      >
+        {{ 'games.led.roleSetup.handOut' | translate }}
+      </button>
     }
     <button
       type="button"
-      class="btn btn-primary w-full"
+      class="btn w-full"
       popovertarget="settings"
       popovertargetaction="hide"
-      [disabled]="!roles.dealt()"
+      [class.btn-primary]="roles.handed()"
+      [disabled]="!roles.handed()"
       (click)="store.send({ type: 'start' })"
     >
       {{ 'games.led.startPanel.start' | translate }}
@@ -29,5 +45,6 @@ import { RoleChoice } from './role-choice';
 })
 export class StartPanel {
   protected readonly store = inject(RoomStore);
+  protected readonly led = inject(Led);
   protected readonly roles = inject(RoleChoice);
 }

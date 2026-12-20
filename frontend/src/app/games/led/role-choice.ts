@@ -31,6 +31,8 @@ export class RoleChoice {
   readonly dealt = computed(
     () => this.led.players().length > 0 && this.led.players().every((p) => p.role),
   );
+  /** Whether everybody has been handed their role, which the start needs. */
+  readonly handed = computed(() => this.dealt() && this.led.players().every((p) => p.handed));
 
   change(role: Role, by: number): void {
     this.chosen.update((chosen) => {

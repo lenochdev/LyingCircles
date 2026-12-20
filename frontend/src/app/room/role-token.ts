@@ -35,6 +35,8 @@ export interface SeatToken {
   chosen?: string;
   /** Sets the token to a choice, or with '' back to unknown. Missing if you may not. */
   set?: (role: string) => void;
+  /** Why the role cannot be set now, while the fields can. */
+  fixed?: string;
   /** Whether it can be set back to unknown. */
   clearable?: boolean;
   /** Whether it is the same for all the leaders, rather than for you alone. */
@@ -53,6 +55,11 @@ export interface TokenField {
   /** What the empty choice means, if there is one. */
   none?: string;
   set: (id: string) => void;
+}
+
+/** Whether there is anything to set with the token, so that it opens. */
+export function opens(token: SeatToken | undefined): boolean {
+  return !!token?.set || !!token?.fields?.length;
 }
 
 /** Whether you can note things down about the others now: as a player, during the game. */

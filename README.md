@@ -27,13 +27,20 @@ table in `backend/internal/games/council/council.go`.
 second person can be added. The system does not carry out abilities itself; the game master does.
 Whom the game master takes out at night, the others only see in the morning.
 
-Roles are handed out when the game starts, or earlier with “Hand out” in the menu where the game master
-chooses them, so that everybody can read up on their own before the first night. Each player's token
-then turns up spinning and shines for a moment, and so does the card with the role. After that, both
-sides keep their own notes: what the game master changes about the roles, the players do not learn,
-and the other way round. Before the start the game master can hand out again, and the menu says whose
-role has changed since. At the end (and, depending on the rules, when somebody is out) what the game
-master noted is revealed.
+Chance decides who gets which role: the game master picks the roles for the game and draws them, and
+can set on a token what somebody thinks they are, as some roles need. Only with the modifier “Roles by
+hand”, which everybody sees, may the game master change before the start who has which role or side.
+Modifiers that are on are listed in a menu on the left edge, for players and spectators too, and when
+one is switched on or off, the middle of the circle says so. Once a role was changed by hand, the
+modifier stays on until the roles are drawn again.
+
+The game starts only after the game master has handed out the roles with “Hand out”, so that everybody
+can read up on their own before the first night. Each player's token then turns up spinning and shines
+for a moment, and so does the card with the role. After that, both sides keep their own notes: what
+the game master changes about the roles, the players do not learn, and the other way round. Before the
+start the game master can hand out again, and the menu says whose role has changed since; drawing
+again takes back the roles handed out. At the end (and, depending on the rules, when somebody is out)
+what the game master noted is revealed.
 
 When the game master has chosen who wins, the game ends with the reveal: nobody else sees the winner or
 any role yet. In the control panel the game master uncovers the roles one after another, and can tell

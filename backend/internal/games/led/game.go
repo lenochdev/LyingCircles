@@ -46,6 +46,13 @@ const (
 // denPrefix + group id is where a group wakes up together.
 const denPrefix = "den-"
 
+// Modifiers change how a game is set up, and everybody sees which are on.
+// byHand lets game masters change the roles dealt at random before the start,
+// deciding who gets which; without it, chance alone decides.
+const byHand = "byHand"
+
+var modifiers = []string{byHand}
+
 type Message struct {
 	From  string `json:"from"` // person id
 	Text  string `json:"text"`
@@ -171,7 +178,11 @@ type Game struct {
 	// one after another, as unveiled says. Only then is the winner known.
 	unveiling bool
 	unveiled  map[string]bool
-	now       func() time.Time
+	// modifiers are on, see setModifier. changedByHand is whether a game
+	// master has changed a role by hand since the roles were last dealt.
+	modifiers     []string
+	changedByHand bool
+	now           func() time.Time
 }
 
 // Kind offers a roleset as a game of its own.
@@ -337,6 +348,7 @@ func (g *Game) clearRoles() {
 		p.hideRole, p.hideSide, p.traveller = false, false, false
 		p.handed, p.sideGiven = false, false
 	}
+	g.changedByHand = false
 }
 
 // Demoted takes the roles back, because a former leader has seen them.
@@ -387,7 +399,8 @@ func (g *Game) setRules(r *roleset.Rules) error {
 	return nil
 }
 
-// deal hands out the given roles at random, one per player.
+// deal gives the roles to the players at random, one each. Roles handed out
+// before are taken back, as they are no longer what anybody has.
 func (g *Game) deal(roles []string) error {
 	if g.table.Stage() != table.Lobby {
 		return table.ErrPhase
@@ -411,12 +424,50 @@ func (g *Game) deal(roles []string) error {
 		id := roles[i]
 		p.role, p.shown, p.shownSide = id, "", ""
 		p.hideRole, p.hideSide = false, false
+		p.handed, p.sideGiven, p.given, p.own, p.ownSide = false, false, "", "", ""
 		p.traveller = g.set.IsTraveller(id)
 		if side := g.set.RoleSide(id); side.Valid() {
 			p.side = side
 		} else {
 			p.side = roleset.Good
 		}
+	}
+	g.changedByHand = false
+	return nil
+}
+
+// mayChangeByHand is asked before a game master changes who has which role
+// or side before the start. The roles are always dealt at random first, and
+// only the modifier for it, which everybody sees, allows changing them.
+func (g *Game) mayChangeByHand(p *player) error {
+	if p.role == "" {
+		return text.Err("server.led.dealFirst")
+	}
+	if !slices.Contains(g.modifiers, byHand) {
+		return text.Err("server.led.byHandOff")
+	}
+	return nil
+}
+
+// setModifier switches a modifier on or off before the start. Roles changed
+// by hand keep byHand on until they are dealt again, so that nobody believes
+// chance decided.
+func (g *Game) setModifier(id string, on bool) error {
+	if g.table.Stage() != table.Lobby {
+		return table.ErrPhase
+	}
+	if !slices.Contains(modifiers, id) {
+		return table.ErrCommand
+	}
+	i := slices.Index(g.modifiers, id)
+	switch {
+	case on && i < 0:
+		g.modifiers = append(g.modifiers, id)
+	case !on && i >= 0:
+		if id == byHand && g.changedByHand {
+			return text.Err("server.led.changedByHand")
+		}
+		g.modifiers = slices.Delete(g.modifiers, i, i+1)
 	}
 	return nil
 }
@@ -425,6 +476,14 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
+	}
+	// How the player sees their role may be set as the roles demand, such as
+	// for somebody who believes to have another one.
+	changes := g.table.Stage() == table.Lobby && (role != p.role || side.Valid() && side != p.side)
+	if changes {
+		if err := g.mayChangeByHand(p); err != nil {
+			return err
+		}
 	}
 	nextSet := g.set
 	if nextSet.Role(role) == nil {
@@ -478,6 +537,7 @@ func (g *Game) assign(target, role, shown string, side, shownSide roleset.Side, 
 	if g.running() && !p.handed {
 		g.handOut(p)
 	}
+	g.changedByHand = g.changedByHand || changes
 	return nil
 }
 
@@ -538,8 +598,15 @@ func (g *Game) setSide(target string, side, shownSide roleset.Side) error {
 	if shownSide != "" && !shownSide.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
+	changes := g.table.Stage() == table.Lobby && side != p.side
+	if changes {
+		if err := g.mayChangeByHand(p); err != nil {
+			return err
+		}
+	}
 	p.side = side
 	p.shownSide = shownSide
+	g.changedByHand = g.changedByHand || changes
 	return nil
 }
 
@@ -695,8 +762,9 @@ func (g *Game) withRoles() ([]*player, error) {
 	return players, nil
 }
 
-// handOutAll hands the roles out before the game starts, so that everybody can
-// read up on their own. Done again, it hands out what is set now.
+// handOutAll hands the roles out, which has to happen before the game starts,
+// so that everybody can read up on their own. Done again, it hands out what is
+// set now.
 func (g *Game) handOutAll() error {
 	if g.table.Stage() != table.Lobby {
 		return table.ErrPhase
@@ -711,11 +779,16 @@ func (g *Game) handOutAll() error {
 	return nil
 }
 
-// Start begins the game. Whoever did not get their role before gets it now.
+// Start begins the game, once everybody has been handed their role.
 func (g *Game) Start() error {
 	players, err := g.withRoles()
 	if err != nil {
 		return err
+	}
+	for _, p := range players {
+		if !p.handed {
+			return text.Err("server.led.handOutFirst")
+		}
 	}
 	active := make(map[string]*player, len(players))
 	for _, p := range players {
@@ -724,9 +797,6 @@ func (g *Game) Start() error {
 		p.revealed, p.grimoire, p.seesNight = false, false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
 		p.markers, p.messages, p.allies = nil, nil, nil
-		if !p.handed {
-			g.handOut(p)
-		}
 	}
 	g.state = active
 	g.markers = nil
@@ -743,6 +813,7 @@ func (g *Game) Reset() {
 	g.phase, g.round, g.winner = None, 0, ""
 	g.unveiling, g.unveiled = false, nil
 	g.state = map[string]*player{}
+	g.changedByHand = false
 	if g.baseSet != nil {
 		g.set = g.baseSet
 	}
