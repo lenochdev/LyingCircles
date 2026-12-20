@@ -267,7 +267,7 @@ func (g *Game) nominate(byID, targetID string) error {
 	}
 	g.nominationsOpen = true
 	g.table.Gather()
-	g.nominations = append(g.nominations, &nomination{
+	v := &nomination{
 		by:      byID,
 		target:  targetID,
 		blind:   g.votePolicy.Blind,
@@ -276,8 +276,20 @@ func (g *Game) nominate(byID, targetID string) error {
 		order:   g.clockwiseOrder(targetID),
 		perSeat: perSeat(g.rules.VoteSeconds),
 		open:    true,
-	})
+	}
+	g.nominations = append(g.nominations, v)
+	g.keepHands(v)
 	return nil
+}
+
+// keepHands lets the hands that are up when a vote begins stay up in it, as
+// votes, for whoever may vote.
+func (g *Game) keepHands(v *nomination) {
+	for _, p := range g.players() {
+		if g.handError(v, p) == nil && g.table.TakeHand(p.ID) {
+			v.hands[p.ID] = true
+		}
+	}
 }
 
 // callExile starts an exile vote against an alive traveller. Any player (alive
@@ -309,7 +321,7 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 	if byLeader {
 		byID = ""
 	}
-	g.nominations = append(g.nominations, &nomination{
+	v := &nomination{
 		by:      byID,
 		target:  target.ID,
 		exile:   true,
@@ -318,7 +330,9 @@ func (g *Game) callExile(actor *table.Person, targetID string, byLeader bool) er
 		order:   g.clockwiseOrder(target.ID),
 		perSeat: perSeat(g.rules.VoteSeconds),
 		open:    true,
-	})
+	}
+	g.nominations = append(g.nominations, v)
+	g.keepHands(v)
 	return nil
 }
 

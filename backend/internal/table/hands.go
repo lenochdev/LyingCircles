@@ -6,7 +6,8 @@ import "slices"
 // night. Everybody sees the hands in the order they went up, so that it is
 // clear who is next. Only the players lower their hands again, nobody else
 // does. In a vote by hands, the game counts hands of its own, and the circle
-// shows those instead while the vote is open.
+// shows those instead while the vote is open. A hand that is up when such a
+// vote begins stays up in it, see TakeHand.
 
 // hand raises or lowers your own hand. Only players do: the gallery does not
 // speak, and game masters give the word.
@@ -25,6 +26,14 @@ func (t *Table) hand(p *Person, up bool) error {
 // lowerHand lowers the hand of somebody, if it is up.
 func (t *Table) lowerHand(id string) {
 	t.hands = slices.DeleteFunc(t.hands, func(h string) bool { return h == id })
+}
+
+// TakeHand lowers the hand of somebody that asks for the word and tells
+// whether it was up, for a game that lets it go on as a hand of its own.
+func (t *Table) TakeHand(id string) bool {
+	up := slices.Contains(t.hands, id)
+	t.lowerHand(id)
+	return up
 }
 
 // clearHands lowers all hands, as a new game starts or the table goes back

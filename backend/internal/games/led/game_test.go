@@ -370,14 +370,15 @@ func TestVoteAndBanish(t *testing.T) {
 	must(t, g, "L", Command{Type: "openNominations", On: true})
 	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 
-	// A hand that asks for the word is no vote, and only p3 lowers it.
+	// A hand that is up when the vote begins stays up in it, as a vote.
 	must(t, g, "p3", map[string]any{"type": "hand", "on": true})
 
 	// 4 glow, so 2 votes are enough; p5 spends the afterglow.
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
-	if g.ViewFor("p1").People[3].Hand != 1 {
-		t.Fatalf("p3 must still ask for the word: %+v", g.ViewFor("p1").People)
+	if g.ViewFor("p1").People[3].Hand != 0 || !slices.Equal(g.ViewFor("L").Game.Nominations[0].Hands, []string{"p3"}) {
+		t.Fatalf("the hand of p3 must have become a vote: %+v", g.ViewFor("p1").People)
 	}
+	must(t, g, "p3", Command{Type: "raiseHand", On: false})
 	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
 	fails(t, g, "L", Command{Type: "nextPhase", From: Day})
 	must(t, g, "p1", Command{Type: "raiseHand", On: true})
@@ -1074,4 +1075,31 @@ func TestBluffsAreEverybodysOwn(t *testing.T) {
 	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
 	fails(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chronist"}})
 	bluffs("L")
+}
+
+// A hand that is up to ask for the word when a nomination begins stays up as
+// a vote, for whoever may vote; the others keep asking for the word.
+func TestRaisedHandsStayUpWhenTheVoteBegins(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	must(t, g, "L", Command{Type: "setGhostVotes", Target: "p5", Count: 0})
+	for _, id := range []string{"p1", "p5"} {
+		must(t, g, id, map[string]any{"type": "hand", "on": true})
+	}
+	must(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
+	v := g.ViewFor("L")
+	if hands := v.Game.Nominations[0].Hands; !slices.Equal(hands, []string{"p1"}) {
+		t.Fatalf("hands in the vote = %q, want p1", hands)
+	}
+	if hand := func(id string) int {
+		for _, p := range v.People {
+			if p.ID == id {
+				return p.Hand
+			}
+		}
+		return -1
+	}; hand("p1") != 0 || hand("p5") == 0 {
+		t.Errorf("p1 must vote instead of asking for the word, and p5 still ask: %d %d", hand("p1"), hand("p5"))
+	}
 }

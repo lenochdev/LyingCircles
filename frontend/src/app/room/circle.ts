@@ -51,7 +51,8 @@ export interface SeatInfo {
   hand?: HandAction | null;
   /**
    * In a vote by hands, whether the hand that counts is up. Meanwhile the
-   * circle does not show the hands that ask for the word; they stay up.
+   * circle does not show the hands that ask for the word. A hand that was up
+   * when the vote began goes on as a vote, if the person may vote.
    */
   voteHand?: boolean;
   /** In a vote by hands around the circle, whether this seat is counted next. */

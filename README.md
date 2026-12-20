@@ -168,7 +168,8 @@ who has muted or is not in the voice chat where you are.
 Players raise their hand by the button at their own picture to ask for the word, in every game and at
 any time. Everybody sees the raised hands with their place in line. Only the players lower their hands
 again, nobody else does. In a nomination the same button votes, and the circle shows the votes instead
-of the hands that ask for the word, which stay up meanwhile.
+of the hands that ask for the word. A hand that is up when the nomination begins stays up as a vote, for
+whoever may vote; the others keep asking for the word meanwhile.
 
 In games with days and nights, the picture behind the circle is warm by day, with sunlight from
 above, and deep blue at night, almost without colors. When one begins, a disc in the middle of the
