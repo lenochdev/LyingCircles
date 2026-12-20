@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LucideScrollText } from '@lucide/angular';
 import { I18n, LocalPipe } from '../../core/i18n';
 import { Menu } from '../../room/menu';
+import { RoleToken } from '../../room/role-token';
 import { Rules } from '../../room/rules';
 import { Led } from './led';
 
@@ -12,7 +13,7 @@ import { Led } from './led';
  */
 @Component({
   selector: 'app-role-book',
-  imports: [LocalPipe, Menu, Rules, TranslatePipe],
+  imports: [LocalPipe, Menu, RoleToken, Rules, TranslatePipe],
   template: `
     @if (led.set(); as set) {
       <app-rules
@@ -45,15 +46,24 @@ import { Led } from './led';
                 {{ group.name | local }}
               </h3>
               <dl class="mt-1 space-y-2">
-                @for (role of group.roles; track role.id) {
+                @for (entry of group.roles; track entry.role.id) {
                   <div>
-                    <dt class="font-medium">
-                      {{ role.name | local }}
-                      @if ((role.max ?? 1) > 1) {
-                        {{ 'games.led.roleBook.several' | translate }}
-                      }
+                    <dt class="flex items-center gap-3 font-medium">
+                      <app-role-token
+                        class="size-9 shrink-0"
+                        aria-hidden="true"
+                        [token]="entry.token"
+                      />
+                      <span>
+                        {{ entry.role.name | local }}
+                        @if ((entry.role.max ?? 1) > 1) {
+                          {{ 'games.led.roleBook.several' | translate }}
+                        }
+                      </span>
                     </dt>
-                    <dd class="text-muted text-sm text-pretty">{{ role.ability | local }}</dd>
+                    <dd class="text-muted pl-12 text-sm text-pretty">
+                      {{ entry.role.ability | local }}
+                    </dd>
                   </div>
                 }
               </dl>
@@ -108,5 +118,14 @@ export class RoleBook {
     }));
   });
 
-  protected readonly groups = this.led.groups;
+  /** The groups of roles, each role with its token as it lies in the circle. */
+  protected readonly groups = computed(() =>
+    this.led.groups().map((group) => ({
+      ...group,
+      roles: group.roles.map((role) => ({
+        role,
+        token: { name: this.i18n.local(role.name), ...this.led.look(role) },
+      })),
+    })),
+  );
 }
