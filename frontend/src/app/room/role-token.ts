@@ -22,6 +22,8 @@ export interface TokenChoice {
   tone?: Tone;
   /** The heading it is listed under, such as the group of the role. */
   group?: string;
+  /** What the role does, shown when pointing at its token. */
+  about?: string;
 }
 
 /** The round token beside somebody's picture: whom you take them for. */

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SeatToken, TokenChoice } from './role-token';
+import { TokenChange, TokenGrid } from './token-grid';
 
 /** Whose token is being set. */
 export interface TokenTarget {
@@ -24,7 +25,7 @@ export interface TokenTarget {
  */
 @Component({
   selector: 'app-token-picker',
-  imports: [TranslatePipe],
+  imports: [TokenGrid, TranslatePipe],
   template: `
     <dialog
       #dialog
@@ -54,20 +55,7 @@ export interface TokenTarget {
             @if (group.name) {
               <h3 class="text-muted mb-1 text-sm" aria-hidden="true">{{ group.name }}</h3>
             }
-            <div class="flex flex-wrap gap-2">
-              @for (choice of group.choices; track choice.id) {
-                <button
-                  type="button"
-                  class="btn aria-pressed:outline-ink aria-pressed:outline-2"
-                  [class.text-good]="choice.tone === 'good'"
-                  [class.text-evil]="choice.tone === 'evil'"
-                  [attr.aria-pressed]="choice.id === target.token.chosen"
-                  (click)="pick(choice.id)"
-                >
-                  {{ choice.name }}
-                </button>
-              }
-            </div>
+            <app-token-grid [tokens]="group.tokens" (changed)="choose($event)" />
           </section>
         }
         @if (target.token.fields?.length) {
@@ -119,13 +107,18 @@ export class TokenPicker {
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  /** The choices by heading, as tokens of which the chosen one lights up. */
   protected readonly groups = computed(() => {
+    const chosen = this.target()?.token.chosen;
     const groups = new Map<string, TokenChoice[]>();
     for (const choice of this.choices()) {
       const group = choice.group ?? '';
       groups.set(group, [...(groups.get(group) ?? []), choice]);
     }
-    return [...groups].map(([name, choices]) => ({ name, choices }));
+    return [...groups].map(([name, choices]) => ({
+      name,
+      tokens: choices.map((choice) => ({ ...choice, count: choice.id === chosen ? 1 : 0 })),
+    }));
   });
 
   constructor() {
@@ -134,6 +127,12 @@ export class TokenPicker {
       if (this.target() && !dialog.open) dialog.showModal();
       else if (!this.target() && dialog.open) dialog.close();
     });
+  }
+
+  /** The chosen token chosen again changes nothing. */
+  protected choose({ id, by }: TokenChange): void {
+    if (by > 0) this.pick(id);
+    else if (!this.target()?.token.fields?.length) this.close();
   }
 
   /** With more to set than the role, the dialog stays open. */

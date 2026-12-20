@@ -26,6 +26,7 @@ export class LedTokens {
         name: this.i18n.local(role.name),
         tone: group.side,
         group: this.i18n.local(group.name),
+        about: this.i18n.local(role.ability),
       })),
     ),
   );
