@@ -896,7 +896,8 @@
       },
       "tableInfo": {
         "title": "Für alle",
-        "bluffs": "Nicht im Spiel waren:"
+        "bluffs": "{ended, select, yes {Nicht im Spiel waren:} other {Nicht im Spiel:}}",
+        "secret": "{text} (vor den Mitspielenden verborgen)"
       },
       "startPanel": {
         "missing": "Noch haben nicht alle eine Rolle. Lose sie im Menü „Rollen auswählen“ aus.",

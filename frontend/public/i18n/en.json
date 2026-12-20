@@ -896,7 +896,8 @@
       },
       "tableInfo": {
         "title": "For everybody",
-        "bluffs": "Not in the game:"
+        "bluffs": "{ended, select, yes {Not in the game:} other {Not in the game:}}",
+        "secret": "{text} (hidden from the players)"
       },
       "startPanel": {
         "missing": "Not everybody has a role yet. Draw them in the menu “Choose roles”.",

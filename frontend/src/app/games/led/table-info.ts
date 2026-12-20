@@ -4,7 +4,10 @@ import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
 
-/** What the leaders let everybody know about the whole game. */
+/**
+ * What the leaders let everybody know about the whole game. Spectators also see what
+ * the leaders keep to themselves, unless they cover it.
+ */
 @Component({
   selector: 'app-table-info',
   imports: [TranslatePipe],
@@ -38,21 +41,27 @@ export class TableInfo {
     const local = this.i18n.local.bind(this.i18n);
     const state = this.led.state();
     const ended = this.store.state()?.stage === 'ended';
-    const bluffs = ended ? this.led.bluffs() : [];
+    const all = this.store.showsAll();
+    const bluffs = ended || all ? this.led.bluffs() : [];
     // Leaders have all of it in their tools while the game is running.
     if (this.store.isLeader() && !ended) return [];
+    const secret = (text: string, on: boolean) =>
+      on ? this.i18n.t('games.led.tableInfo.secret', { text }) : text;
     return [
       ...(state?.markers ?? [])
-        .filter((marker) => marker.public)
-        .map((marker) => ({ title: this.led.markerText(marker), text: '' })),
+        .filter((marker) => all || marker.public)
+        .map((marker) => ({
+          title: this.led.markerText(marker),
+          text: secret('', !marker.public),
+        })),
       ...this.led
         .fabled()
         .map((role) => ({ title: `${local(role.name)}:`, text: local(role.ability) })),
       ...(bluffs.length
         ? [
             {
-              title: this.i18n.t('games.led.tableInfo.bluffs'),
-              text: bluffs.map((role) => local(role.name)).join(', '),
+              title: this.i18n.t('games.led.tableInfo.bluffs', { ended: ended ? 'yes' : 'no' }),
+              text: secret(bluffs.map((role) => local(role.name)).join(', '), !ended),
             },
           ]
         : []),
