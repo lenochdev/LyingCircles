@@ -291,7 +291,8 @@
       "home": "To the start page",
       "connecting": "Connecting …",
       "lost": "Connection lost. Trying again …",
-      "broken": "This game cannot be shown. Reload the page."
+      "broken": "This game could not be loaded.",
+      "reload": "Reload the page"
     },
     "tally": {
       "nobody": "Nobody has voted.",

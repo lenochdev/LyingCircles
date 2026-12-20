@@ -291,7 +291,8 @@
       "home": "Zur Startseite",
       "connecting": "Verbindung wird aufgebaut …",
       "lost": "Verbindung unterbrochen. Neuer Versuch läuft …",
-      "broken": "Dieses Spiel lässt sich nicht anzeigen. Lade die Seite neu."
+      "broken": "Dieses Spiel ließ sich nicht laden.",
+      "reload": "Seite neu laden"
     },
     "tally": {
       "nobody": "Niemand hat gewählt.",
