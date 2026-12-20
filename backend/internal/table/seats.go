@@ -8,7 +8,9 @@ import "slices"
 // roles are dealt, and it stays when the game starts. Whoever sits down there
 // takes it over with everything that belongs to it, in the lobby too. Game
 // masters remove the seats they do not want before the game starts, and add
-// seats during the game as well, for instance for a traveller.
+// seats during the game as well, for instance for a traveller. During the game
+// they can take a free seat out too, if the game lets seats go, see
+// SeatRemover, and send somebody from a seat to the gallery, leaving it free.
 
 // SeatKeeper is a game that keeps something for seats, such as a role.
 type SeatKeeper interface {
@@ -16,6 +18,13 @@ type SeatKeeper interface {
 	// next, who keeps their id: from a free seat to whoever sits down there,
 	// or from somebody who has to go to the free seat they leave.
 	SeatPassed(from, to *Person)
+}
+
+// SeatRemover is a game that lets a free seat go during the game, with what
+// belongs to it, as when a traveller leaves. It removes the seat from the
+// table itself, see Table.RemovePlayer, or tells why it cannot now.
+type SeatRemover interface {
+	RemoveSeat(seat *Person) error
 }
 
 // passSeat tells the game, if it keeps something for seats.
@@ -43,16 +52,20 @@ func (t *Table) settleSeats() {
 	}
 }
 
-// removeSeat takes a free seat out of the circle before the game, with
-// whatever role it got. During the game seats go as travellers do.
+// removeSeat takes a free seat out of the circle, with whatever role it got:
+// before the game, and during it where the game lets it, see SeatRemover.
 func (t *Table) removeSeat(target string) error {
-	if t.stage != Lobby {
-		return ErrPhase
-	}
 	p := t.Person(target)
 	i := slices.Index(t.seats, p)
 	if p == nil || i < 0 || !p.Free {
 		return ErrPerson
+	}
+	switch r, ok := t.game.(SeatRemover); {
+	case t.stage == Lobby:
+	case t.stage == Running && ok && t.keepsEmptySeats():
+		return r.RemoveSeat(p)
+	default:
+		return ErrPhase
 	}
 	t.seats = slices.Delete(t.seats, i, i+1)
 	t.dropPerson(p)

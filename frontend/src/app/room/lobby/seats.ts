@@ -8,7 +8,8 @@ import { SameView } from '../same-view';
 
 /**
  * The menu for how many people can sit in the circle, and in which order they do.
- * In games with a game master it is there during the game too, to add seats.
+ * In games with a game master it is there during the game too, to add seats, take
+ * out free ones and send somebody who has long been away to the gallery.
  */
 @Component({
   selector: 'app-seats',
@@ -71,18 +72,21 @@ import { SameView } from '../same-view';
                 >
                   <svg lucideArrowDown size="20"></svg>
                 </button>
-                <!-- During the game seats go as travellers do, by the game master's tools. -->
-                @if (!person.host && !running()) {
+                <!-- During the game somebody goes to the gallery first, and their seat stays free. -->
+                @if (!person.host) {
                   <button
                     type="button"
                     class="btn btn-quiet text-sm"
-                    [attr.aria-label]="
-                      (person.free ? 'room.lobby.seats.removeSeat' : 'room.lobby.seats.removeOne')
-                        | translate: { name: person.name }
-                    "
+                    [attr.aria-label]="label(person) | translate: { name: person.name }"
+                    [title]="label(person) | translate: { name: person.name }"
                     (click)="remove(person)"
                   >
-                    {{ 'room.lobby.seats.remove' | translate }}
+                    {{
+                      (running() && !person.free
+                        ? 'room.lobby.seats.toGallery'
+                        : 'room.lobby.seats.remove'
+                      ) | translate
+                    }}
                   </button>
                 }
               } @else {
@@ -120,9 +124,19 @@ export class Seats {
     this.store.send({ type: 'setSeats', count });
   }
 
-  /** Sends somebody away, or takes out a free seat with whatever role it got. */
+  /**
+   * Takes out a free seat with whatever role it got, or sends somebody away: out of
+   * the room in the lobby, to the gallery during the game, so that the seat stays.
+   */
   protected remove(person: Person): void {
-    this.store.send({ type: person.free ? 'removeSeat' : 'kick', target: person.id });
+    if (person.free) this.store.send({ type: 'removeSeat', target: person.id });
+    else if (this.running()) this.store.send({ type: 'stand', target: person.id });
+    else this.store.send({ type: 'kick', target: person.id });
+  }
+
+  protected label(person: Person): string {
+    if (person.free) return 'room.lobby.seats.removeSeat';
+    return this.running() ? 'room.lobby.seats.toGalleryOne' : 'room.lobby.seats.removeOne';
   }
 
   protected move(target: string, seat: number): void {

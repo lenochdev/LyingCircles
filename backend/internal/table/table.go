@@ -553,13 +553,16 @@ func (t *Table) pick(id string) error {
 	return nil
 }
 
+// kick sends somebody out of the room: anybody in the lobby, and somebody in
+// the gallery at any time. During the game a player goes to the gallery first,
+// see send, so that their seat stays.
 func (t *Table) kick(target string) error {
-	if t.stage != Lobby {
-		return ErrPhase
-	}
 	p := t.Person(target)
-	if p == nil || p.Host {
+	if p == nil || p.Host || p.Free {
 		return ErrPerson
+	}
+	if t.stage != Lobby && !t.InGallery(p) {
+		return text.Err("server.table.galleryFirst").With("name", p.Name)
 	}
 	t.people = slices.DeleteFunc(t.people, func(o *Person) bool { return o == p })
 	if i := slices.Index(t.seats, p); i >= 0 && t.keepsEmptySeats() {
@@ -880,13 +883,16 @@ func (t *Table) stand(p *Person) error {
 	return nil
 }
 
-// send lets a host send somebody to the gallery in the lobby.
+// send lets a host send somebody to the gallery: in the lobby, and during
+// games whose seats belong to them, such as somebody who has long been away.
+// Then the seat stays free with what belongs to it, for them to come back to
+// or for somebody else to take over, see stand.
 func (t *Table) send(target string) error {
 	p := t.Person(target)
 	if p == nil {
 		return ErrPerson
 	}
-	if t.stage != Lobby {
+	if t.stage != Lobby && (t.stage != Running || !t.keepsEmptySeats()) {
 		return ErrPhase
 	}
 	return t.stand(p)

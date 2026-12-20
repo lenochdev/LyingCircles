@@ -1306,3 +1306,40 @@ func TestTheLeadersSeeTheVotesOfEveryDay(t *testing.T) {
 		t.Error("a new game starts without the votes of the last")
 	}
 }
+
+// During the game the game masters send somebody who has long been away to the
+// gallery, which leaves the seat free with its role, take out free seats, also
+// those there from the start, and send people from the gallery out of the room.
+func TestGameMastersRemoveSeatsAndPlayers(t *testing.T) {
+	g := newGame(t)
+	fails(t, g, "p1", map[string]any{"type": "stand", "target": "p3"})
+	fails(t, g, "L", map[string]any{"type": "kick", "target": "p3"}) // to the gallery first
+	must(t, g, "L", map[string]any{"type": "stand", "target": "p3"})
+	seat := g.Person("p3")
+	if seat == nil || !seat.Free || g.player("p3").role != "doppelbelichtung" {
+		t.Fatalf("the seat must stay free with its role: %+v", seat)
+	}
+	gallery := g.Gallery()
+	if len(gallery) != 1 || gallery[0].Name != "Person p3" {
+		t.Fatalf("p3 must watch from the gallery: %+v", gallery)
+	}
+
+	// Not during a vote, which counts the seats.
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	fails(t, g, "L", map[string]any{"type": "removeSeat", "target": "p3"})
+	must(t, g, "L", Command{Type: "cancelVote"})
+	fails(t, g, "L", map[string]any{"type": "removeSeat", "target": "p4"}) // only free seats
+	must(t, g, "L", map[string]any{"type": "removeSeat", "target": "p3"})
+	if g.Person("p3") != nil || g.player("p3") != nil || len(g.players()) != 4 {
+		t.Fatal("the seat must be gone with its role")
+	}
+	if g.ViewFor("L").Game.Left["p3"] != "Person p3" {
+		t.Error("the name stays for what was done")
+	}
+
+	must(t, g, "L", map[string]any{"type": "kick", "target": gallery[0].ID})
+	if len(g.Gallery()) != 0 {
+		t.Error("the gallery must be empty")
+	}
+}

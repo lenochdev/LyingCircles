@@ -1157,6 +1157,24 @@ func (g *Game) removeTraveller(target string) error {
 	if !p.traveller {
 		return text.Err("server.led.onlyTravellersLeave")
 	}
+	return g.drop(target)
+}
+
+// RemoveSeat lets a free seat go during the game with what belongs to it, as
+// a traveller who leaves does, see table.SeatRemover.
+func (g *Game) RemoveSeat(seat *table.Person) error {
+	if g.player(seat.ID) == nil {
+		return table.ErrPerson
+	}
+	if !g.running() {
+		return table.ErrPhase
+	}
+	return g.drop(seat.ID)
+}
+
+// drop takes a player out of the game and the room, with their seat. Their
+// name stays for what they did.
+func (g *Game) drop(target string) error {
 	if g.voting() {
 		return errVoteOpen
 	}

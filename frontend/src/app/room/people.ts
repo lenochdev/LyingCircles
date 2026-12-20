@@ -136,7 +136,8 @@ import { Menu } from './menu';
                 @if (
                   mayPromote(person.person) ||
                   (mayDemote() && person.person.host) ||
-                  mayFollow(person.person)
+                  mayFollow(person.person) ||
+                  removable(person.person)
                 ) {
                   <div class="mb-1 flex flex-wrap gap-2 pl-15">
                     @if (mayPromote(person.person)) {
@@ -159,6 +160,17 @@ import { Menu } from './menu';
                       <ng-container
                         *ngTemplateOutlet="followButton; context: { $implicit: person.person }"
                       />
+                    }
+                    @if (removable(person.person); as removal) {
+                      <button
+                        type="button"
+                        class="btn btn-quiet min-h-8 py-1 text-sm"
+                        [attr.aria-label]="removal.label | translate: { name: person.name }"
+                        [title]="removal.label | translate: { name: person.name }"
+                        (click)="store.send({ type: removal.type, target: person.id })"
+                      >
+                        {{ removal.text | translate }}
+                      </button>
                     }
                   </div>
                 }
@@ -210,16 +222,15 @@ import { Menu } from './menu';
                           *ngTemplateOutlet="promoteButton; context: { $implicit: person.person }"
                         />
                       }
-                      @if (store.state()?.stage === 'lobby') {
+                      @if (removal(person.person); as removal) {
                         <button
                           type="button"
                           class="btn btn-quiet min-h-8 py-1 text-sm"
-                          [attr.aria-label]="
-                            'room.lobby.seats.removeOne' | translate: { name: person.name }
-                          "
-                          (click)="store.send({ type: 'kick', target: person.id })"
+                          [attr.aria-label]="removal.label | translate: { name: person.name }"
+                          [title]="removal.label | translate: { name: person.name }"
+                          (click)="store.send({ type: removal.type, target: person.id })"
                         >
-                          {{ 'room.lobby.seats.remove' | translate }}
+                          {{ removal.text | translate }}
                         </button>
                       }
                     </div>
@@ -273,6 +284,35 @@ export class People {
   protected readonly icon = LucideUsers;
   private readonly i18n = inject(I18n);
   protected readonly you = computed(() => this.store.state()?.you.id);
+
+  /**
+   * How a host sends somebody away: out of the room in the lobby and from the gallery,
+   * and during a game with a game master a player to the gallery first, so that their
+   * seat stays free with what belongs to it.
+   */
+  /** For hosts, apart from themselves, see removal. */
+  protected removable(person: Person): ReturnType<People['removal']> {
+    return this.store.isHost() && person.id !== this.you() ? this.removal(person) : undefined;
+  }
+
+  protected removal(
+    person: Person,
+  ): { type: 'kick' | 'stand'; label: string; text: string } | undefined {
+    const stage = this.store.state()?.stage;
+    if (person.host || person.free) return undefined;
+    const watching = this.store.gallery().some((p) => p.id === person.id);
+    if (stage === 'lobby' || watching) {
+      return { type: 'kick', label: 'room.lobby.seats.removeOne', text: 'room.lobby.seats.remove' };
+    }
+    if (stage === 'running' && this.store.kind()?.led) {
+      return {
+        type: 'stand',
+        label: 'room.lobby.seats.toGalleryOne',
+        text: 'room.lobby.seats.toGallery',
+      };
+    }
+    return undefined;
+  }
   /** Players leave their seat in the lobby, or to somebody else during a game. */
   protected readonly canStand = computed(() => {
     const stage = this.store.state()?.stage;

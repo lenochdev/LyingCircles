@@ -137,7 +137,9 @@ with everything that belongs to it. In games with a game master, empty seats are
 get roles like any other, stay in the circle when the game starts, and whoever sits down there, in the
 lobby as well, takes them over with their role. The game master takes out the seats they do not want
 before the start, and adds seats during the game, for instance for a traveller; such a seat goes again
-when its traveller leaves. The gallery has a chat of its own, which the game master reads and
+when its traveller leaves. During the game the game master can also send somebody who has long been
+away to the gallery, whose seat then stays free with its role, take out any free seat with its role,
+also one that was there from the start, and send people from the gallery out of the room. The gallery has a chat of its own, which the game master reads and
 writes too, and can always write to the hosts. Visitors only see what players see openly. Whoever wants
 to see everything asks the host or game master, who can also take that back. Whoever has seen everything
 during a game cannot sit down before it is over, even once that has been taken back; when it is over,

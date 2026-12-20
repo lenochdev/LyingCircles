@@ -339,13 +339,15 @@
         "count": "Number of seats",
         "free": "Whoever joins waits in the gallery first and can take a free seat or move. Seats that are empty at the start are only gone during the game.",
         "freeLed": "Whoever joins waits in the gallery first and can sit down on a free seat or move to one. Free seats stay in the circle when the game starts and can get roles. Take out the ones you do not need before the start.",
-        "running": "New seats are added for travellers. From the gallery, people take over a free seat by clicking it in the circle. A seat goes again when its traveller leaves the game.",
+        "running": "New seats are added for travellers. Whoever has long been away can watch: the seat stays free with its role, and from the gallery people take it over by clicking it in the circle. Free seats can be taken out with their role.",
         "up": "Move {name} up",
         "down": "Move {name} down",
         "removeOne": "Remove {name}",
         "removeSeat": "Take {name} out of the circle",
         "remove": "Remove",
-        "empty": "free"
+        "empty": "free",
+        "toGallery": "To the gallery",
+        "toGalleryOne": "Send {name} to the gallery; the seat stays free with its role"
       }
     },
     "gallery": {
@@ -1357,7 +1359,8 @@
       "playerCannotLead": "You play in this game, so you cannot lead it.",
       "followSeesAll": "Only those who may see everything can follow somebody.",
       "galleryQuiet": "From the gallery you only listen.",
-      "nobodyThere": "There is nobody there to listen to."
+      "nobodyThere": "There is nobody there to listen to.",
+      "galleryFirst": "Send {name} to the gallery first, so that the seat stays."
     }
   }
 }
