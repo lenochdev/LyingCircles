@@ -288,3 +288,51 @@ func TestMessagesFade(t *testing.T) {
 		r.Unsubscribe(sub)
 	})
 }
+
+// reborn is a game that makes its content anew every time, as games do that
+// make it for each viewer.
+type reborn struct {
+	table.Base
+	text string
+}
+
+func (g *reborn) Start() error                               { return nil }
+func (g *reborn) Apply(*table.Person, json.RawMessage) error { return nil }
+func (g *reborn) View(*table.Person) any                     { return nil }
+func (g *reborn) Content(*table.Person) any                  { return &struct{ Text string }{g.text} }
+
+// Content is only sent when it is new to the client: that it arrives at all
+// would tell that something has changed, such as at night.
+func TestTheSameContentIsNotSentAgain(t *testing.T) {
+	var game *reborn
+	h := NewHub(Options{Kinds: []*table.Kind{{
+		ID: "reborn", Min: 1, Max: 5, New: func(t *table.Table) table.Game {
+			t.SetSpaces(table.Space{ID: table.Hall, Name: text.Same("Hall")})
+			game = &reborn{text: "old"}
+			return game
+		},
+	}}})
+	r, _, err := h.Create("Ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := r.Subscribe(host(r))
+	snapshot := func() Update {
+		t.Helper()
+		u, ok, err := r.Snapshot(sub)
+		if !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+		return u
+	}
+	if u := snapshot(); u.Content == nil {
+		t.Fatal("the first view must come with the content")
+	}
+	if u := snapshot(); u.State != nil || u.Content != nil {
+		t.Errorf("nothing new, but sent %s and %v", u.State, u.Content)
+	}
+	game.text = "new"
+	if u := snapshot(); u.Content == nil || u.State == nil {
+		t.Error("new content must be sent")
+	}
+}

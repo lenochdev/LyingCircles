@@ -188,7 +188,12 @@ type Game struct {
 	// master has changed a role by hand since the roles were last dealt.
 	modifiers     []string
 	changedByHand bool
-	now           func() time.Time
+	// shown are the rolesets that those who do not see everything get, by
+	// the roles added to the script that they see, see Content. They were
+	// made of shownFrom.
+	shown     map[string]*roleset.Set
+	shownFrom *roleset.Set
+	now       func() time.Time
 }
 
 // Kind offers a roleset as a game of its own.
@@ -283,7 +288,77 @@ func (g *Game) furnish() {
 	g.table.SetSpaces(spaces...)
 }
 
-func (g *Game) Content() any { return g.set }
+// Content is the roleset as the viewer may know it. Whoever sees everything
+// gets all of it. Everybody else gets the roles of the script, of those added
+// to it during the game only the ones they see in play, and none of the texts
+// meant for the game masters.
+func (g *Game) Content(viewer *table.Person) any {
+	if g.knowsAll(viewer) {
+		return g.set
+	}
+	return g.shownTo(viewer)
+}
+
+// shownTo is the roleset for somebody who does not see everything, see
+// Content. Those who see the same roles in play get the same set, so that it
+// is not sent again while nothing changes for them.
+func (g *Game) shownTo(viewer *table.Person) *roleset.Set {
+	known := g.known(viewer)
+	var extra []string
+	for _, r := range g.set.Roles {
+		if g.baseSet.Role(r.ID) == nil && slices.Contains(known, r.ID) {
+			extra = append(extra, r.ID)
+		}
+	}
+	if g.shownFrom != g.set {
+		g.shown, g.shownFrom = map[string]*roleset.Set{}, g.set
+	}
+	key := strings.Join(extra, " ")
+	if s := g.shown[key]; s != nil {
+		return s
+	}
+	s := g.set.Clone()
+	s.Roles = slices.DeleteFunc(s.Roles, func(r roleset.Role) bool {
+		return g.baseSet.Role(r.ID) == nil && !slices.Contains(extra, r.ID)
+	})
+	hidden := func(id string) bool { return g.set.Role(id) != nil && s.Role(id) == nil }
+	s.Jinxes = slices.DeleteFunc(s.Jinxes, func(j roleset.Jinx) bool { return hidden(j.Roles[0]) || hidden(j.Roles[1]) })
+	s.Groups = slices.DeleteFunc(s.Groups, func(group roleset.Group) bool {
+		return g.baseSet.Group(group.ID) == nil && !slices.ContainsFunc(s.Roles, func(r roleset.Role) bool { return r.Group == group.ID })
+	})
+	for i := range s.Roles {
+		r := &s.Roles[i]
+		r.Hint, r.FirstNightReminder, r.OtherNightReminder = text.Text{}, text.Text{}, text.Text{}
+	}
+	for i := range s.NightInfo {
+		s.NightInfo[i].FirstHint, s.NightInfo[i].OtherHint = text.Text{}, text.Text{}
+	}
+	g.shown[key] = s
+	return s
+}
+
+// known are the roles that somebody sees in play in their view of the game.
+func (g *Game) known(viewer *table.Person) []string {
+	v := g.view(viewer)
+	ids := append(slices.Clone(v.Fabled), v.Bluffs...)
+	ids = append(ids, v.Role)
+	markers := slices.Clone(v.Markers)
+	for _, p := range v.Players {
+		ids = append(ids, p.Role)
+		markers = append(markers, p.Markers...)
+	}
+	if v.Grimoire != nil {
+		ids = append(ids, v.Grimoire.Bluffs...)
+		for _, p := range v.Grimoire.Players {
+			ids = append(ids, p.Role)
+			markers = append(markers, p.Markers...)
+		}
+	}
+	for _, m := range markers {
+		ids = append(ids, m.Role)
+	}
+	return ids
+}
 
 func (g *Game) players() []*player {
 	var out []*player
@@ -567,7 +642,8 @@ func (g *Game) setOwnRole(p *player, role string, side roleset.Side) error {
 		p.own, p.ownSide = "", ""
 		return nil
 	}
-	if g.set.Role(role) == nil || g.set.IsFabled(role) {
+	// Only roles the player knows of, which says nothing about the others.
+	if g.shownTo(p.Person).Role(role) == nil || g.set.IsFabled(role) {
 		return text.Err("server.led.noRole")
 	}
 	if side != "" && !side.Valid() {

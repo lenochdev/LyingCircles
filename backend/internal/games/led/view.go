@@ -151,9 +151,14 @@ func publicMarkers(in []Marker) []Marker {
 	return out
 }
 
+// knowsAll reports whether somebody may know everything about the game: the
+// leaders, and spectators in the gallery once the game has started.
+func (g *Game) knowsAll(viewer *table.Person) bool {
+	return g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
+}
+
 func (g *Game) view(viewer *table.Person) View {
-	// Spectators in the gallery see the same as the leaders once a game starts.
-	leads := g.table.Leads(viewer) || (g.table.Stage() != table.Lobby && g.table.SeesAll(viewer))
+	leads := g.knowsAll(viewer)
 	stage := g.table.Stage()
 	// Until every role is uncovered after the end, what the end reveals stays
 	// hidden.

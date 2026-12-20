@@ -88,7 +88,8 @@ type Sub struct {
 	Dirty    chan struct{}
 
 	greeted bool
-	content any             // what was sent last
+	content any             // what the game gave last
+	sent    [32]byte        // hash of the content that was sent last
 	state   json.RawMessage // what was sent last
 }
 
@@ -377,7 +378,8 @@ func (r *Room) Snapshot(s *Sub) (u Update, ok bool, err error) {
 	if r.closed {
 		return u, false, nil
 	}
-	if p := r.table.Person(s.PersonID); p == nil || p.Free {
+	p := r.table.Person(s.PersonID)
+	if p == nil || p.Free {
 		return u, false, nil
 	}
 	state, err := json.Marshal(r.table.ViewFor(s.PersonID))
@@ -387,8 +389,19 @@ func (r *Room) Snapshot(s *Sub) (u Update, ok bool, err error) {
 	if !s.greeted {
 		s.greeted, u.Kinds = true, r.hub.opt.Kinds
 	}
-	if cur := r.table.Game().Content(); cur != s.content {
-		s.content, u.Content = cur, cur
+	// Content that the game has made anew is only sent if it differs from
+	// what this client has, for the same reason as below.
+	if cur := r.table.Game().Content(p); cur != s.content {
+		s.content = cur
+		if cur != nil {
+			raw, err := json.Marshal(cur)
+			if err != nil {
+				return u, true, err
+			}
+			if sum := sha256.Sum256(raw); sum != s.sent {
+				s.sent, u.Content = sum, json.RawMessage(raw)
+			}
+		}
 	}
 	// The same state is not sent again: that something arrives at all would
 	// tell that something happened, such as somebody being woken at night.

@@ -34,9 +34,10 @@ type Game interface {
 	// to be left out here; clients are never trusted to hide it.
 	View(viewer *Person) any
 
-	// Content is sent along with the first view and again when it is another
-	// pointer. It is for large things that rarely change.
-	Content() any
+	// Content is sent along with the first view and again when it changes for
+	// the viewer. It is for large things that rarely change, and like View it
+	// must leave out what the viewer must not know.
+	Content(viewer *Person) any
 	// CanEnter says whether a player may go to a space without being sent.
 	CanEnter(p *Person, space string) error
 	// Moved is called after somebody has gone or was sent to another space.
@@ -70,7 +71,7 @@ type Game interface {
 // Base is a game without secrets about spaces and without deadlines.
 type Base struct{}
 
-func (Base) Content() any                   { return nil }
+func (Base) Content(*Person) any            { return nil }
 func (Base) CanEnter(*Person, string) error { return nil }
 func (Base) Moved(*Person)                  {}
 func (Base) Sees(_, _ *Person) bool         { return true }
