@@ -279,15 +279,23 @@ docker compose logs -f
 Both use the network of the machine, as LiveKit recommends: its TURN server passes media on to the media
 ports of the same machine, and that does not work through the address translation of Docker. Besides the
 ports above they take 7880 and 5349 on the machine itself, and ports from 30000 to 40000 for relaying,
-none of which has to be open. Because of port 443, the app runs as root in its container, but keeps no
-other right than to use that port.
+none of which has to be open. Because of ports 443 and 80, the app runs as root in its container, but
+keeps no other right than to use such ports. LiveKit runs without any rights. Both containers cannot
+write to their files, and their logs are cut at 10 MB, three files each.
+
+Other programs on the same machine reach LiveKit on 7880 and 5349, so the machine should be yours alone or
+keep other users off these ports. Both containers check themselves: `docker compose ps` shows whether
+they are `healthy`.
 
 HTTPS is required, because browsers do not give access to microphone and camera otherwise.
 
 Sound and video go through the server. With 14 people with cameras in one room, it needs about 46 Mbit/s
 upload (measured with everybody sending sound at the same time), much less when spread over several
 rooms. Anybody who knows the address can open rooms. `MAX_ROOMS` limits how many can be open at a time,
-and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`).
+and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`). A room nobody has ever
+come into goes after 10 minutes. Each address may only open a few rooms at once and has to wait before
+it opens more; the same goes for joining, connecting and sending commands. Everybody behind the same
+router shares an address, and the limits leave room for a whole round there.
 
 Games are only kept in memory: a restart ends them.
 
@@ -338,6 +346,19 @@ The user on the server has to be in the group `docker`, or put `sudo` before the
 **For an update**, repeat steps 2 to 4 without touching `.env`. Docker Compose sees the new image and
 restarts the app with it, which ends the games that are running. The previous image stays on the server
 until `docker image prune` removes it.
+
+### Updating the base images
+
+`Dockerfile` and `compose.yaml` name every image they start from by its digest as well as its tag, so that
+every build starts from the same ones. For the security fixes in newer ones, look up the current digest
+of each and put it in, for example:
+
+```sh
+docker buildx imagetools inspect node:24-alpine
+```
+
+The digest is in the line `Digest:` at the top. Do the same for `golang:1.27-alpine`,
+`gcr.io/distroless/static-debian12` and `livekit/livekit-server`.
 
 ## Structure
 

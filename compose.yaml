@@ -1,6 +1,13 @@
 # Everything a server needs, on one machine: see README.md
 name: lying-circles
 
+# Logs are cut at 10 MB, and only the last three files are kept, so they never fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   # The page, the games, HTTPS with its own certificates, and TURN on port 443.
   app:
@@ -9,12 +16,14 @@ services:
     image: lying-circles-app
     restart: unless-stopped
     # Like LiveKit in the network of the machine, so it reaches LiveKit at 127.0.0.1.
-    # Port 443 there needs root, so binding low ports is the only right it keeps.
+    # Ports 443 and 80 there need root, so binding low ports is the only right it keeps.
     network_mode: host
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: [no-new-privileges:true]
     read_only: true
+    pids_limit: 512
+    logging: *logging
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN is missing in .env}
       LIVEKIT_URL: http://127.0.0.1:7880
@@ -29,10 +38,20 @@ services:
 
   # Audio and video. Browsers send them straight here, on ports 7881 and 7882.
   livekit:
-    image: livekit/livekit-server:v1.14.0
+    image: livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
     restart: unless-stopped
+    # All its ports are above 1024, so it needs no rights at all and writes nothing.
+    user: "65532:65532"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    read_only: true
+    pids_limit: 512
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7880/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     # Its TURN server only passes media on to this machine, and that has to
     # arrive directly, not through the address translation of Docker.
     network_mode: host
