@@ -468,6 +468,10 @@
       "take": "Raum übernehmen",
       "leaderGone": "Seit ein paar Minuten ist keine Spielleitung mehr da.",
       "lead": "Spielleitung übernehmen"
+    },
+    "menu": {
+      "pin": "Am Rand offen halten",
+      "unpin": "Nicht mehr offen halten"
     }
   },
   "games": {
@@ -1093,6 +1097,12 @@
         "label": "Bisherige Abstimmungen",
         "day": "Tag {n}",
         "empty": "Bisher wurde über nichts abgestimmt."
+      },
+      "nightOrder": {
+        "label": "Nachtreihenfolge",
+        "firstNight": "Erste Nacht",
+        "otherNights": "Weitere Nächte",
+        "tonight": "heute Nacht"
       }
     }
   },

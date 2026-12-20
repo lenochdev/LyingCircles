@@ -24,6 +24,7 @@ import { Led } from './led';
       <app-menu
         name="script"
         edge="right"
+        pinnable
         [label]="'games.led.roleBook.script' | translate: { name: i18n.local(set.name) }"
         [icon]="scroll"
       >

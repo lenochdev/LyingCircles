@@ -23,6 +23,7 @@ import { StartMenu } from '../../room/start-menu';
 import { RoomsMenu } from '../../room/rooms-menu';
 import { Bluffs } from './bluffs';
 import { Catalog } from './catalog';
+import { NightOrder } from './night-order';
 import { VoteHistory } from './vote-history';
 import { Center } from './center';
 import { Controls } from './controls';
@@ -68,6 +69,7 @@ const TICK_MS = 120;
     LeaderChat,
     Modifiers,
     NightList,
+    NightOrder,
     Notes,
     People,
     PersonEditor,
@@ -110,6 +112,7 @@ const TICK_MS = 120;
       <app-bluffs left-edge />
       <app-rooms-menu left-edge [confined]="confined()" />
       <app-role-book right-edge />
+      <app-night-order right-edge />
       @if (store.isHost()) {
         <app-settings corner>
           @if (store.state()?.stage === 'lobby') {

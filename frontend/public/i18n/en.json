@@ -468,6 +468,10 @@
       "take": "Take over the room",
       "leaderGone": "No game master has been here for a few minutes.",
       "lead": "Lead the game"
+    },
+    "menu": {
+      "pin": "Keep open at the edge",
+      "unpin": "No longer keep open"
     }
   },
   "games": {
@@ -1093,6 +1097,12 @@
         "label": "Votes so far",
         "day": "Day {n}",
         "empty": "Nothing has been voted on yet."
+      },
+      "nightOrder": {
+        "label": "Night order",
+        "firstNight": "First night",
+        "otherNights": "Other nights",
+        "tonight": "tonight"
       }
     }
   },

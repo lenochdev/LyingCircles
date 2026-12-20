@@ -207,7 +207,9 @@ talk goes on when everybody is called back.
 On the left, in the middle, a door symbol leads to the rooms and the private talks going on. A number on
 the symbol shows how many talks you can see. Above it, the game master finds a tool case with the tools
 that are needed now and then. On the right, in the middle, a book holds the rules of each game, and with
-a game master a script beside it lists all roles. The menus are at the top right, in groups. First
+a game master a script beside it lists all roles, and a moon the order in which they wake up on the
+first night and on the others. The script and the night order can stay open at the right edge of wide
+screens with the pin in their title, and the circle moves aside for them. The menus are at the top right, in groups. First
 three switches for everybody: hearing, speaking and the camera. Then your profile, with your name and
 your character, and an overview of everybody at the table with the invitation link. For the host the
 setup of a game follows in its order: choosing the game, the house rules, the seats, in games with a

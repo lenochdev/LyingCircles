@@ -492,3 +492,20 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/*
+ * A menu pinned at the right edge of wide screens, see board.ts: the panels move left
+ * to make room for it. The circle keeps clear of the panels, as always, and on the left
+ * only of the chat at the bottom (18rem wide, from 1rem), which leaves it more room.
+ */
+@variant xl {
+  .board-pinned {
+    --pin: calc(var(--script) + 1rem);
+    --beside: calc((var(--side) + 20rem) / 2);
+    --shift: calc((18rem - var(--side)) / 2);
+    padding-right: calc(4.5rem + var(--pin));
+  }
+  .board-pinned .board-corner {
+    margin-right: calc(-3.5rem - var(--pin));
+  }
+}

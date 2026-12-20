@@ -17,6 +17,7 @@ import { Backdrop, Mood } from '../home/backdrop';
 import { Contacts } from './contact/contacts';
 import { TalkChat } from './contact/talk-chat';
 import { LanguageMenu } from './language-menu';
+import { PinnedMenu } from './pinned-menu';
 import { VoiceButtons } from './voice-buttons';
 
 /** What a game says in the middle of the circle for a moment, see Herald. */
@@ -53,7 +54,10 @@ export class Herald {
  * edge as from the column on the right. There is room for the leaders, the menus on the
  * left edge, which end where a single one would be in the middle, and the dock below
  * them. On smaller screens the menus have a row of their own above the circle and the
- * panels come below it. --shift is for moving the circle and its picture aside later.
+ * panels come below it. A menu pinned at the right edge, see menu.ts, takes room of its
+ * own beside the panels: then the panels move left, and the circle keeps clear of the
+ * chat on the left rather than as far from the left edge as from the panels, so that
+ * --shift moves it and its picture left, see styles.css.
  *
  * While you talk alone with somebody, the picture turns gray and darker: the circle goes
  * on without you, and only those with you stand out, see circle.ts.
@@ -77,7 +81,8 @@ export class Herald {
   providers: [Herald],
   template: `
     <main
-      class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pr-18 xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
+      class="relative flex min-h-dvh flex-col gap-4 overflow-clip p-4 pb-24 xl:grid xl:h-dvh xl:grid-cols-[minmax(0,1fr)_var(--side)] xl:grid-rows-[minmax(0,1fr)] xl:pr-18 xl:pb-4 xl:[--beside:calc(var(--side)+1rem)] xl:[--script:clamp(18rem,20vw,24rem)] xl:[--side:clamp(20rem,24vw,24rem)]"
+      [class.board-pinned]="pins.active()"
     >
       <div class="relative min-w-0 xl:col-span-full xl:row-start-1">
         <!-- Games write right on the picture, in the middle of the circle: 0.8 keeps muted text at 4.5:1. -->
@@ -118,7 +123,9 @@ export class Herald {
         class="flex min-h-0 flex-col gap-4 max-xl:contents xl:relative xl:col-start-2 xl:row-start-1"
       >
         <!-- Up to the corner of the window, past the menus of the right edge. -->
-        <div class="flex flex-wrap justify-end gap-2 max-xl:order-first xl:-mr-14 xl:flex-nowrap">
+        <div
+          class="board-corner flex flex-wrap justify-end gap-2 max-xl:order-first xl:-mr-14 xl:flex-nowrap"
+        >
           <app-voice-buttons />
           <ng-content select="[corner]" />
           <div
@@ -145,6 +152,7 @@ export class Herald {
 })
 export class Board {
   private readonly store = inject(RoomStore);
+  protected readonly pins = inject(PinnedMenu);
   private readonly contacts = inject(Contacts);
 
   protected readonly picture = computed(() => backdropOf(this.store.kind()));
