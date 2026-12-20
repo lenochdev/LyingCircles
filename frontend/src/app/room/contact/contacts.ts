@@ -34,6 +34,11 @@ export class Contacts {
   private readonly i18n = inject(I18n);
   /** The chat that is on the screen, if any. */
   readonly dock = signal<ChatDock | null>(null);
+  /**
+   * What you began to write and have not sent, by conversation, see Messages. Kept here,
+   * so that it stays when another chat takes the place of that one.
+   */
+  readonly drafts = new Map<string, string>();
   /** When the newest message on the screen was sent, by the key of the chat. */
   private readonly seen = signal<ReadonlyMap<string, number>>(new Map());
 

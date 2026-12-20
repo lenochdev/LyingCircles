@@ -15,6 +15,8 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LucideSend } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { RoomStore } from '../../core/room-store';
+import { Contacts } from './contacts';
 
 export interface Line {
   text: string;
@@ -78,9 +80,10 @@ export interface Line {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Messages {
+  private readonly store = inject(RoomStore);
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');
   private readonly onScreen = signal(false);
-  private readonly drafts = new Map<string, string>();
+  private readonly drafts = inject(Contacts).drafts;
 
   /** Tells conversations apart, so that no draft ends up with somebody else. */
   readonly conversation = input.required<string>();
@@ -134,7 +137,9 @@ export class Messages {
     event.preventDefault();
     const text = this.text.value.trim();
     if (!text) return;
+    const refused = this.store.refused();
     this.sent.emit(text);
-    this.text.reset();
+    // What could not be sent stays, to send it again.
+    if (this.store.refused() === refused) this.text.reset();
   }
 }
