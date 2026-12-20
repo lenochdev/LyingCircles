@@ -184,9 +184,14 @@ func (g *Game) view(viewer *table.Person) View {
 		v.Unveiled = append(v.Unveiled, id)
 	}
 	slices.Sort(v.Unveiled)
-	if leads {
+	switch {
+	case leads:
 		v.Markers = slices.Clone(g.markers)
-	} else {
+	case asAtDusk:
+		v.Markers = slices.Clone(g.duskTable.markers)
+		v.Fabled = slices.Clone(g.duskTable.fabled)
+		v.VotePolicy, v.TalksLocked = g.duskTable.votePolicy, g.duskTable.talksLocked
+	default:
 		v.Markers = publicMarkers(g.markers)
 	}
 	if leads || over {
@@ -209,11 +214,11 @@ func (g *Game) view(viewer *table.Person) View {
 		if leads || stage != table.Lobby {
 			pv.Traveller = p.traveller
 		}
-		role, given := p.role, p.given
+		role, given, markers := p.role, p.given, publicMarkers(p.markers)
 		if asAtDusk {
 			f := g.dusk[p.ID]
 			pv.Alive, pv.GhostVotes, pv.Exiled, pv.Revealed, pv.Traveller = f.alive, f.ghostVotes, f.exiled, f.revealed, f.traveller
-			role, given = f.role, f.given
+			role, given, markers = f.role, f.given, slices.Clone(f.markers)
 		}
 		switch {
 		case leads || over || g.unveiled[p.ID] || (stage != table.Lobby && (pv.Revealed || g.rules.Reveal && !pv.Alive)):
@@ -236,7 +241,7 @@ func (g *Game) view(viewer *table.Person) View {
 			}
 			pv.Markers, pv.Messages = slices.Clone(p.markers), p.messages
 		} else {
-			pv.Markers = publicMarkers(p.markers)
+			pv.Markers = markers
 		}
 		v.Players[p.ID] = pv
 	}

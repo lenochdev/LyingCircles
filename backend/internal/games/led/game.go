@@ -138,6 +138,15 @@ type fate struct {
 	traveller  bool
 	role       string
 	given      string
+	markers    []Marker // the public ones
+}
+
+// common is what everybody knew about the whole table when the night began.
+type common struct {
+	markers     []Marker // the public ones
+	fabled      []string
+	votePolicy  VotePolicy
+	talksLocked bool
 }
 
 // The chat with the leaders fades like the other chats, and empty seats can
@@ -157,6 +166,7 @@ type Game struct {
 	round             int
 	state             map[string]*player // person id -> player, see players
 	dusk              map[string]fate    // public state during the night, see toNight
+	duskTable         common             // the same for the whole table
 	bluffs            []string           // demon / minion bluffs (role ids)
 	fabled            []string           // active global storyteller roles (fabled / loric)
 	markers           []Marker           // global / center storyteller markers
@@ -819,6 +829,10 @@ func (g *Game) toNight() {
 	g.phase, g.nominationsOpen = Night, false
 	// Whatever the leaders change at night becomes public in the morning.
 	g.dusk = map[string]fate{}
+	g.duskTable = common{
+		markers: publicMarkers(g.markers), fabled: slices.Clone(g.fabled),
+		votePolicy: g.votePolicy, talksLocked: g.talksLocked,
+	}
 	for _, p := range g.players() {
 		// Everybody spends the night together in the hall, out of side rooms
 		// and talks. Who is woken, nobody sees; whoever does not speak mutes.
@@ -826,6 +840,7 @@ func (g *Game) toNight() {
 		g.dusk[p.ID] = fate{
 			alive: p.alive, ghostVotes: p.ghostVotes, exiled: p.exiled,
 			revealed: p.revealed, traveller: p.traveller, role: p.role, given: p.given,
+			markers: publicMarkers(p.markers),
 		}
 	}
 	// The players are there already, so the gong only asks game masters who

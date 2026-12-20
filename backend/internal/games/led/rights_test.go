@@ -187,6 +187,37 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 	}
 }
 
+// What lies on the table becomes public in the morning, like everything else
+// the game masters change at night: nobody notices that anything happens.
+func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
+	g, _ := newBotCGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "addMarker", Text: "On the table", Public: true})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "Seen by all", Public: true})
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+
+	quiet := g.ViewFor("p2").json()
+	must(t, g, "L", Command{Type: "removeMarker", Text: "On the table"})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Text: "New", Public: true})
+	must(t, g, "L", Command{Type: "removeMarker", Target: "p1", Text: "Seen by all"})
+	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{Blind: true}})
+	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
+	must(t, g, "L", Command{Type: "addFabled", Role: "sentinel"})
+	if after := g.ViewFor("p2").json(); after != quiet {
+		t.Errorf("p2 notices what happens at night:\n%s\n%s", quiet, after)
+	}
+	if v := g.ViewFor("L").Game; !v.VotePolicy.Blind || !v.TalksLocked || len(v.Markers) != 0 || !slices.Contains(v.Fabled, "sentinel") {
+		t.Errorf("the game master must see the changes: %+v", v)
+	}
+
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	v := g.ViewFor("p2").Game
+	if !v.VotePolicy.Blind || !v.TalksLocked || len(v.Markers) != 0 || !slices.Contains(v.Fabled, "sentinel") ||
+		len(v.Players["p1"].Markers) != 0 || len(v.Players["p3"].Markers) != 1 {
+		t.Errorf("in the morning everybody must see the changes: %+v", v)
+	}
+}
+
 // At dusk everybody comes to the hall at once, so nobody is asked with a gong.
 func TestDuskSoundsNoGong(t *testing.T) {
 	g := newGame(t)
