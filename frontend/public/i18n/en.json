@@ -247,7 +247,16 @@
       "show": "Show everything",
       "showOne": "Let {name} see everything",
       "hide": "Hide everything",
-      "hideOne": "Let {name} no longer see everything"
+      "hideOne": "Let {name} no longer see everything",
+      "makeLeader": "Make game master",
+      "makeLeaderOne": "Make {name} a game master",
+      "makeHost": "Make host",
+      "makeHostOne": "Make {name} a host",
+      "letPlay": "Let them play",
+      "letPlayOne": "Let {name} play",
+      "replace": "Relieve",
+      "replaceOne": "Relieve {name}",
+      "redeal": "Whoever plays again knows the roles that were drawn. So you have to draw them again afterwards."
     },
     "results": {
       "votes": "Votes"
@@ -317,22 +326,6 @@
         "label": "Choose a game",
         "led": "{min} to {max} people and a game master",
         "free": "{min} to {max} people, without a game master"
-      },
-      "hosts": {
-        "leaders": "Game master",
-        "hosts": "Host",
-        "second": "{kind, select, led {Second game master} other {Second host}}",
-        "letPlayOne": "Let {name} play",
-        "replaceOne": "Relieve {name}",
-        "letPlay": "Let them play",
-        "replace": "Relieve",
-        "choose": "Choose a second person …",
-        "seated": "At the table",
-        "watching": "In the gallery",
-        "add": "Bring in",
-        "join": "The person has to join through the link first. Then they may do the same as you.",
-        "redeal": "Whoever plays again knows the roles that were drawn. So you have to draw them again afterwards.",
-        "plays": "The host plays along and learns nothing secret."
       },
       "seats": {
         "label": "Seats",

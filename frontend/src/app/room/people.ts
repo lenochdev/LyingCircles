@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +11,7 @@ import {
 import { LucideUsers } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
-import { Person } from '../core/protocol';
+import { MAX_HOSTS, Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Avatar } from './avatar';
 import { SeatInfo, describe } from './circle';
@@ -21,7 +22,7 @@ import { Menu } from './menu';
 /** Everybody at the table in a list and the way to invite more, behind a symbol in the corner. */
 @Component({
   selector: 'app-people',
-  imports: [Avatar, InviteLink, Menu, TranslatePipe],
+  imports: [Avatar, InviteLink, Menu, NgTemplateOutlet, TranslatePipe],
   template: `
     <app-menu name="people" [label]="'room.people.label' | translate" [icon]="icon">
       @if (menu().open()) {
@@ -61,13 +62,30 @@ import { Menu } from './menu';
               @for (person of store.leaders(); track person.id) {
                 <li class="flex items-center gap-3">
                   <app-avatar class="w-10 shrink-0 text-sm" [person]="person" />
-                  <span class="min-w-0">
+                  <span class="min-w-0 flex-1">
                     <span class="block truncate font-medium">{{ person.name }}</span>
                     <span class="text-muted block text-sm empty:hidden">{{ facts(person) }}</span>
                   </span>
+                  @if (mayDemote()) {
+                    <button
+                      type="button"
+                      class="btn btn-quiet min-h-8 py-1 text-sm"
+                      [attr.aria-label]="
+                        'room.people.letPlayOne' | translate: { name: person.name }
+                      "
+                      (click)="store.send({ type: 'demote', target: person.id })"
+                    >
+                      {{ 'room.people.letPlay' | translate }}
+                    </button>
+                  }
                 </li>
               }
             </ul>
+            @if (mayDemote()) {
+              <p class="text-muted mt-2 text-sm text-pretty">
+                {{ 'room.people.redeal' | translate }}
+              </p>
+            }
           </section>
         }
         <section class="panel" aria-labelledby="people-players">
@@ -110,6 +128,26 @@ import { Menu } from './menu';
                     }
                   </span>
                 </button>
+                @if (mayPromote(person.person)) {
+                  <div class="mb-1 flex flex-wrap gap-2 pl-15">
+                    <ng-container
+                      *ngTemplateOutlet="promoteButton; context: { $implicit: person.person }"
+                    />
+                  </div>
+                } @else if (mayDemote() && person.person.host) {
+                  <div class="mb-1 flex flex-wrap gap-2 pl-15">
+                    <button
+                      type="button"
+                      class="btn btn-quiet min-h-8 py-1 text-sm"
+                      [attr.aria-label]="
+                        'room.people.replaceOne' | translate: { name: person.name }
+                      "
+                      (click)="store.send({ type: 'demote', target: person.id })"
+                    >
+                      {{ 'room.people.replace' | translate }}
+                    </button>
+                  </div>
+                }
               </li>
             } @empty {
               <li class="text-muted px-2">{{ 'room.people.nobody' | translate }}</li>
@@ -153,6 +191,11 @@ import { Menu } from './menu';
                             | translate
                         }}
                       </button>
+                      @if (mayPromote(person.person)) {
+                        <ng-container
+                          *ngTemplateOutlet="promoteButton; context: { $implicit: person.person }"
+                        />
+                      }
                       @if (store.state()?.stage === 'lobby') {
                         <button
                           type="button"
@@ -174,6 +217,19 @@ import { Menu } from './menu';
         }
       }
     </app-menu>
+    <ng-template #promoteButton let-person>
+      <button
+        type="button"
+        class="btn btn-quiet min-h-8 py-1 text-sm"
+        [attr.aria-label]="
+          (store.kind()?.led ? 'room.people.makeLeaderOne' : 'room.people.makeHostOne')
+            | translate: { name: person.name }
+        "
+        (click)="store.send({ type: 'promote', target: person.id })"
+      >
+        {{ (store.kind()?.led ? 'room.people.makeLeader' : 'room.people.makeHost') | translate }}
+      </button>
+    </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -195,6 +251,18 @@ export class People {
     const seated = !this.store.inGallery() && !this.store.isLeader();
     return seated && (stage === 'lobby' || stage === 'running');
   });
+  /** Hosts bring in a second one from the table or the gallery before the start. */
+  protected readonly mayPromote = (person: Person): boolean =>
+    this.store.isHost() &&
+    this.store.state()?.stage === 'lobby' &&
+    !person.host &&
+    !person.free &&
+    this.store.hosts().length < MAX_HOSTS;
+  /** And let one of two go back to playing, or be relieved. */
+  protected readonly mayDemote = computed(
+    () =>
+      this.store.isHost() && this.store.state()?.stage === 'lobby' && this.store.hosts().length > 1,
+  );
   protected readonly gallery = computed(() =>
     this.store.gallery().map((person) => {
       const facts = [

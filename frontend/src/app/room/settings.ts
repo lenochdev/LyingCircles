@@ -3,7 +3,6 @@ import { LucideAsterisk } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../core/room-store';
 import { GamePicker } from './lobby/game-picker';
-import { Hosts } from './lobby/hosts';
 import { Seats } from './lobby/seats';
 import { Menu } from './menu';
 import { SameView } from './same-view';
@@ -16,7 +15,7 @@ import { SameView } from './same-view';
  */
 @Component({
   selector: 'app-settings',
-  imports: [GamePicker, Hosts, Menu, SameView, Seats, TranslatePipe],
+  imports: [GamePicker, Menu, SameView, Seats, TranslatePipe],
   template: `
     @if (inLobby()) {
       <app-game-picker />
@@ -27,9 +26,7 @@ import { SameView } from './same-view';
     }
     <app-menu name="settings" [label]="'room.settings.label' | translate" [icon]="icon">
       <ng-content />
-      @if (inLobby()) {
-        <app-hosts />
-      } @else {
+      @if (!inLobby()) {
         <section class="panel" aria-labelledby="view-title">
           <h2 id="view-title" class="panel-title">{{ 'room.settings.view' | translate }}</h2>
           <app-same-view />

@@ -247,7 +247,16 @@
       "show": "Alles zeigen",
       "showOne": "{name} alles sehen lassen",
       "hide": "Wieder verbergen",
-      "hideOne": "{name} nicht mehr alles sehen lassen"
+      "hideOne": "{name} nicht mehr alles sehen lassen",
+      "makeLeader": "Zur Spielleitung machen",
+      "makeLeaderOne": "{name} zur Spielleitung machen",
+      "makeHost": "Zur Raumleitung machen",
+      "makeHostOne": "{name} zur Raumleitung machen",
+      "letPlay": "Mitspielen lassen",
+      "letPlayOne": "{name} mitspielen lassen",
+      "replace": "Ablösen",
+      "replaceOne": "{name} ablösen",
+      "redeal": "Wer wieder mitspielt, kennt die ausgelosten Rollen. Deshalb müsst ihr sie danach neu auslosen."
     },
     "results": {
       "votes": "Abstimmungen"
@@ -317,22 +326,6 @@
         "label": "Spiel auswählen",
         "led": "{min} bis {max} Personen und eine Spielleitung",
         "free": "{min} bis {max} Personen, ohne Spielleitung"
-      },
-      "hosts": {
-        "leaders": "Spielleitung",
-        "hosts": "Raumleitung",
-        "second": "{kind, select, led {Zweite Spielleitung} other {Zweite Raumleitung}}",
-        "letPlayOne": "{name} mitspielen lassen",
-        "replaceOne": "{name} ablösen",
-        "letPlay": "Mitspielen lassen",
-        "replace": "Ablösen",
-        "choose": "Zweite Person wählen …",
-        "seated": "Am Tisch",
-        "watching": "Im Zuschauerbereich",
-        "add": "Dazuholen",
-        "join": "Die Person muss vorher über den Link beitreten. Sie darf dann dasselbe wie du.",
-        "redeal": "Wer wieder mitspielt, kennt die ausgelosten Rollen. Deshalb müsst ihr sie danach neu auslosen.",
-        "plays": "Die Raumleitung spielt mit und erfährt nichts Geheimes."
       },
       "seats": {
         "label": "Plätze",
