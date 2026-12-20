@@ -186,8 +186,8 @@
       "group": "beobachtende",
       "icon": "mountain",
       "ability": {
-        "en": "Once per game, during the day: Publicly declare a running nomination invalid. Both people involved count as not nominated today.",
-        "de": "Einmal pro Partie, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Beide Beteiligten gelten heute als nicht nominiert."
+        "en": "Once per game, during the day: Publicly declare a running nomination invalid. For both people involved, it does not count today.",
+        "de": "Einmal pro Partie, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Für beide Beteiligten zählt sie heute nicht."
       },
       "hint": {
         "en": "To do so, cancel the vote in the control panel.",
@@ -202,7 +202,7 @@
       "otherNights": 64,
       "ability": {
         "en": "On the second, fourth and sixth night, you learn how many people of the Darkness still shine.",
-        "de": "In jeder zweiten, vierten und sechsten Nacht erfährst du, wie viele Personen der Finsternis noch leuchten."
+        "de": "In der zweiten, vierten und sechsten Nacht erfährst du, wie viele Personen der Finsternis noch leuchten."
       }
     },
     {
@@ -226,8 +226,8 @@
       "icon": "hand-coins",
       "firstNight": 30,
       "ability": {
-        "en": "At the start, you learn the name of a person you owe something to. If you raise your hand in a vote against them, your vote counts for nobody, and you might go out.",
-        "de": "Zu Beginn erfährst du den Namen einer Person, der du etwas schuldest. Hebst du in einer Abstimmung gegen sie die Hand, zählt deine Stimme für niemanden, und du erlischst vielleicht."
+        "en": "At the start, you learn the name of a person you owe something to. If you raise your hand in a vote against them, your vote does not count, and you might go out.",
+        "de": "Zu Beginn erfährst du den Namen einer Person, der du etwas schuldest. Hebst du in einer Abstimmung gegen sie die Hand, zählt deine Stimme nicht, und du erlischst vielleicht."
       }
     },
     {
@@ -237,7 +237,7 @@
       "icon": "aperture",
       "ability": {
         "en": "You are shown the role of another person. Each night, only one of you two gets true information.",
-        "de": "Dir wird die Rolle einer anderen Person gezeigt. Von euch beiden bekommt jede Nacht nur eine echte Hinweise."
+        "de": "Dir wird die Rolle einer anderen Person gezeigt. Jede Nacht bekommt nur eine Person von euch beiden echte Hinweise."
       },
       "hint": {
         "en": "When dealing, set the shown role to a role in play. Each night, you decide anew which of the two gets true information.",
@@ -320,8 +320,8 @@
         "de": "Nenne jede Nacht außer der ersten eine Person: Sie erlischt. Sitzt sie direkt neben deiner letzten Wahl, erlischt niemand."
       },
       "hint": {
-        "en": "On the first night, the Void and the Obscurers learn who each other are.",
-        "de": "In der ersten Nacht erfahren sich Leerstelle und Verdunkler gegenseitig."
+        "en": "On the first night, the Void and the Obscurers get to know each other.",
+        "de": "In der ersten Nacht lernen sich Leerstelle und Verdunkler kennen."
       }
     },
     {
@@ -336,8 +336,8 @@
         "de": "Nenne jede Nacht außer der ersten einen Gesprächsraum. Eine Person, die ihn heute betreten hat, erlischt. Wen es trifft, entscheidet die Spielleitung."
       },
       "hint": {
-        "en": "On the first night, the Void and the Obscurers learn who each other are. If nobody entered the room, nobody goes out.",
-        "de": "In der ersten Nacht erfahren sich Leerstelle und Verdunkler gegenseitig. Hat niemand den Raum betreten, erlischt niemand."
+        "en": "On the first night, the Void and the Obscurers get to know each other. If nobody entered the room, nobody goes out.",
+        "de": "In der ersten Nacht lernen sich Leerstelle und Verdunkler kennen. Hat niemand den Raum betreten, erlischt niemand."
       }
     }
   ]
