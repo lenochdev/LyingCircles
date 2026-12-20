@@ -222,39 +222,6 @@ func TestRolesAreHandedOutOnce(t *testing.T) {
 	fails(t, g, "p1", Command{Type: "setOwnRole", Role: "chronist"})
 }
 
-func TestHiddenRolesAreHandedOutOnce(t *testing.T) {
-	g := newGame(t)
-	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
-	must(t, g, "L", Command{Type: "reset"})
-	yes, no := true, false
-	must(t, g, "L", Command{Type: "setModifier", Modifier: byHand})
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
-	// Keeping their own role from somebody changes nothing about who has which.
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: g.player("p1").role, HideRole: &yes, HideSide: &yes})
-	begin(t, g, "L")
-	own := func(want string, side roleset.Side) {
-		t.Helper()
-		if v := g.ViewFor("p1").Game; v.Role != want || v.Side != side {
-			t.Errorf("p1 sees %q (%s), want %q (%s)", v.Role, v.Side, want, side)
-		}
-	}
-	own("", "")
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "souffleuse", HideSide: &no})
-	own("", "")
-	must(t, g, "p1", Command{Type: "setOwnRole", Role: "chronist"})
-	own("chronist", roleset.Good)
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
-	own("chronist", roleset.Good)
-
-	// Showing what was hidden makes up for it once, and not again after that.
-	must(t, g, "L", Command{Type: "setVisibility", Target: "p1", HideRole: &no, HideSide: &no})
-	own("vakuum", roleset.Evil)
-	must(t, g, "p1", Command{Type: "setOwnRole"})
-	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "souffleuse", HideRole: &yes, HideSide: &yes})
-	must(t, g, "L", Command{Type: "setVisibility", Target: "p1", HideRole: &no, HideSide: &no})
-	own("", "")
-}
-
 func TestOtherHouseRulesKeepTheChatSettings(t *testing.T) {
 	g := newTable(t)
 	comm := g.Comm()
@@ -485,7 +452,7 @@ func TestSpaces(t *testing.T) {
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
 	for _, c := range []string{"kick", "promote", "demote", "setComm", "setRoleset", "swapSeats", "deal", "assign", "setSide",
-		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setVisibility",
+		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setTraveller",
 		"setVotePolicy", "setPlayerVote", "setCandidate", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",

@@ -160,7 +160,6 @@ export interface Fate {
   handed?: boolean;
   /** Sees the notes of the leaders until the morning. */
   grimoire?: boolean;
-  seesNight?: boolean;
   voteWeight?: number;
   /** Missing for the usual number. */
   maxNominations?: number;
@@ -309,7 +308,7 @@ export type LedCommand =
   | { type: 'setSide'; target: string; side: Side }
   | { type: 'setOwnRole'; role: string; side?: Side }
   | { type: 'setAlive' | 'setGrimoire' | 'setRevealed'; target: string; on: boolean }
-  | ({ type: 'setVisibility'; target: string } & Visibility)
+  | { type: 'setTraveller'; target: string; on: boolean }
   | { type: 'setGhostVotes'; target: string; count: number }
   | { type: 'setVoteWeight'; target: string; weight: number }
   | ({ type: 'setPlayerVote'; target: string } & VoteRights)
@@ -331,10 +330,6 @@ export type LedCommand =
   | { type: 'setVoteSpeed'; seconds: number }
   | { type: 'gather' };
 
-/** What a person is told or not, only the given parts change. */
-export type Visibility = Partial<
-  Record<'hideRole' | 'hideSide' | 'seesNight' | 'traveller', boolean>
->;
 export interface VoteRights {
   /** -1 for the usual number. */
   maxNominations?: number;

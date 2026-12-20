@@ -64,6 +64,37 @@ import { CHAMBER_PREFIX, Player } from './protocol';
             }
           }
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-pressed]="!!person().grimoire"
+            (click)="led.send({ type: 'setGrimoire', target: person().id, on: !person().grimoire })"
+          >
+            {{
+              (person().grimoire
+                ? 'games.led.personEditor.hideNotes'
+                : 'games.led.personEditor.showNotes'
+              ) | translate
+            }}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-pressed]="!!person().revealed"
+            (click)="led.send({ type: 'setRevealed', target: person().id, on: !person().revealed })"
+          >
+            {{
+              (person().revealed
+                ? 'games.led.personEditor.hideRole'
+                : 'games.led.personEditor.reveal'
+              ) | translate
+            }}
+          </button>
+          <p class="text-muted col-span-2 text-sm text-pretty">
+            {{ 'games.led.personEditor.notesHint' | translate: { name: person().name } }}
+          </p>
+        </div>
       }
 
       @if (running() && !person().role) {

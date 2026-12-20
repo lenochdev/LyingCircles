@@ -1084,7 +1084,12 @@
         "given": "{name} was given “{role}”. What you change on the role token stays with the game masters.",
         "remove": "Take out of the game",
         "leaves": "{name} leaves the room, and the seat disappears.",
-        "removeName": "Remove {name}"
+        "removeName": "Remove {name}",
+        "showNotes": "Show the notes",
+        "hideNotes": "Hide the notes",
+        "reveal": "Show the role to all",
+        "hideRole": "Hide the role again",
+        "notesHint": "With the notes, {name} sees until the morning what you have noted about everybody, and the bluffs. A shown role stays in view for everybody until you hide it."
       }
     }
   },

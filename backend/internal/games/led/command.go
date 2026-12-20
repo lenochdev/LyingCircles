@@ -25,10 +25,6 @@ type Command struct {
 	Clear          bool            `json:"clear"`
 	AllowDead      bool            `json:"allowDead"`
 	Survives       bool            `json:"survives"`
-	HideRole       *bool           `json:"hideRole"`
-	HideSide       *bool           `json:"hideSide"`
-	SeesNight      *bool           `json:"seesNight"`
-	Traveller      *bool           `json:"traveller"`
 	FreeVote       *bool           `json:"freeVote"`
 	NeedsVoteToken *bool           `json:"needsVoteToken"`
 	MaxNominations *int            `json:"maxNominations"`
@@ -111,7 +107,7 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 	case "setModifier":
 		return g.setModifier(c.Modifier, c.On)
 	case "assign":
-		return g.assign(c.Target, c.Role, c.Side, c.HideRole, c.HideSide)
+		return g.assign(c.Target, c.Role, c.Side)
 	case "setSide":
 		return g.setSide(c.Target, c.Side)
 	case "setBluffs":
@@ -124,8 +120,8 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.setGrimoire(c.Target, c.On)
 	case "setRevealed":
 		return g.setRevealed(c.Target, c.On)
-	case "setVisibility":
-		return g.setVisibility(c.Target, c.HideRole, c.HideSide, c.SeesNight, c.Traveller)
+	case "setTraveller":
+		return g.setTraveller(c.Target, c.On)
 	case "setVotePolicy":
 		return g.setVotePolicy(c.VotePolicy)
 	case "setPlayerVote":

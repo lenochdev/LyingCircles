@@ -1084,7 +1084,12 @@
         "given": "{name} hat „{role}“ bekommen. Was du am Rollen-Token änderst, bleibt bei der Spielleitung.",
         "remove": "Aus der Partie nehmen",
         "leaves": "{name} verlässt den Raum, und der Platz verschwindet.",
-        "removeName": "{name} entfernen"
+        "removeName": "{name} entfernen",
+        "showNotes": "Notizen zeigen",
+        "hideNotes": "Notizen verbergen",
+        "reveal": "Rolle allen zeigen",
+        "hideRole": "Rolle wieder verbergen",
+        "notesHint": "Mit den Notizen sieht {name} bis zum Morgen, was du über alle notiert hast, und die Bluffs. Eine gezeigte Rolle sehen alle, bis du sie wieder verbirgst."
       }
     }
   },

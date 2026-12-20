@@ -95,7 +95,6 @@ type PlayerView struct {
 	HideSide       bool         `json:"hideSide,omitempty"`
 	Handed         bool         `json:"handed,omitempty"`
 	Grimoire       bool         `json:"grimoire,omitempty"`
-	SeesNight      bool         `json:"seesNight,omitempty"`
 	VoteWeight     *int         `json:"voteWeight,omitempty"`
 	MaxNominations *int         `json:"maxNominations,omitempty"`
 	FreeVote       bool         `json:"freeVote,omitempty"`
@@ -237,7 +236,7 @@ func (g *Game) view(viewer *table.Person) View {
 		if leads {
 			w := p.voteWeight
 			pv.Given, pv.VoteWeight = p.given, &w
-			pv.HideRole, pv.HideSide, pv.Grimoire, pv.SeesNight = p.hideRole, p.hideSide, p.grimoire, p.seesNight
+			pv.HideRole, pv.HideSide, pv.Grimoire = p.hideRole, p.hideSide, p.grimoire
 			pv.Handed = p.handed
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken
 			if p.maxNominations >= 0 {

@@ -101,15 +101,14 @@ type player struct {
 	dealt     int
 	// side is the player's true alignment, independent of role.
 	side roleset.Side
-	// hideRole and hideSide hide the player's own role/alignment (Tor, Ogre).
+	// hideRole and hideSide keep the player's own role and side from them,
+	// as the house rules say when the roles are handed out.
 	hideRole bool
 	hideSide bool
 	// revealed makes the player's role publicly visible to everyone (Vizier, Banshee).
 	revealed bool
 	// grimoire gives the player a temporary Grimoire snapshot (Spy, Widow); cleared at dawn.
-	grimoire bool
-	// seesNight allows the player to see night room activity (Wraith).
-	seesNight bool
+	grimoire  bool
 	traveller bool
 	exiled    bool
 	alive     bool
@@ -554,7 +553,7 @@ func (g *Game) setModifier(id string, on bool) error {
 	return nil
 }
 
-func (g *Game) assign(target, role string, side roleset.Side, hideRole, hideSide *bool) error {
+func (g *Game) assign(target, role string, side roleset.Side) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
@@ -600,12 +599,6 @@ func (g *Game) assign(target, role string, side roleset.Side, hideRole, hideSide
 	case !p.side.Valid():
 		p.side = roleset.Good
 	}
-	if hideRole != nil {
-		p.hideRole = *hideRole
-	}
-	if hideSide != nil {
-		p.hideSide = *hideSide
-	}
 	// If a player joined mid-game (e.g. Traveller) and had no role handed out yet,
 	// hand out their initial role once now.
 	if g.running() && !p.handed {
@@ -619,8 +612,7 @@ func (g *Game) assign(target, role string, side roleset.Side, hideRole, hideSide
 // keep them from everybody. What changes afterwards stays with the game
 // masters.
 func (g *Game) handOut(p *player) {
-	p.hideRole = p.hideRole || g.rules.HideRoles
-	p.hideSide = p.hideSide || g.rules.HideSides
+	p.hideRole, p.hideSide = g.rules.HideRoles, g.rules.HideSides
 	p.handed, p.sideGiven = true, !p.hideSide
 	p.dealt++
 	if !p.hideRole {
@@ -755,9 +747,9 @@ func (g *Game) setRevealed(target string, on bool) error {
 	return nil
 }
 
-// setVisibility changes what is kept from a player. Showing something that was
-// hidden when the roles were handed out makes up for it, but only once.
-func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, traveller *bool) error {
+// setTraveller makes a player a traveller or no longer, such as somebody who
+// comes back as one.
+func (g *Game) setTraveller(target string, on bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
@@ -765,32 +757,14 @@ func (g *Game) setVisibility(target string, hideRole, hideSide, seesNight, trave
 	if g.table.Stage() == table.Ended {
 		return table.ErrPhase
 	}
-	if hideRole != nil {
-		p.hideRole = *hideRole
-		if !p.hideRole && g.running() && p.handed && p.given == "" {
-			p.given = p.role
-			p.own = p.given
-		}
+	p.traveller = on
+	if p.traveller && g.running() && p.role != "" && !p.hideRole {
+		p.given = p.role
 	}
-	if hideSide != nil {
-		p.hideSide = *hideSide
-		if !p.hideSide && g.running() && p.handed && !p.sideGiven {
-			p.ownSide, p.sideGiven = g.sideOf(p), true
-		}
-	}
-	if seesNight != nil {
-		p.seesNight = *seesNight
-	}
-	if traveller != nil {
-		p.traveller = *traveller
-		if p.traveller && g.running() && p.role != "" && !p.hideRole {
-			p.given = p.role
-		}
-		if g.phase == Night && !p.traveller && !p.handed {
-			f := g.dusk[p.ID]
-			f.traveller = false
-			g.dusk[p.ID] = f
-		}
+	if g.phase == Night && !p.traveller && !p.handed {
+		f := g.dusk[p.ID]
+		f.traveller = false
+		g.dusk[p.ID] = f
 	}
 	return nil
 }
@@ -887,7 +861,7 @@ func (g *Game) Start() error {
 	for _, p := range players {
 		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
-		p.revealed, p.grimoire, p.seesNight = false, false, false
+		p.revealed, p.grimoire = false, false
 		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
 		p.messages, p.allies = nil, nil
 	}
@@ -1250,17 +1224,8 @@ func (g *Game) Moved(p *table.Person) {
 	}
 }
 
-// Sees keeps secret at night who is awake or talks with a leader, unless the
-// viewer was granted night vision (e.g. Wraith).
-func (g *Game) Sees(viewer, _ *table.Person) bool {
-	if g.phase != Night {
-		return true
-	}
-	if p := g.player(viewer.ID); p != nil && p.seesNight {
-		return true
-	}
-	return false
-}
+// Sees keeps secret at night who is awake or talks with a leader.
+func (g *Game) Sees(_, _ *table.Person) bool { return g.phase != Night }
 
 // --- messages ---
 

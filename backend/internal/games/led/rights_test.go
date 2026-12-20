@@ -135,7 +135,7 @@ func TestQuestionsDoNotBanish(t *testing.T) {
 
 func TestTravellersAppearInTheMorning(t *testing.T) {
 	g, _ := newBotCGame(t)
-	must(t, g, "L", Command{Type: "setVisibility", Target: "p1", Traveller: ptrBool(true)})
+	must(t, g, "L", Command{Type: "setTraveller", Target: "p1", On: true})
 	if p := g.ViewFor("p2").Game.Players["p1"]; p.Traveller || p.Role != "" {
 		t.Errorf("known at night: %+v", p)
 	}
@@ -164,7 +164,7 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 	if err := g.Join("p6", "New"); err != nil {
 		t.Fatal(err)
 	}
-	must(t, g, "L", Command{Type: "setVisibility", Target: "p6", Traveller: ptrBool(false)})
+	must(t, g, "L", Command{Type: "setTraveller", Target: "p6", On: false})
 	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "imp", Side: roleset.Evil})
 	if role := g.ViewFor("p2").Game.Players["p6"].Role; role != "" {
 		t.Errorf("night non-traveller newcomer leaked role %q", role)
@@ -286,7 +286,6 @@ func TestGameMastersChangeWhatMattersNow(t *testing.T) {
 	}
 	must(t, g, "L", Command{Type: "addMarker", Target: "p3", Role: "vakuum", Text: "Setup"})
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"souffleuse"}})
-	must(t, g, "L", Command{Type: "setVisibility", Target: "p2", HideSide: ptrBool(true)})
 	begin(t, g, "L")
 	if m := g.ViewFor("L").Game.Players["p3"].Markers; len(m) != 1 || m[0].Text != "Setup" {
 		t.Errorf("the reminder from the setup must stay: %+v", m)
@@ -298,7 +297,7 @@ func TestGameMastersChangeWhatMattersNow(t *testing.T) {
 		{Type: "assign", Target: "p1", Role: "teemeister"},
 		{Type: "setSide", Target: "p1", Side: roleset.Evil},
 		{Type: "setBluffs", Roles: []string{"chronist"}},
-		{Type: "setVisibility", Target: "p1", HideRole: ptrBool(true)},
+		{Type: "setTraveller", Target: "p1", On: true},
 		{Type: "setVoteWeight", Target: "p1", Weight: 2},
 		{Type: "setVotePolicy", VotePolicy: &VotePolicy{}},
 	} {

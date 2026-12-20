@@ -134,7 +134,7 @@ export class Newcomer {
     if (!role) return;
     const target = this.person().id;
     // First, so that nobody gets to see the role of somebody who does not travel.
-    this.led.send({ type: 'setVisibility', target, traveller });
+    this.led.send({ type: 'setTraveller', target, on: traveller });
     this.led.send({ type: 'assign', target, role, side });
   }
 }
