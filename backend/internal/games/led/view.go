@@ -87,13 +87,14 @@ type PlayerView struct {
 	// Leader only, except Role (visible after End, when Revealed, when Reveal
 	// is set, or for active travellers), Side (visible after End), and public
 	// Markers. Handed tells whether the player got their role, which can be
-	// before the start.
+	// before the start, and Dealt how often.
 	Role           string       `json:"role,omitempty"`
 	Given          string       `json:"given,omitempty"`
 	Side           roleset.Side `json:"side,omitempty"`
 	HideRole       bool         `json:"hideRole,omitempty"`
 	HideSide       bool         `json:"hideSide,omitempty"`
 	Handed         bool         `json:"handed,omitempty"`
+	Dealt          int          `json:"dealt,omitempty"`
 	Grimoire       bool         `json:"grimoire,omitempty"`
 	VoteWeight     *int         `json:"voteWeight,omitempty"`
 	MaxNominations *int         `json:"maxNominations,omitempty"`
@@ -237,7 +238,7 @@ func (g *Game) view(viewer *table.Person) View {
 			w := p.voteWeight
 			pv.Given, pv.VoteWeight = p.given, &w
 			pv.HideRole, pv.HideSide, pv.Grimoire = p.hideRole, p.hideSide, p.grimoire
-			pv.Handed = p.handed
+			pv.Handed, pv.Dealt = p.handed, p.dealt
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken
 			if p.maxNominations >= 0 {
 				m := p.maxNominations

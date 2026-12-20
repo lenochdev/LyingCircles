@@ -80,6 +80,8 @@ export class Led {
    * your token can draw attention to it. Not when the page loads.
    */
   readonly dealt = signal(0);
+  /** The same for the leaders, for every player who is handed a role. */
+  readonly dealtTo = signal<Readonly<Record<string, number>>>({});
   readonly poll = computed(() => this.state()?.polls.find((p) => p.open));
   /** Whether the poll has answers that are not people. */
   readonly ownAnswers = computed(() =>
@@ -170,12 +172,32 @@ export class Led {
       });
     });
     let dealt: number | undefined;
+    let dealtTo = new Map<string, number>();
     effect(() => {
       const state = this.state();
       if (!state) return;
       const now = state.dealt ?? 0;
       if (dealt !== undefined && now > dealt) untracked(() => this.dealt.update((n) => n + 1));
       dealt = now;
+      // Who is handed a role now, of those whose count was known before.
+      const seen = new Map<string, number>();
+      const handed: string[] = [];
+      for (const [id, player] of Object.entries(state.players)) {
+        const count = player.dealt ?? 0;
+        const before = dealtTo.get(id);
+        if (before !== undefined && count > before) handed.push(id);
+        seen.set(id, count);
+      }
+      dealtTo = seen;
+      if (handed.length) {
+        untracked(() =>
+          this.dealtTo.update((counts) => {
+            const next = { ...counts };
+            for (const id of handed) next[id] = (next[id] ?? 0) + 1;
+            return next;
+          }),
+        );
+      }
     });
   }
 

@@ -282,8 +282,8 @@ func TestRolesCanBeHandedOutBeforeTheStart(t *testing.T) {
 	who := holders(g)
 	good := who["kartografin"][0]
 	sees(good, "kartografin", roleset.Good, 1)
-	if !g.ViewFor("L").Game.Players[good].Handed {
-		t.Error("the game master should see who has their role")
+	if pv := g.ViewFor("L").Game.Players[good]; !pv.Handed || pv.Dealt != 1 {
+		t.Error("the game master should see who has their role, and when they get it")
 	}
 	if raw := g.ViewFor(good).json(); strings.Contains(raw, "teemeister") || strings.Contains(raw, "vakuum") || strings.Contains(raw, "handed") {
 		t.Error("a player learns about the others")

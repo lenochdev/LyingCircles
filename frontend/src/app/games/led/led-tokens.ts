@@ -179,6 +179,7 @@ export class LedTokens {
       fixed: fixed && role ? this.i18n.t('games.led.personRole.fixed') : undefined,
       shared: true,
       fields,
+      flash: this.led.dealtTo()[id] ?? 0,
     };
   }
 

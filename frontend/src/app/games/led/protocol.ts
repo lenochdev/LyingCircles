@@ -158,6 +158,8 @@ export interface Fate {
   hideSide?: boolean;
   /** Got the role, which can happen before the start. */
   handed?: boolean;
+  /** How often the player was handed a role. */
+  dealt?: number;
   /** Sees the notes of the leaders until the morning. */
   grimoire?: boolean;
   voteWeight?: number;

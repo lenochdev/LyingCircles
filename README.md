@@ -43,7 +43,7 @@ modifier stays on until the roles are drawn again.
 
 The game starts only after the game master has handed out the roles with “Hand out”, so that everybody
 can read up on their own before the first night. Each player's token then turns up spinning and shines
-for a moment, and so does the card with the role. After that, both sides keep their own notes: what
+for a moment, and so does the card with the role; the game master sees every token in the circle do so. After that, both sides keep their own notes: what
 the game master changes about the roles, the players do not learn, and the other way round. Before the
 start the game master can hand out again, and the menu says whose role has changed since; drawing
 again takes back the roles handed out. At the end (and, depending on the rules, when somebody is out)
