@@ -83,7 +83,7 @@
       "otherNights": 60,
       "ability": {
         "en": "Once per game, at night: Name two people. You learn how many seats the nearer of the two sits from the Void.",
-        "de": "Einmal pro Partie, nachts: Nenne zwei Personen. Du erfährst, wie viele Plätze die nähere der beiden von der Leerstelle entfernt sitzt."
+        "de": "Einmal pro Spiel, nachts: Nenne zwei Personen. Du erfährst, wie viele Plätze die nähere der beiden von der Leerstelle entfernt sitzt."
       },
       "hint": {
         "en": "Direct neighbors are 1 seat apart. If one of the two is the Void, the answer is 0.",
@@ -125,7 +125,7 @@
       "otherNights": 20,
       "ability": {
         "en": "Once per game, at night: Light your lantern. Nobody goes out that night, and in the morning everybody learns that the lantern was burning.",
-        "de": "Einmal pro Partie, nachts: Zünde deine Laterne an. In dieser Nacht erlischt niemand, und am Morgen erfahren alle, dass die Laterne brannte."
+        "de": "Einmal pro Spiel, nachts: Zünde deine Laterne an. In dieser Nacht erlischt niemand, und am Morgen erfahren alle, dass die Laterne brannte."
       }
     },
     {
@@ -187,7 +187,7 @@
       "icon": "mountain",
       "ability": {
         "en": "Once per game, during the day: Publicly declare a running nomination invalid. For both people involved, it does not count today.",
-        "de": "Einmal pro Partie, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Für beide Beteiligten zählt sie heute nicht."
+        "de": "Einmal pro Spiel, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Für beide Beteiligten zählt sie heute nicht."
       },
       "hint": {
         "en": "To do so, cancel the vote in the control panel.",
@@ -262,7 +262,7 @@
       "otherNights": 70,
       "ability": {
         "en": "Once per game, at night: Name two people. In the morning, they have swapped seats.",
-        "de": "Einmal pro Partie, nachts: Nenne zwei Personen. Am Morgen haben sie ihre Plätze getauscht."
+        "de": "Einmal pro Spiel, nachts: Nenne zwei Personen. Am Morgen haben sie ihre Plätze getauscht."
       },
       "hint": {
         "en": "Swap the seats only after all other information of the night.",

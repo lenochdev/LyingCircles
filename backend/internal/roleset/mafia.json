@@ -113,7 +113,7 @@
       "otherNights": 45,
       "ability": {
         "en": "Once per game, at night: Name a person. In the morning, everybody learns their role.",
-        "de": "Einmal pro Partie, nachts: Nenne eine Person. Am Morgen erfahren alle ihre Rolle."
+        "de": "Einmal pro Spiel, nachts: Nenne eine Person. Am Morgen erfahren alle ihre Rolle."
       },
       "hint": {
         "en": "Read out the headline before the negotiations begin.",
@@ -156,7 +156,7 @@
       "otherNights": 35,
       "ability": {
         "en": "Once per game, at night: Make a person go out. If they belonged to the city, you go out yourself the next night.",
-        "de": "Einmal pro Partie, nachts: Lass eine Person ausscheiden. Gehörte sie zur Stadt, scheidest du in der nächsten Nacht selbst aus."
+        "de": "Einmal pro Spiel, nachts: Lass eine Person ausscheiden. Gehörte sie zur Stadt, scheidest du in der nächsten Nacht selbst aus."
       }
     },
     {
@@ -166,7 +166,7 @@
       "icon": "landmark",
       "ability": {
         "en": "Once per game, you may reveal yourself before the count. On a tie, you then decide.",
-        "de": "Einmal pro Partie darfst du dich vor dem Auszählen zu erkennen geben. Bei einem Gleichstand entscheidest dann du."
+        "de": "Einmal pro Spiel darfst du dich vor dem Auszählen zu erkennen geben. Bei einem Gleichstand entscheidest dann du."
       },
       "hint": {
         "en": "On a tie, set by hand who goes out.",
@@ -218,7 +218,7 @@
       "otherNights": 20,
       "ability": {
         "en": "You meet with the mafia at night. Once per game, after the count, you may keep a person from having to leave.",
-        "de": "Du triffst dich nachts mit der Mafia. Einmal pro Partie darfst du nach dem Auszählen verhindern, dass eine Person gehen muss."
+        "de": "Du triffst dich nachts mit der Mafia. Einmal pro Spiel darfst du nach dem Auszählen verhindern, dass eine Person gehen muss."
       },
       "hint": {
         "en": "After every vote, ask whether anyone objects, without saying who could.",
