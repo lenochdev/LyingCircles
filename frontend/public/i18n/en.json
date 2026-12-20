@@ -1176,7 +1176,8 @@
       "roleTwice": "Role “{id}” appears twice.",
       "unknownGroup": "Role “{id}” belongs to the unknown group “{group}”.",
       "badSplit": "The split for {count} people is invalid.",
-      "splitSum": "The split for {count} people adds up to {sum} roles."
+      "splitSum": "The split for {count} people adds up to {sum} roles.",
+      "catalogText": "“{field}” must be a text of its own: a string, or an object with en and de."
     },
     "json": {
       "syntax": "Something is wrong in line {line}, column {column}.",

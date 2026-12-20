@@ -179,3 +179,36 @@ func TestValidate(t *testing.T) {
 		t.Errorf("CatalogRoles unknown team = %v, want empty slice", got)
 	}
 }
+
+// The sets that come with the server are templates for sets of one's own, so
+// they can be loaded as they are. Messages of the catalog cannot: only the
+// server names them.
+func TestParseOwnSets(t *testing.T) {
+	for _, id := range []string{"sternwarte", "werwoelfe", "mafia"} {
+		b, _ := files.ReadFile(id + ".json")
+		if _, err := Parse(b); err != nil {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	for at, change := range map[string]func(m map[string]any){
+		"roles.2.name": func(m map[string]any) {
+			m["roles"].([]any)[2].(map[string]any)["name"] = map[string]any{"key": "server.table.full"}
+		},
+		"words.rooms.1": func(m map[string]any) {
+			m["words"].(map[string]any)["rooms"] = []any{"Kitchen", map[string]any{"key": "server.botc.words.mill"}}
+		},
+	} {
+		b, _ := files.ReadFile("werwoelfe.json")
+		var m map[string]any
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		change(m)
+		b, _ = json.Marshal(m)
+		_, err := Parse(b)
+		var e text.Error
+		if !errors.As(err, &e) || e != text.Err("server.roleset.catalogText").With("field", at) {
+			t.Errorf("%s: got %v", at, err)
+		}
+	}
+}

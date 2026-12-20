@@ -1176,7 +1176,8 @@
       "roleTwice": "Rolle „{id}“ ist doppelt.",
       "unknownGroup": "Rolle „{id}“ gehört zur unbekannten Gruppe „{group}“.",
       "badSplit": "Aufteilung für {count} Personen ist ungültig.",
-      "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen."
+      "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen.",
+      "catalogText": "„{field}“ muss ein eigener Text sein: eine Zeichenkette oder ein Objekt mit en und de."
     },
     "json": {
       "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",

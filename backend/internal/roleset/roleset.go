@@ -5,6 +5,7 @@ package roleset
 import (
 	"embed"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"math"
 	"slices"
@@ -298,6 +299,65 @@ func (s *Set) Validate() error {
 		}
 	}
 	return nil
+}
+
+// catalogText returns where a set names a message of the catalog instead of
+// giving a text of its own, or "" if nowhere. Only the server names messages,
+// so sets that people load must not: their messages would read as if the server
+// said them, and would not count towards the limits on length.
+func (s *Set) catalogText() string {
+	var found string
+	see := func(at string, t text.Text) {
+		if found == "" && t.Key != "" {
+			found = at
+		}
+	}
+	seeAll := func(at string, list []text.Text) {
+		for i, t := range list {
+			see(fmt.Sprintf("%s.%d", at, i), t)
+		}
+	}
+	see("name", s.Name)
+	see("text", s.Text)
+	see("intro", s.Intro)
+	for i, j := range s.Jinxes {
+		see(fmt.Sprintf("jinxes.%d.reason", i), j.Reason)
+	}
+	for i, n := range s.NightInfo {
+		at := fmt.Sprintf("nightInfo.%d.", i)
+		see(at+"name", n.Name)
+		see(at+"firstHint", n.FirstHint)
+		see(at+"otherHint", n.OtherHint)
+	}
+	w := s.Words
+	see("words.hall", w.Hall)
+	seeAll("words.rooms", w.Rooms)
+	see("words.chamber", w.Chamber)
+	see("words.alive", w.Alive)
+	see("words.dead", w.Dead)
+	see("words.kill", w.Kill)
+	see("words.revive", w.Revive)
+	see("words.banish", w.Banish)
+	see("words.banished", w.Banished)
+	see("sides.good", s.Sides[Good])
+	see("sides.evil", s.Sides[Evil])
+	for i, g := range s.Groups {
+		at := fmt.Sprintf("groups.%d.", i)
+		see(at+"name", g.Name)
+		see(at+"den", g.Den)
+	}
+	for i, r := range s.Roles {
+		at := fmt.Sprintf("roles.%d.", i)
+		see(at+"name", r.Name)
+		see(at+"ability", r.Ability)
+		see(at+"hint", r.Hint)
+		see(at+"firstNightReminder", r.FirstNightReminder)
+		see(at+"otherNightReminder", r.OtherNightReminder)
+		seeAll(at+"reminders", r.Reminders)
+		seeAll(at+"remindersGlobal", r.RemindersGlobal)
+		see(at+"flavor", r.Flavor)
+	}
+	return found
 }
 
 // validIcon tells whether an icon is missing or looks like the name of one, such as
