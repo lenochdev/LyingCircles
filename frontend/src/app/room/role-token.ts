@@ -107,6 +107,9 @@ export function tokenFor(
   };
 }
 
+/** How many names TokenFit remembers. Reminders can say anything, so not all of them. */
+const FITS_KEPT = 1000;
+
 /**
  * Finds the largest type that a name fits in a token with: no word broken, and
  * not more lines than the round field holds. The words are measured in the
@@ -136,6 +139,8 @@ export class TokenFit {
     let found = this.sizes.get(key);
     if (found === undefined) {
       found = fit(name.split(/\s+/), (text) => this.width(text), shape);
+      // The one measured longest ago goes first.
+      if (this.sizes.size >= FITS_KEPT) this.sizes.delete(this.sizes.keys().next().value ?? '');
       this.sizes.set(key, found);
     }
     return found;
