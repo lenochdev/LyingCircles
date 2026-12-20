@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"lyingcircles.com/internal/roleset"
+	"lyingcircles.com/internal/table"
 )
 
 // The page only offers what the server says is possible, so both have to agree.
@@ -183,5 +184,17 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 	after := g.ViewFor("p2").Game.Nominations[0].Hands
 	if !slices.Equal(before, after) {
 		t.Errorf("hands order changed after night swap: %v -> %v", before, after)
+	}
+}
+
+// At dusk everybody comes to the hall at once, so nobody is asked with a gong.
+func TestDuskSoundsNoGong(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "p1", Command{Type: "move", Space: "room-1"})
+	calls := g.ViewFor("p2").Calls
+	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+	if g.space("p1") != table.Hall || g.ViewFor("p2").Calls != calls || g.Called("p1") {
+		t.Errorf("p1 is in %q, the gong sounded %d times", g.space("p1"), g.ViewFor("p2").Calls-calls)
 	}
 }

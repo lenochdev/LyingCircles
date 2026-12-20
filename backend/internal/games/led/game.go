@@ -817,7 +817,6 @@ func (g *Game) resetDay() {
 
 func (g *Game) toNight() {
 	g.phase, g.nominationsOpen = Night, false
-	g.table.Gather()
 	// Whatever the leaders change at night becomes public in the morning.
 	g.dusk = map[string]fate{}
 	for _, p := range g.players() {
@@ -829,6 +828,9 @@ func (g *Game) toNight() {
 			revealed: p.revealed, traveller: p.traveller, role: p.role, given: p.given,
 		}
 	}
+	// The players are there already, so the gong only asks game masters who
+	// are still away.
+	g.table.Gather()
 	g.table.Freeze()
 }
 
