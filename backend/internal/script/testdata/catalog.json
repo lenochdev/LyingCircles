@@ -1,0 +1,16 @@
+{
+  "roles": {
+    "nightowl": {
+      "team": "townsfolk",
+      "firstNight": 500,
+      "locales": {
+        "en": { "name": "Night Owl", "ability": "Learn who woke tonight.", "reminders": ["Seen"] },
+        "de": { "name": "Nachteule", "ability": "Erfahre, wer heute Nacht wach war.", "reminders": ["Gesehen"] }
+      }
+    }
+  },
+  "jinxes": [{ "roles": ["nightowl", "lampwick"], "reasons": { "en": "They never meet.", "de": "Sie treffen sich nie." } }],
+  "nightInfo": {
+    "dusk": { "id": "dusk", "firstNight": 10, "otherNights": 10, "locales": { "en": { "name": "Evening" }, "de": { "name": "Abend" } } }
+  }
+}

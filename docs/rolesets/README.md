@@ -315,6 +315,44 @@ What the catalog is good for:
 
 `GET /api/catalog?kind=traveller` and `?kind=global` list them.
 
+## Scripts of other games
+
+A host can also load a script of Blood on the Clocktower in the lobby, where
+role sets are loaded. Lying Circles brings none of the roles and rules of other
+games along, so a dialog asks to upload them as well, as JSON files of three
+kinds:
+
+- **role sets** in the format above, which bring the rules of the game too;
+- **lists of characters** in the format of scripts (`id`, `name`, `team`,
+  `ability`, `firstNight`, `otherNight`, `reminders`, `jinxes`, …), also
+  scripts that describe their characters;
+- **objects in the form of the catalog** that Lying Circles used to bring along,
+  with texts in English and German (`roles`, `jinxes`, `nightInfo`).
+
+The dialog lists the roles of the script and marks those still missing.
+Roles that the script describes itself, and roles of the catalog of the server,
+count as described. Once every role is described, the script can be loaded:
+the server makes a role set of it, with every role in full.
+
+- The order of the night that the script gives in `_meta` stays.
+- Teams become groups: travellers as `traveller`, fabled and loric as
+  `global`.
+- Jinxes become pair rules, and bootlegger rules special rules.
+- The set suggests the usual number of characters per team for 5 to 15
+  players.
+- Roles without a picture get an icon.
+- The last role set among the files gives the rules: its introduction, sides,
+  rules, words, impairments, setup and special rules, as far as it has them.
+  Without one, the usual rules for such scripts apply.
+
+The files stay with the page until it is closed, for further scripts too. The
+server keeps none of them.
+
+Behind the dialog is `POST /api/scripts`, with
+`{"script": [...], "name": "…", "files": [...]}`: at most 10 files and 4 MiB
+in all. It answers which roles are described, what is wrong with each file,
+and the role set once nothing is missing.
+
 ## Limits
 
 | What                                  | At most |

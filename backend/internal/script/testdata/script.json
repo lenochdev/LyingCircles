@@ -1,0 +1,28 @@
+[
+  {
+    "id": "_meta",
+    "name": "Lantern Night",
+    "author": "Tests",
+    "bootlegger": ["Nobody may say their character aloud."],
+    "firstNight": ["dusk", "lampwick", "minioninfo", "demoninfo", "night_owl", "dawn"]
+  },
+  "lamp_wick",
+  { "id": "night_owl" },
+  {
+    "id": "baker",
+    "name": "Baker",
+    "team": "townsfolk",
+    "ability": "Each night, learn a number.",
+    "otherNight": 30,
+    "reminders": ["Baked"],
+    "image": "https://example.org/baker.png",
+    "jinxes": [{ "id": "shadow", "reason": "The Baker learns nothing while the Shadow lives." }]
+  },
+  { "id": "shadow", "name": "Shadow", "team": "demon", "ability": "Each night*, choose a player: they die.", "otherNight": 25 },
+  { "id": "whisperer", "name": "Whisperer", "team": "minion", "ability": "You know a secret.", "firstNight": 22 },
+  { "id": "stranger", "name": "Stranger", "team": "outsider", "ability": "You might seem evil." },
+  { "id": "wanderer", "name": "Wanderer", "team": "traveler", "ability": "You may leave at any time.", "image": ["file:///etc/passwd"] },
+  { "id": "atheist", "name": "Doubter", "team": "townsfolk", "ability": "The game master may be nominated." },
+  { "id": "gardener", "name": "Groundskeeper", "team": "fabled", "ability": "The game master hands out the characters." },
+  "baker"
+]

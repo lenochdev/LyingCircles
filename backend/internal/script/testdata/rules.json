@@ -1,0 +1,76 @@
+{
+  "id": "lantern-rules",
+  "name": "Lantern Rules",
+  "intro": { "en": "The lanterns must stay lit.", "de": "Die Laternen müssen brennen." },
+  "sides": { "good": { "en": "Light", "de": "Licht" }, "evil": { "en": "Dark", "de": "Dunkel" } },
+  "specialRules": [{ "en": "Lanterns stay lit.", "de": "Laternen bleiben an." }],
+  "impairments": [{ "en": "Soaked", "de": "Durchnässt" }],
+  "rules": { "vote": "ballot", "talks": true },
+  "words": {
+    "hall": { "en": "Harbour", "de": "Hafen" },
+    "chamber": { "en": "Cabin", "de": "Kajüte" },
+    "alive": { "en": "lit", "de": "hell" },
+    "dead": { "en": "out", "de": "aus" },
+    "kill": { "en": "Blow out", "de": "Auspusten" },
+    "revive": { "en": "Light", "de": "Anzünden" },
+    "banish": { "en": "douse", "de": "löschen" },
+    "banished": { "en": "doused", "de": "gelöscht" }
+  },
+  "groups": [
+    {
+      "id": "townsfolk",
+      "name": { "en": "Lamplighters", "de": "Laternenanzünder" },
+      "side": "good"
+    },
+    { "id": "minion", "name": { "en": "Smoke", "de": "Rauch" }, "side": "evil" },
+    { "id": "demon", "name": { "en": "Night", "de": "Nacht" }, "side": "evil" }
+  ],
+  "nightSteps": [
+    {
+      "id": "dusk",
+      "name": { "en": "Lights out", "de": "Licht aus" },
+      "firstNight": 10,
+      "otherNights": 10
+    },
+    { "id": "tide", "name": { "en": "Tide", "de": "Flut" }, "firstNight": 300, "otherNights": 300 }
+  ],
+  "setup": { "5": { "townsfolk": 3, "minion": 1, "demon": 1 } },
+  "roles": [
+    {
+      "id": "lampwick",
+      "name": { "en": "Lampwick", "de": "Dochtmacher" },
+      "group": "townsfolk",
+      "ability": { "en": "You start knowing a player.", "de": "Du kennst zu Beginn eine Person." },
+      "icon": "lamp",
+      "firstNight": 300
+    },
+    {
+      "id": "ferryman",
+      "name": "Ferryman",
+      "group": "townsfolk",
+      "ability": "Carry a player.",
+      "icon": "sailboat"
+    },
+    {
+      "id": "keeper",
+      "name": "Keeper",
+      "group": "townsfolk",
+      "ability": "Keep a lantern.",
+      "icon": "flame"
+    },
+    {
+      "id": "smog",
+      "name": "Smog",
+      "group": "minion",
+      "ability": "Darken a lantern.",
+      "icon": "cloud-fog"
+    },
+    {
+      "id": "gloom",
+      "name": "Gloom",
+      "group": "demon",
+      "ability": "Blow out a lantern.",
+      "icon": "moon"
+    }
+  ]
+}

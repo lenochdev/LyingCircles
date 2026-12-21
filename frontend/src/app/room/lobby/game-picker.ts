@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { LucideJoystick, LucideUpload } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, LocalPipe, Text } from '../../core/i18n';
@@ -6,18 +13,21 @@ import { Kind } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { ENGINES } from '../../games/registry';
 import { Menu } from '../menu';
+import { LoadedScript, ScriptImport } from './script-import';
 
 /** The largest script or role set a host can load, in bytes. */
 const MAX_SET = 200_000;
 
 /**
- * The menu where hosts choose what to play next: one of the games, or a script or
- * role set of their own, which goes into a game with a game master. That game is
- * chosen with it, and the set shows as chosen in the list.
+ * The menu where hosts choose what to play next: one of the games, or a role set of
+ * their own, which goes into a game with a game master. That game is chosen with it,
+ * and the set shows as chosen in the list. A script of another game is a list of
+ * roles instead: the dialog for it asks for its roles and rules as well, and makes
+ * a role set of them.
  */
 @Component({
   selector: 'app-game-picker',
-  imports: [LocalPipe, LucideUpload, Menu, TranslatePipe],
+  imports: [LocalPipe, LucideUpload, Menu, ScriptImport, TranslatePipe],
   template: `
     <app-menu name="games" [label]="'room.lobby.gamePicker.label' | translate" [icon]="icon">
       <fieldset class="panel space-y-1" aria-labelledby="games-title">
@@ -71,6 +81,7 @@ const MAX_SET = 200_000;
         </p>
       }
     </app-menu>
+    <app-script-import [script]="script()" (load)="apply($event)" (closed)="script.set(null)" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -79,6 +90,8 @@ export class GamePicker {
 
   protected readonly icon = LucideJoystick;
   private readonly i18n = inject(I18n);
+  /** A script of another game, while its roles and rules are asked for. */
+  protected readonly script = signal<LoadedScript | null>(null);
 
   /** A server may offer games that are newer than this page. */
   protected readonly kinds = computed(() =>
@@ -125,7 +138,17 @@ export class GamePicker {
     } catch {
       return this.store.showError({ key: 'room.lobby.gamePicker.noJson' });
     }
-    // The server validates the content and reports what is wrong with it.
+    if (Array.isArray(set)) {
+      this.script.set({ name: file.name.replace(/\.[^.]*$/, ''), content: set });
+      return;
+    }
+    this.apply(set);
+  }
+
+  /** Plays a role set in the game with a game master. The server validates it and reports what is wrong with it. */
+  protected apply(set: unknown): void {
+    const kind = this.ledKind();
+    if (!kind) return;
     if (this.store.kind()?.id !== kind.id) this.store.send({ type: 'pick', game: kind.id });
     const command: { type: string; set: unknown } = { type: 'setRoleset', set };
     this.store.play(command);

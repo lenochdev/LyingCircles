@@ -342,11 +342,29 @@
         "label": "Spiel auswählen",
         "led": "{min} bis {max} Personen und eine Spielleitung",
         "free": "{min} bis {max} Personen, ohne Spielleitung",
-        "load": "Rollenset laden",
-        "loadAbout": "Ein eigenes Rollenset als JSON-Datei. Gespielt wird mit Spielleitung.",
+        "load": "Rollenset oder Skript laden",
+        "loadAbout": "Ein eigenes Rollenset als JSON-Datei, oder ein Skript eines anderen Spiels mit seinen Rollen und Regeln. Gespielt wird mit Spielleitung.",
         "loaded": "Geladen, mit Spielleitung",
         "tooLarge": "Die Datei ist zu groß.",
         "noJson": "Die Datei enthält kein gültiges JSON."
+      },
+      "scriptImport": {
+        "title": "Rollen und Regeln für „{name}“",
+        "about": "Dieses Skript stammt aus einem anderen Spiel. Lying Circles bringt keine seiner Rollen und Regeln mit: Lade sie bitte ebenfalls hoch, als Rollensets oder Rollenlisten in JSON-Dateien.",
+        "rulesAbout": "Ein Rollenset bringt auch die Regeln des Spiels mit, etwa seine Wörter und wie abgestimmt wird. Ohne eines gelten die üblichen Regeln für solche Skripte.",
+        "upload": "Rollen und Regeln hochladen",
+        "files": "Deine Dateien",
+        "kept": "Sie bleiben bei dieser Seite, bis sie geschlossen wird, auch für weitere Skripte.",
+        "remove": "{name} entfernen",
+        "roles": "Rollen des Skripts",
+        "count": "{found} von {all} beschrieben",
+        "found": "beschrieben",
+        "missing": "fehlt",
+        "stillMissing": "{count, plural, one {Eine Rolle fehlt noch. Lade eine Datei hoch, die sie beschreibt.} other {Es fehlen noch # Rollen. Lade Dateien hoch, die sie beschreiben.}}",
+        "complete": "Alle Rollen sind beschrieben. Das Skript kann geladen werden.",
+        "checking": "Wird geprüft …",
+        "load": "Laden",
+        "cancel": "Abbrechen"
       },
       "seats": {
         "label": "Plätze",
@@ -1292,6 +1310,18 @@
       "specialRules": "specialRules darf höchstens {max} Regeln mit je bis zu {length} Zeichen haben.",
       "pairRule": "Die Paarregel für „{first}“ und „{second}“ braucht zwei verschiedene Rollen des Sets und einen Text.",
       "nightStep": "Der Nachtschritt „{id}“ braucht eine ID, einen Namen und Plätze ab 0."
+    },
+    "script": {
+      "notScript": "Das ist kein Skript eines anderen Spiels: Ein solches Skript ist eine JSON-Liste von Rollen.",
+      "badEntry": "Eintrag {n} des Skripts ist ungültig.",
+      "noID": "Eintrag {n} des Skripts hat keine ID.",
+      "unknownTeam": "Rolle „{id}“ des Skripts gehört zum unbekannten Team „{team}“.",
+      "noCharacters": "Das Skript nennt keine Rollen.",
+      "missing": "Das Skript nennt Rollen, die keine Datei beschreibt: {ids}.",
+      "badFile": "Diese Datei enthält weder ein Rollenset noch eine Rollenliste.",
+      "badCharacters": "Die Rollen in dieser Datei sind ungültig: {detail}",
+      "notAccepted": "Das Rollenset aus dem Skript ist ungültig: {detail}",
+      "tooManyFiles": "Es lassen sich höchstens {max} Dateien hochladen."
     },
     "json": {
       "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",

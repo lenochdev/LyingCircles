@@ -124,6 +124,27 @@ func canonicalPair(a, b string) [2]string {
 	return [2]string{a, b}
 }
 
+// CatalogSet returns what the catalog holds, as a set that is not complete:
+// its groups in their order, its roles by id, its pair rules and its night
+// steps by id.
+func CatalogSet() *Set {
+	catalogMu.RLock()
+	defer catalogMu.RUnlock()
+	s := &Set{PairRules: slices.Clone(catalog.pairRules)}
+	for _, id := range catalog.order {
+		s.Groups = append(s.Groups, catalog.groups[id])
+	}
+	for _, r := range catalog.roles {
+		s.Roles = append(s.Roles, r)
+	}
+	slices.SortFunc(s.Roles, func(a, b Role) int { return strings.Compare(a.ID, b.ID) })
+	for _, n := range catalog.nightSteps {
+		s.NightSteps = append(s.NightSteps, n)
+	}
+	slices.SortFunc(s.NightSteps, func(a, b NightStep) int { return strings.Compare(a.ID, b.ID) })
+	return s
+}
+
 // CatalogRoles returns the roles of the catalog whose groups are of the kind,
 // all for "", in the order of their groups and then by name.
 func CatalogRoles(kind GroupKind) []Role {

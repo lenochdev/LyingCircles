@@ -287,6 +287,56 @@ func TestStaticFallback(t *testing.T) {
 	}
 }
 
+// A script of another game becomes a role set once files describe all of its
+// roles. Until then the reply says which are missing and what is wrong with
+// each file.
+func TestScriptEndpoint(t *testing.T) {
+	srv := newServer(t)
+	type reply struct {
+		Name  string
+		Roles []struct {
+			ID    string
+			Name  struct{ En, De string }
+			Found bool
+		}
+		Files   []*struct{ Key string }
+		Set     *struct{ ID string }
+		Error   *struct{ Key string }
+		Message struct{ Key string }
+	}
+	script := json.RawMessage(`[{"id": "_meta", "name": "Evening"}, "lamp_wick",
+		{"id": "baker", "name": "Baker", "team": "townsfolk", "ability": "Bake."}]`)
+	characters := json.RawMessage(`[{"id": "lamp_wick", "name": "Lampwick", "team": "townsfolk", "ability": "Light."}]`)
+	convert := func(in map[string]any) (int, reply) {
+		var out reply
+		status := post(t, srv.URL+"/api/scripts", "", in, &out)
+		return status, out
+	}
+
+	status, out := convert(map[string]any{"script": script, "name": "evening"})
+	if status != http.StatusOK || out.Name != "Evening" || len(out.Roles) != 2 || out.Roles[0].Found || out.Roles[0].Name.En != "lamp_wick" ||
+		!out.Roles[1].Found || out.Set != nil {
+		t.Errorf("without files: %d %+v", status, out)
+	}
+	status, out = convert(map[string]any{"script": script, "files": []json.RawMessage{json.RawMessage(`"nothing"`), characters}})
+	if status != http.StatusOK || out.Files[0] == nil || out.Files[0].Key != "server.script.badFile" || out.Files[1] != nil ||
+		!out.Roles[0].Found || out.Set == nil || out.Set.ID != "evening" || out.Error != nil {
+		t.Errorf("with the characters: %d %+v", status, out)
+	}
+	if status, out = convert(map[string]any{"script": json.RawMessage(`{"id": "x"}`)}); status != http.StatusUnprocessableEntity ||
+		out.Message.Key != "server.script.notScript" {
+		t.Errorf("not a script: %d %+v", status, out)
+	}
+	files := make([]json.RawMessage, maxScriptFiles+1)
+	for i := range files {
+		files[i] = characters
+	}
+	if status, out = convert(map[string]any{"script": script, "files": files}); status != http.StatusBadRequest ||
+		out.Message.Key != "server.script.tooManyFiles" {
+		t.Errorf("too many files: %d %+v", status, out)
+	}
+}
+
 // The catalog lists what whoever runs the server loads, by kind.
 func TestCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	srv := newServer(t)

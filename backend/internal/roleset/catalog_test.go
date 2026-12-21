@@ -89,6 +89,15 @@ func TestCatalogListsTravellersAndGlobalRoles(t *testing.T) {
 	}
 }
 
+func TestCatalogSet(t *testing.T) {
+	withCatalog(t)
+	s := CatalogSet()
+	if len(s.Groups) != 4 || s.Groups[0].ID != "dorf" || len(s.Roles) != 6 || s.Roles[0].ID != "dieb" ||
+		len(s.PairRules) != 1 || len(s.NightSteps) != 1 {
+		t.Errorf("%+v", s)
+	}
+}
+
 // A set can name roles of the catalog by their id. They come with their groups
 // and the pair rules of the catalog for them.
 func TestASetNamesRolesOfTheCatalog(t *testing.T) {

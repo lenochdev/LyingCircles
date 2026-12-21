@@ -474,6 +474,7 @@ The digest is in the line `Digest:` at the top. Do the same for `golang:1.27-alp
 ```
 backend/
   cmd/server         The server
+  internal/script    Turns scripts of other games into role sets, with the roles people give
   internal/table     What all games share: people, seats, rooms, doors; the Game interface
   internal/games     List of all games, with one package of rules each:
     led              Observatory, Vampires and Mafia, so everything with a game master
@@ -541,3 +542,8 @@ for editors. The built-in sets in [`backend/internal/roleset`](backend/internal/
 (`sternwarte.json`, `vampire.json`, `mafia.json`) are role sets as well. Roles name their icons by the
 names of [Lucide](https://lucide.dev/icons), all of which the page knows: it loads them when it first
 shows one. After updating `@lucide/angular`, run `npm run icons` in `frontend`.
+
+A script of Blood on the Clocktower can be loaded there as well. Because the server brings none of
+its roles and rules along, a dialog then asks the host to upload them too, as role sets or lists of
+characters, and shows which roles are still missing. Once all are described, the server makes a role
+set of the script, see [Scripts of other games](docs/rolesets#scripts-of-other-games).

@@ -10,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,16 +20,20 @@ import (
 	"lyingcircles.com/internal/limit"
 	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
+	"lyingcircles.com/internal/script"
 	"lyingcircles.com/internal/table"
 	"lyingcircles.com/internal/text"
 	"lyingcircles.com/internal/voice"
 )
 
 const (
-	maxBody      = 4 << 10
-	maxCommand   = 512 << 10 // a role set has to fit
-	writeTimeout = 10 * time.Second
-	pingInterval = 25 * time.Second
+	maxBody    = 4 << 10
+	maxCommand = 512 << 10 // a role set has to fit
+	// A script of another game comes with the files that describe its roles.
+	maxScriptBody  = 4 << 20
+	maxScriptFiles = 10
+	writeTimeout   = 10 * time.Second
+	pingInterval   = 25 * time.Second
 
 	// Close codes the client reacts to by not reconnecting.
 	closeAuth    websocket.StatusCode = 4001
@@ -50,6 +55,7 @@ var (
 	joinLimit   = limit.New(30, 2*time.Second)
 	voiceLimit  = limit.New(120, 250*time.Millisecond) // every change of space
 	socketLimit = limit.New(60, time.Second)
+	scriptLimit = limit.New(30, 2*time.Second) // every file added or taken away
 )
 
 const (
@@ -66,6 +72,7 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/catalog", a.catalog)
+	mux.HandleFunc("POST /api/scripts", limited(scriptLimit, a.script))
 	mux.HandleFunc("POST /api/rooms", limited(roomLimit, a.create))
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
 	mux.HandleFunc("POST /api/rooms/{code}/players", limited(joinLimit, a.join))
@@ -200,6 +207,77 @@ func (a *API) catalog(w http.ResponseWriter, r *http.Request) {
 		roles = roleset.CatalogRoles(kind)
 	}
 	Reply(w, http.StatusOK, map[string]any{"roles": roles})
+}
+
+// scriptRequest is a script of another game, with the files that people give
+// to say what its roles are and how it is played.
+type scriptRequest struct {
+	Script json.RawMessage `json:"script"`
+	// Name is the name of the file of the script, for a script without one.
+	Name  string            `json:"name"`
+	Files []json.RawMessage `json:"files"`
+}
+
+// scriptReply says which roles of a script are described and what is wrong
+// with each file, and has the role set once every role is described.
+type scriptReply struct {
+	Name  string        `json:"name"`
+	Roles []script.Role `json:"roles"`
+	// Files has what is wrong with each file, nothing if it is fine.
+	Files []*text.Text `json:"files"`
+	Set   *roleset.Set `json:"set,omitempty"`
+	// Error is why there is no set although every role is described.
+	Error *text.Text `json:"error,omitempty"`
+}
+
+// script turns a script of another game into a role set, for the host to load
+// in the lobby. The server brings none of the roles of other games along:
+// they come from the files that people give, and from the catalog of the
+// server if whoever runs it loads one.
+func (a *API) script(w http.ResponseWriter, r *http.Request) {
+	var in scriptRequest
+	if !readUpTo(w, r, &in, maxScriptBody) {
+		return
+	}
+	if len(in.Files) > maxScriptFiles {
+		Fail(w, http.StatusBadRequest, text.Key("server.script.tooManyFiles").With("max", maxScriptFiles))
+		return
+	}
+	s, err := script.Parse(in.Script, in.Name)
+	if err != nil {
+		msg, ok := script.TextOf(err)
+		if !ok {
+			msg = text.Key("server.http.badRequest")
+		}
+		Fail(w, http.StatusUnprocessableEntity, msg)
+		return
+	}
+	lib := script.NewLibrary()
+	lib.AddSet(roleset.CatalogSet())
+	out := scriptReply{Name: s.Name(), Files: make([]*text.Text, len(in.Files))}
+	for i, f := range in.Files {
+		if err := lib.Add(f); err != nil {
+			msg, ok := script.TextOf(err)
+			if !ok {
+				msg = text.Key("server.script.badFile")
+			}
+			out.Files[i] = &msg
+		}
+	}
+	out.Roles = s.Roles(lib)
+	if !slices.ContainsFunc(out.Roles, func(r script.Role) bool { return !r.Found }) {
+		set, err := s.Convert(lib, script.Options{})
+		if err != nil {
+			msg, ok := script.TextOf(err)
+			if !ok {
+				slog.Error("convert script", "err", err)
+				msg = text.Key("server.http.broken")
+			}
+			out.Error = &msg
+		}
+		out.Set = set
+	}
+	Reply(w, http.StatusOK, out)
 }
 
 func (a *API) info(w http.ResponseWriter, r *http.Request) {
@@ -417,6 +495,11 @@ func SPA(static fs.FS) http.Handler {
 }
 
 func read(w http.ResponseWriter, r *http.Request, v any) bool {
+	return readUpTo(w, r, v, maxBody)
+}
+
+// readUpTo reads v from a JSON body of at most size bytes.
+func readUpTo(w http.ResponseWriter, r *http.Request, v any, size int64) bool {
 	if ct := r.Header.Get("Content-Type"); ct != "" {
 		if media, _, err := mime.ParseMediaType(ct); err != nil || media != "application/json" {
 			Fail(w, http.StatusUnsupportedMediaType, text.Key("server.http.badRequest"))
@@ -429,7 +512,7 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 	rc := http.NewResponseController(w)
 	_ = rc.SetReadDeadline(time.Now().Add(writeTimeout))
 	defer func() { _ = rc.SetReadDeadline(time.Time{}) }()
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, size)).Decode(v); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
 			Fail(w, http.StatusRequestEntityTooLarge, text.Key("server.http.badRequest"))

@@ -342,11 +342,29 @@
         "label": "Choose a game",
         "led": "{min} to {max} people and a game master",
         "free": "{min} to {max} people, without a game master",
-        "load": "Load a role set",
-        "loadAbout": "A role set of your own as a JSON file. It is played with a game master.",
+        "load": "Load a role set or script",
+        "loadAbout": "A role set of your own as a JSON file, or a script of another game together with its roles and rules. It is played with a game master.",
         "loaded": "Loaded, with a game master",
         "tooLarge": "The file is too large.",
         "noJson": "The file does not contain valid JSON."
+      },
+      "scriptImport": {
+        "title": "Roles and rules for “{name}”",
+        "about": "This script comes from another game. Lying Circles brings none of its roles and rules along: please upload them as well, as role sets or lists of roles in JSON files.",
+        "rulesAbout": "A role set brings the rules of the game too, such as its words and how votes go. Without one, the usual rules for such scripts apply.",
+        "upload": "Upload roles and rules",
+        "files": "Your files",
+        "kept": "They stay with this page until it is closed, for further scripts too.",
+        "remove": "Remove {name}",
+        "roles": "Roles of the script",
+        "count": "{found} of {all} described",
+        "found": "described",
+        "missing": "missing",
+        "stillMissing": "{count, plural, one {One role is still missing. Upload a file that describes it.} other {# roles are still missing. Upload files that describe them.}}",
+        "complete": "Every role is described. The script can be loaded.",
+        "checking": "Checking …",
+        "load": "Load",
+        "cancel": "Cancel"
       },
       "seats": {
         "label": "Seats",
@@ -1292,6 +1310,18 @@
       "specialRules": "specialRules can have at most {max} rules of up to {length} characters each.",
       "pairRule": "The pair rule for “{first}” and “{second}” needs two different roles of the set and a text.",
       "nightStep": "The night step “{id}” needs an id, a name and places of 0 or more."
+    },
+    "script": {
+      "notScript": "This is not a script of another game: such a script is a JSON list of roles.",
+      "badEntry": "Entry {n} of the script is invalid.",
+      "noID": "Entry {n} of the script has no id.",
+      "unknownTeam": "Role “{id}” of the script belongs to the unknown team “{team}”.",
+      "noCharacters": "The script names no roles.",
+      "missing": "The script names roles that no file describes: {ids}.",
+      "badFile": "This file holds neither a role set nor a list of roles.",
+      "badCharacters": "The roles in this file are invalid: {detail}",
+      "notAccepted": "The role set made from the script is not valid: {detail}",
+      "tooManyFiles": "At most {max} files can be uploaded."
     },
     "json": {
       "syntax": "Something is wrong in line {line}, column {column}.",

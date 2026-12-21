@@ -1,0 +1,11 @@
+[
+  {
+    "id": "lamp_wick",
+    "name": "Lampwick",
+    "team": "townsfolk",
+    "ability": "You start knowing a player.",
+    "firstNight": 30,
+    "firstNightReminder": "Point to a player."
+  },
+  { "id": "guard", "name": "Guard", "team": "townsfolk", "ability": "Each night, protect a player.", "otherNight": 12 }
+]
