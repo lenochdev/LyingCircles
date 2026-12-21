@@ -12,14 +12,14 @@ Names, roles, texts and design are original.
 
 ## Games
 
-| Game                  | What it is about                                                     | People | Led by     |
-| --------------------- | -------------------------------------------------------------------- | ------ | ---------- |
-| The Unlit Observatory | Many roles with abilities, private talks, nominations                | 5–15   | 1–2 people |
-| Werewolves            | At night the pack hunts, by day the village votes                    | 6–20   | 1–2 people |
-| Mafia                 | Like Werewolves, with deals in back rooms                            | 6–20   | 1–2 people |
-| Word Spy              | Everybody knows the secret word, except the spies                    | 3–20   | the server |
-| Two Carriages         | Two groups that cannot hear each other swap people after every round | 6–20   | the server |
-| The Harbor Council    | A council passes decrees, and a minority sabotages it                | 5–14   | the server |
+| Game                  | What it is about                                                        | People | Led by     |
+| --------------------- | ----------------------------------------------------------------------- | ------ | ---------- |
+| The Unlit Observatory | Clear roles with abilities for a first game, private talks, nominations | 5–15   | 1–2 people |
+| Werewolves            | At night the pack hunts, by day the village votes                       | 6–20   | 1–2 people |
+| Mafia                 | Like Werewolves, with deals in back rooms                               | 6–20   | 1–2 people |
+| Word Spy              | Everybody knows the secret word, except the spies                       | 3–20   | the server |
+| Two Carriages         | Two groups that cannot hear each other swap people after every round    | 6–20   | the server |
+| The Harbor Council    | A council passes decrees, and a minority sabotages it                   | 5–14   | the server |
 
 For The Harbor Council, the role counts for 11 to 14 people have not been tried yet. They are in a
 table in `backend/internal/games/council/council.go`.

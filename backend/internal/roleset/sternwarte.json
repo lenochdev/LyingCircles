@@ -2,8 +2,8 @@
   "id": "sternwarte",
   "name": { "en": "The Unlit Observatory", "de": "Die erloschene Sternwarte" },
   "text": {
-    "en": "Many different abilities, private talks and false trails. Whoever goes out keeps talking along.",
-    "de": "Viele verschiedene Fähigkeiten, Gespräche unter vier Augen und falsche Fährten. Wer ausscheidet, redet weiter mit."
+    "en": "Clear abilities, good for a first game: many clues, false trails and private talks. Whoever goes out keeps talking along.",
+    "de": "Klare Fähigkeiten, gut für den Einstieg: viele Hinweise, falsche Fährten und Gespräche unter vier Augen. Wer erlischt, redet weiter mit."
   },
   "intro": {
     "en": "The circle of observers is snowed in on the mountain. Since yesterday a star has been missing from the sky, and someone in your group is no longer who they were: a Void wears their face. The Circle wins when the Void goes out. The Darkness wins as soon as only two people still shine.",
@@ -75,60 +75,19 @@
     "14": { "beobachtende": 8, "befangene": 2, "verdunkler": 3, "leerstelle": 1 },
     "15": { "beobachtende": 8, "befangene": 3, "verdunkler": 3, "leerstelle": 1 }
   },
+  "nightInfo": [
+    {
+      "id": "finsternis",
+      "name": { "en": "The Darkness wakes", "de": "Die Finsternis erwacht" },
+      "firstNight": 10,
+      "firstHint": {
+        "en": "The Void and the Obscurers learn who belongs to the Darkness. Show the Void three roles of the Circle that are not in play.",
+        "de": "Leerstelle und Verdunkler erfahren, wer zur Finsternis gehört. Zeige der Leerstelle drei Rollen des Zirkels, die nicht im Spiel sind."
+      }
+    }
+  ],
+  "impairments": [{ "en": "Fogged", "de": "Im Nebel" }],
   "roles": [
-    {
-      "id": "kartografin",
-      "name": { "en": "Cartographer", "de": "Kartografin" },
-      "group": "beobachtende",
-      "icon": "map",
-      "otherNights": 60,
-      "ability": {
-        "en": "Once per game, at night: Name two people. You learn how many seats the nearer of the two sits from the Void.",
-        "de": "Einmal pro Spiel, nachts: Nenne zwei Personen. Du erfährst, wie viele Plätze die nähere der beiden von der Leerstelle entfernt sitzt."
-      },
-      "hint": {
-        "en": "Direct neighbors are 1 seat apart. If one of the two is the Void, the answer is 0.",
-        "de": "Direkte Nachbarschaft ist Abstand 1. Ist eine der beiden selbst die Leerstelle, lautet die Antwort 0."
-      }
-    },
-    {
-      "id": "protokollant",
-      "name": { "en": "Recorder", "de": "Protokollant" },
-      "group": "beobachtende",
-      "icon": "notebook-pen",
-      "otherNights": 61,
-      "ability": {
-        "en": "Each night, name a vote of the past day. You learn whether most of the raised hands belonged to the Circle.",
-        "de": "Nenne jede Nacht eine Abstimmung des vergangenen Tages. Du erfährst, ob die Mehrheit der erhobenen Hände zum Zirkel gehörte."
-      },
-      "hint": { "en": "On a tie, the answer is no.", "de": "Bei Gleichstand lautet die Antwort Nein." }
-    },
-    {
-      "id": "huettenwirtin",
-      "name": { "en": "Hut Keeper", "de": "Hüttenwirtin" },
-      "group": "beobachtende",
-      "icon": "hotel",
-      "otherNights": 62,
-      "ability": {
-        "en": "Each night, name a side room. You learn how many people of the Darkness entered it today.",
-        "de": "Nenne jede Nacht einen Gesprächsraum. Du erfährst, wie viele Personen der Finsternis ihn heute betreten haben."
-      },
-      "hint": {
-        "en": "The visits of the day are listed in the control panel. The Dome Hall does not count.",
-        "de": "Die Besuche des Tages stehen im Leitstand. Der Kuppelsaal zählt nicht."
-      }
-    },
-    {
-      "id": "laternentraegerin",
-      "name": { "en": "Lantern Bearer", "de": "Laternenträgerin" },
-      "group": "beobachtende",
-      "icon": "lamp",
-      "otherNights": 20,
-      "ability": {
-        "en": "Once per game, at night: Light your lantern. Nobody goes out that night, and in the morning everybody learns that the lantern was burning.",
-        "de": "Einmal pro Spiel, nachts: Zünde deine Laterne an. In dieser Nacht erlischt niemand, und am Morgen erfahren alle, dass die Laterne brannte."
-      }
-    },
     {
       "id": "linsenschleifer",
       "name": { "en": "Lens Grinder", "de": "Linsenschleifer" },
@@ -139,6 +98,140 @@
         "en": "On the first night, you learn three roles. Exactly two of them are in play.",
         "de": "In der ersten Nacht erfährst du drei Rollen. Genau zwei davon sind im Spiel."
       }
+    },
+    {
+      "id": "pendelleserin",
+      "name": { "en": "Pendulum Reader", "de": "Pendelleserin" },
+      "group": "beobachtende",
+      "icon": "metronome",
+      "firstNight": 41,
+      "ability": {
+        "en": "On the first night, you learn in which direction around the circle the Void sits closer to you: left, right or exactly opposite.",
+        "de": "In der ersten Nacht erfährst du, in welcher Richtung am Kreis entlang die Leerstelle näher bei dir sitzt: links, rechts oder genau gegenüber."
+      }
+    },
+    {
+      "id": "sternbilddeuterin",
+      "name": { "en": "Constellation Reader", "de": "Sternbilddeuterin" },
+      "group": "beobachtende",
+      "icon": "sparkles",
+      "firstNight": 42,
+      "ability": {
+        "en": "On the first night, the game master shows you three people sitting side by side. You learn how many of them belong to the Darkness.",
+        "de": "In der ersten Nacht zeigt dir die Spielleitung drei Personen, die nebeneinander sitzen. Du erfährst, wie viele von ihnen zur Finsternis gehören."
+      },
+      "hint": {
+        "en": "The Constellation Reader is not one of the three.",
+        "de": "Die Sternbilddeuterin selbst gehört nicht zu den dreien."
+      }
+    },
+    {
+      "id": "kartografin",
+      "name": { "en": "Cartographer", "de": "Kartografin" },
+      "group": "beobachtende",
+      "icon": "map",
+      "otherNights": 60,
+      "ability": {
+        "en": "Once per game, at night except the first: Name a person. You learn how many seats they sit from the Void, the shorter way round.",
+        "de": "Einmal pro Spiel, nachts außer in der ersten: Nenne eine Person. Du erfährst, wie viele Plätze sie auf dem kürzeren Weg von der Leerstelle entfernt sitzt."
+      },
+      "hint": {
+        "en": "Direct neighbors are 1 seat apart, and extinguished seats count too. If the person is the Void, the answer is 0.",
+        "de": "Direkte Nachbarschaft ist Abstand 1, und erloschene Plätze zählen mit. Ist die Person selbst die Leerstelle, lautet die Antwort 0."
+      },
+      "reminders": [{ "en": "Used", "de": "Verbraucht" }]
+    },
+    {
+      "id": "astronomin",
+      "name": { "en": "Astronomer", "de": "Astronomin" },
+      "group": "beobachtende",
+      "icon": "telescope",
+      "otherNights": 61,
+      "ability": {
+        "en": "Each night except the first, name an extinguished person. You learn whether they belong to the Circle.",
+        "de": "Nenne jede Nacht außer der ersten eine erloschene Person. Du erfährst, ob sie zum Zirkel gehört."
+      },
+      "hint": {
+        "en": "If nobody has gone out yet, the Astronomer learns nothing.",
+        "de": "Ist noch niemand erloschen, erfährt die Astronomin nichts."
+      }
+    },
+    {
+      "id": "protokollant",
+      "name": { "en": "Recorder", "de": "Protokollant" },
+      "group": "beobachtende",
+      "icon": "notebook-pen",
+      "otherNights": 62,
+      "ability": {
+        "en": "Each night, name a vote of the past day. You learn whether most of the raised hands belonged to the Circle.",
+        "de": "Nenne jede Nacht eine Abstimmung des vergangenen Tages. Du erfährst, ob die Mehrheit der erhobenen Hände zum Zirkel gehörte."
+      },
+      "hint": { "en": "On a tie, the answer is no.", "de": "Bei Gleichstand lautet die Antwort Nein." }
+    },
+    {
+      "id": "chronist",
+      "name": { "en": "Chronicler", "de": "Chronist" },
+      "group": "beobachtende",
+      "icon": "scroll-text",
+      "otherNights": 63,
+      "ability": {
+        "en": "On the second, fourth and sixth night, you learn how many people of the Darkness still shine.",
+        "de": "In der zweiten, vierten und sechsten Nacht erfährst du, wie viele Personen der Finsternis noch leuchten."
+      }
+    },
+    {
+      "id": "ofenwaerterin",
+      "name": { "en": "Stove Keeper", "de": "Ofenwärterin" },
+      "group": "beobachtende",
+      "icon": "heater",
+      "otherNights": 20,
+      "ability": {
+        "en": "Each night except the first, choose your nearest shining neighbor on the left or on the right. They do not go out that night.",
+        "de": "Wähle jede Nacht außer der ersten deinen nächsten leuchtenden Nachbarn links oder rechts. Diese Person erlischt in dieser Nacht nicht."
+      },
+      "reminders": [{ "en": "Kept warm", "de": "Gewärmt" }]
+    },
+    {
+      "id": "laternentraegerin",
+      "name": { "en": "Lantern Bearer", "de": "Laternenträgerin" },
+      "group": "beobachtende",
+      "icon": "lamp",
+      "otherNights": 21,
+      "ability": {
+        "en": "Once per game, at night: Light your lantern. Nobody goes out that night, and in the morning everybody learns that the lantern was burning.",
+        "de": "Einmal pro Spiel, nachts: Zünde deine Laterne an. In dieser Nacht erlischt niemand, und am Morgen erfahren alle, dass die Laterne brannte."
+      },
+      "reminders": [{ "en": "Used", "de": "Verbraucht" }]
+    },
+    {
+      "id": "optikerin",
+      "name": { "en": "Optician", "de": "Optikerin" },
+      "group": "beobachtende",
+      "icon": "glasses",
+      "ability": {
+        "en": "Once per game, during the day: Publicly name two people. The game master tells everybody whether both belong to the same side.",
+        "de": "Einmal pro Spiel, tagsüber: Nenne öffentlich zwei Personen. Die Spielleitung sagt allen, ob beide zur selben Seite gehören."
+      },
+      "hint": {
+        "en": "If somebody without this role tries, nothing happens.",
+        "de": "Versucht es jemand ohne diese Rolle, geschieht nichts."
+      },
+      "reminders": [{ "en": "Used", "de": "Verbraucht" }]
+    },
+    {
+      "id": "bergfuehrerin",
+      "name": { "en": "Mountain Guide", "de": "Bergführerin" },
+      "group": "beobachtende",
+      "icon": "mountain",
+      "ability": {
+        "en": "Once per game, during the day: Publicly declare a running nomination invalid. For both people involved, it does not count today.",
+        "de": "Einmal pro Spiel, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Für beide Beteiligten zählt sie heute nicht."
+      },
+      "hint": {
+        "en": "To do so, choose “Declare the nomination invalid” in the control panel.",
+        "de": "Dafür im Leitstand „Nominierung für ungültig erklären“ wählen."
+      },
+      "reminders": [{ "en": "Used", "de": "Verbraucht" }]
     },
     {
       "id": "brieftraeger",
@@ -156,80 +249,47 @@
       }
     },
     {
-      "id": "pendelleserin",
-      "name": { "en": "Pendulum Reader", "de": "Pendelleserin" },
+      "id": "polarforscher",
+      "name": { "en": "Polar Explorer", "de": "Polarforscher" },
       "group": "beobachtende",
-      "icon": "metronome",
-      "firstNight": 41,
+      "icon": "snowflake",
       "ability": {
-        "en": "On the first night, you learn in which direction around the circle the Void sits closer to you: left, right or exactly opposite.",
-        "de": "In der ersten Nacht erfährst du, in welcher Richtung am Kreis entlang die Leerstelle näher bei dir sitzt: links, rechts oder genau gegenüber."
-      }
-    },
-    {
-      "id": "teemeister",
-      "name": { "en": "Tea Master", "de": "Teemeister" },
-      "group": "beobachtende",
-      "icon": "coffee",
-      "otherNights": 63,
-      "ability": {
-        "en": "At night, name a person you were alone with in a side room today. You learn whether they told you their true role there.",
-        "de": "Nenne nachts eine Person, mit der du heute allein in einem Gesprächsraum warst. Du erfährst, ob sie dir dort ihre wahre Rolle genannt hat."
+        "en": "The first time you are banished, you do not go out. Instead, everybody learns that you belong to the Circle.",
+        "de": "Wirst du zum ersten Mal verbannt, erlischst du nicht. Stattdessen erfahren alle, dass du zum Zirkel gehörst."
       },
       "hint": {
-        "en": "Whoever named no role did not name their true one.",
-        "de": "Wer keine Rolle genannt hat, hat nicht die wahre genannt."
-      }
-    },
-    {
-      "id": "bergfuehrerin",
-      "name": { "en": "Mountain Guide", "de": "Bergführerin" },
-      "group": "beobachtende",
-      "icon": "mountain",
-      "ability": {
-        "en": "Once per game, during the day: Publicly declare a running nomination invalid. For both people involved, it does not count today.",
-        "de": "Einmal pro Spiel, tagsüber: Erkläre eine laufende Nominierung öffentlich für ungültig. Für beide Beteiligten zählt sie heute nicht."
+        "en": "After the banishment, rekindle the Polar Explorer in the circle.",
+        "de": "Nach der Verbannung den Polarforscher im Kreis wieder anzünden."
       },
-      "hint": {
-        "en": "To do so, cancel the vote in the control panel.",
-        "de": "Dafür im Leitstand die Abstimmung abbrechen."
-      }
-    },
-    {
-      "id": "chronist",
-      "name": { "en": "Chronicler", "de": "Chronist" },
-      "group": "beobachtende",
-      "icon": "scroll-text",
-      "otherNights": 64,
-      "ability": {
-        "en": "On the second, fourth and sixth night, you learn how many people of the Darkness still shine.",
-        "de": "In der zweiten, vierten und sechsten Nacht erfährst du, wie viele Personen der Finsternis noch leuchten."
-      }
-    },
-    {
-      "id": "schlafwandler",
-      "name": { "en": "Sleepwalker", "de": "Schlafwandler" },
-      "group": "befangene",
-      "icon": "footprints",
-      "ability": {
-        "en": "If you enter more than two different side rooms in one day, you might go out the following night.",
-        "de": "Betrittst du an einem Tag mehr als zwei verschiedene Gesprächsräume, erlischst du vielleicht in der folgenden Nacht."
-      },
-      "hint": {
-        "en": "The visits of the day are listed in the control panel.",
-        "de": "Die Besuche des Tages stehen im Leitstand."
-      }
+      "reminders": [{ "en": "Banished once", "de": "Schon verbannt" }]
     },
     {
       "id": "schuldner",
       "name": { "en": "Debtor", "de": "Schuldner" },
       "group": "befangene",
       "icon": "hand-coins",
-      "firstNight": 30,
+      "firstNight": 33,
       "ability": {
         "en": "At the start, you learn the name of a person you owe something to. If you raise your hand in a vote against them, your vote does not count, and you might go out.",
         "de": "Zu Beginn erfährst du den Namen einer Person, der du etwas schuldest. Hebst du in einer Abstimmung gegen sie die Hand, zählt deine Stimme nicht, und du erlischst vielleicht."
-      }
+      },
+      "reminders": [{ "en": "Creditor", "de": "Gläubiger" }]
+    },
+    {
+      "id": "seilgefaehrtin",
+      "name": { "en": "Rope Partner", "de": "Seilgefährtin" },
+      "group": "befangene",
+      "icon": "link",
+      "firstNight": 32,
+      "ability": {
+        "en": "On the first night, you learn which of your neighbors you are roped to. If you go out at night, they go out with you.",
+        "de": "In der ersten Nacht erfährst du, mit welchem deiner Nachbarn du angeseilt bist. Erlischst du nachts, erlischt diese Person mit dir."
+      },
+      "hint": {
+        "en": "You choose the neighbor. If the Rope Partner is banished, nobody goes out along.",
+        "de": "Den Nachbarn wählst du. Wird die Seilgefährtin verbannt, erlischt niemand mit ihr."
+      },
+      "reminders": [{ "en": "Roped", "de": "Angeseilt" }]
     },
     {
       "id": "doppelbelichtung",
@@ -243,7 +303,8 @@
       "hint": {
         "en": "When dealing, set the shown role to a role in play. Each night, you decide anew which of the two gets true information.",
         "de": "Beim Verteilen die angezeigte Rolle auf eine Rolle im Spiel setzen. Welche der beiden echte Hinweise bekommt, entscheidest du jede Nacht neu."
-      }
+      },
+      "reminders": [{ "en": "True clues", "de": "Echte Hinweise" }]
     },
     {
       "id": "glasblaeserin",
@@ -253,6 +314,51 @@
       "ability": {
         "en": "If you are banished, there are no nominations the next day.",
         "de": "Wirst du verbannt, finden am nächsten Tag keine Nominierungen statt."
+      },
+      "reminders": [{ "en": "No nominations", "de": "Keine Nominierungen" }]
+    },
+    {
+      "id": "lichtbrecher",
+      "name": { "en": "Refractor", "de": "Lichtbrecher" },
+      "group": "verdunkler",
+      "icon": "rainbow",
+      "firstNight": 15,
+      "otherNights": 15,
+      "ability": {
+        "en": "Each night, name a person. Until the next night, they count as a person of the other side for every ability.",
+        "de": "Nenne jede Nacht eine Person. Bis zur nächsten Nacht gilt sie für alle Fähigkeiten als Person der anderen Seite."
+      },
+      "hint": {
+        "en": "Only the side turns, not the role: for the Cartographer and the Pendulum Reader, the Void stays the Void.",
+        "de": "Nur die Seite verdreht sich, nicht die Rolle: Für Kartografin und Pendelleserin bleibt die Leerstelle die Leerstelle."
+      },
+      "reminders": [{ "en": "Side turned", "de": "Seite verdreht" }]
+    },
+    {
+      "id": "nebelmacherin",
+      "name": { "en": "Fog Maker", "de": "Nebelmacherin" },
+      "group": "verdunkler",
+      "icon": "cloud-fog",
+      "ability": {
+        "en": "Each day, write the name of a person to the game master. The following night, fog lies on them: their ability does not work, and they might get false information.",
+        "de": "Schreib der Spielleitung jeden Tag den Namen einer Person. In der folgenden Nacht liegt Nebel auf ihr: Ihre Fähigkeit wirkt nicht, und sie bekommt vielleicht falsche Hinweise."
+      },
+      "hint": {
+        "en": "The Fog Maker writes to you in the chat with the game masters. Put the reminder “Fogged” by the person until the morning.",
+        "de": "Die Nebelmacherin schreibt dir im Chat mit der Spielleitung. Lege bis zum Morgen den Marker „Im Nebel“ zu der Person."
+      },
+      "reminders": [{ "en": "Fogged", "de": "Im Nebel" }]
+    },
+    {
+      "id": "souffleuse",
+      "name": { "en": "Prompter", "de": "Souffleuse" },
+      "group": "verdunkler",
+      "icon": "message-square-quote",
+      "firstNight": 50,
+      "otherNights": 50,
+      "ability": {
+        "en": "Each night, dictate a sentence and name a person. They get it in the morning as an anonymous message.",
+        "de": "Diktiere jede Nacht einen Satz und nenne eine Person. Sie bekommt ihn am Morgen als anonyme Nachricht."
       }
     },
     {
@@ -268,77 +374,22 @@
       "hint": {
         "en": "Swap the seats only after all other information of the night.",
         "de": "Plätze erst nach allen anderen Hinweisen der Nacht tauschen."
-      }
-    },
-    {
-      "id": "souffleuse",
-      "name": { "en": "Prompter", "de": "Souffleuse" },
-      "group": "verdunkler",
-      "icon": "message-square-quote",
-      "firstNight": 50,
-      "otherNights": 50,
-      "ability": {
-        "en": "Each night, dictate a sentence and name a person. They get it in the morning as an anonymous message.",
-        "de": "Diktiere jede Nacht einen Satz und nenne eine Person. Sie bekommt ihn am Morgen als anonyme Nachricht."
-      }
-    },
-    {
-      "id": "sicherungsdieb",
-      "name": { "en": "Fuse Thief", "de": "Sicherungsdieb" },
-      "group": "verdunkler",
-      "icon": "zap-off",
-      "firstNight": 51,
-      "otherNights": 51,
-      "ability": {
-        "en": "Once per game, at night: The next day, all side rooms stay dark. Nobody can withdraw.",
-        "de": "Einmal pro Spiel, nachts: Am nächsten Tag bleiben alle Gesprächsräume dunkel. Niemand kann sich zurückziehen."
       },
-      "hint": {
-        "en": "In the morning, turn on “Everybody stays together” in the control panel, and off again in the evening.",
-        "de": "Am Morgen im Leitstand „Alle bleiben zusammen“ einschalten und am Abend wieder aus."
-      }
-    },
-    {
-      "id": "hoerrohr",
-      "name": { "en": "Ear Trumpet", "de": "Hörrohr" },
-      "group": "verdunkler",
-      "icon": "ear",
-      "otherNights": 52,
-      "ability": {
-        "en": "Each night, name two people. You learn whether both of them entered the same side room today.",
-        "de": "Nenne jede Nacht zwei Personen. Du erfährst, ob heute beide denselben Gesprächsraum betreten haben."
-      }
+      "reminders": [{ "en": "Used", "de": "Verbraucht" }]
     },
     {
       "id": "vakuum",
       "name": { "en": "The Vacuum", "de": "Das Vakuum" },
       "group": "leerstelle",
       "icon": "circle-dashed",
-      "firstNight": 10,
       "otherNights": 30,
       "ability": {
-        "en": "Each night except the first, name a person: they go out. If they sit right next to your last choice, nobody goes out.",
-        "de": "Nenne jede Nacht außer der ersten eine Person: Sie erlischt. Sitzt sie direkt neben deiner letzten Wahl, erlischt niemand."
+        "en": "Each night except the first, name a person: they go out.",
+        "de": "Nenne jede Nacht außer der ersten eine Person: Sie erlischt."
       },
       "hint": {
-        "en": "On the first night, the Void and the Obscurers get to know each other.",
-        "de": "In der ersten Nacht lernen sich Leerstelle und Verdunkler kennen."
-      }
-    },
-    {
-      "id": "nachhall",
-      "name": { "en": "The Echo", "de": "Der Nachhall" },
-      "group": "leerstelle",
-      "icon": "audio-waveform",
-      "firstNight": 10,
-      "otherNights": 30,
-      "ability": {
-        "en": "Each night except the first, name a side room. A person who entered it today goes out. The game master decides who.",
-        "de": "Nenne jede Nacht außer der ersten einen Gesprächsraum. Eine Person, die ihn heute betreten hat, erlischt. Wen es trifft, entscheidet die Spielleitung."
-      },
-      "hint": {
-        "en": "On the first night, the Void and the Obscurers get to know each other. If nobody entered the room, nobody goes out.",
-        "de": "In der ersten Nacht lernen sich Leerstelle und Verdunkler kennen. Hat niemand den Raum betreten, erlischt niemand."
+        "en": "If the Void names nobody, nobody goes out that night.",
+        "de": "Nennt die Leerstelle niemanden, erlischt in dieser Nacht niemand."
       }
     }
   ]

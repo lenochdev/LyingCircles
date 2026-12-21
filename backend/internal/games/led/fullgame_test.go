@@ -324,9 +324,9 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		t.Fatal(err)
 	}
 	roles := []string{
-		"kartografin", "protokollant", "huettenwirtin", "laternentraegerin", "linsenschleifer", "pendelleserin", "teemeister",
+		"kartografin", "protokollant", "astronomin", "laternentraegerin", "linsenschleifer", "pendelleserin", "sternbilddeuterin",
 		"schuldner", "glasblaeserin",
-		"sicherungsdieb", "souffleuse",
+		"nebelmacherin", "souffleuse",
 		"vakuum",
 	}
 	suggested(t, g, roles)
@@ -337,13 +337,13 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		t.Fatalf("the visitor does not see that roles were set by hand: %v", v.Modifiers)
 	}
 	who := holders(g)
-	void, thief, prompter := who["vakuum"][0], who["sicherungsdieb"][0], who["souffleuse"][0]
-	innkeeper, lantern := who["huettenwirtin"][0], who["laternentraegerin"][0]
+	void, fog, prompter := who["vakuum"][0], who["nebelmacherin"][0], who["souffleuse"][0]
+	astronomer, lantern := who["astronomin"][0], who["laternentraegerin"][0]
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chronist", "bergfuehrerin", "brieftraeger"}})
 	begin(t, g, "M")
 
-	secret := []string{"vakuum", "sicherungsdieb", "souffleuse", "evil", "chronist"}
-	for _, id := range []string{innkeeper, "v"} {
+	secret := []string{"vakuum", "nebelmacherin", "souffleuse", "evil", "chronist"}
+	for _, id := range []string{astronomer, "v"} {
 		if w := knows(g, id, secret...); w != "" {
 			t.Fatalf("%s knows %q at the start", id, w)
 		}
@@ -351,25 +351,26 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 
 	// First night: one game master brings the darkness together, the other
 	// tells the observers what they learn. Nobody notices any of it.
-	quiet := g.ViewFor(innkeeper).json()
+	quiet := g.ViewFor(astronomer).json()
 	watching := g.ViewFor("v").json()
-	talkBy(t, g, "L", void, "Your obscurers: "+thief+", "+prompter+". Not in play: chronist, bergfuehrerin, brieftraeger.")
-	talkBy(t, g, "M", who["linsenschleifer"][0], "kartografin, teemeister, chronist")
-	talkBy(t, g, "L", thief, "The void: "+void)
+	talkBy(t, g, "L", void, "Your obscurers: "+fog+", "+prompter+". Not in play: chronist, bergfuehrerin, brieftraeger.")
+	talkBy(t, g, "M", who["linsenschleifer"][0], "kartografin, astronomin, chronist")
+	talkBy(t, g, "L", fog, "The void: "+void)
 	talkBy(t, g, "M", who["pendelleserin"][0], "left")
+	talkBy(t, g, "M", who["sternbilddeuterin"][0], "1")
 	talkBy(t, g, "L", prompter, "The void: "+void)
 	talkBy(t, g, "M", who["schuldner"][0], "You owe "+ids[0])
-	if g.ViewFor(innkeeper).json() != quiet || g.ViewFor("v").json() != watching {
+	if g.ViewFor(astronomer).json() != quiet || g.ViewFor("v").json() != watching {
 		t.Fatal("the night is noticed")
 	}
 	must(t, g, "M", Command{Type: "nextPhase", From: Night})
 
 	// Day 1: people meet in side rooms and talk alone; the game masters see
 	// who was where, the players do not.
-	must(t, g, innkeeper, map[string]any{"type": "move", "space": "room-1"})
+	must(t, g, astronomer, map[string]any{"type": "move", "space": "room-1"})
 	must(t, g, void, map[string]any{"type": "move", "space": "room-1"})
-	must(t, g, thief, map[string]any{"type": "move", "space": "room-3"})
-	must(t, g, innkeeper, map[string]any{"type": "move", "space": table.Hall})
+	must(t, g, fog, map[string]any{"type": "move", "space": "room-3"})
+	must(t, g, astronomer, map[string]any{"type": "move", "space": table.Hall})
 	must(t, g, lantern, map[string]any{"type": "inviteTalk", "target": ids[0]})
 	must(t, g, ids[0], map[string]any{"type": "acceptTalk", "target": lantern})
 	must(t, g, lantern, map[string]any{"type": "sendTalk", "text": "Do you trust the cartographer?"})
@@ -377,25 +378,25 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 	if v := g.ViewFor("M").Game.Visits; len(v["room-1"]) != 2 || len(v["room-3"]) != 1 {
 		t.Fatalf("visits: %v", v)
 	}
-	if v := g.ViewFor(innkeeper).Game.Visits; v != nil {
+	if v := g.ViewFor(astronomer).Game.Visits; v != nil {
 		t.Fatal("players must not see who was where")
 	}
 	must(t, g, ids[4], map[string]any{"type": "hand", "on": true})
 	// Everybody stays together now: the gong calls back whoever is away, and
 	// they come by themselves.
 	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
-	if !g.Called(void) || !g.Called(thief) || g.Called(innkeeper) {
+	if !g.Called(void) || !g.Called(fog) || g.Called(astronomer) {
 		t.Fatal("keeping everybody together must call back those in side rooms")
 	}
 	fails(t, g, void, map[string]any{"type": "move", "space": "room-2"})
 	must(t, g, void, map[string]any{"type": "move", "space": table.Hall})
-	must(t, g, thief, map[string]any{"type": "move", "space": table.Hall})
-	must(t, g, "L", Command{Type: "nominate", By: ids[0], Target: thief})
+	must(t, g, fog, map[string]any{"type": "move", "space": table.Hall})
+	must(t, g, "L", Command{Type: "nominate", By: ids[0], Target: fog})
 	for _, id := range ids[:5] {
 		must(t, g, id, Command{Type: "raiseHand", On: true})
 	}
 	must(t, g, "L", Command{Type: "closeVote"})
-	must(t, g, "M", Command{Type: "nominate", By: thief, Target: ids[0]})
+	must(t, g, "M", Command{Type: "nominate", By: fog, Target: ids[0]})
 	for _, id := range ids[:7] {
 		if id != ids[0] {
 			must(t, g, id, Command{Type: "raiseHand", On: true})
@@ -413,31 +414,31 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		t.Fatalf("the game masters' list of nominations: %+v", n)
 	}
 	must(t, g, "L", Command{Type: "execute"})
-	if p := g.ViewFor(innkeeper).Game.Players[ids[0]]; p.Alive || p.GhostVotes != 1 || p.Role != "" {
+	if p := g.ViewFor(astronomer).Game.Players[ids[0]]; p.Alive || p.GhostVotes != 1 || p.Role != "" {
 		t.Fatalf("the banished person keeps the role secret: %+v", p)
 	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 
-	// Night 2: the thief steals the fuses, the void takes somebody. The death
-	// shows only in the morning.
-	must(t, g, "M", Command{Type: "setAlive", Target: innkeeper, On: false})
-	if v := g.ViewFor(lantern); !v.Game.Players[innkeeper].Alive {
+	// Night 2: the void takes somebody. The death shows only in the morning.
+	must(t, g, "M", Command{Type: "setAlive", Target: astronomer, On: false})
+	if v := g.ViewFor(lantern); !v.Game.Players[astronomer].Alive {
 		t.Fatal("the night shows before the morning")
 	}
 	talkBy(t, g, "M", who["protokollant"][0], "yes")
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
-	if v := g.ViewFor(lantern); !v.Game.TalksLocked || v.Game.Players[innkeeper].Alive {
-		t.Fatal("in the morning the side rooms are dark and the innkeeper is out")
+	if v := g.ViewFor(lantern); !v.Game.TalksLocked || v.Game.Players[astronomer].Alive {
+		t.Fatal("in the morning everybody stays together and the astronomer is out")
 	}
 
-	// Day 2: nobody can withdraw; the dead spend their votes on the void.
+	// Day 2: the game masters keep everybody together; nobody can withdraw, and
+	// the dead spend their votes on the void.
 	fails(t, g, lantern, map[string]any{"type": "move", "space": "room-2"})
 	fails(t, g, lantern, map[string]any{"type": "move", "space": "room-4"})
 	must(t, g, "L", Command{Type: "nominate", By: lantern, Target: void})
-	hands := []string{ids[0], innkeeper, lantern}
+	hands := []string{ids[0], astronomer, lantern}
 	for _, id := range ids {
-		if len(hands) < 6 && !slices.Contains(hands, id) && id != void && id != thief && id != prompter {
+		if len(hands) < 6 && !slices.Contains(hands, id) && id != void && id != fog && id != prompter {
 			hands = append(hands, id)
 		}
 	}
@@ -464,7 +465,7 @@ func TestAFullGameOfTheObservatory(t *testing.T) {
 		t.Fatal("the visitor sees the uncovered void")
 	}
 	must(t, g, "L", Command{Type: "unveil"})
-	if v := g.ViewFor("v").Game; v.Winner != roleset.Good || v.Players[thief].Side != roleset.Evil {
+	if v := g.ViewFor("v").Game; v.Winner != roleset.Good || v.Players[fog].Side != roleset.Evil {
 		t.Fatalf("after the reveal: %+v", v)
 	}
 

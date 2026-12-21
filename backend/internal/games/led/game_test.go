@@ -93,7 +93,7 @@ func newGame(t *testing.T) fixture {
 	t.Helper()
 	g := newTable(t)
 	ids := joinPlayers(t, g, 5)
-	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum")
+	byHandRoles(t, g, "L", ids, "kartografin", "sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum")
 	begin(t, g, "L")
 	return g
 }
@@ -181,8 +181,8 @@ func TestPlayersOnlySeeTheirOwnSecrets(t *testing.T) {
 				t.Errorf("%s: view of p2 leaks %q", phase, secret)
 			}
 		}
-		if v := g.ViewFor("p2"); v.Game.Role != "teemeister" {
-			t.Errorf("p2 should know to be teemeister, got %q", v.Game.Role)
+		if v := g.ViewFor("p2"); v.Game.Role != "sternbilddeuterin" {
+			t.Errorf("p2 should know to be sternbilddeuterin, got %q", v.Game.Role)
 		}
 	}
 	if v := g.ViewFor("L"); v.Game.Players["p3"].Role != "doppelbelichtung" || v.Game.Players["p1"].Markers[0].Text != "geheimer Marker" {
@@ -292,7 +292,7 @@ func TestRolesCanBeHandedOutBeforeTheStart(t *testing.T) {
 	if err := g.Enter("v", "Vera"); err != nil {
 		t.Fatal(err)
 	}
-	roles := []string{"kartografin", "teemeister", "vakuum"}
+	roles := []string{"kartografin", "sternbilddeuterin", "vakuum"}
 
 	// Chance decides first. Only game masters hand out, once everybody has a
 	// role, and before that the game cannot start.
@@ -308,7 +308,7 @@ func TestRolesCanBeHandedOutBeforeTheStart(t *testing.T) {
 	if pv := g.ViewFor("L").Game.Players[good]; !pv.Handed || pv.Dealt != 1 {
 		t.Error("the game master should see who has their role, and when they get it")
 	}
-	if raw := g.ViewFor(good).json(); strings.Contains(raw, "teemeister") || strings.Contains(raw, "vakuum") || strings.Contains(raw, "handed") {
+	if raw := g.ViewFor(good).json(); strings.Contains(raw, "sternbilddeuterin") || strings.Contains(raw, "vakuum") || strings.Contains(raw, "handed") {
 		t.Error("a player learns about the others")
 	}
 
@@ -588,7 +588,7 @@ func TestNotesStayUntilTheLastGameIsCleared(t *testing.T) {
 	}
 	// Set in the lobby before the start, they go into the game.
 	must(t, g, "p1", map[string]any{"type": "note", "target": "p2", "role": "vakuum"})
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum"}})
 	must(t, g, "L", Command{Type: "handOut"})
 	must(t, g, "L", map[string]any{"type": "start"})
 	if g.ViewFor("p1").You.Notes["p2"] != "vakuum" {
@@ -777,7 +777,7 @@ func TestSecondLeader(t *testing.T) {
 	fails(t, g, "L", Command{Type: "promote", Target: "p2"})
 	// The seat p1 has left would need a role.
 	must(t, g, "L", Command{Type: "setSeats", Count: 4})
-	roles := []string{"teemeister", "doppelbelichtung", "souffleuse", "vakuum"}
+	roles := []string{"sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum"}
 	must(t, g, "p1", Command{Type: "deal", Roles: roles})
 	begin(t, g, "p1")
 
@@ -887,7 +887,7 @@ func TestTheLastGameStaysOnViewInTheLobby(t *testing.T) {
 	r := g.rules
 	r.Talks = !r.Talks
 	must(t, g, "L", Command{Type: "setRules", Rules: &r})
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum"}})
 	if v := g.ViewFor("p1").Game; v.Aftermath || v.Winner != "" || !v.Players["p2"].Alive || v.Players["p4"].Role != "" {
 		t.Fatalf("dealing again must clear the last game: %+v", v)
 	}
@@ -1179,7 +1179,7 @@ func TestNobodyKnowsTheirOwnRole(t *testing.T) {
 	must(t, g, "L", map[string]any{"type": "setModifier", "modifier": roleset.HideRoles, "on": true})
 	must(t, g, "L", map[string]any{"type": "setModifier", "modifier": roleset.HideSides, "on": true})
 	ids := joinPlayers(t, g, 5)
-	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum")
+	byHandRoles(t, g, "L", ids, "kartografin", "sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum")
 	begin(t, g, "L")
 	if v := g.ViewFor("p1").Game; v.Role != "" || v.Side != "" {
 		t.Fatalf("p1 knows role %q and side %q", v.Role, v.Side)
@@ -1224,8 +1224,8 @@ func TestEmptySeatsBelongToTheGame(t *testing.T) {
 	if len(seats) != 5 || !g.Person(empty).Free || g.Person(seats[4]).Name != "" {
 		t.Fatalf("two empty seats must be free seats: %q", seats)
 	}
-	fails(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "vakuum"}})
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	fails(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "sternbilddeuterin", "vakuum"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum"}})
 	role := g.player(empty).role
 	if role == "" {
 		t.Fatal("the empty seat must get a role")
@@ -1382,7 +1382,7 @@ func TestBluffsAreEverybodysOwn(t *testing.T) {
 		t.Fatal("the observatory has bluffs")
 	}
 	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"souffleuse", "chronist"}})
-	must(t, g, "p1", Command{Type: "setOwnBluffs", Roles: []string{"teemeister", "teemeister"}})
+	must(t, g, "p1", Command{Type: "setOwnBluffs", Roles: []string{"sternbilddeuterin", "sternbilddeuterin"}})
 	fails(t, g, "p1", Command{Type: "setBluffs", Roles: []string{"chronist"}})
 	fails(t, g, "L", Command{Type: "setOwnBluffs", Roles: []string{"chronist"}})
 	fails(t, g, "p2", Command{Type: "setOwnBluffs", Roles: []string{"gibtsnicht"}})
@@ -1398,7 +1398,7 @@ func TestBluffsAreEverybodysOwn(t *testing.T) {
 		}
 	}
 	bluffs("L", "souffleuse", "chronist")
-	bluffs("p1", "teemeister")
+	bluffs("p1", "sternbilddeuterin")
 	bluffs("p2")
 	bluffs("v")
 
@@ -1413,7 +1413,7 @@ func TestBluffsAreEverybodysOwn(t *testing.T) {
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
 	must(t, g, "L", Command{Type: "unveil"})
 	bluffs("p2")
-	bluffs("p1", "teemeister")
+	bluffs("p1", "sternbilddeuterin")
 	must(t, g, "L", Command{Type: "reset"})
 	rules := g.rules
 	rules.Bluffs = false
@@ -1544,9 +1544,9 @@ func TestTheRolesPickedForTheDealAreShared(t *testing.T) {
 	fails(t, g, "p1", Command{Type: "chooseRoles", Roles: []string{"kartografin"}})
 	fails(t, g, "L", Command{Type: "chooseRoles", Roles: []string{"kartografin", "kartografin"}})
 	fails(t, g, "L", Command{Type: "chooseRoles", Roles: []string{"nobody"}})
-	picked := []string{"vakuum", "kartografin", "teemeister"}
+	picked := []string{"vakuum", "kartografin", "sternbilddeuterin"}
 	must(t, g, "L", Command{Type: "chooseRoles", Roles: picked})
-	want := []string{"kartografin", "teemeister", "vakuum"}
+	want := []string{"kartografin", "sternbilddeuterin", "vakuum"}
 	for _, id := range []string{"L", "s"} {
 		if got := g.ViewFor(id).Game.Choice; !slices.Equal(got, want) {
 			t.Errorf("%s sees %v", id, got)
@@ -1555,7 +1555,7 @@ func TestTheRolesPickedForTheDealAreShared(t *testing.T) {
 	if got := g.ViewFor("p1").Game.Choice; got != nil {
 		t.Errorf("players must not see the choice: %v", got)
 	}
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "sternbilddeuterin", "doppelbelichtung", "souffleuse", "vakuum"}})
 	begin(t, g, "L")
 	if got := g.ViewFor("L").Game.Choice; got != nil {
 		t.Errorf("only before the game: %v", got)

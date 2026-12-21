@@ -275,7 +275,7 @@ func TestPlayersOnlyGetTheRolesTheyKnowOf(t *testing.T) {
 func TestGameMastersChangeWhatMattersNow(t *testing.T) {
 	g := newTable(t)
 	ids := joinPlayers(t, g, 3)
-	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "vakuum")
+	byHandRoles(t, g, "L", ids, "kartografin", "sternbilddeuterin", "vakuum")
 	for _, c := range []Command{
 		{Type: "setVoteWeight", Target: "p1", Weight: 2},
 		{Type: "setPlayerVote", Target: "p1", FreeVote: ptrBool(true)},
@@ -294,7 +294,7 @@ func TestGameMastersChangeWhatMattersNow(t *testing.T) {
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
 	for _, c := range []Command{
 		{Type: "addMarker", Target: "p1", Text: "Late"},
-		{Type: "assign", Target: "p1", Role: "teemeister"},
+		{Type: "assign", Target: "p1", Role: "sternbilddeuterin"},
 		{Type: "setSide", Target: "p1", Side: roleset.Evil},
 		{Type: "setBluffs", Roles: []string{"chronist"}},
 		{Type: "setTraveller", Target: "p1", On: true},
