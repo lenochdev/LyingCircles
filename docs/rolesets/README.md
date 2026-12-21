@@ -318,23 +318,30 @@ What the catalog is good for:
 ## Scripts of other games
 
 A host can also load a script of Blood on the Clocktower in the lobby, where
-role sets are loaded. Lying Circles brings none of the roles and rules of other
-games along, so a dialog asks to upload them as well, as JSON files of three
-kinds:
+role sets are loaded. Lying Circles brings nothing of other games along, so a
+dialog asks to upload three things as well: **every role** of the script, **its
+jinxes** (what applies when two roles meet) and **its night order**. They come
+as JSON files of four kinds:
 
 - **role sets** in the format above, which bring the rules of the game too;
 - **lists of characters** in the format of scripts (`id`, `name`, `team`,
   `ability`, `firstNight`, `otherNight`, `reminders`, `jinxes`, …), also
-  scripts that describe their characters;
+  scripts that describe their characters, and lists of jinxes alone
+  (`{"id": …, "jinx": […]}`);
 - **objects in the form of the catalog** that Lying Circles used to bring along,
-  with texts in English and German (`roles`, `jinxes`, `nightInfo`).
+  with texts in English and German (`roles`, `jinxes`, `nightInfo`);
+- **night orders alone**, `{"firstNight": [ids], "otherNight": [ids]}`.
 
-The dialog lists the roles of the script and marks those still missing.
-Roles that the script describes itself, and roles of the catalog of the server,
-count as described. Once every role is described, the script can be loaded:
-the server makes a role set of it, with every role in full.
+The dialog ticks off the three things and lists the roles of the script,
+marking those still missing. Roles that the script describes itself, and roles
+of the catalog of the server, count as described. The jinxes and the night
+order count once the script or a file gives them, the jinxes also as an empty
+list; the catalog of the server does not count for them. Once all three are
+there, the script can be loaded: the server makes a role set of it, with every
+role in full.
 
-- The order of the night that the script gives in `_meta` stays.
+- The order of the nights is that of the script or the files; the server puts
+  nobody into a night by itself.
 - Teams become groups: travellers as `traveller`, fabled and loric as
   `global`.
 - Jinxes become pair rules, and bootlegger rules special rules.
@@ -350,8 +357,9 @@ server keeps none of them.
 
 Behind the dialog is `POST /api/scripts`, with
 `{"script": [...], "name": "…", "files": [...]}`: at most 10 files and 4 MiB
-in all. It answers which roles are described, what is wrong with each file,
-and the role set once nothing is missing.
+in all. It answers which roles are described, whether the jinxes
+(`pairRules`) and the night order (`nightOrder`) are there, what is wrong with
+each file, and the role set once nothing is missing.
 
 ## Limits
 

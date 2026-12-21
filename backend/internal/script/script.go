@@ -67,11 +67,23 @@ type character struct {
 	OtherNightReminder string   `json:"otherNightReminder"`
 	Reminders          []string `json:"reminders"`
 	RemindersGlobal    []string `json:"remindersGlobal"`
-	Jinxes             []struct {
-		ID     string `json:"id"`
-		Reason string `json:"reason"`
-	} `json:"jinxes"`
+	// Jinxes are what applies when the character meets another. Lists of
+	// jinxes alone write them as jinx.
+	Jinxes []jinx `json:"jinxes"`
+	Jinx   []jinx `json:"jinx"`
 }
+
+// jinx is what applies when a character meets another one.
+type jinx struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
+}
+
+func (c character) jinxes() []jinx { return append(slices.Clone(c.Jinxes), c.Jinx...) }
+
+// hasJinxes reports whether the character says what its jinxes are, even
+// that it has none.
+func (c character) hasJinxes() bool { return c.Jinxes != nil || c.Jinx != nil }
 
 // meta is the "_meta" entry of a script.
 type meta struct {
@@ -123,6 +135,13 @@ type Library struct {
 	stepOrder []string
 	// rules is the last role set among the files, with the fields it gives.
 	rules *rules
+	// firstNight and otherNight are the order of the nights that the last file
+	// with one gives, as lists of ids.
+	firstNight, otherNight []string
+	// pairsGiven and nightGiven tell whether a file says what the jinxes are,
+	// even that there are none, and what the order of the nights is. The
+	// catalog of the server does not count: people bring both themselves.
+	pairsGiven, nightGiven bool
 }
 
 // rules is a role set whose rules a converted set takes over: those of its
@@ -144,14 +163,17 @@ func NewLibrary() *Library {
 	}
 }
 
-// Add reads a file of roles, in one of three forms:
+// Add reads a file of roles, jinxes or the night order, in one of four forms:
 //
 //   - a role set of Lying Circles, which brings its roles and the rules of the
 //     game: its words, rules, sides, introduction, setup, special rules and
-//     impairments, as far as it gives them;
-//   - a JSON array of characters as in scripts, with texts in one language;
+//     impairments, as far as it gives them, and its pair rules and nights;
+//   - a JSON array of characters as in scripts, with texts in one language,
+//     or of jinxes alone: {"id": …, "jinx": [{"id": …, "reason": …}]};
 //   - an object as the catalog that Lying Circles used to bring along, with
-//     texts in English and German.
+//     texts in English and German;
+//   - an object with the order of the nights alone, as lists of ids:
+//     {"firstNight": […], "otherNight": […]}.
 func (l *Library) Add(raw []byte) error {
 	raw = bytes.TrimSpace(raw)
 	switch {
@@ -162,8 +184,15 @@ func (l *Library) Add(raw []byte) error {
 		if err := json.Unmarshal(raw, &fields); err != nil {
 			return fail(text.Key("server.script.badFile"), "a file of roles must be a role set or a list of characters: %v", err)
 		}
-		if roles := bytes.TrimSpace(fields["roles"]); len(roles) > 0 && roles[0] == '{' {
+		roles, hasRoles := fields["roles"]
+		if roles = bytes.TrimSpace(roles); len(roles) > 0 && roles[0] == '{' {
 			return l.addCatalog(raw)
+		}
+		if _, first := fields["firstNight"]; !hasRoles && first {
+			return l.addNightOrder(raw)
+		}
+		if _, other := fields["otherNight"]; !hasRoles && other {
+			return l.addNightOrder(raw)
 		}
 		s, err := roleset.Parse(raw)
 		if err != nil {
@@ -175,6 +204,9 @@ func (l *Library) Add(raw []byte) error {
 			given[field] = true
 		}
 		l.rules = &rules{set: s, given: given}
+		l.pairsGiven = l.pairsGiven || given["pairRules"]
+		l.nightGiven = l.nightGiven || len(s.NightSteps) > 0 ||
+			slices.ContainsFunc(s.Roles, func(r roleset.Role) bool { return r.FirstNight > 0 || r.OtherNights > 0 })
 		return nil
 	default:
 		return fail(text.Key("server.script.badFile"), "a file of roles must be a role set or a list of characters")
@@ -208,8 +240,9 @@ func (l *Library) addStep(n roleset.NightStep) {
 	l.steps[n.ID] = n
 }
 
-// addCharacters reads a list of characters. It may be a script: ids and its
-// "_meta" entry are left out.
+// addCharacters reads a list of characters or jinxes. It may be a script: its
+// ids are left out, and its "_meta" entry gives the order of the nights if it
+// has one.
 func (l *Library) addCharacters(raw []byte) error {
 	var list []json.RawMessage
 	if err := json.Unmarshal(raw, &list); err != nil {
@@ -221,28 +254,57 @@ func (l *Library) addCharacters(raw []byte) error {
 		}
 		var c character
 		if err := json.Unmarshal(item, &c); err != nil {
-			var peek struct {
+			var m struct {
 				ID string `json:"id"`
+				meta
 			}
-			if json.Unmarshal(item, &peek) == nil && peek.ID == "_meta" {
+			if json.Unmarshal(item, &m) == nil && m.ID == "_meta" {
+				l.setNightOrder(m.FirstNight, m.OtherNight)
 				continue
 			}
 			detail := fmt.Sprintf("entry %d: %v", i+1, err)
 			return fail(text.Key("server.script.badCharacters").With("detail", detail), "the characters of the file: %s", detail)
 		}
 		id := normalizeID(c.ID)
-		team := normalizeTeam(c.Team)
-		if id == "" || id == "meta" || team == "" {
+		if id == "" || id == "meta" {
 			continue
 		}
-		l.roles[id] = known{team, c.role(id, roleset.Role{})}
-		for _, j := range c.Jinxes {
+		l.pairsGiven = l.pairsGiven || c.hasJinxes()
+		for _, j := range c.jinxes() {
 			if other := normalizeID(j.ID); other != "" && other != id && strings.TrimSpace(j.Reason) != "" {
 				l.pairs[pair(id, other)] = text.Same(strings.TrimSpace(j.Reason))
 			}
 		}
+		if team := normalizeTeam(c.Team); team != "" {
+			l.roles[id] = known{team, c.role(id, roleset.Role{})}
+			l.nightGiven = l.nightGiven || c.FirstNight > 0 || c.OtherNight > 0
+		}
 	}
 	return nil
+}
+
+// addNightOrder reads the order of the nights alone.
+func (l *Library) addNightOrder(raw []byte) error {
+	var order struct {
+		FirstNight []string `json:"firstNight"`
+		OtherNight []string `json:"otherNight"`
+	}
+	if err := json.Unmarshal(raw, &order); err != nil {
+		return fail(text.Key("server.script.badNightOrder").With("detail", err.Error()), "the night order of the file: %v", err)
+	}
+	l.setNightOrder(order.FirstNight, order.OtherNight)
+	return nil
+}
+
+// setNightOrder keeps the lists of a night order that a file gives.
+func (l *Library) setNightOrder(first, other []string) {
+	if first != nil {
+		l.firstNight = first
+	}
+	if other != nil {
+		l.otherNight = other
+	}
+	l.nightGiven = l.nightGiven || first != nil || other != nil
 }
 
 // catalog is the form of the catalog that Lying Circles used to bring along.
@@ -299,6 +361,7 @@ func (l *Library) addCatalog(raw []byte) error {
 			continue
 		}
 		en, de := r.Locales["en"], r.Locales["de"]
+		l.nightGiven = l.nightGiven || r.FirstNight > 0 || r.OtherNights > 0
 		l.roles[id] = known{team, roleset.Role{
 			ID:                 id,
 			Name:               cmp.Or(both(en.Name, de.Name), text.Same(id)),
@@ -313,6 +376,8 @@ func (l *Library) addCatalog(raw []byte) error {
 			Image:              slices.Clone(r.Image),
 		}}
 	}
+	l.pairsGiven = l.pairsGiven || c.Jinxes != nil
+	l.nightGiven = l.nightGiven || len(c.NightInfo) > 0
 	for _, j := range c.Jinxes {
 		if a, b := normalizeID(j.Roles[0]), normalizeID(j.Roles[1]); a != "" && b != "" && a != b {
 			if t := both(j.Reasons["en"], j.Reasons["de"]); !t.IsZero() {
@@ -461,6 +526,20 @@ func (s *Script) Roles(lib *Library) []Role {
 	return out
 }
 
+// PairRulesGiven reports whether the script or a file says what the jinxes of
+// the characters are, even that there are none. A script needs it to be
+// converted.
+func (s *Script) PairRulesGiven(lib *Library) bool {
+	return lib.pairsGiven || slices.ContainsFunc(s.entries, func(e entry) bool { return e.c.hasJinxes() })
+}
+
+// NightOrderGiven reports whether the script or a file gives the order of the
+// nights: as lists, or as night positions of roles or steps. A script needs it
+// to be converted.
+func (s *Script) NightOrderGiven(lib *Library) bool {
+	return lib.nightGiven || s.meta.FirstNight != nil || s.meta.OtherNight != nil
+}
+
 // Options are what can be said about a conversion besides the script.
 type Options struct {
 	// NoImages leaves out the pictures that the characters link, so that the
@@ -488,7 +567,7 @@ func (s *Script) Convert(lib *Library, opts Options) (*roleset.Set, error) {
 		r := e.c.role(e.id, base.role)
 		r.Group = group
 		roles = append(roles, r)
-		for _, j := range e.c.Jinxes {
+		for _, j := range e.c.jinxes() {
 			if other := normalizeID(j.ID); other != "" && other != e.id && strings.TrimSpace(j.Reason) != "" {
 				pairs[pair(e.id, other)] = custom(j.Reason, pairs[pair(e.id, other)])
 			}
@@ -498,6 +577,12 @@ func (s *Script) Convert(lib *Library, opts Options) (*roleset.Set, error) {
 		ids := strings.Join(missing, ", ")
 		return nil, fail(text.Key("server.script.missing").With("ids", ids),
 			"the script names characters without saying what they are: %s", ids)
+	}
+	if !s.PairRulesGiven(lib) {
+		return nil, fail(text.Key("server.script.noPairRules"), "no file says what the jinxes of the characters are, not even that there are none")
+	}
+	if !s.NightOrderGiven(lib) {
+		return nil, fail(text.Key("server.script.noNightOrder"), "no file gives the order of the nights")
 	}
 
 	for i := range roles {
@@ -526,8 +611,16 @@ func (s *Script) Convert(lib *Library, opts Options) (*roleset.Set, error) {
 		first = append(first, nightEntry{r.ID, r.FirstNight, &r.FirstNight})
 		other = append(other, nightEntry{r.ID, r.OtherNights, &r.OtherNights})
 	}
-	orderNight(s.meta.FirstNight, first)
-	orderNight(s.meta.OtherNight, other)
+	firstList, otherList := s.meta.FirstNight, s.meta.OtherNight
+	if firstList == nil {
+		firstList = lib.firstNight
+	}
+	if otherList == nil {
+		otherList = lib.otherNight
+	}
+	orderNight(firstList, first)
+	orderNight(otherList, other)
+	steps = slices.DeleteFunc(steps, func(n roleset.NightStep) bool { return n.FirstNight == 0 && n.OtherNights == 0 })
 
 	present := map[string]int{}
 	for _, r := range roles {
@@ -759,23 +852,24 @@ var behaviour = map[string]struct {
 }
 
 // nightSteps are the steps of the night that belong to no character: those
-// of the files, and else four in words of their own.
+// of the files, and else four in words of their own. Those have no place in
+// the night: only the files give it, and a step without one is left out.
 func (l *Library) nightSteps() []roleset.NightStep {
 	steps := []roleset.NightStep{
-		{ID: "dusk", Name: text.Text{En: "Dusk", De: "Abenddämmerung"}, FirstNight: 10, OtherNights: 10,
+		{ID: "dusk", Name: text.Text{En: "Dusk", De: "Abenddämmerung"},
 			FirstHint: text.Text{En: "Everybody closes their eyes.", De: "Alle schließen die Augen."},
 			OtherHint: text.Text{En: "Everybody closes their eyes.", De: "Alle schließen die Augen."}},
-		{ID: "minioninfo", Name: text.Text{En: "Minions learn their team", De: "Die Schergen erfahren ihr Team"}, FirstNight: 200, MinPlayers: 7,
+		{ID: "minioninfo", Name: text.Text{En: "Minions learn their team", De: "Die Schergen erfahren ihr Team"}, MinPlayers: 7,
 			FirstHint: text.Text{
 				En: "With 7 or more players, the Minions learn who the Demon is and who the other Minions are.",
 				De: "Ab 7 Personen erfahren die Schergen, wer der Dämon ist und wer die anderen Schergen sind.",
 			}},
-		{ID: "demoninfo", Name: text.Text{En: "The Demon learns its team", De: "Der Dämon erfährt sein Team"}, FirstNight: 240, MinPlayers: 7,
+		{ID: "demoninfo", Name: text.Text{En: "The Demon learns its team", De: "Der Dämon erfährt sein Team"}, MinPlayers: 7,
 			FirstHint: text.Text{
 				En: "With 7 or more players, the Demon learns its Minions and three good characters not in play to bluff with.",
 				De: "Ab 7 Personen erfährt der Dämon seine Schergen und drei gute Charaktere, die nicht im Spiel sind, zum Bluffen.",
 			}},
-		{ID: "dawn", Name: text.Text{En: "Dawn", De: "Morgendämmerung"}, FirstNight: 780, OtherNights: 980,
+		{ID: "dawn", Name: text.Text{En: "Dawn", De: "Morgendämmerung"},
 			FirstHint: text.Text{En: "Wait a few seconds, then everybody wakes up.", De: "Warte ein paar Sekunden, dann wachen alle auf."},
 			OtherHint: text.Text{En: "Wait a few seconds, then everybody wakes up.", De: "Warte ein paar Sekunden, dann wachen alle auf."}},
 	}
@@ -801,6 +895,9 @@ type nightEntry struct {
 	place *int
 }
 
+// stepAliases are other ids that lists of the night give the steps.
+var stepAliases = map[string]string{"minion": "minioninfo", "demon": "demoninfo"}
+
 // orderNight numbers the entries of a night. Those on the list of the script
 // come in its order. Every other entry with a number goes before the first one
 // with a larger number, which is where it would be without the list. Entries
@@ -816,7 +913,11 @@ func orderNight(list []string, entries []nightEntry) {
 	var night []int
 	listed := make([]bool, len(entries))
 	for _, id := range list {
-		if i := byID[normalizeID(id)] - 1; i >= 0 && !listed[i] {
+		id = normalizeID(id)
+		if alias, ok := stepAliases[id]; ok && byID[id] == 0 {
+			id = alias
+		}
+		if i := byID[id] - 1; i >= 0 && !listed[i] {
 			listed[i] = true
 			night = append(night, i)
 		}

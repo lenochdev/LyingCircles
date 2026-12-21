@@ -92,6 +92,25 @@ func ids[T any](list []T, id func(T) string) []string {
 
 func groupID(g roleset.Group) string { return g.ID }
 
+// ordered adds to lib that there are no jinxes and an empty order of the
+// nights, which a script needs to be converted.
+func ordered(t *testing.T, lib *Library) *Library {
+	t.Helper()
+	for _, f := range []string{`[{"id": "nobody", "jinx": []}]`, `{"firstNight": [], "otherNight": []}`} {
+		if err := lib.Add([]byte(f)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return lib
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
 func errKey(err error) string {
 	t, _ := TextOf(err)
 	return t.Key
@@ -137,7 +156,8 @@ func TestConvert(t *testing.T) {
 	if got, want := nightOf(s, true), []string{"dusk", "whisperer", "lampwick", "minioninfo", "demoninfo", "nightowl", "dawn"}; !slices.Equal(got, want) {
 		t.Errorf("first night: %v", got)
 	}
-	if got, want := nightOf(s, false), []string{"dusk", "shadow", "baker", "dawn"}; !slices.Equal(got, want) {
+	// Nothing puts dawn into the other nights.
+	if got, want := nightOf(s, false), []string{"dusk", "shadow", "baker"}; !slices.Equal(got, want) {
 		t.Errorf("other nights: %v", got)
 	}
 	if s.NightSteps[0].Name != (text.Text{En: "Evening", De: "Abend"}) || s.NightSteps[3].Name.De != "Morgendämmerung" {
@@ -236,7 +256,13 @@ func TestTheCatalogDescribesRoles(t *testing.T) {
 	if got := s.Roles(lib); len(got) != 2 || !got[0].Found || got[0].Name.En != "Wick" || got[0].ID != "lampwick" || !got[1].Found {
 		t.Errorf("%+v", got)
 	}
-	set, err := s.Convert(lib, Options{})
+	// The jinxes and the night order come from people, not from the catalog.
+	lib.AddSet(&roleset.Set{PairRules: []roleset.PairRule{{Roles: [2]string{"imp", "lampwick"}, Text: text.Same("No.")}},
+		NightSteps: []roleset.NightStep{{ID: "dusk", Name: text.Same("Dusk"), FirstNight: 1}}})
+	if s.PairRulesGiven(lib) || s.NightOrderGiven(lib) {
+		t.Error("the catalog gives the jinxes or the night order")
+	}
+	set, err := s.Convert(ordered(t, lib), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,6 +307,52 @@ func TestAScriptAsAFileOfCharacters(t *testing.T) {
 	}
 }
 
+// The files must say what the jinxes are and give the order of the nights:
+// the server knows neither.
+func TestJinxesAndTheNightOrderAreNeeded(t *testing.T) {
+	s, err := Parse([]byte(`[{"id": "imp", "name": "Imp", "team": "demon", "ability": "Kill.", "otherNight": 5},
+		{"id": "spy", "name": "Spy", "team": "minion", "ability": "Look.", "firstNight": 3},
+		{"id": "chef", "name": "Chef", "team": "townsfolk", "ability": "Count.", "firstNight": 4}]`), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lib := NewLibrary()
+	if _, err := s.Convert(lib, Options{}); errKey(err) != "server.script.noPairRules" || s.PairRulesGiven(lib) {
+		t.Errorf("without jinxes: %v", err)
+	}
+	// A list of jinxes alone, as {"id": …, "jinx": […]}.
+	if err := lib.Add([]byte(`[{"id": "spy", "jinx": [{"id": "chef", "reason": "The Chef counts the Spy."}]}]`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Convert(lib, Options{}); errKey(err) != "server.script.noNightOrder" || !s.PairRulesGiven(lib) || s.NightOrderGiven(lib) {
+		t.Errorf("without the night order: %v", err)
+	}
+	// The order of the nights alone, with steps of other names.
+	if err := lib.Add([]byte(`{"firstNight": ["DUSK", "chef", "MINION", "spy", "DAWN"], "otherNight": ["dusk", "imp"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	set, err := s.Convert(lib, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := roleset.Parse(must(json.Marshal(set)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := nightOf(out, true), []string{"dusk", "chef", "minioninfo", "spy", "dawn"}; !slices.Equal(got, want) {
+		t.Errorf("first night: %v", got)
+	}
+	if got, want := nightOf(out, false), []string{"dusk", "imp"}; !slices.Equal(got, want) {
+		t.Errorf("other nights: %v", got)
+	}
+	if got := ids(out.NightSteps, func(n roleset.NightStep) string { return n.ID }); !slices.Equal(got, []string{"dusk", "minioninfo", "dawn"}) {
+		t.Errorf("steps without a place are left out: %v", got)
+	}
+	if len(out.PairRules) != 1 || out.PairRules[0].Roles != [2]string{"chef", "spy"} {
+		t.Errorf("pair rules: %+v", out.PairRules)
+	}
+}
+
 // Characters known only by their id need a file that says what they are.
 func TestUnknownCharacters(t *testing.T) {
 	s, err := Parse([]byte(`["lamp_wick", {"id": "nobody"}, {"id": "own", "name": "Own"}]`), "")
@@ -315,6 +387,7 @@ func TestFileErrors(t *testing.T) {
 		`{"roles": {"a": 3}}`:      "server.script.badCharacters",
 		`{"id": "x", "roles": []}`: "server.roleset.needIdAndName",
 		`{"roles": [1]`:            "server.script.badFile",
+		`{"firstNight": 3}`:        "server.script.badNightOrder",
 	} {
 		if err := NewLibrary().Add([]byte(file)); errKey(err) != want {
 			t.Errorf("%s: got %v, want %s", file, err, want)
@@ -337,7 +410,7 @@ func TestNotAccepted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.Convert(NewLibrary(), Options{})
+	_, err = s.Convert(ordered(t, NewLibrary()), Options{})
 	tx, _ := TextOf(err)
 	if detail, _ := tx.Args()["detail"].(map[string]any); tx.Key != "server.script.notAccepted" || detail["key"] != "server.roleset.roleCount" {
 		t.Errorf("got %v", err)
@@ -361,7 +434,7 @@ func TestNameAndIcons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	set, err := s.Convert(NewLibrary(), Options{})
+	set, err := s.Convert(ordered(t, NewLibrary()), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

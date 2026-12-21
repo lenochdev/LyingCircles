@@ -299,14 +299,18 @@ func TestScriptEndpoint(t *testing.T) {
 			Name  struct{ En, De string }
 			Found bool
 		}
-		Files   []*struct{ Key string }
-		Set     *struct{ ID string }
-		Error   *struct{ Key string }
-		Message struct{ Key string }
+		Files      []*struct{ Key string }
+		PairRules  bool
+		NightOrder bool
+		Set        *struct{ ID string }
+		Error      *struct{ Key string }
+		Message    struct{ Key string }
 	}
 	script := json.RawMessage(`[{"id": "_meta", "name": "Evening"}, "lamp_wick",
 		{"id": "baker", "name": "Baker", "team": "townsfolk", "ability": "Bake."}]`)
 	characters := json.RawMessage(`[{"id": "lamp_wick", "name": "Lampwick", "team": "townsfolk", "ability": "Light."}]`)
+	jinxes := json.RawMessage(`[{"id": "baker", "jinx": []}]`)
+	night := json.RawMessage(`{"firstNight": ["lamp_wick"], "otherNight": ["baker"]}`)
 	convert := func(in map[string]any) (int, reply) {
 		var out reply
 		status := post(t, srv.URL+"/api/scripts", "", in, &out)
@@ -320,8 +324,12 @@ func TestScriptEndpoint(t *testing.T) {
 	}
 	status, out = convert(map[string]any{"script": script, "files": []json.RawMessage{json.RawMessage(`"nothing"`), characters}})
 	if status != http.StatusOK || out.Files[0] == nil || out.Files[0].Key != "server.script.badFile" || out.Files[1] != nil ||
-		!out.Roles[0].Found || out.Set == nil || out.Set.ID != "evening" || out.Error != nil {
-		t.Errorf("with the characters: %d %+v", status, out)
+		!out.Roles[0].Found || out.PairRules || out.NightOrder || out.Set != nil {
+		t.Errorf("with the characters, but neither jinxes nor the night order: %d %+v", status, out)
+	}
+	status, out = convert(map[string]any{"script": script, "files": []json.RawMessage{characters, jinxes, night}})
+	if status != http.StatusOK || !out.PairRules || !out.NightOrder || out.Set == nil || out.Set.ID != "evening" || out.Error != nil {
+		t.Errorf("with everything: %d %+v", status, out)
 	}
 	if status, out = convert(map[string]any{"script": json.RawMessage(`{"id": "x"}`)}); status != http.StatusUnprocessableEntity ||
 		out.Message.Key != "server.script.notScript" {

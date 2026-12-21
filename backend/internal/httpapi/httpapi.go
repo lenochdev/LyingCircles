@@ -218,11 +218,16 @@ type scriptRequest struct {
 	Files []json.RawMessage `json:"files"`
 }
 
-// scriptReply says which roles of a script are described and what is wrong
-// with each file, and has the role set once every role is described.
+// scriptReply says which roles of a script are described, whether the jinxes
+// and the order of the nights are there, and what is wrong with each file. It
+// has the role set once nothing is missing.
 type scriptReply struct {
 	Name  string        `json:"name"`
 	Roles []script.Role `json:"roles"`
+	// PairRules and NightOrder tell whether the files say what the jinxes
+	// are, even that there are none, and give the order of the nights.
+	PairRules  bool `json:"pairRules"`
+	NightOrder bool `json:"nightOrder"`
 	// Files has what is wrong with each file, nothing if it is fine.
 	Files []*text.Text `json:"files"`
 	Set   *roleset.Set `json:"set,omitempty"`
@@ -233,7 +238,8 @@ type scriptReply struct {
 // script turns a script of another game into a role set, for the host to load
 // in the lobby. The server brings none of the roles of other games along:
 // they come from the files that people give, and from the catalog of the
-// server if whoever runs it loads one.
+// server if whoever runs it loads one. The jinxes and the order of the nights
+// come from the files only.
 func (a *API) script(w http.ResponseWriter, r *http.Request) {
 	var in scriptRequest
 	if !readUpTo(w, r, &in, maxScriptBody) {
@@ -265,7 +271,8 @@ func (a *API) script(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out.Roles = s.Roles(lib)
-	if !slices.ContainsFunc(out.Roles, func(r script.Role) bool { return !r.Found }) {
+	out.PairRules, out.NightOrder = s.PairRulesGiven(lib), s.NightOrderGiven(lib)
+	if out.PairRules && out.NightOrder && !slices.ContainsFunc(out.Roles, func(r script.Role) bool { return !r.Found }) {
 		set, err := s.Convert(lib, script.Options{})
 		if err != nil {
 			msg, ok := script.TextOf(err)

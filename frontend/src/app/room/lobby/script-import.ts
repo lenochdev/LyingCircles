@@ -45,8 +45,12 @@ interface RoleFile {
 interface ScriptReply {
   name: string;
   roles: { id: string; name: Text; found: boolean }[];
+  /** Whether the files say what applies when two roles meet, even that nothing does. */
+  pairRules: boolean;
+  /** Whether the files give the order of the nights. */
+  nightOrder: boolean;
   files: (Text | null)[];
-  /** The role set, once every role is described. */
+  /** The role set, once nothing is missing. */
   set?: object;
   error?: Text;
 }
@@ -68,9 +72,9 @@ export class RoleFiles {
 
 /**
  * The dialog that comes up when a host loads a script of another game. Lying Circles
- * brings none of its roles and rules along, so it asks to upload them as well, as
- * role sets or lists of roles, and shows which roles of the script are still
- * missing. The script is loaded once every role is described.
+ * brings nothing of it along, so it asks to upload its roles, what applies when two
+ * of them meet and its night order, and shows what is still missing. The script is
+ * loaded once the files bring all three.
  */
 @Component({
   selector: 'app-script-import',
@@ -150,6 +154,46 @@ export class RoleFiles {
         }
 
         @if (reply(); as reply) {
+          <h3 id="script-import-needs" class="mt-4 text-sm font-semibold">
+            {{ 'room.lobby.scriptImport.needs' | translate }}
+          </h3>
+          <ul class="mt-1 space-y-1" aria-labelledby="script-import-needs">
+            @for (need of needs(); track need.key) {
+              <li class="flex items-start gap-2">
+                @if (need.given) {
+                  <svg
+                    lucideCircleCheck
+                    size="18"
+                    class="text-good mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                } @else {
+                  <svg
+                    lucideCircleDashed
+                    size="18"
+                    class="text-evil mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  ></svg>
+                }
+                <span class="min-w-0">
+                  {{ need.key | translate }}
+                  <span class="sr-only">
+                    {{
+                      (need.given
+                        ? 'room.lobby.scriptImport.given'
+                        : 'room.lobby.scriptImport.missing'
+                      ) | translate
+                    }}
+                  </span>
+                  @if (!need.given && need.about) {
+                    <span class="text-muted block text-sm text-pretty">{{
+                      need.about | translate
+                    }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
           <div class="mt-4 flex items-baseline justify-between gap-2">
             <h3 id="script-import-roles" class="text-sm font-semibold">
               {{ 'room.lobby.scriptImport.roles' | translate }}
@@ -204,8 +248,8 @@ export class RoleFiles {
             <span class="text-evil">{{ error | local }}</span>
           } @else if (busy()) {
             <span class="text-muted">{{ 'room.lobby.scriptImport.checking' | translate }}</span>
-          } @else if (missing()) {
-            {{ 'room.lobby.scriptImport.stillMissing' | translate: { count: missing() } }}
+          } @else if (incomplete()) {
+            {{ 'room.lobby.scriptImport.incomplete' | translate }}
           } @else if (reply()?.set) {
             {{ 'room.lobby.scriptImport.complete' | translate }}
           }
@@ -245,10 +289,25 @@ export class ScriptImport {
   protected readonly found = computed(
     () => this.reply()?.roles.filter((role) => role.found).length ?? 0,
   );
-  protected readonly missing = computed(() => {
+  /** What the files must bring, and whether they do. */
+  protected readonly needs = computed(() => {
     const reply = this.reply();
-    return reply ? reply.roles.length - this.found() : 0;
+    if (!reply) return [];
+    return [
+      {
+        key: 'room.lobby.scriptImport.needRoles',
+        given: this.found() === reply.roles.length,
+        about: '',
+      },
+      {
+        key: 'room.lobby.scriptImport.needPairRules',
+        given: reply.pairRules,
+        about: 'room.lobby.scriptImport.needPairRulesAbout',
+      },
+      { key: 'room.lobby.scriptImport.needNightOrder', given: reply.nightOrder, about: '' },
+    ];
   });
+  protected readonly incomplete = computed(() => this.needs().some((need) => !need.given));
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   /** Counts the questions to the server, so that only the last answer counts. */
