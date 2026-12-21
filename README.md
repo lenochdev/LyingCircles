@@ -342,7 +342,8 @@ HTTPS is required, because browsers do not give access to microphone and camera 
 
 Sound and video go through the server. With 14 people with cameras in one room, it needs about 46 Mbit/s
 upload (measured with everybody sending sound at the same time), much less when spread over several
-rooms. Anybody who knows the address can open rooms. `MAX_ROOMS` limits how many can be open at a time,
+rooms. A room holds at most 25 people, players, game masters and gallery together (`table.MaxRoom`).
+Anybody who knows the address can open rooms. `MAX_ROOMS` limits how many can be open at a time,
 and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`). A room nobody has ever
 come into goes after 10 minutes. Each address may only open a few rooms at once and has to wait before
 it opens more; the same goes for joining, connecting and sending commands. Everybody behind the same

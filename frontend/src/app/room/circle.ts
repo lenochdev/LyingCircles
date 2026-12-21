@@ -398,7 +398,8 @@ export class Circle {
   );
   protected readonly seats = computed(() => {
     const seats = this.store.seats();
-    const bottom = this.store.state()?.sameView ? 0 : this.own();
+    // The same view for everybody starts with the first seat at the top.
+    const bottom = this.store.state()?.sameView ? -1 : this.own();
     const directions = seatDirections(seats.length, bottom);
     return seats.map((person, i) => ({
       ...directions[i],

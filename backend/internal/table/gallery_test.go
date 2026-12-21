@@ -55,6 +55,29 @@ func TestTheGalleryHasRoomForSoMany(t *testing.T) {
 	}
 }
 
+// However the people are spread, no more than MaxRoom are in a room.
+func TestTheRoomHasRoomForSoMany(t *testing.T) {
+	tb := newTable(t) // the host H, the players a and b
+	must(t, tb, "H", command{"type": "setSeats", "count": 12})
+	for i := 0; i < 10; i++ {
+		id := NewID()
+		if err := tb.Join(id, "Player "+string(rune('A'+i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; tb.Open(); i++ {
+		if err := tb.Enter(NewID(), "Visitor "+string(rune('A'+i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(tb.people); n != MaxRoom {
+		t.Errorf("%d people in the room", n)
+	}
+	if tb.Enter("x", "One more") == nil {
+		t.Error("the room must be full")
+	}
+}
+
 func TestTheGallerySitsDownAndStandsUpInTheLobby(t *testing.T) {
 	tb := plainTable(t)
 	fails(t, tb, "v", command{"type": "sit", "target": "v", "seat": 0})

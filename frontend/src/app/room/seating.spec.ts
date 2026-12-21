@@ -7,6 +7,13 @@ describe('seating', () => {
     expect(own.y).toBeCloseTo(1);
   });
 
+  it('puts the first seat at the top without an own one', () => {
+    const [first, second] = seatDirections(6, -1);
+    expect(first.x).toBeCloseTo(0);
+    expect(first.y).toBeCloseTo(-1);
+    expect(second.x).toBeGreaterThan(0); // clockwise, to the right
+  });
+
   it('goes clockwise', () => {
     const [bottom, left, top, right] = seatDirections(4, 0);
     expect(bottom.y).toBeGreaterThan(top.y);

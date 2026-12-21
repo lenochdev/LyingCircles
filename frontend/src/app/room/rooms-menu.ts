@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { LucideDoorOpen } from '@lucide/angular';
+import { LucideMessagesSquare } from '@lucide/angular';
 import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
 import { Contacts } from './contact/contacts';
@@ -46,7 +46,7 @@ export class RoomsMenu {
   readonly relevant = input<(id: string) => boolean>(() => true);
   readonly confined = input<string | null>(null);
 
-  protected readonly icon = LucideDoorOpen;
+  protected readonly icon = LucideMessagesSquare;
   private readonly i18n = inject(I18n);
   protected readonly talks = computed(() => this.store.state()?.talks?.length ?? 0);
   /** Why you have to stay where you are: the gallery does, unless it may see everything. */

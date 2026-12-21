@@ -31,6 +31,9 @@ const (
 	MaxHosts  = 2
 	// MaxGallery is how many people can watch without a seat.
 	MaxGallery = 20
+	// MaxRoom is how many people can be in a room at all, seated, leading and
+	// watching together; free seats do not count.
+	MaxRoom = 25
 
 	// startSeats is how many seats a new room has for those who join.
 	startSeats = 8
@@ -260,8 +263,17 @@ func (t *Table) Joinable() bool {
 	return t.stage == Lobby || t.stage == Running && t.game.CanJoin()
 }
 
-// Open reports whether there is room in the gallery for somebody new.
-func (t *Table) Open() bool { return len(t.Gallery()) < MaxGallery }
+// Open reports whether there is room for somebody new: in the room, see
+// MaxRoom, and in its gallery.
+func (t *Table) Open() bool {
+	present := 0
+	for _, p := range t.people {
+		if !p.Free {
+			present++
+		}
+	}
+	return present < MaxRoom && len(t.Gallery()) < MaxGallery
+}
 
 // Enter lets somebody into the gallery.
 func (t *Table) Enter(id, name string) error {
