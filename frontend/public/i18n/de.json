@@ -263,7 +263,14 @@
       "follow": "Folgen",
       "followOne": "{name} folgen",
       "unfollow": "Nicht mehr folgen",
-      "unfollowOne": "{name} nicht mehr folgen"
+      "unfollowOne": "{name} nicht mehr folgen",
+      "yourChair": "Dein Stuhl der Spielleitung",
+      "yourHost": "Deine Raumleitung",
+      "leaveLeadLobby": "Steh auf, und jede Person im Raum kann den Stuhl der Spielleitung einnehmen. Du kannst dich dann zum Mitspielen setzen.",
+      "leaveLeadRunning": "Steh auf, und jemand aus dem Zuschauerbereich kann den Stuhl der Spielleitung einnehmen. Du schaust dann von dort zu und siehst weiter alles, spielst aber nicht mit.",
+      "leaveLeadShared": "Steh auf, und die andere Spielleitung leitet allein weiter. Du gehst in den Zuschauerbereich.",
+      "leaveHost": "Gib die Raumleitung ab, und jede Person im Raum kann sie übernehmen. Du spielst weiter mit.",
+      "giveUp": "Abgeben"
     },
     "results": {
       "votes": "Abstimmungen"
@@ -471,7 +478,9 @@
       "hostGone": "Seit ein paar Minuten ist niemand von der Raumleitung mehr da.",
       "take": "Raum übernehmen",
       "leaderGone": "Seit ein paar Minuten ist keine Spielleitung mehr da.",
-      "lead": "Spielleitung übernehmen"
+      "lead": "Spielleitung übernehmen",
+      "leaderFree": "Der Stuhl der Spielleitung ist frei.",
+      "hostFree": "Niemand leitet den Raum."
     },
     "menu": {
       "pin": "Am Rand offen halten",

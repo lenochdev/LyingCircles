@@ -171,7 +171,7 @@ export type TableCommand =
   | { type: 'sit'; target?: string; seat: number }
   | { type: 'stand'; target?: string }
   | { type: 'takeOver'; target: string }
-  | { type: 'claimHost' }
+  | { type: 'claimHost' | 'leaveLead' }
   | { type: 'askToSee' | 'hand'; on: boolean }
   | { type: 'note'; target: string; role: string }
   | { type: 'mark'; target: string; role?: string; text: string; on: boolean }

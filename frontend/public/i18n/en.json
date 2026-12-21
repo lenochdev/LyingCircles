@@ -263,7 +263,14 @@
       "follow": "Follow",
       "followOne": "Follow {name}",
       "unfollow": "Stop following",
-      "unfollowOne": "Stop following {name}"
+      "unfollowOne": "Stop following {name}",
+      "yourChair": "Your game master’s chair",
+      "yourHost": "Running the room",
+      "leaveLeadLobby": "Stand up, and anybody in the room can take the game master’s chair. You can then sit down to play.",
+      "leaveLeadRunning": "Stand up, and somebody from the gallery can take the game master’s chair. You then watch from there and still see everything, but do not play.",
+      "leaveLeadShared": "Stand up, and the other game master leads on alone. You go to the gallery.",
+      "leaveHost": "Give up running the room, and anybody in it can take over. You keep playing.",
+      "giveUp": "Give up"
     },
     "results": {
       "votes": "Votes"
@@ -471,7 +478,9 @@
       "hostGone": "Nobody who runs this room has been here for a few minutes.",
       "take": "Take over the room",
       "leaderGone": "No game master has been here for a few minutes.",
-      "lead": "Lead the game"
+      "lead": "Lead the game",
+      "leaderFree": "The game master’s chair is free.",
+      "hostFree": "Nobody runs the room."
     },
     "menu": {
       "pin": "Keep open at the edge",

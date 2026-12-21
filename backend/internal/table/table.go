@@ -518,6 +518,8 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 		run = func() error { return t.promote(c.Target) }
 	case "demote":
 		run = func() error { return t.demote(c.Target) }
+	case "leaveLead":
+		run = func() error { return t.leaveLead(actor) }
 	case "swapSeats":
 		run = func() error { return t.swapSeats(c.Target, c.Other) }
 	case "start":
@@ -650,7 +652,8 @@ func (t *Table) HostsGoneAt() time.Time {
 		}
 	}
 	if since.IsZero() {
-		return since
+		// Nobody leads, as after the last one stood up: anybody may at once.
+		return t.created
 	}
 	return since.Add(HostAway)
 }
@@ -703,6 +706,35 @@ func (t *Table) demote(target string) error {
 		t.Put(p, t.spaces[0].ID)
 	}
 	t.game.Demoted()
+	return nil
+}
+
+// leaveLead lets a host stand up from their chair, also the last one: then
+// nobody leads until somebody takes it, see mayClaimHost. In a game with a
+// game master they go to the gallery; during the game they see everything
+// there, but may not sit down any more, since they know every secret.
+func (t *Table) leaveLead(p *Person) error {
+	if !p.Host {
+		return ErrPerson
+	}
+	if !t.kind.Led {
+		p.Host = false
+		return nil // they play in the circle like everybody else
+	}
+	// Not back to a seat they kept from before they led.
+	t.seats = slices.DeleteFunc(t.seats, func(o *Person) bool { return o == p })
+	if t.frozen != nil {
+		t.frozen.seats = slices.DeleteFunc(t.frozen.seats, func(o *Person) bool { return o == p })
+	}
+	p.Host = false
+	if t.stage == Running {
+		p.Spectator, p.sawAll = true, true
+	}
+	t.cleanupPersonComm(p.ID)
+	t.Put(p, t.spaces[0].ID)
+	if t.stage == Lobby {
+		t.game.Demoted()
+	}
 	return nil
 }
 

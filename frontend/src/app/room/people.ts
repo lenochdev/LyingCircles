@@ -53,6 +53,17 @@ import { Menu } from './menu';
             </button>
           </section>
         }
+        @if (store.isHost()) {
+          <section class="panel" aria-labelledby="people-chair">
+            <h3 id="people-chair" class="mb-1 font-semibold">
+              {{ (led() ? 'room.people.yourChair' : 'room.people.yourHost') | translate }}
+            </h3>
+            <p class="text-muted text-sm text-pretty">{{ leaveNote() | translate }}</p>
+            <button type="button" class="btn mt-2 w-full" (click)="leaveLead()">
+              {{ (led() ? 'room.people.stand' : 'room.people.giveUp') | translate }}
+            </button>
+          </section>
+        }
         @if (store.leaders().length) {
           <section class="panel" aria-labelledby="people-leaders">
             <h3 id="people-leaders" class="mb-2 font-semibold">
@@ -381,4 +392,19 @@ export class People {
     this.store.send({ type: 'stand' });
     this.menu().close();
   }
+
+  protected leaveLead(): void {
+    this.store.send({ type: 'leaveLead' });
+    this.menu().close();
+  }
+
+  protected readonly led = computed(() => !!this.store.kind()?.led);
+  /** What standing up from the chair of the game master does. */
+  protected readonly leaveNote = computed(() => {
+    if (!this.led()) return 'room.people.leaveHost';
+    if (this.store.hosts().length > 1) return 'room.people.leaveLeadShared';
+    return this.store.state()?.stage === 'running'
+      ? 'room.people.leaveLeadRunning'
+      : 'room.people.leaveLeadLobby';
+  });
 }

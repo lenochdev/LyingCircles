@@ -355,3 +355,53 @@ func TestEverybodyMayChangeTheirName(t *testing.T) {
 		t.Errorf("b sees %q", v.People[0].Name)
 	}
 }
+
+// The game master may stand up, also the last one: then the chair is free at
+// once, before the game for anybody, during it for the gallery.
+func TestTheGameMasterStandsUp(t *testing.T) {
+	here := map[string]bool{"H": true, "a": true, "b": true, "v": true}
+	tb, err := New(kinds(), "H", "Host", func(id string) bool { return here[id] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"a", "b"} {
+		if err := tb.Join(id, "Person "+id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := apply(tb, "a", command{"type": "leaveLead"}); err == nil {
+		t.Fatal("a does not lead")
+	}
+	must(t, tb, "H", command{"type": "leaveLead"})
+	if h := tb.Person("H"); h.Host || !tb.InGallery(h) || h.Spectator {
+		t.Fatalf("H must watch from the gallery now: %+v", h)
+	}
+	if !tb.ViewFor("a").You.MayLead || !tb.ViewFor("H").You.MayLead {
+		t.Fatal("before the game, anybody may take the chair")
+	}
+	must(t, tb, "a", command{"type": "claimHost"})
+	if !tb.Leads(tb.Person("a")) || tb.ViewFor("b").You.MayLead {
+		t.Fatal("a must lead now, and nobody else may")
+	}
+
+	// During the game, the gallery may take the chair, and whoever stood up
+	// sees everything there but may not play.
+	if err := tb.Enter("v", "Visitor"); err != nil {
+		t.Fatal(err)
+	}
+	tb.stage = Running
+	must(t, tb, "a", command{"type": "leaveLead"})
+	a := tb.Person("a")
+	if a.Host || !tb.InGallery(a) || !tb.SeesAll(a) || !tb.ViewFor("a").You.SawAll {
+		t.Fatalf("a must see everything from the gallery: %+v", a)
+	}
+	if tb.ViewFor("b").You.MayLead {
+		t.Error("a player takes over the game they play in")
+	}
+	if !tb.ViewFor("v").You.MayLead {
+		t.Error("v from the gallery may take the chair at once")
+	}
+	if err := apply(tb, "a", command{"type": "sit", "seat": 0}); err == nil {
+		t.Error("whoever led sits down in the game")
+	}
+}

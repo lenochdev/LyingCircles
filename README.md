@@ -29,7 +29,9 @@ Whom the game master takes out at night, the others only see in the morning.
 
 If nobody who runs the room has been here for three minutes, everybody else is offered to take it over,
 and whoever clicks first gets it. During a game with a game master only somebody from the gallery can,
-because a player would get to know every secret. Those who come back stay hosts as well.
+because a player would get to know every secret. Those who come back stay hosts as well. A game master
+can also stand up from their chair in the people menu, the last one too: then it is free at once in the
+same way. They go to the gallery; during a game they still see everything there, but do not play.
 
 Chance decides who gets which role: the game master picks the roles for the game and draws them. While
 they pick, the other game master and the spectators who see everything see the roles chosen so far, in
