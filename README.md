@@ -42,7 +42,10 @@ one is switched on or off, the middle of the circle says so. Once a role was cha
 modifier stays on until the roles are drawn again. Roles that belong to nobody and change the rules,
 the Fabled of a Clocktower script, are with them: the game master chooses them in the house rules,
 before or during the game. A Fabled that the app can help with switches on its modifier, as the
-Gardener has the game master hand out the roles. Likewise a role can keep every vote secret, as the
+Gardener has the game master hand out the roles. Two more modifiers keep everybody's own role or side
+face down, “Nobody knows their own role” and “Nobody knows their own side”; the Tor switches on both.
+The game master then tells people when it is time, and they note it on their token themselves.
+Likewise a role can keep every vote secret, as the
 Organ Grinder does while alive and neither drunk nor poisoned, by a reminder token on them.
 
 The game starts only after the game master has handed out the roles with “Hand out”, so that everybody
@@ -69,9 +72,8 @@ So that the game master can handle unusual abilities too, there are tools for it
   such as voting rights of their own, showing them the notes of the game master until the morning, or
   showing their role to everybody. The last two only if the house rules allow them, which the game
   master can also switch on during the game.
-- **House rules:** besides votes, side rooms and travellers, whether anybody knows their own role or
-  side. As with the Tor, the game master then tells people when it is time, and they note it on their
-  token themselves.
+- **House rules:** votes, side rooms, travellers and what the game master may show, with the
+  modifiers below them.
 - **Not in the game:** if the house rules have it, a mask on the left edge holds the roles somebody
   takes for not in play. Like the tokens, everybody notes them for themselves: the game masters one
   list together, which a player sees only with their notes, and each player one of their own during
@@ -485,7 +487,7 @@ played with a game master, and the list shows it as chosen. Templates are in
 | `image`                     | Pictures instead of the icon, `https://` links: for its own side, then the other |
 | `hint`                      | A hint only the game master sees                                                 |
 | `reminders`                 | Suggested reminders that go with the role                                        |
-| `modifiers`                 | Modifiers the role switches on as a Fabled, such as `["byHand"]`                 |
+| `modifiers`                 | Modifiers the role switches on as a Fabled: `byHand`, `hideRoles`, `hideSides`   |
 | `secretVotes`               | Votes are secret while somebody alive has the role and none of `impairments`     |
 | `impairments`               | Reminders that take an ability away, such as `["Poisoned", "Drunk"]`             |
 | `den` (group)               | The group wakes up together in this room at night                                |

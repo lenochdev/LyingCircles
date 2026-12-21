@@ -984,13 +984,12 @@ func TestAtNightNobodySeesWhoIsAway(t *testing.T) {
 	}
 }
 
-// With the house rules of the Tor, nobody learns their own role or side. They
+// With the modifiers of the Tor, nobody learns their own role or side. They
 // note it themselves once the game master has told them.
 func TestNobodyKnowsTheirOwnRole(t *testing.T) {
 	g := newTable(t)
-	rules := g.ViewFor("L").Game.Rules
-	rules.HideRoles, rules.HideSides = true, true
-	must(t, g, "L", Command{Type: "setRules", Rules: &rules})
+	must(t, g, "L", map[string]any{"type": "setModifier", "modifier": roleset.HideRoles, "on": true})
+	must(t, g, "L", map[string]any{"type": "setModifier", "modifier": roleset.HideSides, "on": true})
 	ids := joinPlayers(t, g, 5)
 	byHandRoles(t, g, "L", ids, "kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum")
 	begin(t, g, "L")

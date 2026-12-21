@@ -95,6 +95,8 @@ export class RoleBook {
 
   protected readonly rules = computed(() => {
     const rules = this.led.state()?.rules;
+    const hideRoles = this.led.modifiers().includes('hideRoles');
+    const hideSides = this.led.modifiers().includes('hideSides');
     const t = (key: string) => this.i18n.t(`games.led.roleBook.${key}`);
     return [
       t('night'),
@@ -104,8 +106,8 @@ export class RoleBook {
       t(rules?.ghostVote ? 'ghostVote' : 'noGhostVote'),
       ...(rules?.vote === 'nominations' && rules.clockwise ? [t('clockwise')] : []),
       ...(rules?.travellers ? [t('travellers')] : []),
-      ...(rules?.hideRoles || rules?.hideSides
-        ? [t(rules.hideRoles ? (rules.hideSides ? 'unknownBoth' : 'unknownRole') : 'unknownSide')]
+      ...(hideRoles || hideSides
+        ? [t(hideRoles ? (hideSides ? 'unknownBoth' : 'unknownRole') : 'unknownSide')]
         : []),
       ...(rules?.bluffs ? [t('bluffs')] : []),
       ...(this.led.set()?.bootlegger ?? []),

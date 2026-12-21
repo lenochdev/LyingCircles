@@ -646,11 +646,10 @@ func (g *Game) assign(target, role string, side roleset.Side) error {
 	return nil
 }
 
-// handOut gives a player their role and alignment, unless the house rules
-// keep them from everybody. What changes afterwards stays with the game
-// masters.
+// handOut gives a player their role and alignment, unless modifiers keep them
+// from everybody. What changes afterwards stays with the game masters.
 func (g *Game) handOut(p *player) {
-	p.hideRole, p.hideSide = g.rules.HideRoles, g.rules.HideSides
+	p.hideRole, p.hideSide = g.hasModifier(roleset.HideRoles), g.hasModifier(roleset.HideSides)
 	p.handed, p.sideGiven = true, !p.hideSide
 	p.dealt++
 	if !p.hideRole {

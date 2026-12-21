@@ -948,6 +948,14 @@
           "name": "Roles by hand",
           "about": "The game master may change who gets which role and side before the start. Without this modifier, chance alone decides."
         },
+        "hideRoles": {
+          "name": "Nobody knows their own role",
+          "about": "Everybody gets their role face down. The game master tells them when it is time, and they note it on their token."
+        },
+        "hideSides": {
+          "name": "Nobody knows their own side",
+          "about": "Everybody gets their side face down. The game master tells them when it is time, and they note it on their token."
+        },
         "off": "Switch off",
         "changed": "You have changed roles by hand. Draw again to switch the modifier off.",
         "switchedOn": "Modifier on: {name}",
@@ -986,8 +994,6 @@
         "ghostVote": "One last vote after being out",
         "travellers": "Joining during the game",
         "clockwise": "Count hands around the circle instead of all at once",
-        "hideRoles": "Nobody knows their own role",
-        "hideSides": "Nobody knows their own side",
         "bluffs": "Everybody notes roles not in the game",
         "showNotes": "The game master can show a player their notes",
         "showRoles": "The game master can show a role to everybody"

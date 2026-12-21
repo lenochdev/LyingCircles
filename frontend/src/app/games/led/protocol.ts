@@ -50,6 +50,9 @@ export interface Words {
   banished: Text;
 }
 
+/** The modifiers of the app, see roleset.Modifiers on the server. */
+export const MODIFIERS = ['byHand', 'hideRoles', 'hideSides'] as const;
+
 export interface Rules {
   /** One after another with raised hands, or everybody at the same time. */
   vote: 'nominations' | 'ballot';
@@ -64,8 +67,6 @@ export interface Rules {
   /** Hands are counted one seat after another. */
   clockwise?: boolean;
   /** Nobody learns their own role, or side, as with the Tor. They note it themselves when told. */
-  hideRoles?: boolean;
-  hideSides?: boolean;
   /** Everybody notes the roles not in play: the leaders together, each player alone. */
   bluffs?: boolean;
   /** Time per seat for that, from 0.4 to 3 seconds in steps of 0.2. */
@@ -250,9 +251,10 @@ export interface Poll {
 /**
  * What changes how a game is set up, and everybody sees which are on. With
  * byHand, game masters may change the roles dealt at random before the start,
- * deciding who gets which; without it, chance alone decides.
+ * deciding who gets which; without it, chance alone decides. With hideRoles and
+ * hideSides, everybody gets their own role or side face down.
  */
-export type Modifier = 'byHand';
+export type Modifier = (typeof MODIFIERS)[number];
 
 export interface LedState {
   /** Missing in the lobby and after the end. */

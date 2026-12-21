@@ -4,7 +4,7 @@ import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Fabled } from './fabled';
 import { Led } from './led';
-import { Rules } from './protocol';
+import { MODIFIERS, Rules } from './protocol';
 import { VoteSpeed } from './vote-speed';
 
 /**
@@ -35,19 +35,21 @@ import { VoteSpeed } from './vote-speed';
           <app-vote-speed class="mt-2" />
         }
         <h3 class="mt-4 font-medium">{{ 'games.led.modifiers.title' | translate }}</h3>
-        <label class="mt-1 flex items-start gap-2">
-          <input
-            type="checkbox"
-            class="accent-lamp mt-1 size-4 shrink-0"
-            [checked]="led.byHand()"
-            [disabled]="!lobby() || byHandFixed()"
-            (change)="led.send({ type: 'setModifier', modifier: 'byHand', on: !led.byHand() })"
-          />
-          <span>
-            {{ 'games.led.modifiers.byHand.name' | translate }}
-            <span class="text-muted block text-sm text-pretty">{{ byHandHint() }}</span>
-          </span>
-        </label>
+        @for (modifier of modifiers(); track modifier.id) {
+          <label class="mt-1 flex items-start gap-2">
+            <input
+              type="checkbox"
+              class="accent-lamp mt-1 size-4 shrink-0"
+              [checked]="modifier.on"
+              [disabled]="!lobby() || modifier.fixed"
+              (change)="led.send({ type: 'setModifier', modifier: modifier.id, on: !modifier.on })"
+            />
+            <span>
+              {{ 'games.led.modifiers.' + modifier.id + '.name' | translate }}
+              <span class="text-muted block text-sm text-pretty">{{ modifier.hint }}</span>
+            </span>
+          </label>
+        }
         @if (fabled() && !led.aftermath()) {
           <app-fabled class="mt-4" />
         }
@@ -63,17 +65,24 @@ export class HouseRules {
 
   protected readonly lobby = computed(() => this.store.state()?.stage === 'lobby');
   protected readonly fabled = computed(() => Fabled.offered(this.led));
-  /** Roles changed by hand, or a Fabled, keep the modifier for it on. */
-  protected readonly byHandFixed = computed(
-    () => this.led.byHand() && (this.changed() || this.led.fabledModifiers().has('byHand')),
-  );
   private readonly changed = computed(() => !!this.led.state()?.changedByHand);
-  protected readonly byHandHint = computed(() => {
-    const by = this.led.fabled().find((role) => role.modifiers?.includes('byHand'));
-    if (by) return this.i18n.t('games.led.modifiers.byFabled', { name: this.i18n.local(by.name) });
-    if (this.led.byHand() && this.changed()) return this.i18n.t('games.led.modifiers.changed');
-    return this.i18n.t('games.led.roleSetup.byHandAbout');
-  });
+  /**
+   * Every modifier of the app, with why it cannot be switched off: a Fabled in play
+   * keeps it on, and so do roles changed by hand for the one that allows it.
+   */
+  protected readonly modifiers = computed(() =>
+    MODIFIERS.map((id) => {
+      const on = this.led.modifiers().includes(id);
+      const by = this.led.fabled().find((role) => role.modifiers?.includes(id));
+      const changed = id === 'byHand' && on && this.changed();
+      let hint = this.i18n.t(`games.led.modifiers.${id}.about`);
+      if (by)
+        hint = this.i18n.t('games.led.modifiers.byFabled', { name: this.i18n.local(by.name) });
+      else if (changed) hint = this.i18n.t('games.led.modifiers.changed');
+      else if (id === 'byHand') hint = this.i18n.t('games.led.roleSetup.byHandAbout');
+      return { id, on, fixed: on && (!!by || changed), hint };
+    }),
+  );
   /** Whether hands are counted around the circle, with a time per seat. */
   protected readonly clock = computed(() => this.led.byNomination() && !!this.current()?.clockwise);
 
@@ -94,8 +103,6 @@ export class HouseRules {
       { key: 'reveal' as const, text: t('reveal'), on: rules?.reveal },
       { key: 'ghostVote' as const, text: t('ghostVote'), on: rules?.ghostVote },
       { key: 'travellers' as const, text: t('travellers'), on: rules?.travellers },
-      { key: 'hideRoles' as const, text: t('hideRoles'), on: rules?.hideRoles },
-      { key: 'hideSides' as const, text: t('hideSides'), on: rules?.hideSides },
       { key: 'bluffs' as const, text: t('bluffs'), on: rules?.bluffs },
       ...(this.led.byNomination()
         ? [{ key: 'clockwise' as const, text: t('clockwise'), on: rules?.clockwise }]

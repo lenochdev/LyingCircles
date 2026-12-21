@@ -948,6 +948,14 @@
           "name": "Rollen von Hand",
           "about": "Die Spielleitung darf vor dem Start ändern, wer welche Rolle und Seite bekommt. Ohne diesen Modifikator entscheidet allein das Los."
         },
+        "hideRoles": {
+          "name": "Niemand kennt die eigene Rolle",
+          "about": "Alle bekommen ihre Rolle verdeckt. Die Spielleitung sagt sie ihnen, wenn es so weit ist, und sie tragen sie auf ihrem Token ein."
+        },
+        "hideSides": {
+          "name": "Niemand kennt die eigene Seite",
+          "about": "Alle bekommen ihre Seite verdeckt. Die Spielleitung sagt sie ihnen, wenn es so weit ist, und sie tragen sie auf ihrem Token ein."
+        },
         "off": "Abschalten",
         "changed": "Du hast Rollen von Hand verändert. Lose neu aus, um den Modifikator abzuschalten.",
         "switchedOn": "Modifikator an: {name}",
@@ -986,8 +994,6 @@
         "ghostVote": "Eine letzte Stimme nach dem Aus",
         "travellers": "Einstieg während der Partie",
         "clockwise": "Hände reihum zählen statt auf einmal",
-        "hideRoles": "Niemand kennt die eigene Rolle",
-        "hideSides": "Niemand kennt die eigene Seite",
         "bluffs": "Alle notieren Rollen, die nicht im Spiel sind",
         "showNotes": "Die Spielleitung kann jemandem ihre Notizen zeigen",
         "showRoles": "Die Spielleitung kann eine Rolle allen zeigen"

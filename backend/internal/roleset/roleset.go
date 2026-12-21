@@ -78,11 +78,20 @@ type Set struct {
 	Impairments []text.Text `json:"impairments,omitempty"`
 }
 
-// ByHand is a modifier of the app that lets game masters change who has which
-// role after the roles are dealt at random. Modifiers lists all there are.
-const ByHand = "byHand"
+// Modifiers of the app change the rules for everybody, switched on by the
+// game masters or by a Fabled in play. Modifiers lists all there are.
+const (
+	// ByHand lets game masters change who has which role after the roles are
+	// dealt at random.
+	ByHand = "byHand"
+	// HideRoles and HideSides keep from everybody their own role and side, as
+	// the Tor does. The game master tells them when it is time, and they
+	// note it on their token.
+	HideRoles = "hideRoles"
+	HideSides = "hideSides"
+)
 
-var Modifiers = []string{ByHand}
+var Modifiers = []string{ByHand, HideRoles, HideSides}
 
 // Words are what things are called in the world of the set.
 type Words struct {
@@ -129,11 +138,6 @@ type Rules struct {
 	// VoteSeconds is the time per seat in a clockwise vote, see
 	// MinVoteSeconds.
 	VoteSeconds float64 `json:"voteSeconds,omitempty"`
-	// HideRoles and HideSides keep from everybody their own role and side, as
-	// the Tor does. The game master tells them when it is time, and they note
-	// it on their token.
-	HideRoles bool `json:"hideRoles,omitempty"`
-	HideSides bool `json:"hideSides,omitempty"`
 	// Bluffs lets everybody note which roles are not in play: the game
 	// masters one list together, each player one of their own.
 	Bluffs bool `json:"bluffs,omitempty"`
