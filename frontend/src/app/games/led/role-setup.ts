@@ -164,6 +164,6 @@ export class RoleSetup {
     for (const id of suggestRoles(set, this.residents())) {
       chosen.set(id, (chosen.get(id) ?? 0) + 1);
     }
-    this.chosen.set(chosen);
+    this.roles.set(chosen);
   }
 }

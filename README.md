@@ -31,7 +31,9 @@ If nobody who runs the room has been here for three minutes, everybody else is o
 and whoever clicks first gets it. During a game with a game master only somebody from the gallery can,
 because a player would get to know every secret. Those who come back stay hosts as well.
 
-Chance decides who gets which role: the game master picks the roles for the game and draws them. In the
+Chance decides who gets which role: the game master picks the roles for the game and draws them. While
+they pick, the other game master and the spectators who see everything see the roles chosen so far, in
+a menu at the top, so that they can talk about them; the players do not. In the
 menus, roles and reminders are chosen by their tokens, as they lie in the circle, which light up
 when chosen. Only
 with the modifier “Roles by hand”, which everybody sees and the game master switches on in the house

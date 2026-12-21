@@ -39,6 +39,7 @@ import { PersonEditor } from './person-editor';
 import { QuestionCard } from './question-card';
 import { RoleBook } from './role-book';
 import { RoleCard } from './role-card';
+import { ChosenRoles } from './chosen-roles';
 import { RoleChoice } from './role-choice';
 import { RoleSetup } from './role-setup';
 import { StartPanel } from './start-panel';
@@ -58,6 +59,7 @@ const TICK_MS = 120;
     Bluffs,
     Board,
     Center,
+    ChosenRoles,
     Circle,
     CommSettings,
     ContactPanel,
@@ -105,6 +107,7 @@ const TICK_MS = 120;
       <app-profile-menu corner />
       <app-people corner [info]="info()" [(selected)]="selected" />
       <app-vote-history corner />
+      <app-chosen-roles corner />
       <app-modifiers left-edge />
       @if (store.isLeader() && store.state()?.stage !== 'ended') {
         <app-toolbox left-edge />

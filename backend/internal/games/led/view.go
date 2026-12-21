@@ -20,7 +20,10 @@ type View struct {
 	Modifiers []string              `json:"modifiers,omitempty"`
 	// Bluffs are the roles not in play as the game masters note them, for
 	// those who know everything, or else as a player notes them alone.
-	Bluffs     []string   `json:"bluffs,omitempty"`
+	Bluffs []string `json:"bluffs,omitempty"`
+	// Choice is what the game masters pick for the next deal, for them and
+	// the spectators in the lobby, so that they can talk about it.
+	Choice     []string   `json:"choice,omitempty"`
 	VotePolicy VotePolicy `json:"votePolicy,omitempty"`
 	// SecretBy is the role that keeps the votes secret now, for the leaders.
 	SecretBy    string   `json:"secretBy,omitempty"`
@@ -216,6 +219,9 @@ func (g *Game) view(viewer *table.Person) View {
 	}
 	if leads && g.rules.Bluffs {
 		v.Bluffs = slices.Clone(g.bluffs)
+	}
+	if stage == table.Lobby && (g.table.Leads(viewer) || g.table.SeesAll(viewer)) {
+		v.Choice = slices.Clone(g.choice)
 	}
 	if !asAtDusk {
 		v.VotesNeeded = g.nextNeeded(leads)

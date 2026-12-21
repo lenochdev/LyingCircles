@@ -1,28 +1,26 @@
 import { Injectable, computed, inject, linkedSignal } from '@angular/core';
+import { RoomStore } from '../../core/room-store';
 import { Led } from './led';
-import { Role, RoleSet } from './protocol';
+import { Role } from './protocol';
 
-/** The roles that leaders have picked for the next game, before they are dealt. */
+/**
+ * The roles that leaders have picked for the next game, before they are dealt. The
+ * server keeps them, so that the other leader and the spectators see them too.
+ */
 @Injectable()
 export class RoleChoice {
   private readonly led = inject(Led);
+  private readonly store = inject(RoomStore);
 
-  /** How often each role is in the game. Starts empty with every other set. */
-  readonly chosen = linkedSignal<RoleSet | null, ReadonlyMap<string, number>>({
-    source: this.led.set,
-    // The set also changes when something is added to it; drop roles no longer present.
-    computation: (set, previous) => {
-      if (!set || set.id !== previous?.source?.id || !previous.value.size) return new Map();
-      const fabled = new Set(set.groups.filter((g) => g.kind === 'fabled').map((g) => g.id));
-      const roles = new Map(set.roles.filter((r) => !fabled.has(r.group)).map((r) => [r.id, r]));
-      const next = new Map<string, number>();
-      for (const [id, count] of previous.value) {
-        const role = roles.get(id);
-        if (!role || count <= 0) continue;
-        next.set(id, set.botc ? count : Math.min(count, role.max ?? 1));
-      }
-      return next;
-    },
+  /**
+   * How often each role is in the game. Changed right away, so that the next click does
+   * not undo one that is on its way, and back to the server's if it refuses one.
+   */
+  readonly chosen = linkedSignal<ReadonlyMap<string, number>>(() => {
+    this.store.refused();
+    const chosen = new Map<string, number>();
+    for (const id of this.led.state()?.choice ?? []) chosen.set(id, (chosen.get(id) ?? 0) + 1);
+    return chosen;
   });
   readonly total = computed(() => [...this.chosen().values()].reduce((sum, n) => sum + n, 0));
   readonly canDeal = computed(
@@ -39,19 +37,24 @@ export class RoleChoice {
   readonly handed = computed(() => this.dealt() && this.led.players().every((p) => p.handed));
 
   change(role: Role, by: number): void {
-    this.chosen.update((chosen) => {
-      const next = new Map(chosen);
-      const count = (next.get(role.id) ?? 0) + by;
-      if (count > 0) next.set(role.id, count);
-      else next.delete(role.id);
-      return next;
-    });
+    const next = new Map(this.chosen());
+    const count = (next.get(role.id) ?? 0) + by;
+    if (count > 0) next.set(role.id, count);
+    else next.delete(role.id);
+    this.set(next);
+  }
+
+  /** Picks these roles instead, for everybody who sees the choice. */
+  set(chosen: ReadonlyMap<string, number>): void {
+    this.chosen.set(chosen);
+    this.led.send({ type: 'chooseRoles', roles: list(chosen) });
   }
 
   deal(): void {
-    this.led.send({
-      type: 'deal',
-      roles: [...this.chosen()].flatMap(([id, count]) => Array<string>(count).fill(id)),
-    });
+    this.led.send({ type: 'deal', roles: list(this.chosen()) });
   }
+}
+
+function list(chosen: ReadonlyMap<string, number>): string[] {
+  return [...chosen].flatMap(([id, count]) => Array<string>(count).fill(id));
 }

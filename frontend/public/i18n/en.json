@@ -1083,6 +1083,10 @@
         "handed": "Everybody sees their role. What you change now stays with the game master until you hand out again.",
         "behind": "Do not see yet what is set now: {names}. Hand out again so that they get it."
       },
+      "chosenRoles": {
+        "label": "Chosen roles",
+        "about": "The game master is choosing these roles for the next game. Only the game masters and spectators who see everything see this."
+      },
       "personEditor": {
         "banish": "{banish} without a vote",
         "callExile": "Vote on exile",

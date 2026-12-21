@@ -58,7 +58,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 			if c.Type == "resetGame" {
 				return nil
 			}
-		case "setRules", "setModifier":
+		case "setRules", "setModifier", "chooseRoles":
 		default:
 			return errResetFirst
 		}
@@ -125,6 +125,8 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.setRoleset(c.Set)
 	case "setRules":
 		return g.setRules(c.Rules)
+	case "chooseRoles":
+		return g.chooseRoles(c.Roles)
 	case "deal":
 		return g.deal(c.Roles)
 	case "handOut":

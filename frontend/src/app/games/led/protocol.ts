@@ -294,6 +294,11 @@ export interface LedState {
   modifiers?: Modifier[];
   /** Roles that nobody has. Only for leaders until the end. */
   bluffs?: string[];
+  /**
+   * The roles the leaders pick for the next deal, before they deal them, in the lobby
+   * for them and the spectators.
+   */
+  choice?: string[];
   votePolicy?: VotePolicy;
   talksLocked?: boolean;
   /** Known once the game is over and every role is uncovered. */
@@ -330,7 +335,7 @@ export type LedCommand =
   | { type: 'setRoleset'; set: RoleSet }
   | { type: 'setRules'; rules: Rules }
   | { type: 'wake' | 'sleep'; group: string }
-  | { type: 'deal'; roles: string[] }
+  | { type: 'deal' | 'chooseRoles'; roles: string[] }
   /** Hands the roles out before the start, or again. */
   | { type: 'handOut' }
   | { type: 'resetGame' }

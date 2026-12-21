@@ -1343,3 +1343,33 @@ func TestGameMastersRemoveSeatsAndPlayers(t *testing.T) {
 		t.Error("the gallery must be empty")
 	}
 }
+
+// The roles picked for the next deal are there for both game masters and the
+// spectators to see and talk about, not for the players.
+func TestTheRolesPickedForTheDealAreShared(t *testing.T) {
+	g := newTable(t)
+	joinPlayers(t, g, 5)
+	if err := g.Enter("s", "Spectator"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, g, "L", map[string]any{"type": "letSee", "target": "s", "on": true})
+	fails(t, g, "p1", Command{Type: "chooseRoles", Roles: []string{"kartografin"}})
+	fails(t, g, "L", Command{Type: "chooseRoles", Roles: []string{"kartografin", "kartografin"}})
+	fails(t, g, "L", Command{Type: "chooseRoles", Roles: []string{"nobody"}})
+	picked := []string{"vakuum", "kartografin", "teemeister"}
+	must(t, g, "L", Command{Type: "chooseRoles", Roles: picked})
+	want := []string{"kartografin", "teemeister", "vakuum"}
+	for _, id := range []string{"L", "s"} {
+		if got := g.ViewFor(id).Game.Choice; !slices.Equal(got, want) {
+			t.Errorf("%s sees %v", id, got)
+		}
+	}
+	if got := g.ViewFor("p1").Game.Choice; got != nil {
+		t.Errorf("players must not see the choice: %v", got)
+	}
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	begin(t, g, "L")
+	if got := g.ViewFor("L").Game.Choice; got != nil {
+		t.Errorf("only before the game: %v", got)
+	}
+}

@@ -179,22 +179,25 @@ var (
 
 type Game struct {
 	table.Base
-	table             *table.Table
-	baseSet           *roleset.Set
-	set               *roleset.Set
-	rules             roleset.Rules
-	phase             Phase
-	round             int
-	state             map[string]*player // person id -> player, see players
-	dusk              map[string]fate    // public state during the night, see toNight
-	duskTable         common             // the same for the whole table
-	bluffs            []string           // demon / minion bluffs (role ids)
-	fabled            []string           // active global storyteller roles (fabled / loric)
-	votePolicy        VotePolicy         // global voting overrides
-	talksLocked       bool               // Matron: blocks side rooms & free private talks
-	candidateOverride *string            // Judge / Legion / Scapegoat block override
-	executed          []string           // players executed today
-	left              map[string]string  // person id -> name of those who left the game
+	table     *table.Table
+	baseSet   *roleset.Set
+	set       *roleset.Set
+	rules     roleset.Rules
+	phase     Phase
+	round     int
+	state     map[string]*player // person id -> player, see players
+	dusk      map[string]fate    // public state during the night, see toNight
+	duskTable common             // the same for the whole table
+	bluffs    []string           // demon / minion bluffs (role ids)
+	// choice is what the game masters pick for the next deal, before they
+	// deal it, so that the other game master and the spectators see it too.
+	choice            []string
+	fabled            []string          // active global storyteller roles (fabled / loric)
+	votePolicy        VotePolicy        // global voting overrides
+	talksLocked       bool              // Matron: blocks side rooms & free private talks
+	candidateOverride *string           // Judge / Legion / Scapegoat block override
+	executed          []string          // players executed today
+	left              map[string]string // person id -> name of those who left the game
 	nominations       []*nomination
 	polls             []*poll
 	// earlier are the nominations and polls of the days before, for the
@@ -244,6 +247,7 @@ func (g *Game) clock() time.Time {
 // use switches to a roleset.
 func (g *Game) use(set *roleset.Set) {
 	g.baseSet, g.set, g.rules = set, set, *set.Rules
+	g.choice = nil
 	g.rules.VoteSeconds = roleset.NearestVoteSeconds(g.rules.VoteSeconds)
 	g.bluffs = nil
 	g.fabled = g.defaultFabled(set)
@@ -515,6 +519,34 @@ func (g *Game) setRules(r *roleset.Rules) error {
 		g.furnish()
 		g.table.SetDefaultComm(g.DefaultComm())
 	}
+	return nil
+}
+
+// maxChoice is how many roles can be picked for a deal at most, travellers
+// and doubles of a script included.
+const maxChoice = 2 * table.MaxPeople
+
+// chooseRoles keeps the roles the game masters pick for the next deal, also
+// while the last game is still on view. Each can be picked as often as the
+// set allows.
+func (g *Game) chooseRoles(roles []string) error {
+	if g.table.Stage() != table.Lobby {
+		return table.ErrPhase
+	}
+	if len(roles) > maxChoice {
+		return text.Err("server.led.badRoleChoice")
+	}
+	allowDup := g.set.BotC || slices.Contains(g.fabled, "pope")
+	count := map[string]int{}
+	for _, id := range roles {
+		count[id]++
+		r := g.set.Role(id)
+		if r == nil || g.set.IsFabled(id) || (!allowDup && count[id] > r.Limit()) {
+			return text.Err("server.led.badRoleChoice")
+		}
+	}
+	g.choice = slices.Clone(roles)
+	slices.Sort(g.choice)
 	return nil
 }
 

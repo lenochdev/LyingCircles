@@ -1083,6 +1083,10 @@
         "handed": "Alle sehen ihre Rolle. Was du jetzt änderst, bleibt bei der Spielleitung, bis du neu austeilst.",
         "behind": "Sehen noch nicht, was jetzt eingestellt ist: {names}. Teile neu aus, damit sie es bekommen."
       },
+      "chosenRoles": {
+        "label": "Ausgewählte Rollen",
+        "about": "Die Spielleitung wählt diese Rollen gerade für die nächste Partie aus. Nur die Spielleitung und Zuschauende, die alles sehen, sehen das."
+      },
       "personEditor": {
         "banish": "Ohne Abstimmung {banish}",
         "callExile": "Über Exil abstimmen",
