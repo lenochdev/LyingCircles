@@ -236,6 +236,7 @@ export class LedGame {
     const unveiled = this.led.unveiling() ? new Set(this.led.state()?.unveiled) : undefined;
     const leads = this.store.isLeader();
     const running = this.led.running();
+    const banishedNow = this.led.banishedNow();
     // In a nomination, the hand at your own picture votes, if you may.
     const me = this.store.state()?.you.id;
     const voteHand = (): HandAction | null => {
@@ -254,6 +255,7 @@ export class LedGame {
       const raised = hands.has(person.id);
       const side = player?.side ?? this.led.roleSide(role);
       const showSide = !!role && !!side;
+      const covered = !!(leads && unveiled && player?.role && !unveiled.has(person.id));
       return {
         lit: alive,
         status: [
@@ -270,6 +272,7 @@ export class LedGame {
           showSide
             ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
             : '',
+          covered ? t.covered : '',
         ],
         // Whoever goes at the end of the day, if it stays that way.
         doomed: doomed === person.id ? t.doomed : undefined,
@@ -278,14 +281,9 @@ export class LedGame {
           ...(next === person.id ? [LucideHourglass] : []),
         ],
         ...seat(person),
-        note:
-          leads && unveiled && player?.role && !unveiled.has(person.id)
-            ? t.covered
-            : player?.exiled
-              ? t.exiled
-              : player?.traveller
-                ? t.travelling
-                : '',
+        covered,
+        banished: banishedNow[person.id],
+        note: player?.exiled ? t.exiled : player?.traveller ? t.travelling : '',
         unread: this.store.isLeader() ? this.led.unread(person.id) : 0,
         // Once it is over, your hand is no button any more.
         hand: vote && person.id === me ? (open ? voteHand() : null) : undefined,

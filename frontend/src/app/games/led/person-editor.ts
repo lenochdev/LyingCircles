@@ -15,7 +15,7 @@ import { isWide } from '../../room/wide';
 import { Led, upperFirst } from './led';
 import { Newcomer } from './newcomer';
 import { PersonVotes } from './person-votes';
-import { CHAMBER_PREFIX, Player } from './protocol';
+import { Player } from './protocol';
 
 /** What the leader can do with one player. */
 @Component({
@@ -116,17 +116,7 @@ import { CHAMBER_PREFIX, Player } from './protocol';
         <app-newcomer [person]="person()" />
       }
       @if (running()) {
-        <div class="grid grid-cols-2 gap-2">
-          <label class="block text-sm">
-            <span class="mb-1 block">{{ 'games.led.personEditor.room' | translate }}</span>
-            <select class="field" (change)="move($event)">
-              @for (space of spaces(); track space.id) {
-                <option [value]="space.id" [selected]="space.id === person().space">
-                  {{ space.name }}
-                </option>
-              }
-            </select>
-          </label>
+        <div>
           <label class="block text-sm">
             <span class="mb-1 block">{{ 'games.led.personEditor.swap' | translate }}</span>
             <select class="field" (change)="swap($event)">
@@ -201,16 +191,6 @@ export class PersonEditor {
   protected readonly others = computed(() =>
     this.led.players().filter((p) => p.id !== this.person().id),
   );
-  /** The spaces the person can be sent to, with their names in the language of the page. */
-  protected readonly spaces = computed(() => [
-    ...(this.store.state()?.spaces ?? [])
-      .filter((space) => !space.private || space.id === this.person().space)
-      .map((space) => ({ id: space.id, name: this.i18n.local(space.name) })),
-    ...this.led.players().map(({ id }) => {
-      const chamber = CHAMBER_PREFIX + id;
-      return { id: chamber, name: this.led.spaceName(chamber) };
-    }),
-  ]);
 
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -222,10 +202,6 @@ export class PersonEditor {
 
   protected toggleAlive(): void {
     this.led.send({ type: 'setAlive', target: this.person().id, on: !this.person().alive });
-  }
-
-  protected move(event: Event): void {
-    this.led.send({ type: 'movePlayer', target: this.person().id, space: value(event) });
   }
 
   protected swap(event: Event): void {

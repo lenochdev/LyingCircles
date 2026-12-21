@@ -269,6 +269,8 @@ func (g *Game) DefaultComm() table.Comm {
 		LeaderChatWhen:  table.WhenAlways,
 		PrivateTalk:     table.TalkOff,
 		PrivateTalkWhen: table.WhenNever,
+		// Usually everybody sees who talks with whom; at night only who may.
+		ShowTalks: true,
 	}
 	if g.rules.Talks {
 		c.PlayerChat = table.ChatNeighbors
@@ -1015,11 +1017,23 @@ func (g *Game) clear() {
 	g.unveiling, g.unveiled = false, nil
 	g.state = map[string]*player{}
 	g.changedByHand = false
+	// The Fabled in play stay for the next game, and the modifiers they bring.
+	fabled := g.fabled
 	if g.baseSet != nil {
 		g.set = g.baseSet
 	}
+	g.fabled = nil
+	for _, id := range fabled {
+		if !g.set.IsFabled(id) {
+			next, r, err := g.set.WithCatalogRole(id, roleset.GroupFabled)
+			if err != nil {
+				continue
+			}
+			g.set, id = next, r.ID
+		}
+		g.fabled = append(g.fabled, id)
+	}
 	g.bluffs = nil
-	g.fabled = g.defaultFabled(g.set)
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
 	g.candidateOverride = nil

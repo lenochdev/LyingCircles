@@ -95,6 +95,11 @@ export class Led {
   readonly dealt = signal(0);
   /** The same for the leaders, for every player who is handed a role. */
   readonly dealtTo = signal<Readonly<Record<string, number>>>({});
+  /**
+   * Counts up for somebody whenever they are banished while the page is open, so
+   * that their seat can show it. Not when the page loads.
+   */
+  readonly banishedNow = signal<Readonly<Record<string, number>>>({});
   readonly poll = computed(() => this.state()?.polls.find((p) => p.open));
   /** Whether the poll has answers that are not people. */
   readonly ownAnswers = computed(() =>
@@ -247,6 +252,23 @@ export class Led {
           }),
         );
       }
+    });
+    let executed: ReadonlySet<string> | undefined;
+    effect(() => {
+      const state = this.state();
+      if (!state) return;
+      const now = new Set(state.executed ?? []);
+      const was = executed;
+      executed = now;
+      const fresh = was ? [...now].filter((id) => !was.has(id)) : [];
+      if (!fresh.length) return;
+      untracked(() =>
+        this.banishedNow.update((counts) => {
+          const next = { ...counts };
+          for (const id of fresh) next[id] = (next[id] ?? 0) + 1;
+          return next;
+        }),
+      );
     });
   }
 

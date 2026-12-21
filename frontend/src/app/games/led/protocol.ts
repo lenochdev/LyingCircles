@@ -363,7 +363,6 @@ export type LedCommand =
   | { type: 'setBluffs' | 'setOwnBluffs'; roles: string[] }
   | { type: 'addFabled' | 'removeFabled'; role: string }
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
-  | { type: 'movePlayer'; target: string; space: string }
   | { type: 'end'; side: Side }
   /** Uncovers the role of somebody after the end, or without a target all roles. */
   | { type: 'unveil'; target?: string }

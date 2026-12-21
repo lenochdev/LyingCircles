@@ -45,6 +45,13 @@ export interface SeatInfo {
   /** The reminders by the picture, in games with roles. */
   markers?: SeatMarkers;
   note?: string;
+  /**
+   * Whether the token is still to be turned over, as while the roles are uncovered
+   * after the end. It looks so; the status says it.
+   */
+  covered?: boolean;
+  /** Goes up when the person is banished, so that the seat shows it for a moment. */
+  banished?: number;
   /** New messages from this person, apart from those in the chat. */
   unread?: number;
   /** A menu of the game about the person, by a button at the picture while selected. */

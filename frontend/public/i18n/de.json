@@ -969,11 +969,9 @@
           "name": "Niemand kennt die eigene Seite",
           "about": "Alle bekommen ihre Seite verdeckt. Die Spielleitung sagt sie ihnen, wenn es so weit ist, und sie tragen sie auf ihrem Token ein."
         },
-        "off": "Abschalten",
         "changed": "Du hast Rollen von Hand verändert. Lose neu aus, um den Modifikator abzuschalten.",
         "switchedOn": "Modifikator an: {name}",
         "switchedOff": "Modifikator aus: {name}",
-        "by": "Damit: {name}.",
         "byFabled": "An, solange „{name}“ im Spiel ist.",
         "fabledOn": "Jetzt im Spiel: {name}",
         "fabledOff": "Nicht mehr im Spiel: {name}"
@@ -1105,7 +1103,6 @@
         "banish": "Ohne Abstimmung {banish}",
         "callExile": "Über Exil abstimmen",
         "exile": "Ins Exil schicken",
-        "room": "Raum",
         "swap": "Platz tauschen",
         "with": "Mit …",
         "given": "{name} hat „{role}“ bekommen. Was du am Rollen-Token änderst, bleibt bei der Spielleitung.",

@@ -89,6 +89,8 @@ func (Base) DefaultComm() Comm {
 		LeaderChatWhen:  WhenNever,
 		PrivateTalk:     TalkOff,
 		PrivateTalkWhen: WhenNever,
+		// Usually everybody sees who talks with whom; at night only who may.
+		ShowTalks: true,
 	}
 }
 func (Base) AllowComm() bool      { return true }

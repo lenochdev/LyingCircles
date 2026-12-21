@@ -162,7 +162,7 @@
 
 /*
  * A vote by hands, see seat.ts and circle.ts. Raised hands are large and shine,
- * and wave until they are counted; a counted hand shows how far the count has
+ * and hold still; a counted hand shows how far the count has
  * come with it. The seat counted next pulses, and the hand of a clock goes
  * around the ring from seat to seat. An arrow points from who nominates to whom.
  */
@@ -178,21 +178,6 @@
   from {
     scale: 0.3;
     opacity: 0;
-  }
-}
-
-.vote-hand-waiting svg {
-  transform-origin: 50% 90%;
-  animation: hand-wave 1.4s ease-in-out infinite;
-}
-
-@keyframes hand-wave {
-  0%,
-  100% {
-    rotate: -12deg;
-  }
-  50% {
-    rotate: 12deg;
   }
 }
 
@@ -269,6 +254,63 @@
   from {
     opacity: 0;
     translate: 0 0.25rem;
+  }
+}
+
+/*
+ * A role token still to be turned over, as while the roles are uncovered after the
+ * end, see seat.ts: faded, with a dashed ring around it.
+ */
+.token-covered {
+  filter: grayscale(1) brightness(0.55);
+  outline: 2px dashed var(--color-lamp);
+  outline-offset: 3px;
+  border-radius: 9999px;
+}
+
+/*
+ * Somebody is banished, see seat.ts: a red flash runs over the picture, and a skull
+ * rises out of it and fades away.
+ */
+.banish-flash {
+  animation: banish-flash 1.8s ease-out forwards;
+}
+
+.banish-flash svg {
+  filter: drop-shadow(0 0 0.4em rgb(0 0 0 / 0.8));
+  animation: banish-skull 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes banish-flash {
+  from {
+    background: rgb(255 149 128 / 0.75);
+    box-shadow: 0 0 0 0 rgb(255 149 128 / 0.9);
+  }
+  30% {
+    background: rgb(11 26 34 / 0.55);
+    box-shadow: 0 0 2em 1em rgb(255 149 128 / 0.5);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes banish-skull {
+  from {
+    scale: 2.2;
+    opacity: 0;
+  }
+  20% {
+    scale: 1;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 -40%;
+    opacity: 0;
   }
 }
 
@@ -538,7 +580,6 @@
   }
   .talk-line-own .talk-line-core,
   .arrow-line-core,
-  .vote-hand-waiting svg,
   .vote-turn::after {
     animation: none;
   }

@@ -315,10 +315,10 @@ func TestOnlyLeadersSeeTalksUnlessTheyShowThem(t *testing.T) {
 		}
 	}
 	comm := tb.Comm()
-	if comm.ShowTalks {
+	if !comm.ShowTalks {
 		t.Error("talks are shown to everybody by default")
 	}
-	comm.PrivateTalk, comm.PrivateTalkWhen = TalkByInvite, WhenAlways
+	comm.PrivateTalk, comm.PrivateTalkWhen, comm.ShowTalks = TalkByInvite, WhenAlways, false
 	must(t, tb, "L", command{"type": "setComm", "comm": comm})
 
 	// knows tells whether anything that a person is sent mentions the talk.

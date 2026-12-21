@@ -969,11 +969,9 @@
           "name": "Nobody knows their own side",
           "about": "Everybody gets their side face down. The game master tells them when it is time, and they note it on their token."
         },
-        "off": "Switch off",
         "changed": "You have changed roles by hand. Draw again to switch the modifier off.",
         "switchedOn": "Modifier on: {name}",
         "switchedOff": "Modifier off: {name}",
-        "by": "With it: {name}.",
         "byFabled": "On as long as “{name}” is in play.",
         "fabledOn": "In play now: {name}",
         "fabledOff": "No longer in play: {name}"
@@ -1105,7 +1103,6 @@
         "banish": "{banish} without a vote",
         "callExile": "Vote on exile",
         "exile": "Send into exile",
-        "room": "Room",
         "swap": "Swap seats",
         "with": "With …",
         "given": "{name} was given “{role}”. What you change on the role token stays with the game masters.",

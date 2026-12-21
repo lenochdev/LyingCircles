@@ -9,7 +9,6 @@ import {
 import { LucideWandSparkles } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n, LocalPipe } from '../../core/i18n';
-import { RoomStore } from '../../core/room-store';
 import { Herald } from '../../room/board';
 import { Menu } from '../../room/menu';
 import { RoleToken } from '../../room/role-token';
@@ -20,7 +19,7 @@ import { Led } from './led';
  * sees as long as there is any, spectators included: the Fabled in play and the
  * modifiers of the app. Some Fabled switch on a modifier, which is then shown with
  * them. When one comes or goes, the board says so in the middle of the circle.
- * Game masters choose them in the house rules, and take them away there or here.
+ * Game masters choose them in the house rules, and only there.
  */
 @Component({
   selector: 'app-modifiers',
@@ -43,25 +42,8 @@ import { Led } from './led';
               <app-role-token class="size-10 shrink-0" aria-hidden="true" [token]="role.token" />
               <h3 class="font-semibold" [id]="'fabled-' + role.id">{{ role.name | local }}</h3>
             </div>
+            <!-- What it does says which modifiers it brings. -->
             <p class="mt-2 text-sm text-pretty">{{ role.ability | local }}</p>
-            @for (id of role.modifiers ?? []; track id) {
-              <p class="text-lamp mt-2 text-sm text-pretty">
-                {{
-                  'games.led.modifiers.by'
-                    | translate: { name: ('games.led.modifiers.' + id + '.name' | translate) }
-                }}
-                {{ 'games.led.modifiers.' + id + '.about' | translate }}
-              </p>
-            }
-            @if (leads()) {
-              <button
-                type="button"
-                class="btn mt-3 w-full"
-                (click)="led.send({ type: 'removeFabled', role: role.id })"
-              >
-                {{ 'games.led.modifiers.off' | translate }}
-              </button>
-            }
           </section>
         }
         @for (id of led.ownModifiers(); track id) {
@@ -72,21 +54,6 @@ import { Led } from './led';
             <p class="mt-1 text-sm text-pretty">
               {{ 'games.led.modifiers.' + id + '.about' | translate }}
             </p>
-            @if (leads() && lobby()) {
-              <button
-                type="button"
-                class="btn mt-3 w-full"
-                [disabled]="id === 'byHand' && changed()"
-                (click)="led.send({ type: 'setModifier', modifier: id, on: false })"
-              >
-                {{ 'games.led.modifiers.off' | translate }}
-              </button>
-              @if (id === 'byHand' && changed()) {
-                <p class="text-muted mt-2 text-sm text-pretty">
-                  {{ 'games.led.modifiers.changed' | translate }}
-                </p>
-              }
-            }
           </section>
         }
       </app-menu>
@@ -96,7 +63,6 @@ import { Led } from './led';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Modifiers {
-  private readonly store = inject(RoomStore);
   private readonly i18n = inject(I18n);
   protected readonly led = inject(Led);
 
@@ -110,11 +76,6 @@ export class Modifiers {
   protected readonly count = computed(
     () => this.led.fabled().length + this.led.ownModifiers().length,
   );
-  protected readonly leads = computed(() => this.store.isLeader() && !this.led.done());
-  /** Modifiers of the app are about the setup, so they change before the start. */
-  protected readonly lobby = computed(() => this.store.state()?.stage === 'lobby');
-  /** A role was changed by hand, which keeps that modifier on until the next deal. */
-  protected readonly changed = computed(() => !!this.led.state()?.changedByHand);
 
   constructor() {
     const herald = inject(Herald);

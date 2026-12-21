@@ -105,7 +105,6 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
           <span
             class="bg-lamp text-night border-lamp absolute top-[calc(var(--picture)*0.15-var(--act)/2)] left-[calc(var(--picture)*0.15-var(--act)/2)] flex aspect-square w-(--act) items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.5)] shadow-lg [--act:max(1.5rem,var(--picture)*0.3)]"
             [class.vote-hand]="raised.vote"
-            [class.vote-hand-waiting]="raised.vote && raised.count === undefined"
             [attr.title]="
               raised.place
                 ? ('room.circle.hand' | translate: { place: raised.place })
@@ -130,6 +129,17 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
           </span>
         }
         <!-- At the top, between the hand and the badges, as large as the hand. -->
+        <!-- Once, when the person is banished. -->
+        @for (flash of [seat.banished ?? 0]; track flash) {
+          @if (flash > 0) {
+            <span
+              class="banish-flash text-evil pointer-events-none absolute inset-0 flex items-center justify-center rounded-full"
+              aria-hidden="true"
+            >
+              <svg lucideSkull class="size-1/2"></svg>
+            </span>
+          }
+        }
         @if (seat.doomed; as doomed) {
           <span
             class="bg-evil text-night border-night absolute -top-[calc(var(--act)*0.35)] left-1/2 flex aspect-square w-(--act) -translate-x-1/2 items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.55)] shadow-lg [--act:max(1.5rem,var(--picture)*0.3)]"
@@ -262,6 +272,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
             type="button"
             class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] rounded-full transition-[filter,opacity] duration-700"
             [class.token-dealt]="flash > 0"
+            [class.token-covered]="seat.covered"
             [class.fog]="person.away"
             [attr.aria-label]="
               'room.token.button'
@@ -281,6 +292,7 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
             class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
             [class.pointer-events-none]="!token.about"
             [class.token-dealt]="flash > 0"
+            [class.token-covered]="seat.covered"
             [class.fog]="person.away"
             aria-hidden="true"
             [token]="token"

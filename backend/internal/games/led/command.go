@@ -201,12 +201,6 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		}
 		g.table.Call()
 		return nil
-	case "movePlayer":
-		p := g.player(c.Target)
-		if p == nil {
-			return table.ErrPerson
-		}
-		return g.table.Move(p.Person, c.Space, true)
 	case "end":
 		return g.end(c.Side)
 	case "unveil":

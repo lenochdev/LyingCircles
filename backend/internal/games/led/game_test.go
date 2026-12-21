@@ -602,10 +602,20 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
 		"startVote", "pauseVote", "closeVote", "cancelVote",
 		"banish", "execute", "exile", "removeTraveller",
-		"gather", "movePlayer", "end", "reset"} {
+		"gather", "end", "reset"} {
 		if err := g.Apply("p1", Command{Type: c, Target: "p1"}); err != table.ErrLeaderOnly {
 			t.Errorf("%s: got %v", c, err)
 		}
+	}
+}
+
+// Nobody sends anybody else to another room, not even the game masters.
+func TestNobodyMovesOthers(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
+	fails(t, g, "L", Command{Type: "movePlayer", Target: "p1", Space: "room-1"})
+	if g.space("p1") != table.Hall {
+		t.Errorf("p1 is in %s", g.space("p1"))
 	}
 }
 

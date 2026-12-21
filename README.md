@@ -42,7 +42,8 @@ with the modifier “Roles by hand”, which everybody sees and the game master 
 rules, may the game master change before the start who has which role or side. For somebody who believes to have another role, like the Drunk, the game master
 draws that role instead and notes the truth with a reminder token, as in a grimoire.
 Modifiers that are on are listed in a menu on the left edge, for players and spectators too, and when
-one is switched on or off, the middle of the circle says so. Once a role was changed by hand, the
+one is switched on or off, the middle of the circle says so; they are switched only in the house rules.
+They stay for the next game, also those of the Fabled in play. Once a role was changed by hand, the
 modifier stays on until the roles are drawn again. Roles that belong to nobody and change the rules,
 the Fabled of a Clocktower script, are with them: the game master chooses them in the house rules,
 before or during the game. A Fabled that the app can help with switches on its modifier, as the
@@ -63,7 +64,7 @@ what the game master noted is revealed.
 When the game master has chosen who wins, under the stop symbol among the menus at the top, the game
 ends with the reveal: nobody else sees the winner or
 any role yet. In the control panel the game master uncovers the roles one after another, and can tell
-what happened meanwhile, or all of them at once. As soon as every role is uncovered, everybody sees who
+what happened meanwhile, or all of them at once. Tokens still covered are dark with a dashed ring. As soon as every role is uncovered, everybody sees who
 has won. Back in the lobby, the game stays on view as at its end, roles, reminders, the votes of
 every day and all, while seats and people can change. It is cleared when the game master resets it
 in the start menu, draws the roles again or loads another set.
@@ -95,6 +96,7 @@ So that the game master can handle unusual abilities too, there are tools for it
   many votes as the last accepted one, the game master accepts or rejects it before the day goes on.
   The game master can also accept the last nomination of the day with too few votes, until the next
   one begins.
+  Whoever is banished gets a red flash over their picture, a skull rising from it, and a deep sound.
   Whoever an accepted nomination is about goes at the end of the day and has a skull at the top of
   their picture. As many votes as the last accepted one make a tie, which saves everybody and takes the
   skull away. In a secret vote the players learn neither the verdict nor more than the half of the
@@ -184,7 +186,9 @@ In a private talk a chat window of its own opens at the bottom right: everybody 
 also where players may not write to each other otherwise, and reads what is written while they are
 inside, not what came before. The messages end with the talk. In the lobby, and with a game master also
 during the game, the host decides who may write to whom and when, whether the game master reads along,
-how private talks begin during the game and whether everybody sees them. Games with side rooms come
+how private talks begin during the game and whether everybody sees them, which is on unless the host
+switches it off; at night only those who may see what goes on see the talks. Nobody sends anybody else
+to another room, not even the game master: everybody goes there themselves. Games with side rooms come
 with this set up: everybody can write to the people next to them. In the other games both are off. Two
 Carriages does not offer it, because the carriages could otherwise make arrangements; it has
 compartments instead. Every message disappears for everybody after five minutes, in every chat, so
