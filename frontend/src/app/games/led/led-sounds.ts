@@ -38,10 +38,13 @@ export class LedSounds {
         const vote = led.vote();
         return vote && led.state()?.rules.clockwise ? `${vote.target}:${vote.locked ?? 0}` : '';
       },
-      (now, was) =>
-        now && was && now !== was && now.split(':')[0] === was.split(':')[0]
-          ? 'clockTick'
-          : undefined,
+      (now, was) => {
+        const [target, seats] = now.split(':');
+        if (!now || !was || now === was || target !== was.split(':')[0]) return undefined;
+        // Tick and tock in turn, by the number of seats the hand has passed, so that
+        // everybody hears the same.
+        return Number(seats) % 2 ? 'clockTickA' : 'clockTickB';
+      },
     );
 
     this.watch(

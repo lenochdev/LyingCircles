@@ -253,7 +253,8 @@ hears and sees, and has no microphone or camera.
 
 Sound effects mark what happens: somebody asks you to talk alone, you go into a private talk and
 leave it, a nomination begins, the countdown before its hands are counted, the hand of the clock moving
-on, somebody banished, night falling and day breaking. Each is a short file in
+on (tick and tock in turn, `clock-tick-a` and `clock-tick-b`), somebody banished, night falling and day
+breaking. Each is a short file in
 `frontend/public/sounds`: replace it by another of the same name to change it. Talks, the clock, the
 banishment, night and day are recordings in OGG (Ogg Vorbis, which Safari plays from version 18.4 on;
 where a file does not play, its effect stays silent); the countdown and the nomination are WAV files made

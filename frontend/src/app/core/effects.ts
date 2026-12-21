@@ -18,8 +18,9 @@ export const EFFECTS = {
   countdown: 'sounds/countdown.wav',
   /** The countdown is over and the counting begins. */
   countdownGo: 'sounds/countdown-go.wav',
-  /** The hand of the clock moves on to the next seat. */
-  clockTick: 'sounds/clock-tick.ogg',
+  /** The hand of the clock moves on to the next seat: tick, and tock at the next. */
+  clockTickA: 'sounds/clock-tick-a.ogg',
+  clockTickB: 'sounds/clock-tick-b.ogg',
   /** A nomination begins. */
   nomination: 'sounds/nomination.wav',
   /** Somebody is banished. */
