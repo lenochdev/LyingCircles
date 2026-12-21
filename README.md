@@ -103,7 +103,9 @@ So that the game master can handle unusual abilities too, there are tools for it
   counted; the seat counted next pulses. Raised hands are large and shine, and every counted hand shows
   how far the count had come with it. The result stays for a few seconds. The time per seat, from 0.4
   to 3 seconds in steps of 0.2 seconds, is in the house rules and can be changed at any time, also
-  during a vote. The game master starts, pauses and goes on with the count, or counts all at once. A reminder token on a
+  during a vote. The game master starts, pauses and goes on with the count, or counts all at once.
+  Before the first hand is counted, everybody sees 3, 2, 1 in the middle of the circle and can still
+  raise or lower their hand; a second click counts at once. A reminder token on a
   person can make their hand count three times, twice, not at all or negatively, as long as it lies
   there. This is worked out only when their seat is counted, so the game master can still change it
   during the vote; only the game master sees what the hands not counted yet would come to.
@@ -235,11 +237,18 @@ only after one. What goes wrong, such as a microphone the browser does not allow
 switches.
 
 After that, the headphones turn the sound of the page off and on again for you (key -): the voices of
-the others and the gong. The others still hear you. Should the browser hold the voices back, as Safari
+the others, the gong and the sound effects. The others still hear you. Should the browser hold the voices back, as Safari
 and Firefox may when voice connects without a click, the headphones are marked with an exclamation
 mark, and a click on them brings the voices. The microphone (key .) and the camera (key ,) turn on and
 off at once, before joining too, so that you can join muted. Whoever watches from the gallery only
 hears and sees, and has no microphone or camera.
+
+Sound effects mark what happens: somebody asks you to talk alone, you go into a private talk and
+leave it, a nomination begins, the countdown before its hands are counted, the hand of the clock moving
+on, somebody banished, night falling and day breaking. Each is a short file in
+`frontend/public/sounds`: replace it by another of the same name to change it (they are made by
+`frontend/scripts/make-sounds.py`). Another format the browsers play, such as MP3 or OGG, works when its
+name is changed in `frontend/src/app/core/effects.ts` too.
 
 Keys, while you are not writing: Space raises or lowers your hand, and in a nomination your vote. Enter
 and then a click on somebody asks them to talk alone, or accepts if they have asked you; Esc cancels.

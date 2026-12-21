@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
 import { RoomStore } from '../core/room-store';
+import { RoomSounds } from './room-sounds';
 import { RoomRef } from '../core/sessions';
 import { Voice } from '../core/voice';
 import { ENGINES, backdropOf } from '../games/registry';
@@ -43,7 +44,7 @@ import { VoicePrompt } from './voice-prompt';
     TranslatePipe,
     VoicePrompt,
   ],
-  providers: [Contacts, OpenMenu, RoomStore, Shortcuts, Voice],
+  providers: [Contacts, OpenMenu, RoomSounds, RoomStore, Shortcuts, Voice],
   template: `
     <!-- The same picture as behind the circle, see board.ts, until a game shows it there. -->
     @if (store.status() === 'removed') {
@@ -90,6 +91,8 @@ import { VoicePrompt } from './voice-prompt';
 export class Table implements OnInit {
   protected readonly store = inject(RoomStore);
   private readonly voice = inject(Voice);
+  /** Only there to make its sounds. */
+  protected readonly sounds = inject(RoomSounds);
   private readonly i18n = inject(I18n);
   private readonly document = inject(DOCUMENT);
 

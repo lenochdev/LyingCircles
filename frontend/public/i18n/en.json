@@ -987,7 +987,8 @@
         "accept": "Accept",
         "reject": "Reject",
         "ifAccepted": "If accepted, {name} will be {banished} at the end of the day.",
-        "ifTie": "A tie: if accepted, nobody will be {banished}."
+        "ifTie": "A tie: if accepted, nobody will be {banished}.",
+        "now": "Count right away"
       },
       "houseRules": {
         "title": "House rules",

@@ -86,7 +86,11 @@ func TestClockTellsTheTimeLeft(t *testing.T) {
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	must(t, g, "L", Command{Type: "startVote", Seconds: 3})
-	*now = now.Add(time.Second)
+	// During the countdown, the first seat has all its time still.
+	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 3000 {
+		t.Errorf("left during the countdown = %d, want 3000", left)
+	}
+	*now = now.Add(countdown + time.Second)
 	if left := g.ViewFor("p1").Game.Nominations[0].Left; left != 2000 {
 		t.Errorf("left = %d, want 2000", left)
 	}
@@ -337,5 +341,27 @@ func TestDuskSoundsNoGong(t *testing.T) {
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 	if g.space("p1") != table.Hall || g.ViewFor("p2").Calls != calls || g.Called("p1") {
 		t.Errorf("p1 is in %q, the gong sounded %d times", g.space("p1"), g.ViewFor("p2").Calls-calls)
+	}
+}
+
+// Counted at once, a vote counts down first if the game master asks for it,
+// and the hands can still change until then.
+func TestAVoteCountedAtOnceCountsDownFirst(t *testing.T) {
+	g, now := newBotCGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	must(t, g, "L", Command{Type: "closeVote", On: true})
+	n := g.ViewFor("p3").Game.Nominations[0]
+	if !n.Open || n.Countdown != countdown.Milliseconds() {
+		t.Fatalf("the vote must count down: %+v", n)
+	}
+	if d := g.Deadline(); !d.Equal(now.Add(countdown)) {
+		t.Fatalf("deadline = %v", d.Sub(*now))
+	}
+	must(t, g, "p3", Command{Type: "raiseHand", On: true})
+	*now = now.Add(countdown)
+	g.Expire()
+	if n := g.ViewFor("p3").Game.Nominations[0]; n.Open || n.Votes != 1 {
+		t.Fatalf("the hand of p3 must count: %+v", n)
 	}
 }

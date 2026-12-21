@@ -41,9 +41,16 @@ import { nextSeat } from './votes';
         type="button"
         class="btn"
         [class.btn-primary]="!clock()"
-        (click)="led.send({ type: 'closeVote' })"
+        (click)="led.send({ type: 'closeVote', on: true })"
       >
-        {{ (clock() ? 'games.led.voteControls.all' : 'games.led.voteControls.count') | translate }}
+        {{
+          (led.countdown()
+            ? 'games.led.voteControls.now'
+            : clock()
+              ? 'games.led.voteControls.all'
+              : 'games.led.voteControls.count'
+          ) | translate
+        }}
       </button>
       <button type="button" class="btn" (click)="led.send({ type: 'cancelVote' })">
         {{ cancel() }}

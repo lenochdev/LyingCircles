@@ -213,8 +213,10 @@ export interface Nomination {
   /** How many seats were counted already. */
   locked?: number;
   running?: boolean;
-  /** Milliseconds until the next seat is counted. */
+  /** Milliseconds until the next seat is counted, once the countdown is over. */
   left?: number;
+  /** Milliseconds until the hands begin to count, while everybody counts down 3, 2, 1. */
+  countdown?: number;
   open: boolean;
   /** The votes counted so far, and the result once the vote is closed. */
   votes: number;
@@ -367,7 +369,9 @@ export type LedCommand =
   | { type: 'unveil'; target?: string }
   | { type: 'nextPhase'; from: Phase }
   | { type: 'openPoll'; text?: string; options?: string[]; allowDead?: boolean }
-  | { type: 'startVote' | 'pauseVote' | 'closeVote' | 'cancelVote' }
+  | { type: 'startVote' | 'pauseVote' | 'cancelVote' }
+  /** With on, after a countdown, if nothing has been counted yet. */
+  | { type: 'closeVote'; on?: boolean }
   /** The time per seat when hands are counted around the circle, also during a vote. */
   | { type: 'setVoteSpeed'; seconds: number }
   | { type: 'gather' };

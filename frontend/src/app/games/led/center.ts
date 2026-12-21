@@ -46,7 +46,14 @@ const TARGET = '\uE002';
               <p class="text-pretty">{{ verdict }}</p>
             }
           } @else {
-            @if (turn(); as turn) {
+            @if (led.countdown(); as count) {
+              <!-- A new element for every number, so that each comes in on its own. -->
+              @for (n of [count]; track n) {
+                <p class="countdown text-lamp text-5xl font-bold tabular-nums" role="timer">
+                  {{ n }}
+                </p>
+              }
+            } @else if (turn(); as turn) {
               <p>
                 {{ 'games.led.center.counting' | translate }} <strong>{{ turn }}</strong>
                 <!-- Every seat gets a clock of its own, even if it has as much time as the last. -->

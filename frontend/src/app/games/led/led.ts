@@ -86,6 +86,8 @@ export class Led {
    * nomination stays until the game masters have accepted or rejected it.
    */
   readonly shownVote = signal<Nomination | undefined>(undefined);
+  /** While everybody counts down before the hands of a vote are counted: 3, 2, 1; else 0. */
+  readonly countdown = signal(0);
   /**
    * Counts up whenever you are handed your role while the page is open, so that
    * your token can draw attention to it. Not when the page loads.
@@ -195,6 +197,27 @@ export class Led {
           stop();
           this.shownVote.set(undefined);
         }
+      });
+    });
+    // The countdown goes on by itself between two messages of the server.
+    let ticker: ReturnType<typeof setInterval> | undefined;
+    const still = () => {
+      clearInterval(ticker);
+      ticker = undefined;
+    };
+    inject(DestroyRef).onDestroy(still);
+    effect(() => {
+      const ms = this.vote()?.countdown ?? 0;
+      untracked(() => {
+        still();
+        const end = performance.now() + ms;
+        const update = () => {
+          const left = end - performance.now();
+          this.countdown.set(Math.max(0, Math.ceil(left / 1000)));
+          if (left <= 0) still();
+        };
+        update();
+        if (ms > 0) ticker = setInterval(update, 100);
       });
     });
     let dealt: number | undefined;

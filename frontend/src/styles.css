@@ -231,6 +231,25 @@
   }
 }
 
+/* 3, 2, 1 before the hands of a vote are counted, see center.ts: each number comes in large. */
+.countdown {
+  animation: countdown 1s ease-out both;
+}
+
+@keyframes countdown {
+  from {
+    scale: 1.8;
+    opacity: 0;
+  }
+  25% {
+    scale: 1;
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
 /* The ring and the hand are in a view box of 100 units, which turns about its middle. */
 .sweep-arc {
   fill: none;

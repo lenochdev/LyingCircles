@@ -130,9 +130,13 @@ type NominationView struct {
 	Order   []string `json:"order,omitempty"`
 	Locked  int      `json:"locked,omitempty"`
 	Running bool     `json:"running,omitempty"`
-	// Left is how many milliseconds are left until the next seat is counted.
+	// Left is how many milliseconds are left until the next seat is counted,
+	// once the countdown is over.
 	Left int64 `json:"left,omitempty"`
-	Open bool  `json:"open"`
+	// Countdown is how many milliseconds are left until the hands begin to
+	// count, while everybody counts down 3, 2, 1 together.
+	Countdown int64 `json:"countdown,omitempty"`
+	Open      bool  `json:"open"`
 	// Votes is the count so far, and the result once the vote is closed.
 	Votes int `json:"votes"`
 	// Counts is how far the count had come after each seat whose hand was
@@ -363,8 +367,12 @@ func (g *Game) nominationView(n *nomination, viewer *table.Person, leads, over b
 		Votes:   n.votes,
 		Counts:  n.counts(),
 	}
+	wait := g.counting(n)
+	if wait > 0 {
+		nv.Countdown = max(1, wait.Milliseconds())
+	}
 	if !n.nextTick.IsZero() {
-		nv.Left = max(1, n.nextTick.Sub(g.clock()).Milliseconds())
+		nv.Left = max(1, (n.nextTick.Sub(g.clock()) - wait).Milliseconds())
 	}
 	if n.open && leads {
 		nv.Expected = g.expected(n)

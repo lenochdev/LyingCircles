@@ -987,7 +987,8 @@
         "accept": "Annehmen",
         "reject": "Ablehnen",
         "ifAccepted": "Wird sie angenommen, wird {name} am Ende des Tages {banished}.",
-        "ifTie": "Gleichstand: Wird sie angenommen, wird niemand {banished}."
+        "ifTie": "Gleichstand: Wird sie angenommen, wird niemand {banished}.",
+        "now": "Sofort auszählen"
       },
       "houseRules": {
         "title": "Hausregeln",

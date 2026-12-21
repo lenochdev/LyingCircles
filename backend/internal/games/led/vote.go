@@ -75,7 +75,12 @@ type nomination struct {
 	perSeat  time.Duration // time per seat
 	tickFrom time.Time     // when the time of order[locked] began
 	nextTick time.Time     // when order[locked] will lock automatically
-	open     bool
+	// countFrom is when counting begins after the countdown, see countdown;
+	// zero before a countdown. With closing, every hand is counted at once
+	// then, otherwise the clock begins.
+	countFrom time.Time
+	closing   bool
+	open      bool
 	// worths is how each raised hand counted when its seat was counted.
 	worths map[string]int
 	votes  int
@@ -446,6 +451,10 @@ func perSeat(seconds float64) time.Duration {
 
 // startVote starts or resumes the clockwise voting clock for the open
 // nomination, with another time per seat if seconds is not zero.
+// countdown is how long everybody sees 3, 2, 1 before the hands of a vote
+// begin to count.
+const countdown = 3 * time.Second
+
 func (g *Game) startVote(seconds float64) error {
 	v := g.vote()
 	if v == nil {
@@ -462,18 +471,34 @@ func (g *Game) startVote(seconds float64) error {
 		g.finishNomination(v)
 		return nil
 	}
+	// Before the first seat, everybody counts down together.
+	if v.locked == 0 && v.countFrom.IsZero() {
+		v.countFrom = g.clock().Add(countdown)
+	}
 	g.tick(v)
 	return nil
 }
 
-// tick gives the next seat its time, if the clock runs.
+// tick gives the next seat its time, if the clock runs, once the countdown
+// is over.
 func (g *Game) tick(v *nomination) {
 	if !v.running {
 		v.tickFrom, v.nextTick = time.Time{}, time.Time{}
 		return
 	}
 	v.tickFrom = g.clock()
+	if v.countFrom.After(v.tickFrom) {
+		v.tickFrom = v.countFrom
+	}
 	v.nextTick = v.tickFrom.Add(v.perSeat)
+}
+
+// counting tells how long the countdown of a vote has to go, or 0.
+func (g *Game) counting(v *nomination) time.Duration {
+	if v.countFrom.IsZero() {
+		return 0
+	}
+	return max(0, v.countFrom.Sub(g.clock()))
 }
 
 // setVoteSpeed changes the time per seat, for the next votes and for the one
@@ -505,6 +530,10 @@ func (g *Game) pauseVote() error {
 		return errNoVote
 	}
 	v.running = false
+	// Paused during the countdown, it counts down again when it goes on.
+	if v.locked == 0 {
+		v.countFrom = time.Time{}
+	}
 	g.tick(v)
 	return nil
 }
@@ -529,17 +558,29 @@ func (g *Game) stepVote() error {
 	return nil
 }
 
-// Deadline returns when the next seat in a clockwise vote locks, or zero.
+// Deadline returns when the next seat in a clockwise vote locks, or when a
+// vote counted at once is counted after its countdown, or zero.
 func (g *Game) Deadline() time.Time {
-	if v := g.vote(); v != nil && v.running && !v.nextTick.IsZero() {
+	v := g.vote()
+	switch {
+	case v == nil:
+	case v.closing:
+		return v.countFrom
+	case v.running && !v.nextTick.IsZero():
 		return v.nextTick
 	}
 	return time.Time{}
 }
 
-// Expire advances a running clockwise vote when its per-seat deadline is reached.
+// Expire advances a running clockwise vote when its per-seat deadline is
+// reached, and counts a vote at once when its countdown is over.
 func (g *Game) Expire() {
-	if v := g.vote(); v != nil && v.running && !v.nextTick.IsZero() && !g.clock().Before(v.nextTick) {
+	v := g.vote()
+	switch {
+	case v == nil:
+	case v.closing && !g.clock().Before(v.countFrom):
+		g.finishNomination(v)
+	case v.running && !v.nextTick.IsZero() && !g.clock().Before(v.nextTick):
 		_ = g.stepVote()
 	}
 }
@@ -619,6 +660,7 @@ func (g *Game) finishNomination(v *nomination) {
 	v.locked = len(v.order)
 	v.running = false
 	v.tickFrom, v.nextTick = time.Time{}, time.Time{}
+	v.countFrom, v.closing = time.Time{}, false
 	v.open = false
 	for id := range v.hands {
 		if _, ok := v.worths[id]; !ok {
@@ -646,8 +688,15 @@ func (g *Game) finishNomination(v *nomination) {
 	}
 }
 
-func (g *Game) closeVote() error {
+// closeVote counts every hand of the vote going on at once, after a
+// countdown if one is asked for and nothing has been counted yet. Asked
+// again during the countdown, or without one, it counts right away.
+func (g *Game) closeVote(withCountdown bool) error {
 	if v := g.vote(); v != nil {
+		if withCountdown && v.locked == 0 && v.countFrom.IsZero() && !v.running {
+			v.countFrom, v.closing = g.clock().Add(countdown), true
+			return nil
+		}
 		g.finishNomination(v)
 		return nil
 	}

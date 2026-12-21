@@ -31,6 +31,7 @@ import { DayLog } from './day-log';
 import { HouseRules } from './house-rules';
 import { LeaderChat } from './leader-chat';
 import { Modifiers } from './modifiers';
+import { LedSounds } from './led-sounds';
 import { Led } from './led';
 import { LedTokens } from './led-tokens';
 import { NightList } from './night-list';
@@ -88,7 +89,7 @@ const TICK_MS = 120;
     Thread,
     VoteHistory,
   ],
-  providers: [Catalog, Led, LedTokens, RoleChoice],
+  providers: [Catalog, Led, LedSounds, LedTokens, RoleChoice],
   template: `
     <app-board>
       <app-circle
@@ -167,6 +168,8 @@ export class LedGame {
   protected readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
   private readonly i18n = inject(I18n);
+  /** Only there to make its sounds. */
+  protected readonly sounds = inject(LedSounds);
 
   protected readonly selected = signal<string | null>(null);
   protected readonly selectedPlayer = computed(() => this.led.player(this.selected() ?? undefined));
