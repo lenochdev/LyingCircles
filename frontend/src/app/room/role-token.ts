@@ -77,9 +77,21 @@ export function opens(token: SeatToken | undefined): boolean {
   return !!token?.set || !!token?.fields?.length || !!token?.fixed;
 }
 
-/** Whether you can note things down about the others now: as a player, during the game. */
-export function mayNote(store: RoomStore): boolean {
-  return store.state()?.stage === 'running' && !store.isLeader() && !store.inGallery();
+/**
+ * Whether you can note things down about the others now: as a player, during the
+ * game, or with always, as in a game with leaders, also before and after it.
+ */
+export function mayNote(store: RoomStore, always = false): boolean {
+  const stage = store.state()?.stage;
+  return (always || stage === 'running') && !!stage && !store.isLeader() && !store.inGallery();
+}
+
+/** How tokenFor works in a game. */
+export interface NoteRules {
+  /** Players note also before and after the game, see mayNote. */
+  always?: boolean;
+  /** The game is over: a role that is known shows instead of a note, and stays. */
+  final?: boolean;
 }
 
 /**
@@ -92,21 +104,24 @@ export function tokenFor(
   person: Person,
   known: TokenChoice | undefined,
   choices: readonly TokenChoice[],
+  { always = false, final = false }: NoteRules = {},
 ): SeatToken {
-  const noting = mayNote(store);
+  const noting = mayNote(store, always);
   const id = noting ? store.state()?.you.notes?.[person.id] : undefined;
   const note = id === undefined ? undefined : choices.find((choice) => choice.id === id);
-  const shown = note ?? known;
+  const settled = final && !!known;
+  const shown = settled ? known : (note ?? known);
+  const settable = noting && !settled;
   return {
     name: shown?.name,
     tone: shown?.tone,
     icon: shown?.icon,
     image: shown?.image,
     about: shown?.about,
-    noted: !!note,
+    noted: !settled && !!note,
     chosen: note?.id,
-    set: noting ? (role) => store.send({ type: 'note', target: person.id, role }) : undefined,
-    clearable: !!note,
+    set: settable ? (role) => store.send({ type: 'note', target: person.id, role }) : undefined,
+    clearable: settable && !!note,
   };
 }
 

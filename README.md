@@ -5,7 +5,8 @@ Voice and video are built in, with private rooms for talks. Playing needs no acc
 Between two games you can switch to another game in the same room.
 
 The page is in English and German. Everybody reads it in their own language, including roles and
-words, and can switch at the top right.
+words, and can switch at the top right, where the characters can also have another language than the
+page.
 
 Names, roles, texts and design are original.
 
@@ -66,8 +67,10 @@ ends with the reveal: nobody else sees the winner or
 any role yet. In the control panel the game master uncovers the roles one after another, and can tell
 what happened meanwhile, or all of them at once. Tokens still covered are dark with a dashed ring. As soon as every role is uncovered, everybody sees who
 has won. Back in the lobby, the game stays on view as at its end, roles, reminders, the votes of
-every day and all, while seats and people can change. It is cleared when the game master resets it
-in the start menu, draws the roles again or loads another set.
+every day, the tokens and notes of the players and all, while seats and people can change. The game
+master can still set roles and reminders on it, and the players their notes, while their tokens show the
+true roles. It is cleared when the game master resets it in the start menu, draws the roles again or
+loads another set.
 
 So that the game master can handle unusual abilities too, there are tools for it:
 
@@ -85,9 +88,12 @@ So that the game master can handle unusual abilities too, there are tools for it
   the game, such as the roles the game master told them. Nobody else sees a player's list, not even
   at the end, unless they share their screen.
 - **Nominations:** players do not nominate themselves; they tell the game master, who selects the
-  nominee in the circle and opens the nomination in the middle on behalf of the player. The rules of
-  the day still hold: everybody nominates once, the dead not at all, and nobody is nominated twice,
-  unless the game master changes that for a player. During the vote an arrow points from who
+  nominee in the circle and opens the nomination in the middle on behalf of the player. The game sets
+  no limit on who nominates how often or who is nominated twice, as abilities change that: the game
+  master keeps watch, with a megaphone at the pictures of those who have nominated today and crosshairs
+  at those who were nominated, and the choice of who nominates says who has already and who is dead.
+  From a nomination until the game master has decided on it, and during any other vote, nobody begins
+  a private talk, the game master neither; talks going on stay. During the vote an arrow points from who
   nominates to whom, always through the middle of the circle. In a menu at the top, the game master and spectators who see everything look
   back on the votes of every day: who nominated whom, who raised a hand and what the game master made
   of it. Everybody else sees the vote going on or the last one, and has to remember or note the rest.
@@ -95,7 +101,7 @@ So that the game master can handle unusual abilities too, there are tools for it
   last one the game master accepted; everybody sees how many. After a nomination that gets them, or as
   many votes as the last accepted one, the game master accepts or rejects it before the day goes on.
   The game master can also accept the last nomination of the day with too few votes, until the next
-  one begins.
+  one begins; that puts its nominee on the block, even with fewer votes than whoever was there.
   Whoever is banished gets a red flash over their picture, a skull rising from it, and a deep sound.
   Whoever an accepted nomination is about goes at the end of the day and has a skull at the top of
   their picture. As many votes as the last accepted one make a tie, which saves everybody and takes the
@@ -104,7 +110,8 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **Votes:** count around the circle, also with a clock, vote in secret,
   overrule the result or put any question to the vote. Around the circle, the hand of a clock jumps
   from seat to seat on the ring in the middle, like the second hand of a clock, the moment each one is
-  counted; the seat counted next pulses. Raised hands are large and shine, and every counted hand shows
+  counted, and ticks; with the last seat, the nominee's, it is back where it started and ticks once
+  more. The seat counted next pulses. Raised hands are large and shine, and every counted hand shows
   how far the count had come with it. The result stays for a few seconds. The time per seat, from 0.4
   to 3 seconds in steps of 0.2 seconds, is in the house rules and can be changed at any time, also
   during a vote. The game master starts, pauses and goes on with the count, or counts all at once.
@@ -128,7 +135,8 @@ waiting, the host can let the server make a random move for that person.
 
 **Role tokens:** Beside every picture in the circle sits a round token with the icon and the name of the
 role, or the sign of Lying Circles while it is unknown. Reminder tokens carry the icon of the role they
-come from, so that they can be told apart where there is no room for its name. During a game players set each token to the role they suspect,
+come from, so that they can be told apart where there is no room for its name. During a game, and with a
+game master also before and after it in the lobby, players set each token to the role they suspect,
 their own included. Pointing at a seat shows empty places towards the middle of the circle, where they
 put reminder tokens, from the roles or in their own words. Only they see these notes, which have a
 dashed border and stay with the seat. With more than three by a picture, two show with the number of the
@@ -177,8 +185,8 @@ the chat with them, ready to write, if that is allowed. In a talk you are alone 
 own, and a button with a door at your own picture leads out of it, also for a game master who has
 come along. Whoever is in a talk can ask more people into it; it goes on until only one is left.
 Those in a talk can be asked too: if they accept while still in it, whoever asked comes into their
-talk. Before and after a game everybody at the table can talk privately. Game masters can always talk,
-also at night: with each other, as they find each other in their chat, and with any player. Players can
+talk. Before and after a game everybody at the table can talk privately. Apart from a nomination, game masters can
+always talk, also at night: with each other, as they find each other in their chat, and with any player. Players can
 always ask a game master; when the rules do not let players talk, only a game master brings more people
 in. The game master always sees who is talking with whom and can join at any time, which those in the
 talk see. Spectators who see everything see the talks too, the others only if the host turns that on.
@@ -259,8 +267,9 @@ replace it by another of the same name to change it. Talks, the clock, the banis
 gong are recordings in OGG (Ogg Vorbis, which Safari plays from version 18.4 on; where a file does not
 play, its effect stays silent); the countdown and the nomination are WAV files made by
 `frontend/scripts/make-sounds.py`. Another format the browsers play, such as MP3, works when its name is
-changed in `frontend/src/app/core/effects.ts` too; `LOUDER` there plays a quieter recording louder, as
-the gong. An effect that begins again before it is over cuts itself short, so that a fast clock does not
+changed in `frontend/src/app/core/effects.ts` too. All effects are as loud as each other: the page
+measures each file as it loads, its loudest moment weighted roughly as the ear hears it, and plays it
+louder or quieter to match, short of distorting it. An effect that begins again before it is over cuts itself short, so that a fast clock does not
 pile up its ticks.
 
 Keys, while you are not writing: Space raises or lowers your hand, and in a nomination your vote. Enter
@@ -306,7 +315,10 @@ Tests: `go test ./...` in `backend`, `npm test` in `frontend`.
 ## Languages
 
 English is the source of every text, and German is a translation of it. Each person picks their language
-at the top right; the page starts in the language of the browser, or in English.
+at the top right; the page starts in the language of the browser, or in English. There each person can
+also give the characters another language: the names, abilities and reminders of the roles, and all
+else a role set says, such as its groups and words; messages of the page around them stay in the
+language of the page.
 
 - **Texts:** every text of the page and every message of the server is in one file per language,
   `frontend/public/i18n/en.json` and `de.json`, grouped by part of the page (`home.…`, `room.…`,

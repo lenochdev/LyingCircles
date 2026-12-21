@@ -15,7 +15,9 @@ import (
 // game, but nobody checks that, because only the one who set it ever sees it.
 // Beside the tokens players put marks, reminders in their own words or from a
 // role. Notes and marks belong to the seat, so whoever takes it over gets them
-// along with the role, and they last for one game. Leaders do not take notes:
+// along with the role, and they last for one game: in a led game also in the
+// lobby, before it starts and afterwards while it is still on view, until the
+// game clears them with ClearNotes. Leaders do not take notes:
 // what they set is the roles themselves, which all of them share, and their
 // reminders are part of the game.
 
@@ -99,7 +101,7 @@ func (t *Table) mark(actor *Person, target, role, label string, on bool) error {
 
 // mayNote checks that actor takes part and may note something about target.
 func (t *Table) mayNote(actor *Person, target string) error {
-	if t.stage != Running {
+	if t.stage != Running && !t.kind.Led {
 		return ErrPhase
 	}
 	if t.Player(actor.ID) == nil || actor.Free {
@@ -111,8 +113,16 @@ func (t *Table) mayNote(actor *Person, target string) error {
 	return nil
 }
 
-// clearNotes forgets all notes and marks, as a new game starts.
+// clearNotes forgets all notes and marks, as a new game starts. A led game keeps
+// them until it clears them itself, see ClearNotes.
 func (t *Table) clearNotes() {
+	if !t.kind.Led {
+		t.ClearNotes()
+	}
+}
+
+// ClearNotes forgets all notes and marks, as a led game takes the last one away.
+func (t *Table) ClearNotes() {
 	t.notes, t.marks = nil, nil
 }
 

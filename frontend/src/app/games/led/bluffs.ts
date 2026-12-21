@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { LucideVenetianMask } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { I18n, LocalPipe } from '../../core/i18n';
+import { I18n, CharacterPipe } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Menu } from '../../room/menu';
 import { TokenChange, TokenGrid } from '../../room/token-grid';
@@ -16,7 +16,7 @@ import { Led } from './led';
  */
 @Component({
   selector: 'app-bluffs',
-  imports: [LocalPipe, Menu, TokenGrid, TranslatePipe],
+  imports: [CharacterPipe, Menu, TokenGrid, TranslatePipe],
   template: `
     @if (shown()) {
       <app-menu
@@ -38,7 +38,7 @@ import { Led } from './led';
             [class.text-evil]="group.side === 'evil'"
             [class.text-good]="group.side === 'good'"
           >
-            {{ group.name | local }}
+            {{ group.name | character }}
           </h3>
           <app-token-grid [tokens]="group.tokens" (changed)="toggle($event)" />
         }
@@ -76,7 +76,7 @@ export class Bluffs {
   protected readonly names = computed(() =>
     this.led
       .bluffs()
-      .map((role) => this.i18n.local(role.name))
+      .map((role) => this.i18n.character(role.name))
       .join(', '),
   );
   /** What is chosen, ahead of the server while the clicks come fast, unless it refuses. */
@@ -95,9 +95,9 @@ export class Bluffs {
         tokens: group.roles.map((role) => ({
           ...this.led.look(role),
           id: role.id,
-          name: this.i18n.local(role.name),
+          name: this.i18n.character(role.name),
           tone: group.side,
-          about: this.i18n.local(role.ability),
+          about: this.i18n.character(role.ability),
           count: chosen.has(role.id) ? 1 : 0,
         })),
       }));

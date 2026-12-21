@@ -27,7 +27,6 @@ type Command struct {
 	Survives       bool            `json:"survives"`
 	FreeVote       *bool           `json:"freeVote"`
 	NeedsVoteToken *bool           `json:"needsVoteToken"`
-	MaxNominations *int            `json:"maxNominations"`
 	Count          int             `json:"count"`
 	Weight         int             `json:"weight"`
 	Seconds        float64         `json:"seconds"`
@@ -47,7 +46,8 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 	leads := g.table.Leads(actor)
 
 	// The last game stays on view until the game masters clear it, or deal or
-	// load a set for the next. What is for the next game can change meanwhile.
+	// load a set for the next. What is for the next game can change meanwhile,
+	// and the game masters can still set roles and reminders on the last one.
 	if g.aftermath {
 		switch c.Type {
 		case "resetGame", "deal", "setRoleset":
@@ -58,7 +58,7 @@ func (g *Game) Apply(actor *table.Person, raw json.RawMessage) error {
 			if c.Type == "resetGame" {
 				return nil
 			}
-		case "setRules", "setModifier", "chooseRoles":
+		case "setRules", "setModifier", "chooseRoles", "assign", "setSide", "addMarker", "removeMarker":
 		default:
 			return errResetFirst
 		}
@@ -152,7 +152,7 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 	case "setVotePolicy":
 		return g.setVotePolicy(c.VotePolicy)
 	case "setPlayerVote":
-		return g.setPlayerVote(c.Target, c.MaxNominations, c.FreeVote, c.NeedsVoteToken)
+		return g.setPlayerVote(c.Target, c.FreeVote, c.NeedsVoteToken)
 	case "judgeNomination":
 		return g.judge(c.On)
 	case "setCandidate":

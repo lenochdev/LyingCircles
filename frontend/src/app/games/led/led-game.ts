@@ -6,7 +6,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { LucideCheck, LucideHourglass } from '@lucide/angular';
+import { LucideCheck, LucideCrosshair, LucideHourglass, LucideMegaphone } from '@lucide/angular';
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
@@ -197,10 +197,11 @@ export class LedGame {
   /**
    * While hands are counted one seat after another, the hand of the clock jumps on
    * to each seat the moment it is counted, like the second hand of a clock, and
-   * waits there for the next.
+   * waits there for the next. With the last seat it is back where it started, and
+   * stays there while the result is shown.
    */
   protected readonly sweep = computed((): Sweep | undefined => {
-    const vote = this.led.vote();
+    const vote = this.led.vote() ?? (this.led.roundDone() ? this.led.shownVote() : undefined);
     const order = vote?.order ?? [];
     if (!vote || !this.led.state()?.rules.clockwise || !order.length) return undefined;
     return { order, at: (vote.locked ?? 0) - 1, ms: TICK_MS };
@@ -224,6 +225,8 @@ export class LedGame {
       exiled: this.i18n.t('games.led.ledGame.exiled'),
       travelling: this.i18n.t('games.led.ledGame.travelling'),
       covered: this.i18n.t('games.led.ledGame.covered'),
+      hasNominated: this.i18n.t('games.led.ledGame.hasNominated'),
+      wasNominated: this.i18n.t('games.led.ledGame.wasNominated'),
       doomed: this.i18n.t('games.led.ledGame.doomed', {
         banished: this.led.words()?.banished ?? '',
       }),
@@ -237,6 +240,11 @@ export class LedGame {
     const leads = this.store.isLeader();
     const running = this.led.running();
     const banishedNow = this.led.banishedNow();
+    // The game masters keep watch over who has nominated today and who was
+    // nominated: the game does not stop anybody.
+    const today = leads && this.led.state()?.phase === 'day' ? this.led.state()?.nominations : [];
+    const nominators = new Set(today?.filter((n) => !n.exile).map((n) => n.by));
+    const nominees = new Set(today?.filter((n) => !n.exile).map((n) => n.target));
     // In a nomination, the hand at your own picture votes, if you may.
     const me = this.store.state()?.you.id;
     const voteHand = (): HandAction | null => {
@@ -273,12 +281,16 @@ export class LedGame {
             ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
             : '',
           covered ? t.covered : '',
+          nominators.has(person.id) ? t.hasNominated : '',
+          nominees.has(person.id) ? t.wasNominated : '',
         ],
         // Whoever goes at the end of the day, if it stays that way.
         doomed: doomed === person.id ? t.doomed : undefined,
         badges: [
           ...(voters.has(person.id) ? [LucideCheck] : []),
           ...(next === person.id ? [LucideHourglass] : []),
+          ...(nominators.has(person.id) ? [{ icon: LucideMegaphone, tip: t.hasNominated }] : []),
+          ...(nominees.has(person.id) ? [{ icon: LucideCrosshair, tip: t.wasNominated }] : []),
         ],
         ...seat(person),
         covered,

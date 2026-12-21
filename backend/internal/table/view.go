@@ -34,6 +34,9 @@ type View struct {
 	Spaces   []SpaceView `json:"spaces"`
 	// Calls counts how often the gong has called people back to the first space.
 	Calls int `json:"calls,omitempty"`
+	// TalksHeld tells that nobody may begin a private talk now, the game masters
+	// neither, see CommState.NoTalks.
+	TalksHeld bool `json:"talksHeld,omitempty"`
 	// Waiting are the ids of the players the game is waiting for.
 	Waiting []string `json:"waiting,omitempty"`
 	Game    any      `json:"game"`
@@ -122,6 +125,7 @@ func (t *Table) ViewFor(id string) View {
 			MayLead: t.mayClaimHost(viewer) == nil, Follows: viewer.follows,
 		},
 		Calls:     t.calls,
+		TalksHeld: t.talksHeld(),
 		Stage:     t.stage,
 		Kind:      t.kind.ID,
 		Comm:      t.comm,

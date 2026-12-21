@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideScrollText } from '@lucide/angular';
-import { I18n, LocalPipe } from '../../core/i18n';
+import { I18n, CharacterPipe } from '../../core/i18n';
 import { Menu } from '../../room/menu';
 import { RoleToken } from '../../room/role-token';
 import { Rules } from '../../room/rules';
@@ -13,19 +13,19 @@ import { Led } from './led';
  */
 @Component({
   selector: 'app-role-book',
-  imports: [LocalPipe, Menu, RoleToken, Rules, TranslatePipe],
+  imports: [CharacterPipe, Menu, RoleToken, Rules, TranslatePipe],
   template: `
     @if (led.set(); as set) {
       <app-rules
-        [title]="'games.led.roleBook.rules' | translate: { name: i18n.local(set.name) }"
-        [intro]="set.intro | local"
+        [title]="'games.led.roleBook.rules' | translate: { name: i18n.character(set.name) }"
+        [intro]="set.intro | character"
         [rules]="rules()"
       />
       <app-menu
         name="script"
         edge="right"
         pinnable
-        [label]="'games.led.roleBook.script' | translate: { name: i18n.local(set.name) }"
+        [label]="'games.led.roleBook.script' | translate: { name: i18n.character(set.name) }"
         [icon]="scroll"
       >
         <!-- Something to focus, so that the list scrolls with the keyboard too. -->
@@ -34,7 +34,7 @@ import { Led } from './led';
           tabindex="0"
           class="rounded"
           [attr.aria-label]="
-            'games.led.roleBook.script' | translate: { name: i18n.local(set.name) }
+            'games.led.roleBook.script' | translate: { name: i18n.character(set.name) }
           "
         >
           @for (group of groups(); track group.id) {
@@ -44,7 +44,7 @@ import { Led } from './led';
                 [class.text-evil]="group.side === 'evil'"
                 [class.text-good]="group.side === 'good'"
               >
-                {{ group.name | local }}
+                {{ group.name | character }}
               </h3>
               <dl class="mt-1 space-y-2">
                 @for (entry of group.roles; track entry.role.id) {
@@ -56,14 +56,14 @@ import { Led } from './led';
                         [token]="entry.token"
                       />
                       <span>
-                        {{ entry.role.name | local }}
+                        {{ entry.role.name | character }}
                         @if ((entry.role.max ?? 1) > 1) {
                           {{ 'games.led.roleBook.several' | translate }}
                         }
                       </span>
                     </dt>
                     <dd class="text-muted pl-12 text-sm text-pretty">
-                      {{ entry.role.ability | local }}
+                      {{ entry.role.ability | character }}
                     </dd>
                   </div>
                 }
@@ -76,7 +76,7 @@ import { Led } from './led';
               @for (jinx of jinxes(); track $index) {
                 <div>
                   <dt class="font-medium">{{ jinx.roles }}</dt>
-                  <dd class="text-muted text-sm text-pretty">{{ jinx.reason | local }}</dd>
+                  <dd class="text-muted text-sm text-pretty">{{ jinx.reason | character }}</dd>
                 </div>
               }
             </dl>
@@ -128,7 +128,7 @@ export class RoleBook {
       ...group,
       roles: group.roles.map((role) => ({
         role,
-        token: { name: this.i18n.local(role.name), ...this.led.look(role) },
+        token: { name: this.i18n.character(role.name), ...this.led.look(role) },
       })),
     })),
   );

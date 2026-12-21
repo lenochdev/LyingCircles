@@ -51,7 +51,8 @@ func TestMayVoteAgreesWithTheRules(t *testing.T) {
 	}
 }
 
-// Only game masters nominate, on behalf of the players who still may today.
+// Only game masters nominate, on behalf of any player: the game sets no limit
+// on who nominates how often or who is nominated again, the game masters see it.
 func TestNominators(t *testing.T) {
 	g, _ := newBotCGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
@@ -65,19 +66,19 @@ func TestNominators(t *testing.T) {
 			t.Errorf("%s: nominators = %v, want %v", what, got, want)
 		}
 	}
-	check("day", "p1", "p2", "p3", "p4")
+	check("day", "p1", "p2", "p3", "p4", "p5")
 	if g.ViewFor("p1").Game.Nominators != nil {
 		t.Error("players learn who may nominate")
 	}
 	fails(t, g, "p1", Command{Type: "nominate", Target: "p2"})
-	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
-	must(t, g, "L", Command{Type: "setPlayerVote", Target: "p5", MaxNominations: ptrInt(1)})
-	check("exception", "p1", "p2", "p3", "p4", "p5")
-	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	must(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 	must(t, g, "L", Command{Type: "closeVote"})
-	check("after the vote", "p2", "p3", "p4", "p5")
-	fails(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p3"})
-	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p2"})
+	check("after the vote", "p1", "p2", "p3", "p4", "p5")
+	must(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
+	must(t, g, "L", Command{Type: "closeVote"})
+	if n := len(g.ViewFor("L").Game.Nominations); n != 2 {
+		t.Errorf("nominations = %d, want 2", n)
+	}
 }
 
 // Clocks of different computers differ, so the page gets the time left.

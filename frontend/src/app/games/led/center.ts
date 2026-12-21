@@ -121,12 +121,17 @@ const TARGET = '\uE002';
             >
               <option value="" disabled>{{ 'games.led.center.whoNominates' | translate }}</option>
               @for (person of nominators(); track person.id) {
-                <option [value]="person.id">{{ person.name }}</option>
+                <option [value]="person.id">{{ person.label }}</option>
               }
             </select>
             <button class="btn btn-primary" [disabled]="!nominator()">
               {{ 'games.led.center.nominate' | translate: { name: nominee.name } }}
             </button>
+            @if (nominatedBefore()) {
+              <p class="text-muted text-sm text-pretty">
+                {{ 'games.led.center.nominatedBefore' | translate: { name: nominee.name } }}
+              </p>
+            }
           </form>
         } @else {
           <p class="text-muted text-sm text-pretty sm:text-base">{{ hint() }}</p>
@@ -264,14 +269,32 @@ export class Center {
     if (!person || person.traveller) return undefined;
     // In scripts, those who are out can still be the right ones.
     if (!person.alive && !this.led.set()?.botc) return undefined;
-    const used = state.nominations.some((n) => !n.exile && n.target === person.id);
-    return used ? undefined : person;
+    return person;
+  });
+  /** Whether the one to nominate was nominated today already: the game does not stop it. */
+  protected readonly nominatedBefore = computed(() => {
+    const id = this.nominee()?.id;
+    return !!id && !!this.led.state()?.nominations.some((n) => !n.exile && n.target === id);
   });
 
-  /** Those on whose behalf a nomination can be opened today. */
-  protected readonly nominators = computed(() =>
-    (this.led.state()?.nominators ?? []).flatMap((id) => this.led.player(id) ?? []),
-  );
+  /**
+   * Those on whose behalf a nomination can be opened today: everybody. Who is out
+   * and who has nominated today already says so, for the game masters to decide.
+   */
+  protected readonly nominators = computed(() => {
+    const state = this.led.state();
+    const done = new Set(state?.nominations.filter((n) => !n.exile).map((n) => n.by));
+    return (state?.nominators ?? []).flatMap((id) => {
+      const person = this.led.player(id);
+      if (!person) return [];
+      const label = this.i18n.t('games.led.center.nominatorLabel', {
+        name: person.name,
+        dead: person.alive ? 'no' : 'yes',
+        done: done.has(id) ? 'yes' : 'no',
+      });
+      return [{ id, label }];
+    });
+  });
   protected readonly by = new FormControl('', { nonNullable: true });
   protected readonly nominator = toSignal(this.by.valueChanges, { initialValue: '' });
 
@@ -336,7 +359,7 @@ export class Center {
     if (this.store.state()?.stage === 'ended') return this.i18n.t('games.led.center.revealed');
     return this.led.players().length === 0
       ? this.i18n.t('games.led.center.nobody')
-      : this.i18n.t('games.led.center.soon', { name: this.i18n.local(this.led.set()?.name) });
+      : this.i18n.t('games.led.center.soon', { name: this.i18n.character(this.led.set()?.name) });
   });
 
   protected raise(): void {

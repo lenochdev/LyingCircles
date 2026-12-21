@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideDrama } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { I18n, LocalPipe } from '../../core/i18n';
+import { I18n, CharacterPipe } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
 import { Menu } from '../../room/menu';
 import { RoleToken } from '../../room/role-token';
@@ -15,7 +15,7 @@ import { RoleChoice } from './role-choice';
  */
 @Component({
   selector: 'app-chosen-roles',
-  imports: [LocalPipe, Menu, RoleToken, TranslatePipe],
+  imports: [CharacterPipe, Menu, RoleToken, TranslatePipe],
   template: `
     @if (shown()) {
       <app-menu
@@ -25,7 +25,7 @@ import { RoleChoice } from './role-choice';
       >
         <div class="panel">
           @if (led.set(); as set) {
-            <p class="mb-1">{{ set.name | local }}</p>
+            <p class="mb-1">{{ set.name | character }}</p>
           }
           <p class="text-muted text-sm">
             {{
@@ -41,7 +41,7 @@ import { RoleChoice } from './role-choice';
                 [class.text-evil]="group.side === 'evil'"
                 [class.text-good]="group.side === 'good'"
               >
-                {{ group.name | local }}: {{ group.count }}
+                {{ group.name | character }}: {{ group.count }}
               </h3>
               <ul class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-3">
                 @for (token of group.tokens; track token.id) {
@@ -97,9 +97,9 @@ export class ChosenRoles {
           .map((role) => ({
             ...this.led.look(role),
             id: role.id,
-            name: this.i18n.local(role.name),
+            name: this.i18n.character(role.name),
             tone: group.side,
-            about: this.i18n.local(role.ability),
+            about: this.i18n.character(role.ability),
             count: this.roles.chosen().get(role.id) ?? 0,
           }));
         return {

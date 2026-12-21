@@ -27,7 +27,8 @@
     "next": "Then you get a link to invite others and choose what you play.",
     "open": "Open room",
     "languagePicker": {
-      "legend": "Language of the page"
+      "legend": "Language of the page",
+      "characters": "Language of the characters"
     },
     "nameForm": {
       "name": "Your name"
@@ -227,7 +228,8 @@
       "failed": "Copying did not work. Select the link by hand."
     },
     "languageMenu": {
-      "label": "Language"
+      "label": "Language",
+      "mixed": "{page}, characters in {characters}"
     },
     "leaders": {
       "leaders": "Game master"
@@ -793,7 +795,9 @@
         "night": "At night everybody stays on the main place until the game master fetches somebody.",
         "vote": "During the vote everybody stays together.",
         "locked": "The game master is keeping everybody together right now.",
-        "doomed": "will be {banished} at the end of the day"
+        "doomed": "will be {banished} at the end of the day",
+        "hasNominated": "Has nominated today",
+        "wasNominated": "Was nominated today"
       },
       "center": {
         "leader": "The game master",
@@ -846,7 +850,9 @@
         "doomed": "{name} will be {banished} at the end of the day.",
         "nextNeeded": "A nomination needs {needed, plural, one {# vote} other {# votes}}.",
         "aftermath": "That was the last game. It stays on view until the game master prepares the next.",
-        "aftermathLeader": "That was the last game. Reset it in the start menu, or draw the roles again."
+        "aftermathLeader": "That was the last game. Reset it in the start menu, or draw the roles again.",
+        "nominatorLabel": "{name}{dead, select, yes { · dead} other {}}{done, select, yes { · nominated today} other {}}",
+        "nominatedBefore": "{name} was nominated today already."
       },
       "controls": {
         "title": "Control panel",
@@ -1052,14 +1058,12 @@
       },
       "personVotes": {
         "title": "Voting rights of {name}",
-        "usual": "As usual",
         "freeVote": "May always vote",
         "freeVoteHint": "Even after being out, without using up a vote.",
         "needsToken": "Needs a vote even while in the game",
         "needsTokenHint": "Then only those with votes left can raise their hand.",
         "left": "Votes left",
-        "weight": "The hand counts",
-        "nominations": "Nominations per day"
+        "weight": "The hand counts"
       },
       "voteSettings": {
         "title": "Adjust votes",
@@ -1187,13 +1191,11 @@
     },
     "led": {
       "alreadyExiled": "An exile has already been called for this person today.",
-      "alreadyNominated": "This person has already been nominated today.",
       "leadersNominate": "The game master opens nominations. Tell them whom you nominate.",
       "onBehalf": "Choose who nominates.",
       "leadersNotNominable": "The game master can only be nominated with the Atheist on the script.",
       "badAlignment": "Invalid alignment.",
       "badMinVotes": "Invalid minimum number of votes.",
-      "badNominationCount": "Invalid number of nominations.",
       "badOption": "Invalid option.",
       "badRoleChoice": "The choice of roles is invalid.",
       "badSet": "The role set is invalid.",
@@ -1208,7 +1210,6 @@
       "livingMayNotVote": "The living may not vote right now.",
       "markerLength": "Markers must be 1 to {max} characters long.",
       "markersFull": "No more markers fit here.",
-      "mayNotNominate": "{name} may not nominate today.",
       "needWinner": "One side has to win.",
       "nightAlone": "At night, everybody stays where they are.",
       "noMarker": "There is no such marker.",
@@ -1218,7 +1219,6 @@
       "noVotesLeft": "You have no vote left.",
       "nobodyHere": "Nobody is here yet.",
       "nobodyHit": "Nobody is hit today.",
-      "nominatedToday": "{name} has already nominated today.",
       "onlyTravellersLeave": "Only travellers can leave a running game.",
       "questionTooLong": "The question is too long.",
       "rolesMissing": "Not everybody has a role yet.",
@@ -1381,7 +1381,8 @@
       "followSeesAll": "Only those who may see everything can follow somebody.",
       "galleryQuiet": "From the gallery you only listen.",
       "nobodyThere": "There is nobody there to listen to.",
-      "galleryFirst": "Send {name} to the gallery first, so that the seat stays."
+      "galleryFirst": "Send {name} to the gallery first, so that the seat stays.",
+      "talksHeld": "Nobody begins a private talk during a nomination, until it is decided."
     }
   }
 }

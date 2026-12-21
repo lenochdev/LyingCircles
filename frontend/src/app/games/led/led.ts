@@ -49,7 +49,7 @@ export class Led {
   readonly words = computed((): LocalWords | undefined => {
     const words = this.set()?.words;
     if (!words) return undefined;
-    const local = (text: Text) => this.i18n.local(text);
+    const local = (text: Text) => this.i18n.character(text);
     return {
       hall: local(words.hall),
       rooms: words.rooms.map(local),
@@ -86,6 +86,11 @@ export class Led {
    * nomination stays until the game masters have accepted or rejected it.
    */
   readonly shownVote = signal<Nomination | undefined>(undefined);
+  /**
+   * Whether the hand of the clock counted the last seat of the vote shown, the one
+   * of whoever was nominated, where it started: then it goes all the way round.
+   */
+  readonly roundDone = signal(false);
   /** While everybody counts down before the hands of a vote are counted: 3, 2, 1; else 0. */
   readonly countdown = signal(0);
   /**
@@ -191,8 +196,20 @@ export class Led {
         const shown = this.shownVote();
         if (open) {
           stop();
+          this.roundDone.set(false);
           this.shownVote.set(open);
         } else if (shown && last && !last.open && same(shown, last)) {
+          // Ended just now, as the hand reached the last seat.
+          if (shown.open) {
+            const seats = shown.order?.length ?? 0;
+            const counted = shown.locked ?? 0;
+            this.roundDone.set(
+              !!this.state()?.rules.clockwise &&
+                seats > 0 &&
+                counted === seats - 1 &&
+                (counted > 0 || !!shown.running),
+            );
+          }
           this.shownVote.set(last);
           timer ??= setTimeout(() => {
             timer = undefined;
@@ -320,7 +337,7 @@ export class Led {
   /** The name of a role in the language of the page, or nothing if there is none. */
   roleName(id: string | undefined): string | undefined {
     const role = this.role(id);
-    return role && this.i18n.local(role.name);
+    return role && this.i18n.character(role.name);
   }
 
   private known(ids: string[] = []): Role[] {
@@ -358,7 +375,7 @@ export class Led {
   }
 
   sideName(side: Side | undefined): string {
-    return side ? this.i18n.local(this.set()?.sides[side]) : '';
+    return side ? this.i18n.character(this.set()?.sides[side]) : '';
   }
 
   /**

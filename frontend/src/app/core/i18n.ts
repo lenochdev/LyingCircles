@@ -11,6 +11,7 @@ import {
   inject,
   makeEnvironmentProviders,
   provideAppInitializer,
+  signal,
 } from '@angular/core';
 import {
   MissingTranslationHandler,
@@ -59,8 +60,12 @@ export interface Text {
 export type Arg = string | number | Text;
 
 const KEY = 'lying-circles:lang';
+const CHARACTERS_KEY = 'lying-circles:characters';
 
-/** The language each person reads the page in. It is remembered in the browser. */
+/**
+ * The language each person reads the page in, and the one of the characters of a
+ * role set, which can be another. Both are remembered in the browser.
+ */
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private readonly translate = inject(TranslateService);
@@ -70,6 +75,14 @@ export class I18n {
     const lang = this.translate.currentLang();
     return isLang(lang) ? lang : 'en';
   });
+
+  private readonly chosenCharacters = signal<Lang | undefined>(savedCharacters());
+  /**
+   * The language of the characters: their names, abilities and reminders, and all
+   * else a role set says, such as its groups and its words. Until somebody
+   * chooses one, the language of the page.
+   */
+  readonly characters: Signal<Lang> = computed(() => this.chosenCharacters() ?? this.lang());
 
   constructor() {
     const root = inject(DOCUMENT).documentElement;
@@ -86,7 +99,10 @@ export class I18n {
         }),
       );
     return firstValueFrom(
-      forkJoin([safe(this.translate.setFallbackLang('en')), safe(this.translate.use(initialLang()))]),
+      forkJoin([
+        safe(this.translate.setFallbackLang('en')),
+        safe(this.translate.use(initialLang())),
+      ]),
     );
   }
 
@@ -95,6 +111,11 @@ export class I18n {
       next: () => writeStorage(KEY, lang),
       error: () => undefined,
     });
+  }
+
+  setCharacters(lang: Lang): void {
+    this.chosenCharacters.set(lang);
+    writeStorage(CHARACTERS_KEY, lang);
   }
 
   /** The message key, filled in with args, in the language of the page. In computed() it follows the language. */
@@ -115,10 +136,22 @@ export class I18n {
 
   /** A text of the server or of data in the language of the page. */
   local(text: Text | string | null | undefined): string {
+    return this.pick(text, this.lang());
+  }
+
+  /**
+   * A text of a role set in the language of the characters, see characters. A
+   * message of the catalog is still in the language of the page.
+   */
+  character(text: Text | string | null | undefined): string {
+    return this.pick(text, this.characters());
+  }
+
+  private pick(text: Text | string | null | undefined, lang: Lang): string {
     if (!text) return '';
     if (typeof text === 'string') return text;
     if (text.key) return this.t(text.key, text.args);
-    return text[this.lang()] || text.en || '';
+    return text[lang] || text.en || '';
   }
 
   private fill(args: Readonly<Record<string, Arg>>): Record<string, string | number> {
@@ -132,6 +165,12 @@ export class I18n {
 
 export function isLang(value: unknown): value is Lang {
   return LANGS.includes(value as Lang);
+}
+
+/** The language of the characters somebody has chosen, if any. */
+function savedCharacters(): Lang | undefined {
+  const saved = readStorage(CHARACTERS_KEY);
+  return isLang(saved) ? saved : undefined;
 }
 
 /** The saved language, else the first one of the browser that the page has, else English. */
@@ -175,5 +214,15 @@ export class LocalPipe implements PipeTransform {
 
   transform(text: Text | string | null | undefined): string {
     return this.i18n.local(text);
+  }
+}
+
+/** Shows a text of a role set in the language of the characters: {{ role.name | character }}. */
+@Pipe({ name: 'character', pure: false })
+export class CharacterPipe implements PipeTransform {
+  private readonly i18n = inject(I18n);
+
+  transform(text: Text | string | null | undefined): string {
+    return this.i18n.character(text);
   }
 }

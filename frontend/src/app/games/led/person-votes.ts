@@ -5,10 +5,10 @@ import { Toggle } from '../../room/toggle';
 import { Led } from './led';
 import { Player, VoteRights } from './protocol';
 
-/** Stands for the number of nominations that everybody has. */
-const USUAL = -1;
-
-/** Exceptions from the usual rules about who can vote and nominate. */
+/**
+ * Exceptions from the usual rules about who can vote. Who nominates how often is
+ * up to the game masters, who see it at the seats.
+ */
 @Component({
   selector: 'app-person-votes',
   imports: [Toggle, TranslatePipe],
@@ -23,11 +23,6 @@ const USUAL = -1;
             <label class="flex items-center gap-3 text-sm">
               <span class="flex-1">{{ field.text }}</span>
               <select class="field w-auto" (change)="choose(field.key, $event)">
-                @if (field.usual) {
-                  <option [value]="usual" [selected]="field.value === usual">
-                    {{ 'games.led.personVotes.usual' | translate }}
-                  </option>
-                }
                 @for (option of field.options; track option) {
                   <option [value]="option" [selected]="option === field.value">
                     {{ option }}
@@ -62,7 +57,6 @@ export class PersonVotes {
 
   readonly person = input.required<Player>();
 
-  protected readonly usual = USUAL;
   protected readonly fields = computed(() => {
     const person = this.person();
     const t = (key: string) => this.i18n.t(`games.led.personVotes.${key}`);
@@ -70,7 +64,6 @@ export class PersonVotes {
       key: 'left' as const,
       text: t('left'),
       options: range(0, 5),
-      usual: false,
       value: person.ghostVotes,
     };
     return [
@@ -81,22 +74,14 @@ export class PersonVotes {
               key: 'weight' as const,
               text: t('weight'),
               options: range(-5, 10),
-              usual: false,
               value: person.voteWeight ?? 1,
-            },
-            {
-              key: 'nominations' as const,
-              text: t('nominations'),
-              options: range(0, 10),
-              usual: true,
-              value: person.maxNominations ?? USUAL,
             },
           ]
         : []),
     ];
   });
 
-  protected choose(key: 'left' | 'weight' | 'nominations', event: Event): void {
+  protected choose(key: 'left' | 'weight', event: Event): void {
     const target = this.person().id;
     const value = Number((event.target as HTMLSelectElement).value);
     switch (key) {
@@ -104,8 +89,6 @@ export class PersonVotes {
         return this.led.send({ type: 'setGhostVotes', target, count: value });
       case 'weight':
         return this.led.send({ type: 'setVoteWeight', target, weight: value });
-      case 'nominations':
-        return this.change({ maxNominations: value });
     }
   }
 

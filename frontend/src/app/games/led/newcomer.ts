@@ -89,14 +89,14 @@ export class Newcomer {
         icon: role.icon,
         image: role.image?.[0],
         id: role.id,
-        name: this.i18n.local(role.name),
+        name: this.i18n.character(role.name),
         tone: side,
-        about: this.i18n.local(role.ability),
+        about: this.i18n.character(role.ability),
         count: role.id === chosen ? 1 : 0,
       }));
     const groups = this.led.playable().map((group) => ({
       id: group.id,
-      name: this.i18n.local(group.name),
+      name: this.i18n.character(group.name),
       side: group.side,
       tokens: tokens(group.roles, group.side),
     }));

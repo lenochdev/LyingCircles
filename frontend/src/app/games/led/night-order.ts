@@ -85,7 +85,7 @@ export class NightOrder {
   });
 
   private entries(roles: Role[], steps: NightStep[], night: Night, people: number): Entry[] {
-    const local = (text: Role['name']) => this.i18n.local(text);
+    const local = (text: Role['name']) => this.i18n.character(text);
     const entries: (Entry & { order: number })[] = [
       ...roles
         .filter((role) => (role[night] ?? 0) > 0)

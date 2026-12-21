@@ -164,7 +164,7 @@ export class NightList {
   }
 
   private local(text: Text | undefined): string {
-    return this.i18n.local(text);
+    return this.i18n.character(text);
   }
 
   /** What the leader has to think of for a role tonight. */

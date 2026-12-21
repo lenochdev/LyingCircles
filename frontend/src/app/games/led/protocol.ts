@@ -174,8 +174,6 @@ export interface Fate {
   /** Sees the notes of the leaders until the morning. */
   grimoire?: boolean;
   voteWeight?: number;
-  /** Missing for the usual number. */
-  maxNominations?: number;
   /** Can always vote and never uses up a vote. */
   freeVote?: boolean;
   /** Uses up votes even while alive. */
@@ -376,8 +374,6 @@ export type LedCommand =
   | { type: 'gather' };
 
 export interface VoteRights {
-  /** -1 for the usual number. */
-  maxNominations?: number;
   freeVote?: boolean;
   needsVoteToken?: boolean;
 }

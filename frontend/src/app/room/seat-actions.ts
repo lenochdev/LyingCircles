@@ -129,7 +129,8 @@ export class SeatActions {
     }
     // Talks there are, only not now.
     const room = this.contacts.comm()?.privateTalk ?? 'off';
-    const seated = !person.free && !this.store.inGallery() && !this.store.isLeader();
+    const held = !!this.store.state()?.talksHeld;
+    const seated = !person.free && !this.store.inGallery() && (held || !this.store.isLeader());
     return room !== 'off' && seated ? { label: t('notNow') } : null;
   });
 }

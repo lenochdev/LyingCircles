@@ -558,6 +558,7 @@ func (t *Table) pick(id string) error {
 	t.game = t.kind.New(t)
 	t.comm = t.game.DefaultComm()
 	t.chats = map[[2]string][]ChatMessage{}
+	t.ClearNotes()
 	t.endForbiddenTalks()
 	t.gather(true, false, false, nil)
 	for _, p := range t.people {

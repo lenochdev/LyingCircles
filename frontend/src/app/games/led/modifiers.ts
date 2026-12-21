@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { LucideWandSparkles } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { I18n, LocalPipe } from '../../core/i18n';
+import { I18n, CharacterPipe } from '../../core/i18n';
 import { Herald } from '../../room/board';
 import { Menu } from '../../room/menu';
 import { RoleToken } from '../../room/role-token';
@@ -23,7 +23,7 @@ import { Led } from './led';
  */
 @Component({
   selector: 'app-modifiers',
-  imports: [LocalPipe, Menu, RoleToken, TranslatePipe],
+  imports: [CharacterPipe, Menu, RoleToken, TranslatePipe],
   template: `
     @if (count()) {
       <app-menu
@@ -40,10 +40,10 @@ import { Led } from './led';
           <section class="panel" [attr.aria-labelledby]="'fabled-' + role.id">
             <div class="flex items-center gap-3">
               <app-role-token class="size-10 shrink-0" aria-hidden="true" [token]="role.token" />
-              <h3 class="font-semibold" [id]="'fabled-' + role.id">{{ role.name | local }}</h3>
+              <h3 class="font-semibold" [id]="'fabled-' + role.id">{{ role.name | character }}</h3>
             </div>
             <!-- What it does says which modifiers it brings. -->
-            <p class="mt-2 text-sm text-pretty">{{ role.ability | local }}</p>
+            <p class="mt-2 text-sm text-pretty">{{ role.ability | character }}</p>
           </section>
         }
         @for (id of led.ownModifiers(); track id) {
@@ -70,7 +70,7 @@ export class Modifiers {
   protected readonly fabled = computed(() =>
     this.led.fabled().map((role) => ({
       ...role,
-      token: { ...this.led.look(role), name: this.i18n.local(role.name) },
+      token: { ...this.led.look(role), name: this.i18n.character(role.name) },
     })),
   );
   protected readonly count = computed(
@@ -105,7 +105,7 @@ export class Modifiers {
       const fabled = fabledOn ?? fabledOff;
       if (fabled) {
         const role = untracked(() => this.led.role(fabled));
-        say(fabledOn ? 'fabledOn' : 'fabledOff', role ? this.i18n.local(role.name) : fabled);
+        say(fabledOn ? 'fabledOn' : 'fabledOff', role ? this.i18n.character(role.name) : fabled);
         return;
       }
       const id = on ?? off;

@@ -37,7 +37,6 @@ const (
 	maxGhostVotes  = 5
 	minVoteWeight  = -5
 	maxVoteWeight  = 10
-	maxNominations = 10
 	maxPollOptions = 20
 	maxPollTextLen = 200
 )
@@ -139,8 +138,6 @@ type player struct {
 	ghostVotes int
 	// voteWeight is the weight of a raised hand in normal nominations (default 1).
 	voteWeight int
-	// maxNominations overrides daily nominations (-1 = default: alive 1, dead 0).
-	maxNominations int
 	// freeVote lets a player vote without needing/spending a vote token and bypasses AliveCannotVote.
 	freeVote bool
 	// needsVoteToken requires even an alive player to have and spend a vote token (Beggar).
@@ -290,6 +287,9 @@ func (g *Game) CommState() table.CommState {
 	return table.CommState{
 		Day:  day,
 		Free: day && !g.voting() && !g.talksLocked,
+		// From a nomination until the game masters have decided on it, and
+		// during any other vote, nobody begins a private talk.
+		NoTalks: day && g.busy() != nil,
 	}
 }
 
@@ -408,7 +408,7 @@ func (g *Game) player(id string) *player {
 
 func (g *Game) of(p *table.Person) *player {
 	if g.state[p.ID] == nil {
-		g.state[p.ID] = &player{Person: p, alive: true, voteWeight: 1, maxNominations: -1}
+		g.state[p.ID] = &player{Person: p, alive: true, voteWeight: 1}
 	}
 	return g.state[p.ID]
 }
@@ -434,12 +434,11 @@ func (g *Game) SeatPassed(from, to *table.Person) {
 // Joined initializes a player who joined a running game as a traveller.
 func (g *Game) Joined(person *table.Person) {
 	p := &player{
-		Person:         person,
-		traveller:      true,
-		alive:          true,
-		voteWeight:     1,
-		maxNominations: -1,
-		side:           roleset.Good,
+		Person:     person,
+		traveller:  true,
+		alive:      true,
+		voteWeight: 1,
+		side:       roleset.Good,
 	}
 	g.state[person.ID] = p
 	if g.phase == Night {
@@ -633,8 +632,9 @@ func (g *Game) assign(target, role string, side roleset.Side) error {
 	if g.table.Stage() == table.Ended {
 		return table.ErrPhase
 	}
-	// Keeping their role or side from somebody changes nothing about who has which.
-	changes := g.table.Stage() == table.Lobby && (role != p.role || side.Valid() && side != p.side)
+	// Keeping their role or side from somebody changes nothing about who has which,
+	// nor does marking up the last game while it is still on view.
+	changes := g.table.Stage() == table.Lobby && !g.aftermath && (role != p.role || side.Valid() && side != p.side)
 	if changes {
 		if err := g.mayChangeByHand(p); err != nil {
 			return err
@@ -736,7 +736,7 @@ func (g *Game) setSide(target string, side roleset.Side) error {
 	if !side.Valid() {
 		return text.Err("server.led.badAlignment")
 	}
-	changes := g.table.Stage() == table.Lobby && side != p.side
+	changes := g.table.Stage() == table.Lobby && !g.aftermath && side != p.side
 	if changes {
 		if err := g.mayChangeByHand(p); err != nil {
 			return err
@@ -884,19 +884,13 @@ func (g *Game) setTraveller(target string, on bool) error {
 	return nil
 }
 
-func (g *Game) setPlayerVote(target string, maxNom *int, freeVote, needsToken *bool) error {
+func (g *Game) setPlayerVote(target string, freeVote, needsToken *bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
 	}
 	if !g.running() {
 		return table.ErrPhase
-	}
-	if maxNom != nil {
-		if *maxNom < -1 || *maxNom > maxNominations {
-			return text.Err("server.led.badNominationCount")
-		}
-		p.maxNominations = *maxNom
 	}
 	if freeVote != nil {
 		p.freeVote = *freeVote
@@ -980,7 +974,7 @@ func (g *Game) Start() error {
 		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
 		p.revealed, p.grimoire = false, false
-		p.maxNominations, p.freeVote, p.needsVoteToken = -1, false, false
+		p.freeVote, p.needsVoteToken = false, false
 		p.messages, p.allies, p.bluffs = nil, nil, nil
 	}
 	g.state = active
@@ -1013,6 +1007,8 @@ var errResetFirst = text.Err("server.led.resetFirst")
 // clear takes the last game away, for the next one.
 func (g *Game) clear() {
 	g.aftermath = false
+	// The tokens and reminders players put go with it.
+	g.table.ClearNotes()
 	g.phase, g.round, g.winner = None, 0, ""
 	g.unveiling, g.unveiled = false, nil
 	g.state = map[string]*player{}

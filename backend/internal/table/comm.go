@@ -103,6 +103,9 @@ func (c Comm) Validate() error {
 type CommState struct {
 	Day  bool
 	Free bool
+	// NoTalks keeps anybody from beginning or joining a private talk, the
+	// game masters too, such as during a nomination. Talks going on stay.
+	NoTalks bool
 }
 
 // Allowed tells what of Comm a player can do right now.
@@ -227,7 +230,7 @@ func (t *Table) allowed() Allowed {
 	return Allowed{
 		PlayerChat:  t.comm.PlayerChat != ChatNone && t.allowedWhen(t.comm.PlayerChatWhen),
 		LeaderChat:  t.CanLeaderChat(),
-		PrivateTalk: t.comm.PrivateTalk != TalkOff && t.allowedWhen(t.comm.PrivateTalkWhen),
+		PrivateTalk: t.comm.PrivateTalk != TalkOff && t.allowedWhen(t.comm.PrivateTalkWhen) && !t.talksHeld(),
 	}
 }
 
@@ -509,10 +512,19 @@ func (t *Table) talkAllowed(ids []string) error {
 		}
 		leader = leader || t.Leads(p)
 	}
+	if t.talksHeld() {
+		return text.Err("server.table.talksHeld")
+	}
 	if t.stage != Running || leader {
 		return nil
 	}
 	return t.playersTalk(ids)
+}
+
+// talksHeld tells whether no private talk may begin now, for anybody, see
+// CommState.NoTalks.
+func (t *Table) talksHeld() bool {
+	return t.stage == Running && t.game.CommState().NoTalks
 }
 
 // mayAsk tells whether somebody may ask another into a talk. Where the rules

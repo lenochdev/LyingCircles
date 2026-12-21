@@ -77,7 +77,7 @@ export class HouseRules {
       const changed = id === 'byHand' && on && this.changed();
       let hint = this.i18n.t(`games.led.modifiers.${id}.about`);
       if (by)
-        hint = this.i18n.t('games.led.modifiers.byFabled', { name: this.i18n.local(by.name) });
+        hint = this.i18n.t('games.led.modifiers.byFabled', { name: this.i18n.character(by.name) });
       else if (changed) hint = this.i18n.t('games.led.modifiers.changed');
       else if (id === 'byHand') hint = this.i18n.t('games.led.roleSetup.byHandAbout');
       return { id, on, fixed: on && (!!by || changed), hint };

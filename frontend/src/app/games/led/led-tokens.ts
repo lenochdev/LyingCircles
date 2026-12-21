@@ -24,10 +24,10 @@ export class LedTokens {
       group.roles.map((role) => ({
         ...this.led.look(role),
         id: role.id,
-        name: this.i18n.local(role.name),
+        name: this.i18n.character(role.name),
         tone: group.side,
-        group: this.i18n.local(group.name),
-        about: this.i18n.local(role.ability),
+        group: this.i18n.character(group.name),
+        about: this.i18n.character(role.ability),
       })),
     ),
   );
@@ -54,8 +54,11 @@ export class LedTokens {
     const me = this.store.state()?.you.id;
     const own = this.ownToken();
     const leads = this.store.isLeader();
-    // Once the game is over, the leaders put no more reminders.
-    const ended = this.led.done();
+    // While the roles are uncovered at the end, the leaders put no more reminders;
+    // back in the lobby they can, on the last game still on view.
+    const ended = this.store.state()?.stage === 'ended';
+    // Players note before and after the game too. At its end, the roles count.
+    const rules = { always: true, final: this.led.done() };
     const choices = this.choices();
     const suggestions = leads ? this.leaderReminders() : this.allReminders();
     return (person: Person): { token: SeatToken; markers: SeatMarkers } => {
@@ -65,8 +68,8 @@ export class LedTokens {
       const known = role && {
         ...this.led.look(role, side),
         id: role.id,
-        name: this.i18n.local(role.name),
-        about: this.i18n.local(role.ability),
+        name: this.i18n.character(role.name),
+        about: this.i18n.character(role.ability),
       };
       const shown = (player?.markers ?? []).map((marker) => this.marker(person, marker, leads));
       if (leads && player) {
@@ -92,9 +95,14 @@ export class LedTokens {
         };
       }
       return {
-        token: person.id === me && own ? own : tokenFor(this.store, person, known, choices),
-        markers: marksFor(this.store, person, shown, suggestions, (id) =>
-          this.led.look(this.led.role(id)),
+        token: person.id === me && own ? own : tokenFor(this.store, person, known, choices, rules),
+        markers: marksFor(
+          this.store,
+          person,
+          shown,
+          suggestions,
+          (id) => this.led.look(this.led.role(id)),
+          true,
         ),
       };
     };
@@ -109,10 +117,10 @@ export class LedTokens {
     const suggestions = this.allReminders();
     const tone = (id: string | undefined) => this.led.look(this.led.role(id));
     return (person: Person): { token?: SeatToken; markers?: SeatMarkers } =>
-      mayNote(this.store)
+      mayNote(this.store, true)
         ? {
-            token: tokenFor(this.store, person, undefined, choices),
-            markers: marksFor(this.store, person, [], suggestions, tone),
+            token: tokenFor(this.store, person, undefined, choices, { always: true }),
+            markers: marksFor(this.store, person, [], suggestions, tone, true),
           }
         : {};
   });
@@ -143,8 +151,8 @@ export class LedTokens {
         : [];
     return {
       ...this.led.look(role, side ?? this.led.roleSide(role)),
-      name: role && this.i18n.local(role.name),
-      about: role && this.i18n.local(role.ability),
+      name: role && this.i18n.character(role.name),
+      about: role && this.i18n.character(role.ability),
       chosen: role?.id,
       set: running ? (id) => this.led.send({ type: 'setOwnRole', role: id }) : undefined,
       clearable: running && !!role,
@@ -155,13 +163,16 @@ export class LedTokens {
 
   /**
    * The leaders set the role of a player and the side. Before the start, chance
-   * decides who has which, unless the modifier for it is on. Once the game is
-   * over, both stay as they were.
+   * decides who has which, unless the modifier for it is on. While the roles are
+   * uncovered at the end, both stay as they were; back in the lobby the leaders
+   * can still set them on the last game, which is then a record and no deal.
    */
   private leaderToken(player: Player): SeatToken {
     const { id, role, side } = player;
-    const fixed = this.store.state()?.stage === 'lobby' && (!role || !this.led.byHand());
-    const ended = this.led.done();
+    const record = this.led.aftermath();
+    const fixed =
+      this.store.state()?.stage === 'lobby' && (!role || (!this.led.byHand() && !record));
+    const ended = this.store.state()?.stage === 'ended';
     const fields: TokenField[] =
       role && !fixed && !ended
         ? [
@@ -205,7 +216,7 @@ export class LedTokens {
         texts: [
           ...new Set(
             [...(include(role) ? (role.reminders ?? []) : []), ...(role.remindersGlobal ?? [])].map(
-              (text) => this.i18n.local(text),
+              (text) => this.i18n.character(text),
             ),
           ),
         ],
@@ -213,7 +224,7 @@ export class LedTokens {
       .filter(({ texts }) => texts.length > 0)
       .map(({ role, texts }) => ({
         ...this.led.look(role),
-        name: this.i18n.local(role.name),
+        name: this.i18n.character(role.name),
         items: texts.map((text) => ({ role: role.id, text })),
       }));
   }

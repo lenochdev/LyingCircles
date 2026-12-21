@@ -46,7 +46,8 @@ export interface SeatMarkers {
 
 /**
  * The reminders by a person for you: those the game shows, and during the game
- * those you put yourself, which only you see.
+ * those you put yourself, which only you see. With always, as in a game with
+ * leaders, also before and after it, see mayNote.
  */
 export function marksFor(
   store: RoomStore,
@@ -54,8 +55,9 @@ export function marksFor(
   shown: SeatMarker[] = [],
   suggestions?: MarkerGroup[],
   look?: (role: string | undefined) => TokenFace & { tone?: Tone },
+  always = false,
 ): SeatMarkers {
-  const noting = mayNote(store);
+  const noting = mayNote(store, always);
   const own = noting ? (store.state()?.you.marks?.[person.id] ?? []) : [];
   const send = (mark: MarkerText, on: boolean) =>
     store.send({ type: 'mark', target: person.id, role: mark.role, text: mark.text, on });

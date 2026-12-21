@@ -103,7 +103,7 @@ export class VoteSettings {
   /** The role that keeps the votes secret now anyway, by its name. */
   protected readonly secretBy = computed(() => {
     const role = this.led.role(this.led.state()?.secretBy ?? '');
-    return role ? this.i18n.local(role.name) : '';
+    return role ? this.i18n.character(role.name) : '';
   });
   protected readonly policy = linkedSignal<VotePolicy>(() => this.led.state()?.votePolicy ?? {});
   /** Whom the leaders have chosen instead of the votes, '' for nobody. */

@@ -33,8 +33,8 @@ export interface SeatInfo {
   lit: boolean;
   /** Everything that is only visible otherwise, for screen readers. */
   status: string[];
-  /** Symbols on the picture. */
-  badges?: LucideIcon[];
+  /** Symbols on the picture, some with a tip that says what they mean. */
+  badges?: (LucideIcon | Badge)[];
   /**
    * A skull at the top of the picture, as on whoever goes at the end of the day, with
    * what it means. The status says so as well.
@@ -71,6 +71,12 @@ export interface SeatInfo {
   voteTurn?: boolean;
   /** Where a hand was counted: how far the count had come with it. */
   voteCount?: number;
+}
+
+/** A symbol on the picture with what it means, as a tip; the status says it too. */
+export interface Badge {
+  icon: LucideIcon;
+  tip: string;
 }
 
 /** An arrow from one person to another, such as from who nominates to whom. */

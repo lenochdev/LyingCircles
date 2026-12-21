@@ -69,8 +69,9 @@ type View struct {
 	Allies   []string      `json:"allies,omitempty"`
 	// Visits is only sent to the leaders.
 	Visits map[string][]string `json:"visits,omitempty"`
-	// Nominators are the players on whose behalf the leaders may still open a
-	// nomination today, in the order they sit. Only sent to the leaders.
+	// Nominators are the players on whose behalf the leaders may open a
+	// nomination today, in the order they sit: all of them, as the game sets no
+	// limit. Only sent to the leaders.
 	Nominators []string `json:"nominators,omitempty"`
 }
 
@@ -110,7 +111,6 @@ type PlayerView struct {
 	Dealt          int          `json:"dealt,omitempty"`
 	Grimoire       bool         `json:"grimoire,omitempty"`
 	VoteWeight     *int         `json:"voteWeight,omitempty"`
-	MaxNominations *int         `json:"maxNominations,omitempty"`
 	FreeVote       bool         `json:"freeVote,omitempty"`
 	NeedsVoteToken bool         `json:"needsVoteToken,omitempty"`
 	Markers        []Marker     `json:"markers,omitempty"`
@@ -266,10 +266,6 @@ func (g *Game) view(viewer *table.Person) View {
 			pv.HideRole, pv.HideSide, pv.Grimoire = p.hideRole, p.hideSide, p.grimoire
 			pv.Handed, pv.Dealt = p.handed, p.dealt
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken
-			if p.maxNominations >= 0 {
-				m := p.maxNominations
-				pv.MaxNominations = &m
-			}
 			pv.Markers, pv.Messages = slices.Clone(p.markers), p.messages
 		} else {
 			pv.Markers = markers
@@ -299,9 +295,7 @@ func (g *Game) view(viewer *table.Person) View {
 		v.Visits = g.visits
 		if g.phase == Day && g.rules.Vote == roleset.Nominations {
 			for _, p := range g.players() {
-				if g.nominatorError(p) == nil {
-					v.Nominators = append(v.Nominators, p.ID)
-				}
+				v.Nominators = append(v.Nominators, p.ID)
 			}
 		}
 		return v

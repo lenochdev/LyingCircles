@@ -27,7 +27,8 @@
     "next": "Danach bekommst du einen Link zum Einladen und wählst, was ihr spielt.",
     "open": "Raum öffnen",
     "languagePicker": {
-      "legend": "Sprache der Seite"
+      "legend": "Sprache der Seite",
+      "characters": "Sprache der Charaktere"
     },
     "nameForm": {
       "name": "Dein Name"
@@ -227,7 +228,8 @@
       "failed": "Kopieren hat nicht geklappt. Markiere den Link von Hand."
     },
     "languageMenu": {
-      "label": "Sprache"
+      "label": "Sprache",
+      "mixed": "{page}, Charaktere auf {characters}"
     },
     "leaders": {
       "leaders": "Spielleitung"
@@ -793,7 +795,9 @@
         "night": "Nachts bleiben alle auf dem Hauptplatz, bis die Spielleitung jemanden holt.",
         "vote": "Während der Abstimmung bleiben alle zusammen.",
         "locked": "Die Spielleitung hält gerade alle zusammen.",
-        "doomed": "wird am Ende des Tages {banished}"
+        "doomed": "wird am Ende des Tages {banished}",
+        "hasNominated": "Hat heute nominiert",
+        "wasNominated": "Wurde heute nominiert"
       },
       "center": {
         "leader": "Die Spielleitung",
@@ -846,7 +850,9 @@
         "doomed": "{name} wird am Ende des Tages {banished}.",
         "nextNeeded": "Eine Nominierung braucht {needed, plural, one {# Stimme} other {# Stimmen}}.",
         "aftermath": "Das war die letzte Partie. Sie bleibt zu sehen, bis die Spielleitung die nächste vorbereitet.",
-        "aftermathLeader": "Das war die letzte Partie. Setze sie im Startmenü zurück oder lose die Rollen neu aus."
+        "aftermathLeader": "Das war die letzte Partie. Setze sie im Startmenü zurück oder lose die Rollen neu aus.",
+        "nominatorLabel": "{name}{dead, select, yes { · tot} other {}}{done, select, yes { · hat heute nominiert} other {}}",
+        "nominatedBefore": "{name} wurde heute schon nominiert."
       },
       "controls": {
         "title": "Leitstand",
@@ -1052,14 +1058,12 @@
       },
       "personVotes": {
         "title": "Stimmrecht von {name}",
-        "usual": "Wie üblich",
         "freeVote": "Darf immer abstimmen",
         "freeVoteHint": "Auch nach dem Aus, ohne eine Stimme zu verbrauchen.",
         "needsToken": "Braucht auch im Spiel eine Stimme",
         "needsTokenHint": "Nur wer Stimmen übrig hat, kann dann die Hand heben.",
         "left": "Stimmen übrig",
-        "weight": "Die Hand zählt",
-        "nominations": "Nominierungen am Tag"
+        "weight": "Die Hand zählt"
       },
       "voteSettings": {
         "title": "Abstimmungen anpassen",
@@ -1187,13 +1191,11 @@
     },
     "led": {
       "alreadyExiled": "Für diese Person wurde heute schon ein Exil beantragt.",
-      "alreadyNominated": "Diese Person war heute schon nominiert.",
       "leadersNominate": "Nominierungen eröffnet die Spielleitung. Sag ihr, wen du nominierst.",
       "onBehalf": "Wähle, wer nominiert.",
       "leadersNotNominable": "Die Spielleitung kann nur nominiert werden, wenn der Atheist auf dem Skript steht.",
       "badAlignment": "Ungültige Gesinnung.",
       "badMinVotes": "Ungültige Mindeststimmenzahl.",
-      "badNominationCount": "Ungültige Nominierungsanzahl.",
       "badOption": "Ungültige Auswahlmöglichkeit.",
       "badRoleChoice": "Die Rollenauswahl ist ungültig.",
       "badSet": "Das Rollenset ist ungültig.",
@@ -1208,7 +1210,6 @@
       "livingMayNotVote": "Lebende dürfen gerade nicht abstimmen.",
       "markerLength": "Marker dürfen 1 bis {max} Zeichen lang sein.",
       "markersFull": "Mehr Marker passen hier nicht hin.",
-      "mayNotNominate": "{name} darf heute nicht nominieren.",
       "needWinner": "Es muss eine Seite gewinnen.",
       "nightAlone": "Nachts bleiben alle, wo sie sind.",
       "noMarker": "Diesen Marker gibt es nicht.",
@@ -1218,7 +1219,6 @@
       "noVotesLeft": "Du hast keine Stimme mehr.",
       "nobodyHere": "Es ist noch niemand da.",
       "nobodyHit": "Heute trifft es niemanden.",
-      "nominatedToday": "{name} hat heute schon nominiert.",
       "onlyTravellersLeave": "Nur Reisende können die laufende Partie verlassen.",
       "questionTooLong": "Die Frage ist zu lang.",
       "rolesMissing": "Es haben noch nicht alle eine Rolle.",
@@ -1381,7 +1381,8 @@
       "followSeesAll": "Nur wer alles sehen darf, kann jemandem folgen.",
       "galleryQuiet": "Aus dem Zuschauerbereich hörst du nur zu.",
       "nobodyThere": "Dort ist niemand, dem du zuhören könntest.",
-      "galleryFirst": "Schicke {name} zuerst in den Zuschauerbereich, damit der Platz bleibt."
+      "galleryFirst": "Schicke {name} zuerst in den Zuschauerbereich, damit der Platz bleibt.",
+      "talksHeld": "Während einer Nominierung beginnt niemand ein Privatgespräch, bis sie entschieden ist."
     }
   }
 }

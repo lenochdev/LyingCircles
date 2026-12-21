@@ -35,12 +35,18 @@ export class LedSounds {
 
     this.watch(
       () => {
-        const vote = led.vote();
+        // The last vote, also as it ends with the last seat, where the hand gets
+        // back to where it started.
+        const vote = led.state()?.nominations.at(-1);
         return vote && led.state()?.rules.clockwise ? `${vote.target}:${vote.locked ?? 0}` : '';
       },
       (now, was) => {
         const [target, seats] = now.split(':');
-        if (!now || !was || now === was || target !== was.split(':')[0]) return undefined;
+        const [before, passed] = was.split(':');
+        // One seat on, not all at once as when the hands are counted together.
+        if (!now || !was || target !== before || Number(seats) !== Number(passed) + 1) {
+          return undefined;
+        }
         // Tick and tock in turn, by the number of seats the hand has passed, so that
         // everybody hears the same.
         return Number(seats) % 2 ? 'clockTickA' : 'clockTickB';

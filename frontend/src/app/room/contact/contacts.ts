@@ -122,11 +122,12 @@ export class Contacts {
   });
   /**
    * Whether you can talk alone with anybody now: outside a game everybody at the
-   * table, leaders always, and in a game as the room says.
+   * table, leaders always, and in a game as the room says. While talks are held,
+   * as during a nomination, nobody.
    */
   readonly canTalk = computed(() => {
     const state = this.store.state();
-    if (!state || this.store.inGallery()) return false;
+    if (!state || this.store.inGallery() || state.talksHeld) return false;
     return state.stage !== 'running' || state.allowed.privateTalk || this.store.isLeader();
   });
 
@@ -166,7 +167,7 @@ export class Contacts {
     if (!state || this.store.inGallery() || person.id === state.you.id || person.free) {
       return false;
     }
-    if (this.store.gallery().some((p) => p.id === person.id)) return false;
+    if (this.store.gallery().some((p) => p.id === person.id) || state.talksHeld) return false;
     // Otherwise players can still ask a leader, also at night.
     return this.canTalk() || this.store.leaders().some((p) => p.id === person.id);
   }

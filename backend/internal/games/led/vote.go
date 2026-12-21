@@ -213,35 +213,6 @@ func (g *Game) clockwiseOrder(target string) []string {
 	return append(ids[start:], ids[:start]...)
 }
 
-func (g *Game) effectiveMaxNominations(p *player) int {
-	if p.maxNominations >= 0 {
-		return p.maxNominations
-	}
-	if p.alive {
-		return 1
-	}
-	return 0
-}
-
-// nominatorError tells why a player cannot nominate anybody today, or nil.
-func (g *Game) nominatorError(by *player) error {
-	name := g.table.Person(by.ID).Name
-	limit := g.effectiveMaxNominations(by)
-	if limit == 0 {
-		return text.Err("server.led.mayNotNominate").With("name", name)
-	}
-	used := 0
-	for _, n := range g.nominations {
-		if !n.exile && n.by == by.ID {
-			used++
-		}
-	}
-	if used >= limit {
-		return text.Err("server.led.nominatedToday").With("name", name)
-	}
-	return nil
-}
-
 // leadersNominable reports whether the game masters can be nominated: with the
 // Atheist on the script, whether in play or not, as nobody may learn that from
 // whether it is possible.
@@ -273,7 +244,8 @@ func (g *Game) nominable(id string) error {
 
 // nominate opens a nomination on behalf of a player. Only the game masters do,
 // as the players tell them whom they nominate; the nominations open with it.
-// Abilities that change who may nominate how often are set per player.
+// The game sets no limit on who nominates how often or who is nominated more
+// than once: the game masters see it and decide, as abilities change it.
 func (g *Game) nominate(byID, targetID string) error {
 	if g.phase != Day || g.rules.Vote != roleset.Nominations {
 		return table.ErrPhase
@@ -281,20 +253,11 @@ func (g *Game) nominate(byID, targetID string) error {
 	if err := g.busy(); err != nil {
 		return err
 	}
-	by := g.player(byID)
-	if by == nil {
+	if g.player(byID) == nil {
 		return errOnBehalf
-	}
-	if err := g.nominatorError(by); err != nil {
-		return err
 	}
 	if err := g.nominable(targetID); err != nil {
 		return err
-	}
-	for _, n := range g.nominations {
-		if !n.exile && n.target == targetID {
-			return text.Err("server.led.alreadyNominated")
-		}
 	}
 	g.table.Gather()
 	base, bar := g.effectiveVotesNeeded(), g.bar()
@@ -778,11 +741,14 @@ func (g *Game) judging() *nomination {
 
 // judge accepts or rejects the nomination that waits for it. The game
 // masters can also accept the last one of the day when it had too few votes,
-// as long as no other has begun since.
+// as long as no other has begun since: that puts its target on the block,
+// even with fewer votes than whoever was there.
 func (g *Game) judge(accept bool) error {
 	v := g.judging()
+	anyway := false
 	if v == nil && accept {
 		v = g.tooFew()
+		anyway = v != nil
 	}
 	if v == nil {
 		return errNoVerdict
@@ -791,6 +757,10 @@ func (g *Game) judge(accept bool) error {
 	if accept {
 		v.verdict = accepted
 		g.candidateOverride = nil
+		if anyway {
+			target := v.target
+			g.candidateOverride = &target
+		}
 	}
 	return nil
 }

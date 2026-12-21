@@ -390,7 +390,6 @@ func TestVoteAndBanish(t *testing.T) {
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
 	fails(t, g, "p1", Command{Type: "nominate", Target: "p2"}) // only game masters nominate
-	fails(t, g, "L", Command{Type: "nominate", By: "p5", Target: "p2"})
 
 	// A hand that is up when the vote begins stays up in it, as a vote.
 	must(t, g, "p3", map[string]any{"type": "hand", "on": true})
@@ -410,8 +409,6 @@ func TestVoteAndBanish(t *testing.T) {
 	if g.candidate() != "p2" {
 		t.Fatalf("candidate = %q", g.candidate())
 	}
-	fails(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p3"})
-	fails(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p2"})
 
 	// A tie saves everybody, more votes decide.
 	must(t, g, "L", Command{Type: "nominate", By: "p3", Target: "p4"})
@@ -526,6 +523,76 @@ func TestTooFewVotesCanBeAcceptedAnyway(t *testing.T) {
 	// One vote beats it now, if it reaches half of the living.
 	if v.VotesNeeded != 3 {
 		t.Errorf("the next needs %d", v.VotesNeeded)
+	}
+}
+
+// Accepted anyway, a nomination with fewer votes puts its target on the block
+// instead of whoever was there.
+func TestAcceptedAnywayGoesOnTheBlock(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	for _, id := range []string{"p1", "p3", "p4"} {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "judgeNomination", On: true})
+	if c := g.ViewFor("L").Game.Candidate; c != "p2" {
+		t.Fatalf("candidate = %q, want p2", c)
+	}
+	must(t, g, "L", Command{Type: "nominate", By: "p2", Target: "p3"})
+	must(t, g, "p1", Command{Type: "raiseHand", On: true})
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "judgeNomination", On: true})
+	if c := g.ViewFor("p1").Game.Candidate; c != "p3" {
+		t.Fatalf("accepted anyway, p3 must be on the block, not %q", c)
+	}
+}
+
+// From a nomination until the game masters have decided on it, nobody begins a
+// private talk, the game masters neither.
+func TestNoTalksDuringANomination(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	fails(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"})
+	fails(t, g, "p1", map[string]any{"type": "inviteTalk", "target": "L"})
+	if g.ViewFor("p1").Allowed.PrivateTalk {
+		t.Error("talks are not allowed during a nomination")
+	}
+	for _, id := range []string{"p1", "p3", "p4"} {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	fails(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"}) // still to decide
+	must(t, g, "L", Command{Type: "judgeNomination", On: false})
+	must(t, g, "L", map[string]any{"type": "inviteTalk", "target": "p1"})
+}
+
+// The tokens and marks of the players stay after the end, also in the lobby,
+// where they can still set them, until the last game is cleared.
+func TestNotesStayUntilTheLastGameIsCleared(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "p1", map[string]any{"type": "note", "target": "p2", "role": "vakuum"})
+	must(t, g, "p1", map[string]any{"type": "mark", "target": "p3", "text": "Hm", "on": true})
+	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
+	must(t, g, "L", Command{Type: "reset"})
+	you := g.ViewFor("p1").You
+	if you.Notes["p2"] != "vakuum" || len(you.Marks["p3"]) != 1 {
+		t.Fatalf("the notes must stay in the lobby: %+v", you)
+	}
+	must(t, g, "p1", map[string]any{"type": "mark", "target": "p2", "text": "Danach", "on": true})
+	must(t, g, "L", Command{Type: "resetGame"})
+	if you := g.ViewFor("p1").You; you.Notes != nil || you.Marks != nil {
+		t.Fatalf("clearing the last game clears the notes: %+v", you)
+	}
+	// Set in the lobby before the start, they go into the game.
+	must(t, g, "p1", map[string]any{"type": "note", "target": "p2", "role": "vakuum"})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"kartografin", "teemeister", "doppelbelichtung", "souffleuse", "vakuum"}})
+	must(t, g, "L", Command{Type: "handOut"})
+	must(t, g, "L", map[string]any{"type": "start"})
+	if g.ViewFor("p1").You.Notes["p2"] != "vakuum" {
+		t.Error("notes from before the start stay in the game")
 	}
 }
 
@@ -714,7 +781,8 @@ func TestJoinAndReset(t *testing.T) {
 
 // In the lobby the last game stays on view as at its end, until the game
 // masters clear it, deal again or load another set. Meanwhile only what is
-// for the next game can change.
+// for the next game can change, and the game masters can still set roles and
+// reminders on the last one, as players can their tokens and marks.
 func TestTheLastGameStaysOnViewInTheLobby(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
@@ -728,7 +796,12 @@ func TestTheLastGameStaysOnViewInTheLobby(t *testing.T) {
 	if err := g.Start(); err == nil {
 		t.Error("the last game must be cleared before the next")
 	}
-	fails(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	byHand := g.changedByHand
+	must(t, g, "L", Command{Type: "assign", Target: "p1", Role: "vakuum"})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "Danach"})
+	if v := g.ViewFor("L").Game; v.Players["p1"].Role != "vakuum" || len(v.Players["p1"].Markers) != 1 || g.changedByHand != byHand {
+		t.Fatalf("the last game must take roles and reminders without a deal by hand: %+v", v.Players["p1"])
+	}
 	fails(t, g, "L", Command{Type: "handOut"})
 	fails(t, g, "p1", Command{Type: "setOwnRole", Role: "vakuum"})
 	r := g.rules

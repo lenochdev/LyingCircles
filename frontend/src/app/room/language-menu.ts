@@ -5,7 +5,10 @@ import { I18n, LANG_NAMES } from '../core/i18n';
 import { LanguagePicker } from '../home/language-picker';
 import { Menu } from './menu';
 
-/** The language everybody reads the page in, behind a symbol in the corner. */
+/**
+ * The language everybody reads the page in, and the one of the characters, behind
+ * a symbol in the corner.
+ */
 @Component({
   selector: 'app-language-menu',
   imports: [LanguagePicker, Menu, TranslatePipe],
@@ -16,7 +19,10 @@ import { Menu } from './menu';
       [icon]="icon"
       [status]="status()"
     >
-      <app-language-picker class="panel" />
+      <div class="panel space-y-3">
+        <app-language-picker [shown]="true" />
+        <app-language-picker of="characters" [shown]="true" />
+      </div>
     </app-menu>
   `,
   host: { class: 'contents' },
@@ -26,5 +32,14 @@ export class LanguageMenu {
   private readonly i18n = inject(I18n);
 
   protected readonly icon = LucideLanguages;
-  protected readonly status = computed(() => LANG_NAMES[this.i18n.lang()]);
+  protected readonly status = computed(() => {
+    const page = this.i18n.lang();
+    const characters = this.i18n.characters();
+    return page === characters
+      ? LANG_NAMES[page]
+      : this.i18n.t('room.languageMenu.mixed', {
+          page: LANG_NAMES[page],
+          characters: LANG_NAMES[characters],
+        });
+  });
 }

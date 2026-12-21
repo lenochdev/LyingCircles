@@ -25,7 +25,7 @@ import { RoomStore } from '../core/room-store';
 import { Voice } from '../core/voice';
 import { Avatar } from './avatar';
 import { LeaveTalk } from './leave-talk';
-import type { HandAction, SeatInfo } from './circle';
+import type { Badge, HandAction, SeatInfo } from './circle';
 import { Shortcuts } from './keyboard';
 import { RoleToken, opens } from './role-token';
 import { SeatActions } from './seat-actions';
@@ -173,8 +173,14 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
           <span
             class="bg-ink text-night absolute -top-2 -right-2 flex gap-1 rounded-full p-1 text-sm @lg:top-[4%] @lg:right-[4%] @lg:p-1.5 @lg:text-base"
           >
-            @for (badge of seat.badges; track badge) {
-              <svg [lucideIcon]="badge" size="1em" strokeWidth="3"></svg>
+            @for (badge of seat.badges; track $index) {
+              @let shown = badgeOf(badge);
+              <svg
+                [lucideIcon]="shown.icon"
+                size="1em"
+                strokeWidth="3"
+                [attr.data-tip]="shown.tip || null"
+              ></svg>
             }
           </span>
         }
@@ -325,6 +331,11 @@ export class Seat {
   private readonly i18n = inject(I18n);
   protected readonly shortcuts = inject(Shortcuts);
   protected readonly opens = opens;
+
+  /** A symbol on the picture, with its tip if it has one. */
+  protected badgeOf(badge: NonNullable<SeatInfo['badges']>[number]): Badge {
+    return 'tip' in badge ? badge : { icon: badge, tip: '' };
+  }
 
   readonly view = input.required<SeatView>();
   readonly selected = input(false);

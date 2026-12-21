@@ -132,6 +132,8 @@ export interface TableState {
   comm: Comm;
   /** What of it is possible right now. */
   allowed: { playerChat: boolean; leaderChat: boolean; privateTalk: boolean };
+  /** Whether nobody may begin a private talk now, the leaders neither, as during a nomination. */
+  talksHeld?: boolean;
   /** Who sits next to you. */
   neighbors?: string[];
   /** Yours, and for leaders who read along also those of others. */

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LucideDrama } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { I18n, LocalPipe } from '../../core/i18n';
+import { I18n, CharacterPipe } from '../../core/i18n';
 import { Menu } from '../../room/menu';
 import { TokenChange, TokenGrid } from '../../room/token-grid';
 import { Led } from './led';
@@ -16,12 +16,12 @@ import { suggestRoles } from './suggest';
  */
 @Component({
   selector: 'app-role-setup',
-  imports: [LocalPipe, Menu, TokenGrid, TranslatePipe],
+  imports: [CharacterPipe, Menu, TokenGrid, TranslatePipe],
   template: `
     <app-menu name="roles" [label]="'games.led.roleSetup.label' | translate" [icon]="icon">
       @if (led.set(); as set) {
         <div class="panel">
-          <p class="mb-3">{{ set.name | local }}</p>
+          <p class="mb-3">{{ set.name | character }}</p>
           <button
             type="button"
             class="btn w-full"
@@ -42,7 +42,7 @@ import { suggestRoles } from './suggest';
                 [class.text-evil]="group.side === 'evil'"
                 [class.text-good]="group.side === 'good'"
               >
-                {{ group.name | local }}:
+                {{ group.name | character }}:
                 {{
                   group.wanted === undefined
                     ? group.count
@@ -142,9 +142,9 @@ export class RoleSetup {
       tokens: group.roles.map((role) => ({
         ...this.led.look(role),
         id: role.id,
-        name: this.i18n.local(role.name),
+        name: this.i18n.character(role.name),
         tone: group.side,
-        about: this.i18n.local(role.ability),
+        about: this.i18n.character(role.ability),
         count: this.chosen().get(role.id) ?? 0,
         max: role.max ?? 1,
         extra: this.extra(),
