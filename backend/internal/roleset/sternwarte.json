@@ -75,7 +75,7 @@
     "14": { "beobachtende": 8, "befangene": 2, "verdunkler": 3, "leerstelle": 1 },
     "15": { "beobachtende": 8, "befangene": 3, "verdunkler": 3, "leerstelle": 1 }
   },
-  "nightInfo": [
+  "nightSteps": [
     {
       "id": "finsternis",
       "name": { "en": "The Darkness wakes", "de": "Die Finsternis erwacht" },

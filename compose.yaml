@@ -32,8 +32,10 @@ services:
       LIVEKIT_TURN: 127.0.0.1:5349
       MAX_ROOMS: ${MAX_ROOMS:-}
       IDLE_TIME: ${IDLE_TIME:-}
+      CATALOG_DIR: /catalog
     volumes:
       - data:/data # certificates
+      - ./catalog:/catalog:ro # role sets for the catalog of the server, see docs/rolesets
     depends_on: [livekit]
 
   # Audio and video. Browsers send them straight here, on ports 7881 and 7882.

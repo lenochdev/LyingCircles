@@ -16,7 +16,7 @@ type View struct {
 	Rules roleset.Rules `json:"rules"`
 	// Players is keyed by person id, so it says nothing about seats.
 	Players   map[string]PlayerView `json:"players"`
-	Fabled    []string              `json:"fabled,omitempty"`
+	Globals   []string              `json:"globals,omitempty"`
 	Modifiers []string              `json:"modifiers,omitempty"`
 	// Bluffs are the roles not in play as the game masters note them, for
 	// those who know everything, or else as a player notes them alone.
@@ -29,7 +29,7 @@ type View struct {
 	SecretBy    string   `json:"secretBy,omitempty"`
 	TalksLocked bool     `json:"talksLocked,omitempty"`
 	Executed    []string `json:"executed,omitempty"`
-	// LeadersNominable is set if the game masters can be nominated, as with the Atheist.
+	// LeadersNominable is set if the game masters can be nominated, by a role in the set that allows it.
 	LeadersNominable bool `json:"leadersNominable,omitempty"`
 	// Left has the names of those who left today, as the votes still mention them.
 	Left        map[string]string `json:"left,omitempty"`
@@ -60,13 +60,13 @@ type View struct {
 
 	// Everything from here on is about the viewer. Dealt counts how often the
 	// viewer was handed their role, which can happen again before the start.
-	MayVote  bool          `json:"mayVote,omitempty"`
-	Dealt    int           `json:"dealt,omitempty"`
-	Role     string        `json:"role,omitempty"`
-	Side     roleset.Side  `json:"side,omitempty"`
-	Grimoire *GrimoireView `json:"grimoire,omitempty"`
-	Messages []Message     `json:"messages,omitempty"`
-	Allies   []string      `json:"allies,omitempty"`
+	MayVote     bool             `json:"mayVote,omitempty"`
+	Dealt       int              `json:"dealt,omitempty"`
+	Role        string           `json:"role,omitempty"`
+	Side        roleset.Side     `json:"side,omitempty"`
+	LeaderNotes *LeaderNotesView `json:"leaderNotes,omitempty"`
+	Messages    []Message        `json:"messages,omitempty"`
+	Allies      []string         `json:"allies,omitempty"`
 	// Visits is only sent to the leaders.
 	Visits map[string][]string `json:"visits,omitempty"`
 	// Nominators are the players on whose behalf the leaders may open a
@@ -75,14 +75,14 @@ type View struct {
 	Nominators []string `json:"nominators,omitempty"`
 }
 
-// GrimoireView is shown to a player granted temporary Grimoire access (e.g. Spy, Widow).
+// LeaderNotesView is what a player sees who is shown the notes of the game masters.
 // It intentionally excludes private whispers and room visits.
-type GrimoireView struct {
-	Players map[string]GrimoirePlayerView `json:"players"`
-	Bluffs  []string                      `json:"bluffs,omitempty"`
+type LeaderNotesView struct {
+	Players map[string]LeaderNotesPlayerView `json:"players"`
+	Bluffs  []string                         `json:"bluffs,omitempty"`
 }
 
-type GrimoirePlayerView struct {
+type LeaderNotesPlayerView struct {
 	Role       string       `json:"role,omitempty"`
 	Side       roleset.Side `json:"side,omitempty"`
 	Alive      bool         `json:"alive"`
@@ -111,7 +111,7 @@ type PlayerView struct {
 	HideSide       bool         `json:"hideSide,omitempty"`
 	Handed         bool         `json:"handed,omitempty"`
 	Dealt          int          `json:"dealt,omitempty"`
-	Grimoire       bool         `json:"grimoire,omitempty"`
+	SeesNotes      bool         `json:"seesNotes,omitempty"`
 	VoteWeight     *int         `json:"voteWeight,omitempty"`
 	FreeVote       bool         `json:"freeVote,omitempty"`
 	NeedsVoteToken bool         `json:"needsVoteToken,omitempty"`
@@ -199,8 +199,8 @@ func (g *Game) view(viewer *table.Person) View {
 		Phase:            g.phase,
 		Round:            g.round,
 		Rules:            g.rules,
-		Fabled:           slices.Clone(g.fabled),
-		Modifiers:        g.activeModifiers(g.fabled),
+		Globals:          slices.Clone(g.globals),
+		Modifiers:        g.activeModifiers(g.globals),
 		VotePolicy:       g.votePolicy,
 		TalksLocked:      g.talksLocked,
 		LeadersNominable: g.leadersNominable(),
@@ -219,8 +219,8 @@ func (g *Game) view(viewer *table.Person) View {
 	}
 	slices.Sort(v.Unveiled)
 	if asAtDusk {
-		v.Fabled = slices.Clone(g.duskTable.fabled)
-		v.Modifiers = g.activeModifiers(v.Fabled)
+		v.Globals = slices.Clone(g.duskTable.globals)
+		v.Modifiers = g.activeModifiers(v.Globals)
 		v.VotePolicy, v.TalksLocked = g.duskTable.votePolicy, g.duskTable.talksLocked
 	}
 	if leads && g.rules.Bluffs {
@@ -265,7 +265,7 @@ func (g *Game) view(viewer *table.Person) View {
 		if leads {
 			w := p.voteWeight
 			pv.Given, pv.VoteWeight, pv.Killed = p.given, &w, p.killed
-			pv.HideRole, pv.HideSide, pv.Grimoire = p.hideRole, p.hideSide, p.grimoire
+			pv.HideRole, pv.HideSide, pv.SeesNotes = p.hideRole, p.hideSide, p.seesNotes
 			pv.Handed, pv.Dealt = p.handed, p.dealt
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken
 			pv.Markers, pv.Messages = slices.Clone(p.markers), p.messages
@@ -316,15 +316,15 @@ func (g *Game) view(viewer *table.Person) View {
 		// What is hidden was never handed out, so this is all the player's own.
 		v.Role, v.Side = me.own, me.ownSide
 	}
-	if stage == table.Running && me.grimoire {
-		grim := &GrimoireView{
-			Players: make(map[string]GrimoirePlayerView, len(players)),
+	if stage == table.Running && me.seesNotes {
+		notes := &LeaderNotesView{
+			Players: make(map[string]LeaderNotesPlayerView, len(players)),
 		}
 		if g.rules.Bluffs {
-			grim.Bluffs = slices.Clone(g.bluffs)
+			notes.Bluffs = slices.Clone(g.bluffs)
 		}
 		for _, p := range players {
-			grim.Players[p.ID] = GrimoirePlayerView{
+			notes.Players[p.ID] = LeaderNotesPlayerView{
 				Role:       p.role,
 				Side:       p.side,
 				Alive:      p.alive,
@@ -333,7 +333,7 @@ func (g *Game) view(viewer *table.Person) View {
 				Markers:    slices.Clone(p.markers),
 			}
 		}
-		v.Grimoire = grim
+		v.LeaderNotes = notes
 	}
 	return v
 }

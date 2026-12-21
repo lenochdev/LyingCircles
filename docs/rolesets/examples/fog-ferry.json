@@ -1,0 +1,272 @@
+{
+  "$schema": "../roleset.schema.json",
+  "id": "fog-ferry",
+  "name": { "en": "The Fog Ferry", "de": "Die Nebelfähre" },
+  "text": {
+    "en": "Smugglers have come aboard a ferry in thick fog.",
+    "de": "Auf einer Fähre im dichten Nebel sind Schmuggler an Bord."
+  },
+  "intro": {
+    "en": "The passengers win when the Smuggler King is put ashore. The smugglers win when only two people are left aboard.",
+    "de": "Die Fahrgäste gewinnen, wenn der Schmugglerkönig an Land gesetzt wird. Die Schmuggler gewinnen, wenn nur noch zwei Personen an Bord sind."
+  },
+  "author": "Lying Circles",
+  "specialRules": [
+    {
+      "en": "Nobody shows their role token to others.",
+      "de": "Niemand zeigt anderen das eigene Rollenplättchen."
+    }
+  ],
+  "pairRules": [
+    {
+      "roles": ["doctor", "smugglerking"],
+      "text": {
+        "en": "If the Doctor protects the Smuggler King, nobody goes overboard that night.",
+        "de": "Schützt die Ärztin den Schmugglerkönig, geht in dieser Nacht niemand über Bord."
+      }
+    }
+  ],
+  "nightSteps": [
+    {
+      "id": "castoff",
+      "name": { "en": "Casting off", "de": "Ablegen" },
+      "firstNight": 1,
+      "otherNights": 1,
+      "firstHint": { "en": "Everybody closes their eyes.", "de": "Alle schließen die Augen." },
+      "otherHint": { "en": "Everybody closes their eyes.", "de": "Alle schließen die Augen." }
+    },
+    {
+      "id": "smugglersmeet",
+      "name": { "en": "The smugglers meet", "de": "Die Schmuggler treffen sich" },
+      "firstNight": 20,
+      "firstHint": {
+        "en": "Wake the smugglers in the cargo hold. They learn who belongs to them.",
+        "de": "Wecke die Schmuggler im Laderaum. Sie erfahren, wer zu ihnen gehört."
+      },
+      "minPlayers": 7
+    }
+  ],
+  "words": {
+    "hall": { "en": "Deck", "de": "Deck" },
+    "rooms": [
+      { "en": "Bar", "de": "Bar" },
+      { "en": "Bow", "de": "Bug" },
+      { "en": "Stern", "de": "Heck" },
+      { "en": "Lounge", "de": "Salon" }
+    ],
+    "chamber": { "en": "Cabin", "de": "Kajüte" },
+    "alive": { "en": "aboard", "de": "an Bord" },
+    "dead": { "en": "overboard", "de": "über Bord" },
+    "kill": { "en": "Throw overboard", "de": "Über Bord werfen" },
+    "revive": { "en": "Pull aboard", "de": "An Bord holen" },
+    "banish": { "en": "put ashore", "de": "an Land setzen" },
+    "banished": { "en": "put ashore", "de": "an Land gesetzt" }
+  },
+  "rules": {
+    "vote": "nominations",
+    "ghostVote": true,
+    "reveal": false,
+    "talks": true,
+    "travellers": true,
+    "clockwise": true,
+    "voteSeconds": 2,
+    "bluffs": true,
+    "showNotes": true,
+    "showRoles": false,
+    "nominateDead": false
+  },
+  "sides": {
+    "good": { "en": "Passengers", "de": "Fahrgäste" },
+    "evil": { "en": "Smugglers", "de": "Schmuggler" }
+  },
+  "groups": [
+    { "id": "passengers", "name": { "en": "Passengers", "de": "Fahrgäste" }, "side": "good" },
+    { "id": "loners", "name": { "en": "Loners", "de": "Einzelgänger" }, "side": "good" },
+    {
+      "id": "smugglers",
+      "name": { "en": "Smugglers", "de": "Schmuggler" },
+      "side": "evil",
+      "den": { "en": "Cargo hold", "de": "Laderaum" }
+    },
+    {
+      "id": "boarders",
+      "name": { "en": "Late boarders", "de": "Zugestiegene" },
+      "kind": "traveller"
+    },
+    { "id": "weather", "name": { "en": "Weather", "de": "Wetter" }, "kind": "global" }
+  ],
+  "setup": {
+    "5": { "passengers": 3, "loners": 0, "smugglers": 2 },
+    "6": { "passengers": 4, "loners": 0, "smugglers": 2 },
+    "7": { "passengers": 4, "loners": 1, "smugglers": 2 },
+    "8": { "passengers": 5, "loners": 1, "smugglers": 2 },
+    "9": { "passengers": 5, "loners": 1, "smugglers": 3 }
+  },
+  "roles": [
+    {
+      "id": "pilot",
+      "name": { "en": "Pilot", "de": "Lotsin" },
+      "group": "passengers",
+      "ability": {
+        "en": "On the first night, you learn one player who is not a smuggler.",
+        "de": "In der ersten Nacht erfährst du eine Person, die kein Schmuggler ist."
+      },
+      "icon": "compass",
+      "firstNight": 40,
+      "firstNightReminder": {
+        "en": "Point to a passenger or loner.",
+        "de": "Zeige auf einen Fahrgast oder Einzelgänger."
+      }
+    },
+    {
+      "id": "radio",
+      "name": { "en": "Radio Operator", "de": "Funkerin" },
+      "group": "passengers",
+      "ability": {
+        "en": "Each night, you learn how many smugglers sit next to you.",
+        "de": "Jede Nacht erfährst du, wie viele Schmuggler neben dir sitzen."
+      },
+      "icon": "radio",
+      "firstNight": 50,
+      "otherNights": 50,
+      "firstNightReminder": { "en": "Show 0, 1 or 2 fingers.", "de": "Zeige 0, 1 oder 2 Finger." },
+      "otherNightReminder": { "en": "Show 0, 1 or 2 fingers.", "de": "Zeige 0, 1 oder 2 Finger." }
+    },
+    {
+      "id": "doctor",
+      "name": { "en": "Doctor", "de": "Ärztin" },
+      "group": "passengers",
+      "ability": {
+        "en": "Each night except the first, choose another player: they cannot go overboard tonight.",
+        "de": "Wähle jede Nacht außer der ersten eine andere Person: Sie kann heute Nacht nicht über Bord gehen."
+      },
+      "icon": "stethoscope",
+      "otherNights": 35,
+      "reminders": [{ "en": "Protected", "de": "Geschützt" }]
+    },
+    {
+      "id": "conductor",
+      "name": { "en": "Conductor", "de": "Schaffner" },
+      "group": "passengers",
+      "ability": {
+        "en": "Once per game, at night, check a ticket: you learn the side of a player.",
+        "de": "Einmal pro Spiel prüfst du nachts eine Fahrkarte: Du erfährst die Seite einer Person."
+      },
+      "icon": "ticket",
+      "otherNights": 60,
+      "reminders": [{ "en": "Used", "de": "Verbraucht" }]
+    },
+    {
+      "id": "cardplayer",
+      "name": { "en": "Card Player", "de": "Kartenspielerin" },
+      "group": "passengers",
+      "ability": {
+        "en": "There are two of you. You know each other.",
+        "de": "Ihr seid zu zweit. Ihr kennt euch."
+      },
+      "icon": "spade",
+      "max": 2,
+      "hint": {
+        "en": "Deal both or neither, and wake them together on the first night.",
+        "de": "Teile beide oder keine aus und wecke sie in der ersten Nacht zusammen."
+      }
+    },
+    {
+      "id": "complainer",
+      "name": { "en": "Complainer", "de": "Beschwerdeführer" },
+      "group": "passengers",
+      "ability": {
+        "en": "While you are in this set, the crew can be nominated: that is the game master.",
+        "de": "Solange es dich in diesem Set gibt, kann die Besatzung nominiert werden: die Spielleitung."
+      },
+      "icon": "megaphone",
+      "leadersNominable": true
+    },
+    {
+      "id": "sleepwalker",
+      "name": { "en": "Sleepwalker", "de": "Schlafwandler" },
+      "group": "loners",
+      "ability": {
+        "en": "You believe you are a passenger, but your ability does not work.",
+        "de": "Du glaubst, ein Fahrgast zu sein, aber deine Fähigkeit wirkt nicht."
+      },
+      "icon": "bed",
+      "hint": {
+        "en": "Give them the token of a passenger role that is not in play.",
+        "de": "Gib ihnen das Plättchen einer Fahrgastrolle, die nicht im Spiel ist."
+      },
+      "remindersGlobal": [{ "en": "Is the sleepwalker", "de": "Ist der Schlafwandler" }]
+    },
+    {
+      "id": "fence",
+      "name": { "en": "Fence", "de": "Hehler" },
+      "group": "smugglers",
+      "ability": {
+        "en": "Each night, choose a player: they are bribed until dusk and their ability does not work.",
+        "de": "Wähle jede Nacht eine Person: Sie ist bis zur Abenddämmerung bestochen, ihre Fähigkeit wirkt nicht."
+      },
+      "icon": "hand-coins",
+      "firstNight": 30,
+      "otherNights": 30,
+      "reminders": [{ "en": "Bribed", "de": "Bestochen" }]
+    },
+    {
+      "id": "pickpocket",
+      "name": { "en": "Pickpocket", "de": "Taschendieb" },
+      "group": "smugglers",
+      "ability": {
+        "en": "While you are aboard and not bribed or seasick, all votes are secret.",
+        "de": "Solange du an Bord und weder bestochen noch seekrank bist, sind alle Abstimmungen geheim."
+      },
+      "icon": "hand",
+      "secretVotes": true
+    },
+    {
+      "id": "smugglerking",
+      "name": { "en": "Smuggler King", "de": "Schmugglerkönig" },
+      "group": "smugglers",
+      "ability": {
+        "en": "Each night except the first, choose a player: they go overboard.",
+        "de": "Wähle jede Nacht außer der ersten eine Person: Sie geht über Bord."
+      },
+      "icon": "crown",
+      "otherNights": 40,
+      "otherNightReminder": {
+        "en": "The Smuggler King points to a player. Throw them overboard unless they are protected.",
+        "de": "Der Schmugglerkönig zeigt auf eine Person. Wirf sie über Bord, wenn sie nicht geschützt ist."
+      }
+    },
+    {
+      "id": "tourist",
+      "name": { "en": "Tourist", "de": "Tourist" },
+      "group": "boarders",
+      "ability": {
+        "en": "Once per game, by day, you may take a photo: the game master tells everybody whether it shows a smuggler.",
+        "de": "Einmal pro Spiel darfst du tagsüber ein Foto machen: Die Spielleitung sagt allen, ob darauf ein Schmuggler ist."
+      },
+      "icon": "camera"
+    },
+    {
+      "id": "calmsea",
+      "name": { "en": "Calm Sea", "de": "Ruhige See" },
+      "group": "weather",
+      "ability": {
+        "en": "The game master hands out the roles.",
+        "de": "Die Spielleitung verteilt die Rollen."
+      },
+      "icon": "sun",
+      "modifiers": ["byHand"]
+    },
+    {
+      "id": "roughsea",
+      "name": { "en": "Rough Sea", "de": "Raue See" },
+      "group": "weather",
+      "ability": {
+        "en": "Each day, the first nomination needs one vote more.",
+        "de": "An jedem Tag braucht die erste Nominierung eine Stimme mehr."
+      },
+      "icon": "wind"
+    }
+  ],
+  "impairments": [{ "en": "Bribed", "de": "Bestochen" }, { "en": "Seasick", "de": "Seekrank" }]
+}

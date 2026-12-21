@@ -134,8 +134,8 @@ export class RoleSetup {
       : '',
   );
   protected readonly hasSuggestion = computed(() => this.split() !== undefined);
-  /** Scripts allow any role more than once, as their special rules may want it. */
-  private readonly extra = computed(() => !!this.led.set()?.botc);
+  /** With the modifier, any role can be given more often than its max. */
+  private readonly extra = computed(() => this.led.modifiers().includes('repeatRoles'));
   protected readonly groups = computed(() =>
     this.led.playable().map((group) => ({
       ...group,

@@ -12,13 +12,13 @@ import {
 import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
-import { ROLE_ICONS } from './role-icons';
+import { IconLibrary } from './icon-library';
 
 export type Tone = 'good' | 'evil';
 
 /**
- * What stands for a role on its tokens beside the name: one of the icons of
- * role-icons.ts, or a picture that its set links instead.
+ * What stands for a role on its tokens beside the name: a Lucide icon by its
+ * name, see IconLibrary, or a picture that its set links instead.
  */
 export interface TokenFace {
   icon?: string;
@@ -355,6 +355,7 @@ function wrap(words: string[], width: (text: string) => number, room: number): n
 export class RoleToken {
   readonly token = input.required<SeatToken>();
   private readonly fits = inject(TokenFit);
+  private readonly library = inject(IconLibrary);
 
   protected readonly look = computed(() => {
     const { name, tone } = this.token();
@@ -372,7 +373,7 @@ export class RoleToken {
   });
   protected readonly icon = computed((): LucideIconData | undefined => {
     const name = this.token().icon;
-    const node = name ? ROLE_ICONS[name] : undefined;
+    const node = name ? this.library.drawing(name) : undefined;
     return name && node ? { name, node } : undefined;
   });
   protected readonly short = computed(() => [...(this.token().name ?? '')].slice(0, 2).join(''));

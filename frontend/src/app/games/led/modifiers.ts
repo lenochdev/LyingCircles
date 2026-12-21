@@ -16,8 +16,8 @@ import { Led } from './led';
 
 /**
  * What changes the rules for everybody, in a menu on the left edge that everybody
- * sees as long as there is any, spectators included: the Fabled in play and the
- * modifiers of the app. Some Fabled switch on a modifier, which is then shown with
+ * sees as long as there is any, spectators included: the global roles in play and the
+ * modifiers of the app. Some global roles switch on a modifier, which is then shown with
  * them. When one comes or goes, the board says so in the middle of the circle.
  * Game masters choose them in the house rules, and only there.
  */
@@ -36,11 +36,11 @@ import { Led } from './led';
         <p class="text-muted text-sm text-pretty">
           {{ 'games.led.modifiers.about' | translate }}
         </p>
-        @for (role of fabled(); track role.id) {
-          <section class="panel" [attr.aria-labelledby]="'fabled-' + role.id">
+        @for (role of globals(); track role.id) {
+          <section class="panel" [attr.aria-labelledby]="'global-' + role.id">
             <div class="flex items-center gap-3">
               <app-role-token class="size-10 shrink-0" aria-hidden="true" [token]="role.token" />
-              <h3 class="font-semibold" [id]="'fabled-' + role.id">{{ role.name | character }}</h3>
+              <h3 class="font-semibold" [id]="'global-' + role.id">{{ role.name | character }}</h3>
             </div>
             <!-- What it does says which modifiers it brings. -->
             <p class="mt-2 text-sm text-pretty">{{ role.ability | character }}</p>
@@ -67,32 +67,32 @@ export class Modifiers {
   protected readonly led = inject(Led);
 
   protected readonly icon = LucideWandSparkles;
-  protected readonly fabled = computed(() =>
-    this.led.fabled().map((role) => ({
+  protected readonly globals = computed(() =>
+    this.led.globals().map((role) => ({
       ...role,
       token: { ...this.led.look(role), name: this.i18n.character(role.name) },
     })),
   );
   protected readonly count = computed(
-    () => this.led.fabled().length + this.led.ownModifiers().length,
+    () => this.led.globals().length + this.led.ownModifiers().length,
   );
 
   constructor() {
     const herald = inject(Herald);
-    // Not when the page has just been loaded: only a change is news. A Fabled that
+    // Not when the page has just been loaded: only a change is news. A global role that
     // switches on a modifier is the news, not the modifier.
-    let before: { fabled: readonly string[]; modifiers: readonly string[] } | undefined;
+    let before: { globals: readonly string[]; modifiers: readonly string[] } | undefined;
     effect(() => {
       const state = this.led.state();
       if (!state) return;
-      const now = { fabled: state.fabled ?? [], modifiers: state.modifiers ?? [] };
+      const now = { globals: state.globals ?? [], modifiers: state.modifiers ?? [] };
       const was = before;
       before = now;
       if (!was) return;
       const added = (now: readonly string[], was: readonly string[]) =>
         now.find((id) => !was.includes(id));
-      const fabledOn = added(now.fabled, was.fabled);
-      const fabledOff = added(was.fabled, now.fabled);
+      const globalOn = added(now.globals, was.globals);
+      const globalOff = added(was.globals, now.globals);
       const on = added(now.modifiers, was.modifiers);
       const off = added(was.modifiers, now.modifiers);
       const say = (key: string, name: string) =>
@@ -102,10 +102,10 @@ export class Modifiers {
             text: this.i18n.t(`games.led.modifiers.${key}`, { name }),
           }),
         );
-      const fabled = fabledOn ?? fabledOff;
-      if (fabled) {
-        const role = untracked(() => this.led.role(fabled));
-        say(fabledOn ? 'fabledOn' : 'fabledOff', role ? this.i18n.character(role.name) : fabled);
+      const changed = globalOn ?? globalOff;
+      if (changed) {
+        const role = untracked(() => this.led.role(changed));
+        say(globalOn ? 'globalOn' : 'globalOff', role ? this.i18n.character(role.name) : changed);
         return;
       }
       const id = on ?? off;

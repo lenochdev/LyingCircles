@@ -267,8 +267,8 @@ export class Center {
     // The next nomination waits until the last is accepted or rejected.
     if (this.led.judging()) return undefined;
     if (!person || person.traveller) return undefined;
-    // In scripts, those who are out can still be the right ones.
-    if (!person.alive && !this.led.set()?.botc) return undefined;
+    // With nominateDead, those who are out can still be the right ones.
+    if (!person.alive && !state.rules.nominateDead) return undefined;
     return person;
   });
   /** Whether the one to nominate was nominated today already: the game does not stop it. */

@@ -85,64 +85,64 @@ func knows(g fixture, id string, words ...string) string {
 	return ""
 }
 
-func TestAFullGameOfTroubleBrewing(t *testing.T) {
+func TestAFullGameWithManyRoles(t *testing.T) {
 	g := newTable(t)
-	must(t, g, "L", Command{Type: "setRoleset", Set: []byte(testBotCScript)})
+	must(t, g, "L", Command{Type: "setRoleset", Set: []byte(testScript)})
 	ids := []string{"p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"}
 	for _, id := range ids {
 		if err := g.Join(id, "Person "+id); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// Five townsfolk, one outsider, one minion, one demon. The drunk gets the
-	// monk, and the game master marks it with a reminder, as in the grimoire;
-	// the demon gets three good roles to bluff with. The game master puts them
+	// Five citizens, one outsider, one helper, one leader. The dreamer gets the
+	// guard, and the game master marks it with a reminder in the notes; the
+	// leader gets three good roles to bluff with. The game master puts them
 	// in the order above, which everybody sees.
-	roles := []string{"washerwoman", "empath", "fortuneteller", "undertaker", "slayer", "monk", "poisoner", "imp"}
+	roles := []string{"zeugin", "spuerer", "wahrsager", "totengraeber", "schuetze", "waechter", "giftmischer", "anfuehrer"}
 	byHandRoles(t, g, "L", ids, roles...)
 	if v := g.ViewFor("p1").Game; !slices.Contains(v.Modifiers, byHand) {
 		t.Fatalf("p1 does not see that roles were set by hand: %v", v.Modifiers)
 	}
-	must(t, g, "L", Command{Type: "addMarker", Target: "p6", Role: "drunk", Text: "Is the drunk"})
-	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"chef", "mayor", "virgin"}})
-	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Role: "fortuneteller", Text: "Red herring"})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p6", Role: "traeumer", Text: "Is the traeumer"})
+	must(t, g, "L", Command{Type: "setBluffs", Roles: []string{"koch", "vorsteher", "unschuld"}})
+	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Role: "wahrsager", Text: "Red herring"})
 	begin(t, g, "L")
 
-	evil := []string{"imp", "poisoner", "drunk", "Red herring", "chef"}
+	evil := []string{"anfuehrer", "giftmischer", "traeumer", "Red herring", "koch"}
 	for _, id := range []string{"p1", "p2", "p6"} {
 		if w := knows(g, id, evil...); w != "" {
 			t.Fatalf("%s knows %q at the start", id, w)
 		}
 	}
-	if r := g.ViewFor("p6").Game.Role; r != "monk" {
-		t.Fatalf("the drunk believes to be %q", r)
+	if r := g.ViewFor("p6").Game.Role; r != "waechter" {
+		t.Fatalf("the traeumer believes to be %q", r)
 	}
-	if g.ViewFor("p8").Game.Role != "imp" || g.ViewFor("p7").Game.Role != "poisoner" {
+	if g.ViewFor("p8").Game.Role != "anfuehrer" || g.ViewFor("p7").Game.Role != "giftmischer" {
 		t.Fatal("the evil team knows its roles")
 	}
 
-	// First night: the minion and the demon learn of each other, the demon
+	// First night: the helper and the leader learn of each other, the leader
 	// its bluffs; the others get their information. Nobody notices whom the
 	// game master speaks with.
 	quiet := g.ViewFor("p1").json()
-	talk(t, g, "p7", "Your demon is Person p8.")
-	talk(t, g, "p8", "Your minion is Person p7. Not in play: chef, mayor, virgin.")
-	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Role: "poisoner", Text: "Poisoned"})
+	talk(t, g, "p7", "Your leader is Person p8.")
+	talk(t, g, "p8", "Your helper is Person p7. Not in play: koch, vorsteher, unschuld.")
+	must(t, g, "L", Command{Type: "addMarker", Target: "p2", Role: "giftmischer", Text: "Poisoned"})
 	if g.ViewFor("p1").json() != quiet {
 		t.Fatal("p1 notices what happens at night")
 	}
-	talk(t, g, "p1", "Person p4 or Person p5 is the undertaker.")
+	talk(t, g, "p1", "Person p4 or Person p5 is the totengraeber.")
 	talk(t, g, "p2", "0")
 	talk(t, g, "p3", "")
-	if m := g.ViewFor("p8").Game.Messages; len(m) == 0 || !strings.Contains(m[len(m)-1].Text, "chef") {
-		t.Fatalf("the demon must have read its bluffs: %+v", m)
+	if m := g.ViewFor("p8").Game.Messages; len(m) == 0 || !strings.Contains(m[len(m)-1].Text, "koch") {
+		t.Fatalf("the leader must have read its bluffs: %+v", m)
 	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 
 	// Day 1: private talks, a raised hand, two nominations and an execution.
 	must(t, g, "p1", map[string]any{"type": "inviteTalk", "target": "p2"})
 	must(t, g, "p2", map[string]any{"type": "acceptTalk", "target": "p1"})
-	must(t, g, "p1", map[string]any{"type": "sendTalk", "text": "I am the washerwoman."})
+	must(t, g, "p1", map[string]any{"type": "sendTalk", "text": "I am the zeugin."})
 	if c := g.ViewFor("p2").TalkChat; len(c) != 1 {
 		t.Fatalf("p2 must read the talk: %+v", c)
 	}
@@ -172,24 +172,24 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	}
 	must(t, g, "L", Command{Type: "execute"})
 	if p := g.ViewFor("p1").Game.Players["p7"]; p.Alive || p.GhostVotes != 1 || p.Role != "" {
-		t.Fatalf("the executed poisoner: %+v", p)
+		t.Fatalf("the executed giftmischer: %+v", p)
 	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 
-	// Night 2: the demon kills the slayer, which nobody sees before dawn.
+	// Night 2: the leader kills the schuetze, which nobody sees before dawn.
 	talk(t, g, "p8", "")
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
 	if !g.ViewFor("p1").Game.Players["p5"].Alive {
 		t.Fatal("the death must wait for the morning")
 	}
-	talk(t, g, "p4", "Person p7 was the poisoner.")
-	must(t, g, "L", Command{Type: "removeMarker", Target: "p2", Role: "poisoner", Text: "Poisoned"})
+	talk(t, g, "p4", "Person p7 was the giftmischer.")
+	must(t, g, "L", Command{Type: "removeMarker", Target: "p2", Role: "giftmischer", Text: "Poisoned"})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	if g.ViewFor("p1").Game.Players["p5"].Alive {
 		t.Fatal("in the morning p5 is dead")
 	}
 
-	// Day 2: the dead slayer spends their ghost vote, the demon is executed.
+	// Day 2: the dead schuetze spends their ghost vote, the leader is executed.
 	must(t, g, "L", Command{Type: "nominate", By: "p2", Target: "p8"})
 	for _, id := range []string{"p1", "p2", "p3", "p4", "p5", "p6"} {
 		must(t, g, id, Command{Type: "raiseHand", On: true})
@@ -206,24 +206,24 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})
 
 	// The reveal: one role after another, then the winner.
-	if v := g.ViewFor("p1").Game; v.Winner != "" || knows(g, "p1", "imp") != "" {
+	if v := g.ViewFor("p1").Game; v.Winner != "" || knows(g, "p1", "anfuehrer") != "" {
 		t.Fatalf("the reveal must come first: %+v", v)
 	}
 	must(t, g, "L", Command{Type: "unveil", Target: "p8"})
 	must(t, g, "L", Command{Type: "unveil"})
 	v := g.ViewFor("p1").Game
-	if v.Winner != roleset.Good || v.Players["p6"].Role != "monk" || len(v.Bluffs) != 0 {
+	if v.Winner != roleset.Good || v.Players["p6"].Role != "waechter" || len(v.Bluffs) != 0 {
 		t.Fatalf("after the reveal: %+v", v)
 	}
 
 	// Back in the lobby, the last game stays on view until the next is dealt,
 	// which starts afresh with the same people.
 	must(t, g, "L", map[string]any{"type": "reset"})
-	if w := knows(g, "p1", "imp", "drunk", "washerwoman"); w == "" {
+	if w := knows(g, "p1", "anfuehrer", "traeumer", "zeugin"); w == "" {
 		t.Fatal("the last game must stay on view in the lobby")
 	}
 	must(t, g, "L", Command{Type: "deal", Roles: roles})
-	if w := knows(g, "p1", "imp", "drunk", "washerwoman"); w != "" {
+	if w := knows(g, "p1", "anfuehrer", "traeumer", "zeugin"); w != "" {
 		t.Fatalf("after dealing again p1 still knows %q", w)
 	}
 	begin(t, g, "L")
@@ -232,29 +232,29 @@ func TestAFullGameOfTroubleBrewing(t *testing.T) {
 	}
 }
 
-func TestAFullGameOfWerewolves(t *testing.T) {
+func TestAFullGameOfVampires(t *testing.T) {
 	g := newTable(t)
-	must(t, g, "L", map[string]string{"type": "pick", "game": "werwoelfe"})
+	must(t, g, "L", map[string]string{"type": "pick", "game": "vampire"})
 	g.Game = g.Table.Game().(*Game)
 	ids := joinPlayers(t, g, 8)
-	byHandRoles(t, g, "L", ids, "werwolf", "werwolf", "seherin", "heilerin", "jaegerin", "dorfbewohner", "dorfbewohner", "dorfbewohner")
+	byHandRoles(t, g, "L", ids, "vampir", "vampir", "seherin", "heilerin", "jaegerin", "dorfbewohner", "dorfbewohner", "dorfbewohner")
 	begin(t, g, "L")
-	if w := knows(g, "p3", "werwolf"); w != "" {
+	if w := knows(g, "p3", "vampir"); w != "" {
 		t.Fatal("the seer must not know the wolves")
 	}
 
-	// Night 1: the pack wakes in its den and picks the victim; the seer and
+	// Night 1: the clan wakes in its den and picks the victim; the seer and
 	// the healer are spoken with alone.
 	quiet := g.ViewFor("p6").json()
-	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	must(t, g, "L", Command{Type: "wake", Group: "clan"})
 	if g.space("p1") != g.space("p2") || g.space("p1") == table.Hall {
-		t.Fatal("the pack must be together in its den")
+		t.Fatal("the clan must be together in its den")
 	}
 	if g.ViewFor("p6").json() != quiet {
-		t.Fatal("the village notices the pack")
+		t.Fatal("the village notices the clan")
 	}
 	must(t, g, "L", Command{Type: "setAlive", Target: "p6", On: false})
-	must(t, g, "L", Command{Type: "sleep", Group: "rudel"})
+	must(t, g, "L", Command{Type: "sleep", Group: "clan"})
 	talk(t, g, "p3", "Person p1 is a werewolf.")
 	talk(t, g, "p4", "")
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
@@ -277,21 +277,21 @@ func TestAFullGameOfWerewolves(t *testing.T) {
 		t.Fatalf("candidate = %q", c)
 	}
 	must(t, g, "L", Command{Type: "execute"})
-	if p := g.ViewFor("p3").Game.Players["p1"]; p.Alive || p.Role != "werwolf" {
+	if p := g.ViewFor("p3").Game.Players["p1"]; p.Alive || p.Role != "vampir" {
 		t.Fatalf("the banished wolf is revealed: %+v", p)
 	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
 
 	// Night 2: the last wolf takes the hunter, who takes the wolf along.
-	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	must(t, g, "L", Command{Type: "wake", Group: "clan"})
 	if g.space("p1") != table.Hall {
 		t.Fatal("the dead wolf sleeps")
 	}
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
-	must(t, g, "L", Command{Type: "sleep", Group: "rudel"})
+	must(t, g, "L", Command{Type: "sleep", Group: "clan"})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
-	if p := g.ViewFor("p3").Game.Players["p2"]; p.Alive || p.Role != "werwolf" {
+	if p := g.ViewFor("p3").Game.Players["p2"]; p.Alive || p.Role != "vampir" {
 		t.Fatalf("the hunter's shot: %+v", p)
 	}
 	must(t, g, "L", Command{Type: "end", Side: roleset.Good})

@@ -43,7 +43,7 @@ export class LedTokens {
   /** The reminders of the roles in the game, and those that make sense anyway. */
   private readonly leaderReminders = computed(() => {
     const used = new Set(this.led.players().map((p) => p.role));
-    for (const role of this.led.fabled()) used.add(role.id);
+    for (const role of this.led.globals()) used.add(role.id);
     return this.reminders((role) => used.has(role.id));
   });
   /** Players do not know which roles are in the game. */

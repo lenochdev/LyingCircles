@@ -2,46 +2,43 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { errorText } from '../../core/core-text';
 import { RoomStore } from '../../core/room-store';
 import { request } from '../../core/sessions';
-import { Led } from './led';
 import { Role } from './protocol';
 
-type Team = 'traveller' | 'fabled' | 'loric';
+type Kind = 'traveller' | 'global';
 
-/** Roles that leaders can add to a script although it does not name them, in every language. */
+/**
+ * The travellers and global roles of the catalog of the server, which leaders
+ * can bring into a game although its set does not name them. The catalog is
+ * empty unless whoever runs the server loads one.
+ */
 @Injectable()
 export class Catalog {
   private readonly store = inject(RoomStore);
-  private readonly led = inject(Led);
 
   readonly travellers = signal<Role[]>([]);
-  readonly fabled = signal<Role[]>([]);
+  readonly globals = signal<Role[]>([]);
   private loading = false;
+  private loaded = false;
 
   constructor() {
     effect(() => {
-      const set = this.led.set();
       const leads = this.store.isLeader();
       untracked(() => {
-        if (set?.botc && leads) void this.load();
-        else if (this.travellers().length || this.fabled().length) {
-          this.travellers.set([]);
-          this.fabled.set([]);
-        }
+        if (leads) void this.load();
       });
     });
   }
 
   private async load(): Promise<void> {
-    if (this.loading || this.travellers().length) return;
+    if (this.loading || this.loaded) return;
     this.loading = true;
     try {
-      const [travellers, fabled, loric] = await Promise.all(
-        (['traveller', 'fabled', 'loric'] as const).map((team) => this.fetch(team)),
+      const [travellers, globals] = await Promise.all(
+        (['traveller', 'global'] as const).map((kind) => this.fetch(kind)),
       );
-      if (this.led.set()?.botc && this.store.isLeader()) {
-        this.travellers.set(travellers);
-        this.fabled.set([...fabled, ...loric]);
-      }
+      this.travellers.set(travellers);
+      this.globals.set(globals);
+      this.loaded = true;
     } catch (error) {
       this.store.showError(errorText(error));
     } finally {
@@ -49,8 +46,8 @@ export class Catalog {
     }
   }
 
-  private async fetch(team: Team): Promise<Role[]> {
-    const query = new URLSearchParams({ team });
-    return (await request<{ roles: Role[] | null }>(`/api/botc/catalog?${query}`)).roles ?? [];
+  private async fetch(kind: Kind): Promise<Role[]> {
+    const query = new URLSearchParams({ kind });
+    return (await request<{ roles: Role[] | null }>(`/api/catalog?${query}`)).roles ?? [];
   }
 }

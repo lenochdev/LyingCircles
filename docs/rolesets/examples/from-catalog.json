@@ -1,0 +1,27 @@
+{
+  "$schema": "../roleset.schema.json",
+  "id": "evening-tide",
+  "name": { "en": "Evening Tide", "de": "Abendflut" },
+  "rules": { "vote": "nominations", "ghostVote": true, "talks": true, "travellers": true },
+  "sides": { "good": { "en": "Harbour", "de": "Hafen" }, "evil": { "en": "Gang", "de": "Bande" } },
+  "groups": [
+    { "id": "harbourfolk", "name": { "en": "Our harbour", "de": "Unser Hafen" }, "side": "good" }
+  ],
+  "setup": { "3": { "harbourfolk": 2, "gang": 1 }, "4": { "harbourfolk": 3, "gang": 1 } },
+  "roles": [
+    "harbourmaster",
+    "fisher",
+    "gangboss",
+    {
+      "id": "netmender",
+      "name": { "en": "Net Mender", "de": "Netzflickerin" },
+      "group": "harbourfolk",
+      "ability": {
+        "en": "On the first night, you learn two players, one of whom is good.",
+        "de": "In der ersten Nacht erfährst du zwei Personen, von denen eine gut ist."
+      },
+      "icon": "scroll",
+      "firstNight": 10
+    }
+  ]
+}

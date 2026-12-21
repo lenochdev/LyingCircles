@@ -69,26 +69,17 @@ func TestIcons(t *testing.T) {
 	for _, s := range Builtin() {
 		unique(s.ID, s.Roles)
 	}
-	unique("catalog", CatalogRoles(""))
-	for id := range botcIcons {
-		if _, ok := catalog.Roles[id]; !ok {
-			t.Errorf("catalog: icon for %s, who is not in it", id)
+	for id, icon := range defaultIcons {
+		if !validIcon(icon) || icon == "" {
+			t.Errorf("default icon of %s: %q", id, icon)
 		}
-	}
-	// The pictures of the publisher stay out, also when a script names the character.
-	if s, err := ParseBotC([]byte(`["imp", {"id": "poisoner", "ability": "Own words."}]`)); err != nil {
-		t.Fatal(err)
-	} else if imp, poisoner := s.Role("imp"), s.Role("poisoner"); imp.Icon != "flame" || len(imp.Image) > 0 ||
-		poisoner.Icon != "flask-round" || len(poisoner.Image) > 0 {
-		t.Errorf("imp %+v, poisoner %+v", imp, poisoner)
 	}
 }
 
-// The suggested splits keep evil a minority of a fifth to two fifths, as in
-// the games these sets follow, and the Clocktower table is the usual one.
+// The suggested splits keep evil a minority of a fifth to two fifths.
 func TestSuggestionsAreBalanced(t *testing.T) {
-	tables := map[string]map[int]map[string]int{"botc": botcSetupTable()}
-	sides := map[string]map[string]Side{"botc": {"townsfolk": Good, "outsider": Good, "minion": Evil, "demon": Evil}}
+	tables := map[string]map[int]map[string]int{}
+	sides := map[string]map[string]Side{}
 	for _, s := range Builtin() {
 		tables[s.ID] = s.Setup
 		sides[s.ID] = map[string]Side{}
@@ -108,9 +99,6 @@ func TestSuggestionsAreBalanced(t *testing.T) {
 				t.Errorf("%s with %d players: %d evil", id, n, evil)
 			}
 		}
-	}
-	if b := botcSetupTable(); b[5]["outsider"] != 0 || b[9]["outsider"] != 2 || b[10]["minion"] != 2 || b[13]["minion"] != 3 || len(b) != 11 {
-		t.Errorf("the Clocktower table: %v", b)
 	}
 	for _, s := range Builtin() {
 		if lo, hi := s.Players(); lo > 6 || hi < 15 {
@@ -159,7 +147,7 @@ func TestValidate(t *testing.T) {
 		// A translation must fit as well.
 		{"German", "server.roleset.wordLength", 0, func(s *Set) { s.Words.Hall = text.Text{En: "Square", De: strings.Repeat("x", 31)} }},
 		{"night room", "server.roleset.denTooLong", 0, func(s *Set) { s.Groups[0].Den = text.Same(strings.Repeat("x", 31)) }},
-		{"6 people", "server.roleset.badSplit", 6, func(s *Set) { s.Setup[6] = map[string]int{"begabte": 20, "rudel": -14} }},
+		{"6 people", "server.roleset.badSplit", 6, func(s *Set) { s.Setup[6] = map[string]int{"begabte": 20, "clan": -14} }},
 		{"unknown", "server.roleset.unknownGroup", 0, func(s *Set) { s.Roles[0].Group = "?" }},
 		{"incomplete", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Ability = text.Text{} }},
 		// There are only 8.
@@ -168,13 +156,22 @@ func TestValidate(t *testing.T) {
 		{"huge max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = 1 << 62 }},
 		{"negative max", "server.roleset.roleIncomplete", 0, func(s *Set) { s.Roles[0].Max = -1 }},
 		{"unknown side", "server.roleset.needSides", 0, func(s *Set) { s.Sides["neutral"] = text.Same("Neutral") }},
-		// Pages and pictures only come from the web.
-		{"logo", "server.roleset.badLink", 0, func(s *Set) { s.Logo = "javascript:alert(1)" }},
-		{"almanac", "server.roleset.badLink", 0, func(s *Set) { s.Almanac = "//example.org/almanac" }},
+		// Pictures only come from the web.
 		{"picture", "server.roleset.badImage", 0, func(s *Set) { s.Roles[0].Image = []string{"https://example.org/a.png", "data:image/png;base64,AA"} }},
 		{"pictures", "server.roleset.badImage", 0, func(s *Set) { s.Roles[0].Image = slices.Repeat([]string{"https://example.org/a.png"}, 4) }},
+		{"modifier", "server.roleset.unknownModifier", 0, func(s *Set) { s.Roles[0].Modifiers = []string{"everything"} }},
+		{"special rules", "server.roleset.specialRules", 0, func(s *Set) { s.SpecialRules = []text.Text{text.Same("One."), {}} }},
+		{"long special rule", "server.roleset.specialRules", 0, func(s *Set) { s.SpecialRules = []text.Text{text.Same(strings.Repeat("x", 501))} }},
+		{"pair rule", "server.roleset.pairRule", 0, func(s *Set) {
+			s.PairRules = []PairRule{{Roles: [2]string{"seherin", "nobody"}, Text: text.Same("Never.")}}
+		}},
+		{"pair rule of one", "server.roleset.pairRule", 0, func(s *Set) {
+			s.PairRules = []PairRule{{Roles: [2]string{"seherin", "seherin"}, Text: text.Same("Alone.")}}
+		}},
+		{"pair rule without text", "server.roleset.pairRule", 0, func(s *Set) { s.PairRules = []PairRule{{Roles: [2]string{"seherin", "vampir"}}} }},
+		{"night step", "server.roleset.nightStep", 0, func(s *Set) { s.NightSteps = []NightStep{{ID: "dusk"}} }},
 	} {
-		s := load("werwoelfe")
+		s := load("vampire")
 		c.change(s)
 		err := s.Validate()
 		var e text.Error
@@ -182,8 +179,12 @@ func TestValidate(t *testing.T) {
 			t.Errorf("%s: got %v", c.name, err)
 		}
 	}
-	if got := CatalogRoles("not-a-team"); got == nil || len(got) != 0 {
-		t.Errorf("CatalogRoles unknown team = %v, want empty slice", got)
+	s := load("vampire")
+	s.PairRules = []PairRule{{Roles: [2]string{"vampir", "seherin"}, Text: text.Same("The Seer sees the Vampire.")}}
+	s.NightSteps = []NightStep{{ID: "dusk", Name: text.Same("Dusk"), FirstNight: 1}}
+	s.SpecialRules = []text.Text{text.Same("Nobody may show their role.")}
+	if err := s.Validate(); err != nil {
+		t.Errorf("a set with rules of its own: %v", err)
 	}
 }
 
@@ -191,7 +192,7 @@ func TestValidate(t *testing.T) {
 // they can be loaded as they are. Messages of the catalog cannot: only the
 // server names them.
 func TestParseOwnSets(t *testing.T) {
-	for _, id := range []string{"sternwarte", "werwoelfe", "mafia"} {
+	for _, id := range []string{"sternwarte", "vampire", "mafia"} {
 		b, _ := files.ReadFile(id + ".json")
 		if _, err := Parse(b); err != nil {
 			t.Errorf("%s: %v", id, err)
@@ -202,10 +203,10 @@ func TestParseOwnSets(t *testing.T) {
 			m["roles"].([]any)[2].(map[string]any)["name"] = map[string]any{"key": "server.table.full"}
 		},
 		"words.rooms.1": func(m map[string]any) {
-			m["words"].(map[string]any)["rooms"] = []any{"Kitchen", map[string]any{"key": "server.botc.words.mill"}}
+			m["words"].(map[string]any)["rooms"] = []any{"Kitchen", map[string]any{"key": "server.table.full"}}
 		},
 	} {
-		b, _ := files.ReadFile("werwoelfe.json")
+		b, _ := files.ReadFile("vampire.json")
 		var m map[string]any
 		if err := json.Unmarshal(b, &m); err != nil {
 			t.Fatal(err)

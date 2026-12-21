@@ -27,21 +27,26 @@ func (s Side) Valid() bool { return s == Good || s == Evil }
 type GroupKind string
 
 const (
-	GroupNormal    GroupKind = ""
+	GroupNormal GroupKind = ""
+	// GroupTraveller holds roles for those who join a game that is running.
 	GroupTraveller GroupKind = "traveller"
-	GroupFabled    GroupKind = "fabled"
+	// GroupGlobal holds roles that belong to nobody and change the rules for
+	// everybody while they are in play, called global roles in role sets.
+	GroupGlobal GroupKind = "global"
 )
 
 func (k GroupKind) Valid() bool {
-	return k == GroupNormal || k == GroupTraveller || k == GroupFabled
+	return k == GroupNormal || k == GroupTraveller || k == GroupGlobal
 }
 
-type Jinx struct {
-	Roles  [2]string `json:"roles"`
-	Reason text.Text `json:"reason"`
+// PairRule says what applies when two particular roles meet in a game.
+type PairRule struct {
+	Roles [2]string `json:"roles"`
+	Text  text.Text `json:"text"`
 }
 
-// NightStep is a non-role step in the night order, such as Minion Info or Demon Info.
+// NightStep is a step of the night order that belongs to no role, such as the
+// evil side waking up together on the first night.
 type NightStep struct {
 	ID          string    `json:"id"`
 	Name        text.Text `json:"name"`
@@ -56,20 +61,18 @@ type Set struct {
 	ID   string    `json:"id"`
 	Name text.Text `json:"name"`
 	// Text is one sentence for the list of games.
-	Text       text.Text          `json:"text"`
-	Intro      text.Text          `json:"intro"`
-	Author     string             `json:"author,omitempty"`
-	Logo       string             `json:"logo,omitempty"`
-	Background string             `json:"background,omitempty"`
-	Almanac    string             `json:"almanac,omitempty"`
-	Bootlegger []string           `json:"bootlegger,omitempty"`
-	Jinxes     []Jinx             `json:"jinxes,omitempty"`
-	NightInfo  []NightStep        `json:"nightInfo,omitempty"`
-	BotC       bool               `json:"botc,omitempty"`
-	Words      Words              `json:"words"`
-	Rules      *Rules             `json:"rules"`
-	Sides      map[Side]text.Text `json:"sides"`
-	Groups     []Group            `json:"groups"`
+	Text  text.Text `json:"text"`
+	Intro text.Text `json:"intro"`
+	// Author is who wrote the set, kept as information.
+	Author string `json:"author,omitempty"`
+	// SpecialRules are rules of the set beyond its roles, shown with them.
+	SpecialRules []text.Text        `json:"specialRules,omitempty"`
+	PairRules    []PairRule         `json:"pairRules,omitempty"`
+	NightSteps   []NightStep        `json:"nightSteps,omitempty"`
+	Words        Words              `json:"words"`
+	Rules        *Rules             `json:"rules"`
+	Sides        map[Side]text.Text `json:"sides"`
+	Groups       []Group            `json:"groups"`
 	// Setup maps a player count to the suggested number of roles per group.
 	Setup map[int]map[string]int `json:"setup"`
 	Roles []Role                 `json:"roles"`
@@ -79,19 +82,21 @@ type Set struct {
 }
 
 // Modifiers of the app change the rules for everybody, switched on by the
-// game masters or by a Fabled in play. Modifiers lists all there are.
+// game masters or by a global role in play. Modifiers lists all there are.
 const (
 	// ByHand lets game masters change who has which role after the roles are
 	// dealt at random.
 	ByHand = "byHand"
-	// HideRoles and HideSides keep from everybody their own role and side, as
-	// the Tor does. The game master tells them when it is time, and they
-	// note it on their token.
+	// HideRoles and HideSides keep from everybody their own role and side. The
+	// game master tells them when it is time, and they note it on their token.
 	HideRoles = "hideRoles"
 	HideSides = "hideSides"
+	// RepeatRoles lets the game masters give any role to more people than its
+	// max allows.
+	RepeatRoles = "repeatRoles"
 )
 
-var Modifiers = []string{ByHand, HideRoles, HideSides}
+var Modifiers = []string{ByHand, HideRoles, HideSides, RepeatRoles}
 
 // Words are what things are called in the world of the set.
 type Words struct {
@@ -146,6 +151,8 @@ type Rules struct {
 	// can be switched on during the game as well.
 	ShowNotes bool `json:"showNotes,omitempty"`
 	ShowRoles bool `json:"showRoles,omitempty"`
+	// NominateDead lets those who are out of the game be nominated.
+	NominateDead bool `json:"nominateDead,omitempty"`
 }
 
 type Group struct {
@@ -177,15 +184,21 @@ type Role struct {
 	Reminders          []text.Text `json:"reminders,omitempty"`
 	RemindersGlobal    []text.Text `json:"remindersGlobal,omitempty"`
 	Image              []string    `json:"image,omitempty"`
-	Setup              bool        `json:"setup,omitempty"`
-	Flavor             text.Text   `json:"flavor,omitzero"`
 	// Modifiers are those of the app that the role switches on while it is
-	// in play as a Fabled, such as ByHand where the game master hands out the
-	// roles.
+	// in play as a global role, such as ByHand where the game master hands out
+	// the roles.
 	Modifiers []string `json:"modifiers,omitempty"`
 	// SecretVotes keeps the votes secret while somebody who is alive has the
 	// role, unless one of the Impairments of the set lies on them.
 	SecretVotes bool `json:"secretVotes,omitempty"`
+	// LeadersNominable lets the players nominate the game masters while the
+	// role is in the set, whether anybody has it or not: nobody may learn that
+	// from whether it is possible.
+	LeadersNominable bool `json:"leadersNominable,omitempty"`
+
+	// fromCatalog marks a role that the set names by its id only, to be taken
+	// from the catalog of the server, see Parse.
+	fromCatalog bool
 }
 
 const (
@@ -196,6 +209,8 @@ const (
 	maxSetupPlayers = 100
 	maxIDLen        = 64
 	maxImpairments  = 10
+	maxSpecialRules = 20
+	maxRuleLen      = 500
 	maxIconLen      = 40
 	// maxImages is how many pictures a role may link: for its own side, for the
 	// other one, and a third that scripts sometimes bring along.
@@ -285,9 +300,14 @@ func (s *Set) Validate() error {
 	if s.Rules == nil || s.Rules.Vote != Nominations && s.Rules.Vote != Ballot {
 		return text.Err("server.roleset.voteRule")
 	}
-	for _, l := range []struct{ field, link string }{{"logo", s.Logo}, {"background", s.Background}, {"almanac", s.Almanac}} {
-		if l.link != "" && !webLink(l.link) {
-			return text.Err("server.roleset.badLink").With("field", l.field)
+	if len(s.SpecialRules) > maxSpecialRules || slices.ContainsFunc(s.SpecialRules, func(t text.Text) bool {
+		return t.IsZero() || t.Len() > maxRuleLen
+	}) {
+		return text.Err("server.roleset.specialRules").With("max", maxSpecialRules).With("length", maxRuleLen)
+	}
+	for _, n := range s.NightSteps {
+		if strings.TrimSpace(n.ID) == "" || len(n.ID) > maxIDLen || n.Name.IsZero() || n.FirstNight < 0 || n.OtherNights < 0 || n.MinPlayers < 0 {
+			return text.Err("server.roleset.nightStep").With("id", n.ID)
 		}
 	}
 	w := s.Words
@@ -349,6 +369,11 @@ func (s *Set) Validate() error {
 		roles[r.ID] = true
 		available[r.Group] += r.Limit()
 	}
+	for _, p := range s.PairRules {
+		if !roles[p.Roles[0]] || !roles[p.Roles[1]] || p.Roles[0] == p.Roles[1] || p.Text.IsZero() || p.Text.Len() > maxRuleLen {
+			return text.Err("server.roleset.pairRule").With("first", p.Roles[0]).With("second", p.Roles[1])
+		}
+	}
 	for n, counts := range s.Setup {
 		if n < 1 || n > maxSetupPlayers {
 			return text.Err("server.roleset.badSplit").With("count", n)
@@ -387,11 +412,12 @@ func (s *Set) catalogText() string {
 	see("name", s.Name)
 	see("text", s.Text)
 	see("intro", s.Intro)
-	for i, j := range s.Jinxes {
-		see(fmt.Sprintf("jinxes.%d.reason", i), j.Reason)
+	seeAll("specialRules", s.SpecialRules)
+	for i, p := range s.PairRules {
+		see(fmt.Sprintf("pairRules.%d.text", i), p.Text)
 	}
-	for i, n := range s.NightInfo {
-		at := fmt.Sprintf("nightInfo.%d.", i)
+	for i, n := range s.NightSteps {
+		at := fmt.Sprintf("nightSteps.%d.", i)
 		see(at+"name", n.Name)
 		see(at+"firstHint", n.FirstHint)
 		see(at+"otherHint", n.OtherHint)
@@ -422,8 +448,8 @@ func (s *Set) catalogText() string {
 		see(at+"otherNightReminder", r.OtherNightReminder)
 		seeAll(at+"reminders", r.Reminders)
 		seeAll(at+"remindersGlobal", r.RemindersGlobal)
-		see(at+"flavor", r.Flavor)
 	}
+	seeAll("impairments", s.Impairments)
 	return found
 }
 
@@ -492,8 +518,8 @@ func (s *Set) RoleSide(id string) Side {
 // IsTraveller reports whether id is a traveller role in this set.
 func (s *Set) IsTraveller(id string) bool { return s.RoleKind(id) == GroupTraveller }
 
-// IsFabled reports whether id is a global storyteller role (fabled or loric).
-func (s *Set) IsFabled(id string) bool { return s.RoleKind(id) == GroupFabled }
+// IsGlobal reports whether id is a global role, one that belongs to nobody.
+func (s *Set) IsGlobal(id string) bool { return s.RoleKind(id) == GroupGlobal }
 
 // Clone returns a deep copy of the set so room-local additions do not affect
 // other rooms or the built-in sets.
@@ -506,9 +532,10 @@ func (s *Set) Clone() *Set {
 	}
 	c.Sides = maps.Clone(s.Sides)
 	c.Groups = slices.Clone(s.Groups)
-	c.Bootlegger = slices.Clone(s.Bootlegger)
-	c.Jinxes = slices.Clone(s.Jinxes)
-	c.NightInfo = slices.Clone(s.NightInfo)
+	c.SpecialRules = slices.Clone(s.SpecialRules)
+	c.PairRules = slices.Clone(s.PairRules)
+	c.NightSteps = slices.Clone(s.NightSteps)
+	c.Impairments = slices.Clone(s.Impairments)
 	if s.Setup != nil {
 		c.Setup = make(map[int]map[string]int, len(s.Setup))
 		for k, v := range s.Setup {
@@ -520,6 +547,7 @@ func (s *Set) Clone() *Set {
 		r.Image = slices.Clone(r.Image)
 		r.Reminders = slices.Clone(r.Reminders)
 		r.RemindersGlobal = slices.Clone(r.RemindersGlobal)
+		r.Modifiers = slices.Clone(r.Modifiers)
 		c.Roles[i] = r
 	}
 	return &c
@@ -530,7 +558,7 @@ var files embed.FS
 
 var (
 	sternwarte = load("sternwarte")
-	builtin    = []*Set{sternwarte, load("werwoelfe"), load("mafia")}
+	builtin    = []*Set{sternwarte, load("vampire"), load("mafia")}
 )
 
 // Builtin returns the sets that ship with the server.

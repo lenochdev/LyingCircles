@@ -1,0 +1,21 @@
+{
+  "id": "testkatalog",
+  "name": "Test catalog",
+  "sides": { "good": "Light", "evil": "Dark" },
+  "groups": [
+    { "id": "dorf", "name": "Village", "side": "good" },
+    { "id": "nacht", "name": "Night", "side": "evil" },
+    { "id": "reisende", "name": "Travellers", "kind": "traveller" },
+    { "id": "tisch", "name": "Table", "kind": "global" }
+  ],
+  "nightSteps": [{ "id": "erwachen", "name": "Waking", "firstNight": 10 }],
+  "pairRules": [{ "roles": ["meister", "lehrling"], "text": "The apprentice learns the master." }],
+  "roles": [
+    { "id": "lehrling", "name": "Apprentice", "group": "dorf", "ability": "Learn.", "icon": "book", "firstNight": 20 },
+    { "id": "meister", "name": "Master", "group": "nacht", "ability": "Teach.", "icon": "crown", "otherNights": 30 },
+    { "id": "laufbursche", "name": "Errand Runner", "group": "reisende", "ability": "Run.", "icon": "footprints", "firstNight": 15, "otherNights": 25 },
+    { "id": "dieb", "name": "Thief", "group": "reisende", "ability": "Steal.", "icon": "hand", "otherNights": 5 },
+    { "id": "spielzeug", "name": "Toy", "group": "tisch", "ability": "Play.", "icon": "puzzle", "otherNights": 35 },
+    { "id": "schutzengel", "name": "Guardian", "group": "tisch", "ability": "Guard.", "image": ["https://example.org/guardian.png"] }
+  ]
+}

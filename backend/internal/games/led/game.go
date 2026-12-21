@@ -46,26 +46,26 @@ const denPrefix = "den-"
 
 // Modifiers change how a game is set up, and everybody sees which are on.
 // byHand lets game masters change the roles dealt at random before the start,
-// deciding who gets which; without it, chance alone decides. A Fabled in play
+// deciding who gets which; without it, chance alone decides. A global role in play
 // can switch modifiers on as well, see roleset.Role.Modifiers.
 const byHand = roleset.ByHand
 
-// hasModifier tells whether a modifier is on, by itself or by a Fabled.
+// hasModifier tells whether a modifier is on, by itself or by a global role.
 func (g *Game) hasModifier(id string) bool {
-	return slices.Contains(g.activeModifiers(g.fabled), id)
+	return slices.Contains(g.activeModifiers(g.globals), id)
 }
 
-// activeModifiers are all that are on with these Fabled in play, in the order
-// they came: those switched on by themselves, then those of the Fabled.
-func (g *Game) activeModifiers(fabled []string) []string {
+// activeModifiers are all that are on with these global roles in play, in the order
+// they came: those switched on by themselves, then those of the global roles.
+func (g *Game) activeModifiers(globals []string) []string {
 	out := slices.Clone(g.modifiers)
-	var byFabled []string
-	for _, id := range fabled {
+	var byGlobal []string
+	for _, id := range globals {
 		if r := g.set.Role(id); r != nil {
-			byFabled = append(byFabled, r.Modifiers...)
+			byGlobal = append(byGlobal, r.Modifiers...)
 		}
 	}
-	for _, id := range byFabled {
+	for _, id := range byGlobal {
 		if !slices.Contains(out, id) {
 			out = append(out, id)
 		}
@@ -83,7 +83,7 @@ type Message struct {
 	At int64 `json:"at"`
 }
 
-// Marker is a storyteller reminder token placed on a player or globally on the table.
+// Marker is a reminder token of the game masters placed on a player or globally on the table.
 // Private markers are only visible to leaders; public markers are visible to everyone.
 type Marker struct {
 	Role   string `json:"role,omitempty"`
@@ -96,8 +96,8 @@ type Marker struct {
 	Votes *int `json:"votes,omitempty"`
 }
 
-// VotePolicy lets the storyteller adjust global voting mechanics without
-// hardcoding role names (e.g. Organ Grinder, Voudon, Bishop).
+// VotePolicy lets the game masters adjust how everybody votes without
+// hardcoding role names: votes in secret, only the dead voting, and more.
 type VotePolicy struct {
 	Blind           bool `json:"blind,omitempty"`
 	FreeDeadVotes   bool `json:"freeDeadVotes,omitempty"`
@@ -127,23 +127,23 @@ type player struct {
 	// as the house rules say when the roles are handed out.
 	hideRole bool
 	hideSide bool
-	// revealed makes the player's role publicly visible to everyone (Vizier, Banshee).
+	// revealed makes the player's role publicly visible to everyone.
 	revealed bool
 	// killed marks a player killed in the night whom the game masters have not
 	// shown dead yet: only they see it, until they do, see setAlive.
 	killed bool
-	// grimoire gives the player a temporary Grimoire snapshot (Spy, Widow); cleared at dawn.
-	grimoire  bool
+	// seesNotes shows the player the notes of the game masters until dawn.
+	seesNotes bool
 	traveller bool
 	exiled    bool
 	alive     bool
-	// ghostVotes are vote tokens remaining (dead players by default, or alive Beggar).
+	// ghostVotes are vote tokens remaining (dead players by default, or alive ones who need tokens).
 	ghostVotes int
 	// voteWeight is the weight of a raised hand in normal nominations (default 1).
 	voteWeight int
 	// freeVote lets a player vote without needing/spending a vote token and bypasses AliveCannotVote.
 	freeVote bool
-	// needsVoteToken requires even an alive player to have and spend a vote token (Beggar).
+	// needsVoteToken requires even an alive player to have and spend a vote token.
 	needsVoteToken bool
 	markers        []Marker
 	messages       []Message
@@ -165,7 +165,7 @@ type fate struct {
 
 // common is what everybody knew about the whole table when the night began.
 type common struct {
-	fabled      []string
+	globals     []string
 	votePolicy  VotePolicy
 	talksLocked bool
 }
@@ -188,14 +188,14 @@ type Game struct {
 	state     map[string]*player // person id -> player, see players
 	dusk      map[string]fate    // public state during the night, see toNight
 	duskTable common             // the same for the whole table
-	bluffs    []string           // demon / minion bluffs (role ids)
+	bluffs    []string           // roles not in play that evil may bluff as (role ids)
 	// choice is what the game masters pick for the next deal, before they
 	// deal it, so that the other game master and the spectators see it too.
 	choice            []string
-	fabled            []string          // active global storyteller roles (fabled / loric)
+	globals           []string          // the global roles in play
 	votePolicy        VotePolicy        // global voting overrides
-	talksLocked       bool              // Matron: blocks side rooms & free private talks
-	candidateOverride *string           // Judge / Legion / Scapegoat block override
+	talksLocked       bool              // blocks side rooms & free private talks
+	candidateOverride *string           // the game masters decide who is on the block
 	executed          []string          // players executed today
 	left              map[string]string // person id -> name of those who left the game
 	nominations       []*nomination
@@ -250,7 +250,7 @@ func (g *Game) use(set *roleset.Set) {
 	g.choice = nil
 	g.rules.VoteSeconds = roleset.NearestVoteSeconds(g.rules.VoteSeconds)
 	g.bluffs = nil
-	g.fabled = g.defaultFabled(set)
+	g.globals = g.defaultGlobals(set)
 	g.votePolicy = VotePolicy{}
 	g.talksLocked = false
 	g.candidateOverride = nil
@@ -296,10 +296,10 @@ func (g *Game) CommState() table.CommState {
 	}
 }
 
-func (g *Game) defaultFabled(set *roleset.Set) []string {
+func (g *Game) defaultGlobals(set *roleset.Set) []string {
 	var out []string
 	for _, r := range set.Roles {
-		if set.IsFabled(r.ID) {
+		if set.IsGlobal(r.ID) {
 			out = append(out, r.ID)
 		}
 	}
@@ -356,7 +356,7 @@ func (g *Game) shownTo(viewer *table.Person) *roleset.Set {
 		return g.baseSet.Role(r.ID) == nil && !slices.Contains(extra, r.ID)
 	})
 	hidden := func(id string) bool { return g.set.Role(id) != nil && s.Role(id) == nil }
-	s.Jinxes = slices.DeleteFunc(s.Jinxes, func(j roleset.Jinx) bool { return hidden(j.Roles[0]) || hidden(j.Roles[1]) })
+	s.PairRules = slices.DeleteFunc(s.PairRules, func(p roleset.PairRule) bool { return hidden(p.Roles[0]) || hidden(p.Roles[1]) })
 	s.Groups = slices.DeleteFunc(s.Groups, func(group roleset.Group) bool {
 		return g.baseSet.Group(group.ID) == nil && !slices.ContainsFunc(s.Roles, func(r roleset.Role) bool { return r.Group == group.ID })
 	})
@@ -364,8 +364,8 @@ func (g *Game) shownTo(viewer *table.Person) *roleset.Set {
 		r := &s.Roles[i]
 		r.Hint, r.FirstNightReminder, r.OtherNightReminder = text.Text{}, text.Text{}, text.Text{}
 	}
-	for i := range s.NightInfo {
-		s.NightInfo[i].FirstHint, s.NightInfo[i].OtherHint = text.Text{}, text.Text{}
+	for i := range s.NightSteps {
+		s.NightSteps[i].FirstHint, s.NightSteps[i].OtherHint = text.Text{}, text.Text{}
 	}
 	g.shown[key] = s
 	return s
@@ -374,16 +374,16 @@ func (g *Game) shownTo(viewer *table.Person) *roleset.Set {
 // known are the roles that somebody sees in play in their view of the game.
 func (g *Game) known(viewer *table.Person) []string {
 	v := g.view(viewer)
-	ids := append(slices.Clone(v.Fabled), v.Bluffs...)
+	ids := append(slices.Clone(v.Globals), v.Bluffs...)
 	ids = append(ids, v.Role)
 	var markers []Marker
 	for _, p := range v.Players {
 		ids = append(ids, p.Role)
 		markers = append(markers, p.Markers...)
 	}
-	if v.Grimoire != nil {
-		ids = append(ids, v.Grimoire.Bluffs...)
-		for _, p := range v.Grimoire.Players {
+	if v.LeaderNotes != nil {
+		ids = append(ids, v.LeaderNotes.Bluffs...)
+		for _, p := range v.LeaderNotes.Players {
 			ids = append(ids, p.Role)
 			markers = append(markers, p.Markers...)
 		}
@@ -540,12 +540,12 @@ func (g *Game) chooseRoles(roles []string) error {
 	if len(roles) > maxChoice {
 		return text.Err("server.led.badRoleChoice")
 	}
-	allowDup := g.set.BotC || slices.Contains(g.fabled, "pope")
+	allowDup := g.hasModifier(roleset.RepeatRoles)
 	count := map[string]int{}
 	for _, id := range roles {
 		count[id]++
 		r := g.set.Role(id)
-		if r == nil || g.set.IsFabled(id) || (!allowDup && count[id] > r.Limit()) {
+		if r == nil || g.set.IsGlobal(id) || (!allowDup && count[id] > r.Limit()) {
 			return text.Err("server.led.badRoleChoice")
 		}
 	}
@@ -565,12 +565,12 @@ func (g *Game) deal(roles []string) error {
 		return text.Err("server.led.rolesPerPlayer")
 	}
 	roles = slices.Clone(roles)
-	allowDup := g.set.BotC || slices.Contains(g.fabled, "pope")
+	allowDup := g.hasModifier(roleset.RepeatRoles)
 	count := map[string]int{}
 	for _, id := range roles {
 		count[id]++
 		r := g.set.Role(id)
-		if r == nil || g.set.IsFabled(id) || (!allowDup && count[id] > r.Limit()) {
+		if r == nil || g.set.IsGlobal(id) || (!allowDup && count[id] > r.Limit()) {
 			return text.Err("server.led.badRoleChoice")
 		}
 	}
@@ -645,7 +645,7 @@ func (g *Game) assign(target, role string, side roleset.Side) error {
 	}
 	nextSet := g.set
 	if nextSet.Role(role) == nil {
-		if g.rules.Travellers || nextSet.BotC {
+		if g.rules.Travellers {
 			next, r, err := nextSet.WithCatalogRole(role, roleset.GroupTraveller)
 			if err != nil {
 				return setError(err)
@@ -655,8 +655,8 @@ func (g *Game) assign(target, role string, side roleset.Side) error {
 			return text.Err("server.led.noRole")
 		}
 	}
-	if nextSet.IsFabled(role) {
-		return text.Err("server.led.fabledNotDealt")
+	if nextSet.IsGlobal(role) {
+		return text.Err("server.led.globalNotDealt")
 	}
 	if side != "" && !side.Valid() {
 		return text.Err("server.led.badAlignment")
@@ -713,7 +713,7 @@ func (g *Game) setOwnRole(p *player, role string, side roleset.Side) error {
 		return nil
 	}
 	// Only roles the player knows of, which says nothing about the others.
-	if g.shownTo(p.Person).Role(role) == nil || g.set.IsFabled(role) {
+	if g.shownTo(p.Person).Role(role) == nil || g.set.IsGlobal(role) {
 		return text.Err("server.led.noRole")
 	}
 	if side != "" && !side.Valid() {
@@ -790,7 +790,7 @@ func (g *Game) bluffList(set *roleset.Set, roles []string) ([]string, error) {
 	}
 	out := make([]string, 0, len(roles))
 	for _, id := range roles {
-		if set.Role(id) == nil || g.set.IsFabled(id) {
+		if set.Role(id) == nil || g.set.IsGlobal(id) {
 			return nil, text.Err("server.led.noRole")
 		}
 		if !slices.Contains(out, id) {
@@ -800,35 +800,32 @@ func (g *Game) bluffList(set *roleset.Set, roles []string) ([]string, error) {
 	return out, nil
 }
 
-func (g *Game) addFabled(role string) error {
+func (g *Game) addGlobal(role string) error {
 	if g.table.Stage() == table.Ended {
 		return table.ErrPhase
 	}
-	next, r, err := g.set.WithCatalogRole(role, roleset.GroupFabled)
+	next, r, err := g.set.WithCatalogRole(role, roleset.GroupGlobal)
 	if err != nil {
 		return setError(err)
 	}
 	g.set = next
-	if !slices.Contains(g.fabled, r.ID) {
-		g.fabled = append(g.fabled, r.ID)
+	if !slices.Contains(g.globals, r.ID) {
+		g.globals = append(g.globals, r.ID)
 	}
 	return nil
 }
 
-func (g *Game) removeFabled(role string) error {
+func (g *Game) removeGlobal(role string) error {
 	if g.table.Stage() == table.Ended {
 		return table.ErrPhase
 	}
-	i := slices.Index(g.fabled, role)
+	i := slices.Index(g.globals, role)
 	if i < 0 {
-		i = slices.Index(g.fabled, roleset.NormalizeID(role))
-	}
-	if i < 0 {
-		return text.Err("server.led.fabledInactive")
+		return text.Err("server.led.globalInactive")
 	}
 	// Roles changed by hand keep that modifier on, see setModifier.
 	byHandBefore := g.hasModifier(byHand)
-	g.fabled = slices.Delete(g.fabled, i, i+1)
+	g.globals = slices.Delete(g.globals, i, i+1)
 	if byHandBefore && g.changedByHand && !g.hasModifier(byHand) {
 		g.modifiers = append(g.modifiers, byHand)
 	}
@@ -838,7 +835,7 @@ func (g *Game) removeFabled(role string) error {
 // errHouseRule refuses what the house rules do not let the game masters do.
 var errHouseRule = text.Err("server.led.notInHouseRules")
 
-func (g *Game) setGrimoire(target string, on bool) error {
+func (g *Game) setSeesNotes(target string, on bool) error {
 	p := g.player(target)
 	if p == nil {
 		return table.ErrPerson
@@ -849,7 +846,7 @@ func (g *Game) setGrimoire(target string, on bool) error {
 	if on && !g.rules.ShowNotes {
 		return errHouseRule
 	}
-	p.grimoire = on
+	p.seesNotes = on
 	return nil
 }
 
@@ -976,7 +973,7 @@ func (g *Game) Start() error {
 	for _, p := range players {
 		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
-		p.revealed, p.grimoire, p.killed = false, false, false
+		p.revealed, p.seesNotes, p.killed = false, false, false
 		p.freeVote, p.needsVoteToken = false, false
 		p.messages, p.allies, p.bluffs = nil, nil, nil
 	}
@@ -1016,21 +1013,21 @@ func (g *Game) clear() {
 	g.unveiling, g.unveiled = false, nil
 	g.state = map[string]*player{}
 	g.changedByHand = false
-	// The Fabled in play stay for the next game, and the modifiers they bring.
-	fabled := g.fabled
+	// The global roles in play stay for the next game, and the modifiers they bring.
+	globals := g.globals
 	if g.baseSet != nil {
 		g.set = g.baseSet
 	}
-	g.fabled = nil
-	for _, id := range fabled {
-		if !g.set.IsFabled(id) {
-			next, r, err := g.set.WithCatalogRole(id, roleset.GroupFabled)
+	g.globals = nil
+	for _, id := range globals {
+		if !g.set.IsGlobal(id) {
+			next, r, err := g.set.WithCatalogRole(id, roleset.GroupGlobal)
 			if err != nil {
 				continue
 			}
 			g.set, id = next, r.ID
 		}
-		g.fabled = append(g.fabled, id)
+		g.globals = append(g.globals, id)
 	}
 	g.bluffs = nil
 	g.votePolicy = VotePolicy{}
@@ -1055,7 +1052,7 @@ func (g *Game) toNight() {
 	// Whatever the leaders change at night becomes public in the morning.
 	g.dusk = map[string]fate{}
 	g.duskTable = common{
-		fabled: slices.Clone(g.fabled), votePolicy: g.votePolicy, talksLocked: g.talksLocked,
+		globals: slices.Clone(g.globals), votePolicy: g.votePolicy, talksLocked: g.talksLocked,
 	}
 	for _, p := range g.players() {
 		// Everybody spends the night together in the hall, out of side rooms
@@ -1125,9 +1122,9 @@ func (g *Game) nextPhase(from Phase) error {
 		return err
 	}
 	if g.phase == Night {
-		// Automatically revoke temporary night Grimoire access at dawn.
+		// The notes of the game masters are shown until dawn only.
 		for _, p := range g.state {
-			p.grimoire = false
+			p.seesNotes = false
 		}
 		g.resetDay()
 		g.phase = Day
@@ -1259,7 +1256,7 @@ func (g *Game) drop(target string) error {
 }
 
 // addMarker puts a reminder on a player or on the table, also before the
-// start, as in a grimoire that is set up: who is the Drunk, for example.
+// start, as in notes that are set up: who only believes to have a role, for example.
 func (g *Game) addMarker(target, role, label string, public bool, votes *int) error {
 	if g.table.Stage() == table.Ended {
 		return table.ErrPhase
@@ -1322,7 +1319,7 @@ func (g *Game) end(winner roleset.Side) error {
 		g.cancelVote() // an uncounted vote stays secret
 	}
 	for _, p := range g.state {
-		p.grimoire = false
+		p.seesNotes = false
 	}
 	g.phase, g.winner = None, winner
 	// The game masters uncover the roles first, and tell what happened.

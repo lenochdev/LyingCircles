@@ -9,7 +9,7 @@ import { Led } from './led';
   selector: 'app-notes',
   imports: [TranslatePipe],
   template: `
-    @if (led.state()?.grimoire) {
+    @if (led.state()?.leaderNotes) {
       <section class="panel" aria-labelledby="notes-title">
         <h2 id="notes-title" class="panel-title">{{ 'games.led.notes.title' | translate }}</h2>
         <p class="text-muted mb-3 text-sm">{{ 'games.led.notes.until' | translate }}</p>
@@ -48,7 +48,7 @@ export class Notes {
   private readonly i18n = inject(I18n);
 
   protected readonly entries = computed(() => {
-    const notes = this.led.state()?.grimoire?.players ?? {};
+    const notes = this.led.state()?.leaderNotes?.players ?? {};
     return this.store
       .players()
       .filter(({ id }) => id in notes)
@@ -72,7 +72,7 @@ export class Notes {
   protected readonly bluffs = computed(() =>
     this.led
       .state()
-      ?.grimoire?.bluffs?.map((id) => this.led.roleName(id) ?? id)
+      ?.leaderNotes?.bluffs?.map((id) => this.led.roleName(id) ?? id)
       .join(', '),
   );
 }

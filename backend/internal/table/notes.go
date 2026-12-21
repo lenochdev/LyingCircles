@@ -11,8 +11,8 @@ import (
 
 // Notes are the tokens that players set beside the people in the circle,
 // themselves included, and beside those who lead the game, who may be part of
-// it as with the Atheist: whom they take somebody for. A note names a role of the
-// game, but nobody checks that, because only the one who set it ever sees it.
+// it: whom they take somebody for. A note names a role of the game, but nobody
+// checks that, because only the one who set it ever sees it.
 // Beside the tokens players put marks, reminders in their own words or from a
 // role. Notes and marks belong to the seat, so whoever takes it over gets them
 // along with the role, and they last for one game: in a led game also in the

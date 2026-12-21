@@ -726,24 +726,24 @@ func TestSpaces(t *testing.T) {
 // Nothing else of the house rules changes then.
 func TestShowingNotesAndRolesTakesHouseRules(t *testing.T) {
 	g := newGame(t)
-	fails(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
+	fails(t, g, "L", Command{Type: "setSeesNotes", Target: "p2", On: true})
 	fails(t, g, "L", Command{Type: "setRevealed", Target: "p2", On: true})
 	houseRules(t, g, func(r *roleset.Rules) { r.ShowNotes, r.ShowRoles = true, true })
-	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
+	must(t, g, "L", Command{Type: "setSeesNotes", Target: "p2", On: true})
 	must(t, g, "L", Command{Type: "setRevealed", Target: "p2", On: true})
 	r := g.rules
 	r.Talks = !r.Talks
 	fails(t, g, "L", Command{Type: "setRules", Rules: &r})
 	// Switched off again, they can still be taken back.
 	houseRules(t, g, func(r *roleset.Rules) { r.ShowNotes, r.ShowRoles = false, false })
-	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: false})
+	must(t, g, "L", Command{Type: "setSeesNotes", Target: "p2", On: false})
 	must(t, g, "L", Command{Type: "setRevealed", Target: "p2", On: false})
 }
 
 func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 	g := newGame(t)
 	for _, c := range []string{"kick", "promote", "demote", "setComm", "setRoleset", "swapSeats", "deal", "assign", "setSide",
-		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setTraveller",
+		"setBluffs", "addGlobal", "removeGlobal", "setSeesNotes", "setRevealed", "setTraveller",
 		"setVotePolicy", "setPlayerVote", "setCandidate", "judgeNomination", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setKilled", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
@@ -893,61 +893,61 @@ func TestTheLastGameStaysOnViewInTheLobby(t *testing.T) {
 	}
 }
 
-// newHunt returns a started werewolf game in its first night. The pack is p1
+// newHunt returns a started vampire game in its first night. The clan is p1
 // and p2, p3 is the seer, p4 to p6 have no ability.
 func newHunt(t *testing.T) fixture {
 	t.Helper()
 	g := newTable(t)
-	must(t, g, "L", map[string]string{"type": "pick", "game": "werwoelfe"})
+	must(t, g, "L", map[string]string{"type": "pick", "game": "vampire"})
 	g.Game = g.Table.Game().(*Game)
 	ids := joinPlayers(t, g, 6)
-	byHandRoles(t, g, "L", ids, "werwolf", "werwolf", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner")
+	byHandRoles(t, g, "L", ids, "vampir", "vampir", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner")
 	begin(t, g, "L")
 	return g
 }
 
-func TestPackWakesUpInSecret(t *testing.T) {
+func TestClanWakesUpInSecret(t *testing.T) {
 	g := newHunt(t)
-	fails(t, g, "p1", Command{Type: "wake", Group: "rudel"})
+	fails(t, g, "p1", Command{Type: "wake", Group: "clan"})
 	fails(t, g, "L", Command{Type: "wake", Group: "begabte"})
 	quiet := g.ViewFor("p3").json()
-	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
+	must(t, g, "L", Command{Type: "wake", Group: "clan"})
 	if g.ViewFor("p3").json() != quiet {
-		t.Error("the view of p3 must not change when the pack wakes up")
+		t.Error("the view of p3 must not change when the clan wakes up")
 	}
 	for _, id := range []string{"L", "p1", "p2"} {
-		if g.space(id) != "den-rudel" {
+		if g.space(id) != "den-clan" {
 			t.Errorf("%s is in %s", id, g.space(id))
 		}
 	}
 	v := g.ViewFor("p1")
-	if v.spaceOf("p2") != "den-rudel" || v.spaceOf("L") != "den-rudel" || v.spaceOf("p3") != "" || len(v.Game.Allies) != 1 {
-		t.Errorf("p1 must see the pack and nobody else: %s", v.json())
+	if v.spaceOf("p2") != "den-clan" || v.spaceOf("L") != "den-clan" || v.spaceOf("p3") != "" || len(v.Game.Allies) != 1 {
+		t.Errorf("p1 must see the clan and nobody else: %s", v.json())
 	}
 	for _, id := range []string{"p3", "p4"} {
 		v := g.ViewFor(id)
 		if strings.Contains(v.json(), "den-") || strings.Contains(v.json(), "Höhle") || v.spaceOf("p1") != "" || v.spaceOf("L") != "" {
-			t.Errorf("%s learns about the pack: %s", id, v.json())
+			t.Errorf("%s learns about the clan: %s", id, v.json())
 		}
-		fails(t, g, id, Command{Type: "move", Space: "den-rudel"})
+		fails(t, g, id, Command{Type: "move", Space: "den-clan"})
 	}
 
-	must(t, g, "L", Command{Type: "sleep", Group: "rudel"})
+	must(t, g, "L", Command{Type: "sleep", Group: "clan"})
 	if g.space("p1") != table.Hall || g.space("L") != table.Hall {
 		t.Error("everybody must go back to the hall")
 	}
 
-	// Out of the game means out of the pack, and no den by day.
+	// Out of the game means out of the clan, and no den by day.
 	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
-	must(t, g, "L", Command{Type: "wake", Group: "rudel"})
-	if g.space("p2") == "den-rudel" {
+	must(t, g, "L", Command{Type: "wake", Group: "clan"})
+	if g.space("p2") == "den-clan" {
 		t.Error("p2 must not wake up any more")
 	}
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
-	fails(t, g, "L", Command{Type: "wake", Group: "rudel"})
-	fails(t, g, "p1", Command{Type: "move", Space: "den-rudel"})
+	fails(t, g, "L", Command{Type: "wake", Group: "clan"})
+	fails(t, g, "p1", Command{Type: "move", Space: "den-clan"})
 	if g.space("p1") != table.Hall {
-		t.Error("the pack must be at the square in the morning")
+		t.Error("the clan must be at the square in the morning")
 	}
 }
 
@@ -994,7 +994,7 @@ func TestBallot(t *testing.T) {
 		t.Errorf("after counting everybody sees the votes: %+v", v)
 	}
 	must(t, g, "L", Command{Type: "banish"})
-	if p := g.ViewFor("p5").Game.Players["p1"]; p.Alive || p.Role != "werwolf" || p.GhostVotes != 0 {
+	if p := g.ViewFor("p5").Game.Players["p1"]; p.Alive || p.Role != "vampir" || p.GhostVotes != 0 {
 		t.Errorf("p1 is %+v", p)
 	}
 }
@@ -1018,8 +1018,8 @@ func TestHouseRules(t *testing.T) {
 	must(t, g, "p1", Command{Type: "move", Space: "room-1"})
 
 	// The same role several times, but not more often than the set allows.
-	fails(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "seherin", "werwolf", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "werwolf", "werwolf", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
+	fails(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "seherin", "vampir", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"seherin", "vampir", "vampir", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
 	begin(t, g, "L")
 	must(t, g, "L", Command{Type: "setAlive", Target: "p6", On: false})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
@@ -1172,7 +1172,7 @@ func TestAtNightNobodySeesWhoIsAway(t *testing.T) {
 	}
 }
 
-// With the modifiers of the Tor, nobody learns their own role or side. They
+// With the modifiers to hide roles and sides, nobody learns their own role or side. They
 // note it themselves once the game master has told them.
 func TestNobodyKnowsTheirOwnRole(t *testing.T) {
 	g := newTable(t)
@@ -1404,9 +1404,9 @@ func TestBluffsAreEverybodysOwn(t *testing.T) {
 
 	// The notes of the game masters show the bluffs of the game masters.
 	houseRules(t, g, func(r *roleset.Rules) { r.ShowNotes = true })
-	must(t, g, "L", Command{Type: "setGrimoire", Target: "p2", On: true})
-	if v := g.ViewFor("p2").Game; v.Grimoire == nil || !slices.Equal(v.Grimoire.Bluffs, []string{"souffleuse", "chronist"}) {
-		t.Errorf("p2 sees the notes %+v", v.Grimoire)
+	must(t, g, "L", Command{Type: "setSeesNotes", Target: "p2", On: true})
+	if v := g.ViewFor("p2").Game; v.LeaderNotes == nil || !slices.Equal(v.LeaderNotes.Bluffs, []string{"souffleuse", "chronist"}) {
+		t.Errorf("p2 sees the notes %+v", v.LeaderNotes)
 	}
 
 	// Without the house rule, nobody notes or sees any.

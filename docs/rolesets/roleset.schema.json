@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lyingcircles.com/schemas/roleset.schema.json",
+  "title": "Lying Circles role set",
+  "description": "A game with a game master for Lying Circles: its roles, groups, rules and words. A file of the catalog of a server has the same form. See docs/rolesets/README.md.",
+  "type": "object",
+  "required": ["id", "name", "sides", "groups", "roles"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Where editors find this schema. The server ignores it.",
+      "type": "string"
+    },
+    "id": { "$ref": "#/$defs/id", "description": "Stands for the set, such as \"fog-ferry\"." },
+    "name": { "$ref": "#/$defs/text", "description": "The name of the game." },
+    "text": { "$ref": "#/$defs/text", "description": "One sentence for the list of games." },
+    "intro": { "$ref": "#/$defs/text", "description": "What the game is about, shown to everybody." },
+    "author": { "type": "string", "description": "Who wrote the set, kept as information." },
+    "specialRules": {
+      "description": "Rules of the set beyond its roles, shown with the rules.",
+      "type": "array",
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "pairRules": {
+      "description": "What applies when two particular roles of the set meet in a game.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/pairRule" }
+    },
+    "nightSteps": {
+      "description": "Steps of the night order that belong to no role.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/nightStep" }
+    },
+    "words": { "$ref": "#/$defs/words" },
+    "rules": { "$ref": "#/$defs/rules" },
+    "sides": {
+      "description": "What the two sides are called.",
+      "type": "object",
+      "required": ["good", "evil"],
+      "additionalProperties": false,
+      "properties": {
+        "good": { "$ref": "#/$defs/text" },
+        "evil": { "$ref": "#/$defs/text" }
+      }
+    },
+    "groups": {
+      "description": "The groups of roles, in the order the page shows them.",
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/group" }
+    },
+    "setup": {
+      "description": "Suggested number of roles per group, by the number of players. Only groups of kind normal; the counts add up to the number of players.",
+      "type": "object",
+      "propertyNames": { "pattern": "^([1-9][0-9]?|100)$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "roles": {
+      "description": "The roles: in full, or the id of a role in the catalog of the server.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/role" },
+          { "$ref": "#/$defs/id", "description": "The id of a role in the catalog of the server." }
+        ]
+      }
+    },
+    "impairments": {
+      "description": "Reminders that take the ability away from whoever they lie on, such as \"Poisoned\". They keep secretVotes from working.",
+      "type": "array",
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/word" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "text": {
+      "description": "A text: a string that reads the same in every language, or an object with the English and the German text. A text in one language only is shown in every language.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "en": { "type": "string" },
+            "de": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "word": {
+      "description": "A text of at most 30 characters in every language.",
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 30 },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "en": { "type": "string", "maxLength": 30 },
+            "de": { "type": "string", "maxLength": 30 }
+          }
+        }
+      ]
+    },
+    "rule": {
+      "description": "A text of at most 500 characters in every language.",
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 500 },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "en": { "type": "string", "maxLength": 500 },
+            "de": { "type": "string", "maxLength": 500 }
+          }
+        }
+      ]
+    },
+    "place": {
+      "description": "A position in the night order: who wakes first has the smallest number. 0 or missing: sleeps.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "words": {
+      "description": "What things are called in the world of the set. Missing words are those of the observatory.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hall": { "$ref": "#/$defs/word", "description": "Where everybody meets." },
+        "rooms": {
+          "description": "The side rooms for private talks during the day.",
+          "type": "array",
+          "maxItems": 9,
+          "items": { "$ref": "#/$defs/word" }
+        },
+        "chamber": { "$ref": "#/$defs/word", "description": "Where everybody is alone at night. A feminine noun in German." },
+        "alive": { "$ref": "#/$defs/word", "description": "The state of those in the game, such as \"aboard\"." },
+        "dead": { "$ref": "#/$defs/word", "description": "The state of those out of the game, such as \"overboard\"." },
+        "kill": { "$ref": "#/$defs/word", "description": "What the game master does to take somebody out." },
+        "revive": { "$ref": "#/$defs/word", "description": "What the game master does to bring somebody back." },
+        "banish": { "$ref": "#/$defs/word", "description": "What a vote does, such as \"put ashore\"." },
+        "banished": { "$ref": "#/$defs/word", "description": "Who a vote has hit, such as \"put ashore\"." }
+      }
+    },
+    "rules": {
+      "description": "How the game is played. Missing: the rules of the observatory. The game masters can change all but vote in the lobby.",
+      "type": "object",
+      "required": ["vote"],
+      "additionalProperties": false,
+      "properties": {
+        "vote": {
+          "description": "nominations: one after another with raised hands. ballot: everybody names somebody at the same time.",
+          "enum": ["nominations", "ballot"]
+        },
+        "ghostVote": { "type": "boolean", "description": "Who is out of the game keeps one vote." },
+        "reveal": { "type": "boolean", "description": "Everybody learns the role of who is out." },
+        "talks": { "type": "boolean", "description": "Side rooms for private talks during the day." },
+        "travellers": { "type": "boolean", "description": "People can join a running game as travellers, who are exiled rather than nominated." },
+        "clockwise": { "type": "boolean", "description": "Hands are counted one seat after another, around the circle." },
+        "voteSeconds": {
+          "description": "Time per seat when counting around the circle, from 0.4 to 3 in steps of 0.2. Other values are rounded.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "bluffs": { "type": "boolean", "description": "Everybody notes the roles not in play: the game masters one list together, each player their own." },
+        "showNotes": { "type": "boolean", "description": "The game masters may show a player their notes until the morning." },
+        "showRoles": { "type": "boolean", "description": "The game masters may show the role of a player to everybody." },
+        "nominateDead": { "type": "boolean", "description": "Who is out of the game can still be nominated." }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/text" },
+        "kind": {
+          "description": "Missing: roles that are dealt and need a side. traveller: roles for those who join a running game. global: roles that belong to nobody and change the rules while in play.",
+          "enum": ["traveller", "global"]
+        },
+        "side": {
+          "description": "The side of the roles of the group. Needed unless kind is given; missing there, the game master decides it for each person.",
+          "enum": ["good", "evil"]
+        },
+        "den": { "$ref": "#/$defs/word", "description": "Where the whole group wakes up together at night, if it does." }
+      },
+      "if": { "not": { "required": ["kind"] } },
+      "then": { "required": ["side"] }
+    },
+    "role": {
+      "type": "object",
+      "required": ["id", "name", "group", "ability"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/text" },
+        "group": { "type": "string", "description": "The id of its group." },
+        "ability": { "$ref": "#/$defs/text", "description": "What the role does, as everybody reads it." },
+        "icon": {
+          "description": "The name of a Lucide icon (https://lucide.dev/icons), such as \"ship\".",
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9-]*$"
+        },
+        "image": {
+          "description": "Up to three pictures on the web instead of the icon: for its own side, for the other, and one more.",
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "pattern": "^https?://", "maxLength": 2000 }
+        },
+        "max": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How many people can have the role, 1 if missing." },
+        "firstNight": { "$ref": "#/$defs/place", "description": "Its place in the first night." },
+        "otherNights": { "$ref": "#/$defs/place", "description": "Its place in the other nights." },
+        "hint": { "$ref": "#/$defs/text", "description": "Only for the game masters." },
+        "firstNightReminder": { "$ref": "#/$defs/text", "description": "What the game master does with the role in the first night." },
+        "otherNightReminder": { "$ref": "#/$defs/text", "description": "What the game master does with the role in the other nights." },
+        "reminders": {
+          "description": "Reminder tokens for when the role is in play.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "remindersGlobal": {
+          "description": "Reminder tokens that make sense even if nobody has the role.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "modifiers": {
+          "description": "Modifiers of the app that the role switches on while it is in play as a global role.",
+          "type": "array",
+          "items": { "enum": ["byHand", "hideRoles", "hideSides", "repeatRoles"] }
+        },
+        "secretVotes": { "type": "boolean", "description": "Votes are secret while somebody alive has the role and no impairment lies on them." },
+        "leadersNominable": { "type": "boolean", "description": "The players can nominate the game masters while the role is in the set, in play or not." }
+      }
+    },
+    "pairRule": {
+      "type": "object",
+      "required": ["roles", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "roles": {
+          "description": "The ids of two different roles of the set.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "string" }
+        },
+        "text": { "$ref": "#/$defs/rule" }
+      }
+    },
+    "nightStep": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/text" },
+        "firstNight": { "$ref": "#/$defs/place" },
+        "otherNights": { "$ref": "#/$defs/place" },
+        "firstHint": { "$ref": "#/$defs/text", "description": "What the game master does in the first night." },
+        "otherHint": { "$ref": "#/$defs/text", "description": "What the game master does in the other nights." },
+        "minPlayers": { "type": "integer", "minimum": 0, "description": "Only with at least this many players." }
+      }
+    }
+  }
+}

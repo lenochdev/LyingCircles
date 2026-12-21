@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } fr
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { RoomStore } from '../../core/room-store';
-import { Fabled } from './fabled';
+import { Catalog } from './catalog';
+import { GlobalRoles } from './global-roles';
 import { Led } from './led';
 import { MODIFIERS, Rules } from './protocol';
 import { VoteSpeed } from './vote-speed';
@@ -13,7 +14,7 @@ import { VoteSpeed } from './vote-speed';
  */
 @Component({
   selector: 'app-house-rules',
-  imports: [Fabled, TranslatePipe, VoteSpeed],
+  imports: [GlobalRoles, TranslatePipe, VoteSpeed],
   template: `
     @if (lobby() || led.running()) {
       <section class="panel" aria-labelledby="house-rules-title">
@@ -50,8 +51,8 @@ import { VoteSpeed } from './vote-speed';
             </span>
           </label>
         }
-        @if (fabled() && !led.aftermath()) {
-          <app-fabled class="mt-4" />
+        @if (globals() && !led.aftermath()) {
+          <app-global-roles class="mt-4" />
         }
       </section>
     }
@@ -62,22 +63,23 @@ export class HouseRules {
   private readonly store = inject(RoomStore);
   protected readonly led = inject(Led);
   private readonly i18n = inject(I18n);
+  private readonly catalog = inject(Catalog);
 
   protected readonly lobby = computed(() => this.store.state()?.stage === 'lobby');
-  protected readonly fabled = computed(() => Fabled.offered(this.led));
+  protected readonly globals = computed(() => GlobalRoles.offered(this.led, this.catalog));
   private readonly changed = computed(() => !!this.led.state()?.changedByHand);
   /**
-   * Every modifier of the app, with why it cannot be switched off: a Fabled in play
+   * Every modifier of the app, with why it cannot be switched off: a global role in play
    * keeps it on, and so do roles changed by hand for the one that allows it.
    */
   protected readonly modifiers = computed(() =>
     MODIFIERS.map((id) => {
       const on = this.led.modifiers().includes(id);
-      const by = this.led.fabled().find((role) => role.modifiers?.includes(id));
+      const by = this.led.globals().find((role) => role.modifiers?.includes(id));
       const changed = id === 'byHand' && on && this.changed();
       let hint = this.i18n.t(`games.led.modifiers.${id}.about`);
       if (by)
-        hint = this.i18n.t('games.led.modifiers.byFabled', { name: this.i18n.character(by.name) });
+        hint = this.i18n.t('games.led.modifiers.byGlobal', { name: this.i18n.character(by.name) });
       else if (changed) hint = this.i18n.t('games.led.modifiers.changed');
       else if (id === 'byHand') hint = this.i18n.t('games.led.roleSetup.byHandAbout');
       return { id, on, fixed: on && (!!by || changed), hint };
@@ -105,7 +107,10 @@ export class HouseRules {
       { key: 'travellers' as const, text: t('travellers'), on: rules?.travellers },
       { key: 'bluffs' as const, text: t('bluffs'), on: rules?.bluffs },
       ...(this.led.byNomination()
-        ? [{ key: 'clockwise' as const, text: t('clockwise'), on: rules?.clockwise }]
+        ? [
+            { key: 'clockwise' as const, text: t('clockwise'), on: rules?.clockwise },
+            { key: 'nominateDead' as const, text: t('nominateDead'), on: rules?.nominateDead },
+          ]
         : []),
       // These two only let the game masters do something, also during the game.
       { key: 'showNotes' as const, text: t('showNotes'), on: rules?.showNotes, anytime: true },

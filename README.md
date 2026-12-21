@@ -15,8 +15,8 @@ Names, roles, texts and design are original.
 | Game                  | What it is about                                                        | People | Led by     |
 | --------------------- | ----------------------------------------------------------------------- | ------ | ---------- |
 | The Unlit Observatory | Clear roles with abilities for a first game, private talks, nominations | 5–15   | 1–2 people |
-| Werewolves            | At night the pack hunts, by day the village votes                       | 6–20   | 1–2 people |
-| Mafia                 | Like Werewolves, with deals in back rooms                               | 6–20   | 1–2 people |
+| Vampires              | At night the clan hunts, by day the village votes                       | 6–20   | 1–2 people |
+| Mafia                 | Like Vampires, with deals in back rooms                                 | 6–20   | 1–2 people |
 | Word Spy              | Everybody knows the secret word, except the spies                       | 3–20   | the server |
 | Two Carriages         | Two groups that cannot hear each other swap people after every round    | 6–20   | the server |
 | The Harbor Council    | A council passes decrees, and a minority sabotages it                   | 5–14   | the server |
@@ -40,19 +40,21 @@ a menu at the top, so that they can talk about them; the players do not. In the
 menus, roles and reminders are chosen by their tokens, as they lie in the circle, which light up
 when chosen. Only
 with the modifier “Roles by hand”, which everybody sees and the game master switches on in the house
-rules, may the game master change before the start who has which role or side. For somebody who believes to have another role, like the Drunk, the game master
-draws that role instead and notes the truth with a reminder token, as in a grimoire.
+rules, may the game master change before the start who has which role or side. For somebody who
+believes to have another role, the game master draws that role instead and notes the truth with a
+reminder token.
 Modifiers that are on are listed in a menu on the left edge, for players and spectators too, and when
 one is switched on or off, the middle of the circle says so; they are switched only in the house rules.
-They stay for the next game, also those of the Fabled in play. Once a role was changed by hand, the
-modifier stays on until the roles are drawn again. Roles that belong to nobody and change the rules,
-the Fabled of a Clocktower script, are with them: the game master chooses them in the house rules,
-before or during the game. A Fabled that the app can help with switches on its modifier, as the
-Gardener has the game master hand out the roles. Two more modifiers keep everybody's own role or side
-face down, “Nobody knows their own role” and “Nobody knows their own side”; the Tor switches on both.
-The game master then tells people when it is time, and they note it on their token themselves.
-Likewise a role can keep every vote secret, as the
-Organ Grinder does while alive and neither drunk nor poisoned, by a reminder token on them.
+They stay for the next game, also those of the global roles in play. Once a role was changed by hand,
+the modifier stays on until the roles are drawn again. Global roles, which belong to nobody and change
+the rules, are with them: the game master chooses them in the house rules, before or during the game,
+from the role set or from the catalog of the server. A global role can switch on a modifier, such as
+having the game master hand out the roles. Two more modifiers keep everybody's own role or side face
+down, “Nobody knows their own role” and “Nobody knows their own side”. The game master then tells
+people when it is time, and they note it on their token themselves. A fourth, “Roles more than once”,
+lets the game master give a role to more people than its role set allows. Likewise a role can keep
+every vote secret while whoever has it is alive and no reminder token on them takes the ability away,
+such as poisoned.
 
 The game starts only after the game master has handed out the roles with “Hand out”, so that everybody
 can read up on their own before the first night. Each player's token then turns up spinning and shines
@@ -150,9 +152,9 @@ put reminder tokens, from the roles or in their own words. Only they see these n
 dashed border and stay with the seat. With more than three by a picture, two show with the number of the
 others, which opens the row to all of them. Pointing at a token shows at once what it is: a role token
 the name and what the role does, a reminder its words; the same goes for every other tip on the page. Players note the game masters in the corner the same way, because
-some roles, like the Atheist, make them part of the game; their reminders go down from there. With the
-Atheist on the script, a game master can also be nominated and executed like a player. Nobody dies
-of it, and the game master decides what follows, as good winning when the Atheist is in play. With a
+some roles make them part of the game; their reminders go down from there. With such a role in the
+role set, a game master can also be nominated and executed like a player. Nobody dies of it, and the
+game master decides what follows. With a
 game master, your own token is the role on your role card, and the game masters set the real roles on
 the tokens. Their reminder tokens are seen by the game masters and spectators, and by everybody if
 they say so. At the end every token shows the truth.
@@ -397,7 +399,9 @@ Sound and video go through the server. With 14 people with cameras in one room, 
 upload (measured with everybody sending sound at the same time), much less when spread over several
 rooms. A room holds at most 25 people, players, game masters and gallery together (`table.MaxRoom`).
 Anybody who knows the address can open rooms. `MAX_ROOMS` limits how many can be open at a time,
-and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`). A room nobody has ever
+and `IDLE_TIME` how long a room stays when nobody is in it (see `.env.example`). Role sets in the
+folder `catalog` next to `compose.yaml` make up the catalog of the server when it starts, see
+[`docs/rolesets`](docs/rolesets#the-catalog-of-a-server). A room nobody has ever
 come into goes after 10 minutes. Each address may only open a few rooms at once and has to wait before
 it opens more; the same goes for joining, connecting and sending commands. Everybody behind the same
 router shares an address, and the limits leave room for a whole round there.
@@ -469,15 +473,16 @@ The digest is in the line `Digest:` at the top. Do the same for `golang:1.27-alp
 
 ```
 backend/
+  cmd/server         The server
   internal/table     What all games share: people, seats, rooms, doors; the Game interface
   internal/games     List of all games, with one package of rules each:
-    led              Observatory, Werewolves and Mafia, so everything with a game master
+    led              Observatory, Vampires and Mafia, so everything with a game master
     wordspy          Word Spy
     carriages        Two Carriages
     council          The Harbor Council
     gametest         Plays random games for the tests
   internal/ballot    Secret ballot
-  internal/roleset   Format of role sets, and the sets that come with it
+  internal/roleset   Format of role sets, the catalog of the server, and the sets that come with it
   internal/text      Texts in every language, and errors people may read
   internal/room      Rooms, access tokens, notifying the connections
   internal/voice     LiveKit: a token per voice room, removing people who have left it
@@ -487,6 +492,7 @@ frontend/src/app/
   core/              Protocol, connection, voice, languages
   room/              Parts for all games: layout of the page, circle, menus, chat, rooms, voice, clock
   games/             Views per game, loaded only when needed
+docs/rolesets/       The format of role sets: explanation, JSON Schema, examples
 ```
 
 Three rules keep secrets secret and strangers out:
@@ -524,41 +530,14 @@ the room (`internal/table/table.go`) and never reach the game.
 
 ## Your own role sets
 
-In the lobby the host loads a JSON file where the game is chosen, a Clocktower script as well; it is
-played with a game master, and the list shows it as chosen. Templates are in
-[`backend/internal/roleset`](backend/internal/roleset): `sternwarte.json`, `werwoelfe.json`,
-`mafia.json`. Every text in them may be `{"en": "…", "de": "…"}` or a plain string for all languages.
+In the lobby the host loads a role set as a JSON file where the game is chosen; it is played with a
+game master, and the list shows it as chosen. Whoever runs a server can also give every game a
+**catalog** of roles, from role sets in a folder: role sets can then name its roles by their id, and
+the game masters can bring its travellers and global roles into any game. The server brings no roles
+of other games along.
 
-| Field                       | Meaning                                                                          |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `setup`                     | Suggestion per number of people: how many roles from which group                 |
-| `firstNight`, `otherNights` | Order at night; without it the role sleeps                                       |
-| `max`                       | How many people can have the role, otherwise one                                 |
-| `icon`                      | A [Lucide](https://lucide.dev/icons) icon for its tokens, such as `flask-round`  |
-| `image`                     | Pictures instead of the icon, `https://` links: for its own side, then the other |
-| `hint`                      | A hint only the game master sees                                                 |
-| `reminders`                 | Suggested reminders that go with the role                                        |
-| `modifiers`                 | Modifiers the role switches on as a Fabled: `byHand`, `hideRoles`, `hideSides`   |
-| `secretVotes`               | Votes are secret while somebody alive has the role and none of `impairments`     |
-| `impairments`               | Reminders that take an ability away, such as `["Poisoned", "Drunk"]`             |
-| `den` (group)               | The group wakes up together in this room at night                                |
-| `rules.vote`                | `nominations`: one after another with raised hands, `ballot`: all at once        |
-| `rules.talks`               | Side rooms during the day                                                        |
-| `rules.reveal`              | The role of whoever is out is revealed                                           |
-| `rules.ghostVote`           | Those who are out still have one vote                                            |
-| `rules.travellers`          | Somebody can still join during the game                                          |
-| `rules.clockwise`           | Hands are counted around the circle, `voteSeconds` per seat, 0.4 to 3 by 0.2     |
-| `rules.bluffs`              | Everybody notes which roles are not in the game                                  |
-| `rules.showNotes`           | The game master can show a player their notes until the morning                  |
-| `rules.showRoles`           | The game master can show the role of a player to everybody                       |
-| `nightInfo`                 | Steps of the night that belong to no role                                        |
-| `jinxes`                    | What applies when two particular roles meet                                      |
-| `words`                     | What places and actions are called. In German, `chamber` must be a feminine noun |
-
-Without `words` or `rules`, those of the Observatory apply. The rules except `vote` can be switched in the
-lobby.
-
-Every role of the built-in sets and of the Clocktower catalog has an icon of its own, the latter in
-`botc_icons.json`. The page carries only those icons: after giving a role one it did not have yet, run
-`npm run icons` in `frontend`. The catalog leaves the pictures of the publisher out. A script or catalog
-that somebody loads may link pictures of its own for its characters, which the tokens then show.
+[`docs/rolesets`](docs/rolesets) explains the format field by field, with examples and a JSON Schema
+for editors. The built-in sets in [`backend/internal/roleset`](backend/internal/roleset)
+(`sternwarte.json`, `vampire.json`, `mafia.json`) are role sets as well. Roles name their icons by the
+names of [Lucide](https://lucide.dev/icons), all of which the page knows: it loads them when it first
+shows one. After updating `@lucide/angular`, run `npm run icons` in `frontend`.

@@ -12,7 +12,7 @@ import (
 
 // The page only offers what the server says is possible, so both have to agree.
 func TestMayVoteAgreesWithTheRules(t *testing.T) {
-	g, _ := newBotCGame(t)
+	g, _ := newScriptGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p4", On: false}) // has one vote left
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
 	must(t, g, "L", Command{Type: "setGhostVotes", Target: "p5", Count: 0})
@@ -54,7 +54,7 @@ func TestMayVoteAgreesWithTheRules(t *testing.T) {
 // Only game masters nominate, on behalf of any player: the game sets no limit
 // on who nominates how often or who is nominated again, the game masters see it.
 func TestNominators(t *testing.T) {
-	g, _ := newBotCGame(t)
+	g, _ := newScriptGame(t)
 	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
 	if n := g.ViewFor("L").Game.Nominators; n != nil {
 		t.Errorf("at night nominators = %v", n)
@@ -83,7 +83,7 @@ func TestNominators(t *testing.T) {
 
 // Clocks of different computers differ, so the page gets the time left.
 func TestClockTellsTheTimeLeft(t *testing.T) {
-	g, now := newBotCGame(t)
+	g, now := newScriptGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	must(t, g, "L", Command{Type: "startVote", Seconds: 3})
@@ -103,10 +103,10 @@ func TestClockTellsTheTimeLeft(t *testing.T) {
 
 func TestQuestionsDoNotBanish(t *testing.T) {
 	g := newTable(t)
-	must(t, g, "L", map[string]any{"type": "pick", "game": "werwoelfe"})
+	must(t, g, "L", map[string]any{"type": "pick", "game": "vampire"})
 	g.Game = g.Table.Game().(*Game)
 	joinPlayers(t, g, 6)
-	must(t, g, "L", Command{Type: "deal", Roles: []string{"werwolf", "werwolf", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
+	must(t, g, "L", Command{Type: "deal", Roles: []string{"vampir", "vampir", "seherin", "dorfbewohner", "dorfbewohner", "dorfbewohner"}})
 	begin(t, g, "L")
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 
@@ -136,7 +136,7 @@ func TestQuestionsDoNotBanish(t *testing.T) {
 }
 
 func TestTravellersAppearInTheMorning(t *testing.T) {
-	g, _ := newBotCGame(t)
+	g, _ := newScriptGame(t)
 	must(t, g, "L", Command{Type: "setTraveller", Target: "p1", On: true})
 	if p := g.ViewFor("p2").Game.Players["p1"]; p.Traveller || p.Role != "" {
 		t.Errorf("known at night: %+v", p)
@@ -149,7 +149,7 @@ func TestTravellersAppearInTheMorning(t *testing.T) {
 
 func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 	// Lobby spectator must not see dealt roles before Start.
-	g, _ := newBotCGame(t)
+	g, _ := newScriptGame(t)
 	tb := newTable(t)
 	if err := tb.Join("p1", "Ada"); err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 		t.Fatal(err)
 	}
 	must(t, g, "L", Command{Type: "setTraveller", Target: "p6", On: false})
-	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "imp", Side: roleset.Evil})
+	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "anfuehrer", Side: roleset.Evil})
 	if role := g.ViewFor("p2").Game.Players["p6"].Role; role != "" {
 		t.Errorf("night non-traveller newcomer leaked role %q", role)
 	}
@@ -193,7 +193,7 @@ func TestNightNewcomerAndSwapAndLobbySpectatorDoNotLeak(t *testing.T) {
 // What the game masters change about the table becomes public in the morning, like everything else
 // the game masters change at night: nobody notices that anything happens.
 func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
-	g, _ := newBotCGame(t)
+	g, _ := newScriptGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "addMarker", Target: "p1", Text: "Seen by all", Public: true})
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
@@ -207,20 +207,20 @@ func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
 	must(t, g, "L", Command{Type: "removeMarker", Target: "p1", Text: "Seen by all"})
 	must(t, g, "L", Command{Type: "setVotePolicy", VotePolicy: &VotePolicy{Blind: true}})
 	must(t, g, "L", Command{Type: "setTalksLocked", On: true})
-	must(t, g, "L", Command{Type: "addFabled", Role: "sentinel"})
+	must(t, g, "L", Command{Type: "addGlobal", Role: "waage"})
 	if after := g.ViewFor("p2").json(); after != quiet {
 		t.Errorf("p2 notices what happens at night:\n%s\n%s", quiet, after)
 	}
 	if after, _ := json.Marshal(g.Game.Content(g.Person("p2"))); string(after) != string(set) {
-		t.Error("p2 learns about the new Fabled at night")
+		t.Error("p2 learns about the new global role at night")
 	}
-	if v := g.ViewFor("L").Game; !v.VotePolicy.Blind || !v.TalksLocked || !slices.Contains(v.Fabled, "sentinel") {
+	if v := g.ViewFor("L").Game; !v.VotePolicy.Blind || !v.TalksLocked || !slices.Contains(v.Globals, "waage") {
 		t.Errorf("the game master must see the changes: %+v", v)
 	}
 
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	v := g.ViewFor("p2").Game
-	if !v.VotePolicy.Blind || !v.TalksLocked || !slices.Contains(v.Fabled, "sentinel") ||
+	if !v.VotePolicy.Blind || !v.TalksLocked || !slices.Contains(v.Globals, "waage") ||
 		len(v.Players["p1"].Markers) != 0 || len(v.Players["p3"].Markers) != 1 {
 		t.Errorf("in the morning everybody must see the changes: %+v", v)
 	}
@@ -229,7 +229,7 @@ func TestTheTableStaysAsItWasAtDusk(t *testing.T) {
 // Everybody but the game masters gets the script without the texts meant for
 // the game masters, and of the roles added to it only those they see in play.
 func TestPlayersOnlyGetTheRolesTheyKnowOf(t *testing.T) {
-	g, _ := newBotCGame(t) // first night
+	g, _ := newScriptGame(t) // first night
 	content := func(id string) *roleset.Set { return g.Game.Content(g.Person(id)).(*roleset.Set) }
 	raw := func(id string) string {
 		b, err := json.Marshal(content(id))
@@ -238,10 +238,10 @@ func TestPlayersOnlyGetTheRolesTheyKnowOf(t *testing.T) {
 		}
 		return string(b)
 	}
-	if r := content("p2").Role("washerwoman"); r == nil || !r.FirstNightReminder.IsZero() {
+	if r := content("p2").Role("zeugin"); r == nil || !r.FirstNightReminder.IsZero() {
 		t.Errorf("a player gets what the game masters read at night: %+v", r)
 	}
-	if r := content("L").Role("washerwoman"); r == nil || r.FirstNightReminder.IsZero() {
+	if r := content("L").Role("zeugin"); r == nil || r.FirstNightReminder.IsZero() {
 		t.Errorf("the game master must get the whole role: %+v", r)
 	}
 
@@ -252,17 +252,17 @@ func TestPlayersOnlyGetTheRolesTheyKnowOf(t *testing.T) {
 		t.Fatal(err)
 	}
 	quiet := raw("p2")
-	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "gunslinger"})
-	must(t, g, "L", Command{Type: "assign", Target: "p4", Role: "scapegoat"})
+	must(t, g, "L", Command{Type: "assign", Target: "p6", Role: "revolverheld"})
+	must(t, g, "L", Command{Type: "assign", Target: "p4", Role: "suendenbock"})
 	if raw("p2") != quiet {
 		t.Error("p2 learns about travellers at night")
 	}
-	if content("p6").Role("gunslinger") == nil || content("L").Role("scapegoat") == nil {
+	if content("p6").Role("revolverheld") == nil || content("L").Role("suendenbock") == nil {
 		t.Error("the traveller and the game master must know the roles")
 	}
-	fails(t, g, "p2", Command{Type: "setOwnRole", Role: "scapegoat"})
+	fails(t, g, "p2", Command{Type: "setOwnRole", Role: "suendenbock"})
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
-	if p2 := content("p2"); p2.Role("gunslinger") == nil || p2.Role("scapegoat") != nil || p2.Role("washerwoman") == nil {
+	if p2 := content("p2"); p2.Role("revolverheld") == nil || p2.Role("suendenbock") != nil || p2.Role("zeugin") == nil {
 		t.Error("in the morning p2 must know the traveller, and only that")
 	}
 	if content("p2") != content("p3") {
@@ -308,7 +308,7 @@ func TestGameMastersChangeWhatMattersNow(t *testing.T) {
 // Whoever may no longer vote takes the hand down, unless their seat has been
 // counted already.
 func TestLosingTheVoteTakesTheHandDown(t *testing.T) {
-	g, _ := newBotCGame(t)
+	g, _ := newScriptGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	for _, id := range []string{"p3", "p4", "p5"} {
@@ -348,7 +348,7 @@ func TestDuskSoundsNoGong(t *testing.T) {
 // Counted at once, a vote counts down first if the game master asks for it,
 // and the hands can still change until then.
 func TestAVoteCountedAtOnceCountsDownFirst(t *testing.T) {
-	g, now := newBotCGame(t)
+	g, now := newScriptGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: Night})
 	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
 	must(t, g, "L", Command{Type: "closeVote", On: true})

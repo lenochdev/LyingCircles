@@ -70,13 +70,13 @@ import { Player } from './protocol';
               <button
                 type="button"
                 class="btn"
-                [attr.aria-pressed]="!!person().grimoire"
+                [attr.aria-pressed]="!!person().seesNotes"
                 (click)="
-                  led.send({ type: 'setGrimoire', target: person().id, on: !person().grimoire })
+                  led.send({ type: 'setSeesNotes', target: person().id, on: !person().seesNotes })
                 "
               >
                 {{
-                  (person().grimoire
+                  (person().seesNotes
                     ? 'games.led.personEditor.hideNotes'
                     : 'games.led.personEditor.showNotes'
                   ) | translate
@@ -169,7 +169,7 @@ export class PersonEditor {
   protected readonly running = this.led.running;
   /** What the house rules let the leaders do, and what is to be taken back. */
   protected readonly mayShowNotes = computed(
-    () => !!this.led.state()?.rules.showNotes || !!this.person().grimoire,
+    () => !!this.led.state()?.rules.showNotes || !!this.person().seesNotes,
   );
   protected readonly mayShowRole = computed(
     () => !!this.led.state()?.rules.showRoles || !!this.person().revealed,

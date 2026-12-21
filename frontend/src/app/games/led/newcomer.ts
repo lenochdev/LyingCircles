@@ -73,7 +73,7 @@ export class Newcomer {
 
   protected readonly more = computed(() => {
     const set = this.led.set();
-    if (!set?.botc) return [];
+    if (!set || !this.led.state()?.rules.travellers) return [];
     const present = new Set(set.roles.map((role) => role.id));
     return this.catalog.travellers().filter((role) => !present.has(role.id));
   });

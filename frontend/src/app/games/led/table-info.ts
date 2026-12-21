@@ -47,7 +47,7 @@ export class TableInfo {
     if (this.store.isLeader() && !ended) return [];
     const secret = (text: string, on: boolean) =>
       on ? this.i18n.t('games.led.tableInfo.secret', { text }) : text;
-    // The Fabled are with the modifiers on the left edge.
+    // The global roles are with the modifiers on the left edge.
     return [
       ...(bluffs.length
         ? [

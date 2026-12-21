@@ -175,7 +175,7 @@ export class NightList {
 
   private steps(): Entry[] {
     const players = this.led.players().filter((player) => !player.traveller).length;
-    return (this.led.set()?.nightInfo ?? [])
+    return (this.led.set()?.nightSteps ?? [])
       .filter((step) => this.order(step) > 0 && players >= (step.minPlayers ?? 0))
       .map((step) => ({
         id: 'step-' + step.id,

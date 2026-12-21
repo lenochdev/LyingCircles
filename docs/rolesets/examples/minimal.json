@@ -1,0 +1,52 @@
+{
+  "$schema": "../roleset.schema.json",
+  "id": "lighthouse",
+  "name": { "en": "The Lighthouse", "de": "Der Leuchtturm" },
+  "sides": {
+    "good": { "en": "Keepers", "de": "Wärter" },
+    "evil": { "en": "Wreckers", "de": "Strandräuber" }
+  },
+  "rules": { "vote": "ballot", "talks": true },
+  "groups": [
+    { "id": "keepers", "name": { "en": "Keepers", "de": "Wärter" }, "side": "good" },
+    { "id": "wreckers", "name": { "en": "Wreckers", "de": "Strandräuber" }, "side": "evil" }
+  ],
+  "setup": {
+    "4": { "keepers": 3, "wreckers": 1 },
+    "5": { "keepers": 4, "wreckers": 1 },
+    "6": { "keepers": 4, "wreckers": 2 }
+  },
+  "roles": [
+    {
+      "id": "keeper",
+      "name": { "en": "Keeper", "de": "Wärterin" },
+      "group": "keepers",
+      "ability": { "en": "You keep the light burning.", "de": "Du hältst das Licht am Brennen." },
+      "icon": "lighthouse",
+      "max": 4
+    },
+    {
+      "id": "lookout",
+      "name": { "en": "Lookout", "de": "Ausguck" },
+      "group": "keepers",
+      "ability": {
+        "en": "Each night, choose a player: you learn whether they are a Wrecker.",
+        "de": "Wähle jede Nacht eine Person: Du erfährst, ob sie zu den Strandräubern gehört."
+      },
+      "icon": "eye",
+      "otherNights": 20
+    },
+    {
+      "id": "wrecker",
+      "name": { "en": "Wrecker", "de": "Strandräuber" },
+      "group": "wreckers",
+      "ability": {
+        "en": "Each night, the Wreckers choose a player to leave the island.",
+        "de": "Jede Nacht wählen die Strandräuber eine Person, die die Insel verlassen muss."
+      },
+      "icon": "skull",
+      "max": 2,
+      "otherNights": 10
+    }
+  ]
+}

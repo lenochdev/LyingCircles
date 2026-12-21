@@ -26,7 +26,7 @@ import (
 
 const (
 	maxBody      = 4 << 10
-	maxCommand   = 512 << 10 // a roleset or custom BotC script has to fit
+	maxCommand   = 512 << 10 // a role set has to fit
 	writeTimeout = 10 * time.Second
 	pingInterval = 25 * time.Second
 
@@ -65,7 +65,7 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	a := &API{hub: hub, voice: v, sockets: limit.NewCounter(maxSockets, maxSocketsPerAddr)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	mux.HandleFunc("GET /api/botc/catalog", a.botcCatalog)
+	mux.HandleFunc("GET /api/catalog", a.catalog)
 	mux.HandleFunc("POST /api/rooms", limited(roomLimit, a.create))
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
 	mux.HandleFunc("POST /api/rooms/{code}/players", limited(joinLimit, a.join))
@@ -190,11 +190,16 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 	Reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
 }
 
-func (a *API) botcCatalog(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	Reply(w, http.StatusOK, map[string]any{
-		"roles": roleset.CatalogRoles(q.Get("team")),
-	})
+// catalog lists the roles of the catalog of the server whose groups are of a
+// kind, traveller or global, so that the game masters can bring them into a
+// game. The catalog is empty unless whoever runs the server loads one.
+func (a *API) catalog(w http.ResponseWriter, r *http.Request) {
+	kind := roleset.GroupKind(r.URL.Query().Get("kind"))
+	roles := []roleset.Role{}
+	if kind == roleset.GroupTraveller || kind == roleset.GroupGlobal {
+		roles = roleset.CatalogRoles(kind)
+	}
+	Reply(w, http.StatusOK, map[string]any{"roles": roles})
 }
 
 func (a *API) info(w http.ResponseWriter, r *http.Request) {

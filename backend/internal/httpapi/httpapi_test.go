@@ -16,6 +16,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"lyingcircles.com/internal/roleset"
 	"lyingcircles.com/internal/room"
 	"lyingcircles.com/internal/voice"
 )
@@ -286,40 +287,53 @@ func TestStaticFallback(t *testing.T) {
 	}
 }
 
-func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
+// The catalog lists what whoever runs the server loads, by kind.
+func TestCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	srv := newServer(t)
-
-	res, err := http.Get(srv.URL + "/api/botc/catalog?team=fabled")
-	if err != nil {
+	if err := roleset.MergeCatalog([]byte(`{"id": "katalog", "name": "Katalog", "sides": {"good": "Gut", "evil": "Böse"},
+		"groups": [{"id": "reisende", "name": "Reisende", "kind": "traveller"}, {"id": "tisch", "name": "Tischrollen", "kind": "global"}],
+		"roles": [{"id": "waage", "name": {"en": "Scales", "de": "Waage"}, "group": "tisch", "ability": "Weigh."},
+			{"id": "wanderer", "name": "Wanderer", "group": "reisende", "ability": "Wander."}]}`)); err != nil {
 		t.Fatal(err)
 	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("catalog status = %d", res.StatusCode)
-	}
-	var cat struct {
-		Roles []struct {
-			ID    string                  `json:"id"`
-			Name  struct{ En, De string } `json:"name"`
-			Group string                  `json:"group"`
-		} `json:"roles"`
-	}
-	if err := json.NewDecoder(res.Body).Decode(&cat); err != nil {
-		t.Fatal(err)
-	}
-	if len(cat.Roles) == 0 {
-		t.Fatal("expected fabled roles from catalog")
-	}
-	for _, r := range cat.Roles {
-		if r.Group != "fabled" {
-			t.Fatalf("unexpected group %q for %q", r.Group, r.ID)
+	catalog := func(kind string) []string {
+		res, err := http.Get(srv.URL + "/api/catalog?kind=" + kind)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if r.Name.En == "" || r.Name.De == "" {
-			t.Errorf("%q has no name in both languages: %+v", r.ID, r.Name)
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("catalog status = %d", res.StatusCode)
 		}
+		var cat struct {
+			Roles []struct {
+				ID   string                  `json:"id"`
+				Name struct{ En, De string } `json:"name"`
+			} `json:"roles"`
+		}
+		if err := json.NewDecoder(res.Body).Decode(&cat); err != nil || cat.Roles == nil {
+			t.Fatalf("%v: %+v", err, cat)
+		}
+		var ids []string
+		for _, r := range cat.Roles {
+			if r.Name.En == "" {
+				t.Errorf("%q has no name: %+v", r.ID, r.Name)
+			}
+			ids = append(ids, r.ID)
+		}
+		return ids
+	}
+	if got := catalog("global"); !slices.Equal(got, []string{"waage"}) {
+		t.Errorf("global roles: %v", got)
+	}
+	if got := catalog("traveller"); !slices.Equal(got, []string{"wanderer"}) {
+		t.Errorf("travellers: %v", got)
+	}
+	if got := catalog("normal"); len(got) != 0 {
+		t.Errorf("only travellers and global roles: %v", got)
 	}
 
-	// Open room, load a BotC script (travellers=true), start, and verify /api/rooms/{code} reports joinable: true.
+	// Open room, load a set with travellers, start, and verify /api/rooms/{code} reports joinable: true.
 	var leader, ada session
 	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
 	post(t, srv.URL+"/api/rooms/"+leader.Code+"/players", "", nameRequest{"Ada"}, &ada)
@@ -338,11 +352,13 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 	lc.send(map[string]any{"type": "setSeats", "count": 1})
 	lc.until(func(m message) bool { return m.State != nil && len(m.State.Seats) == 1 })
 
-	script := json.RawMessage(`["washerwoman","imp"]`)
+	script := json.RawMessage(`{"id": "reise", "name": "Reise", "rules": {"vote": "nominations", "travellers": true},
+		"sides": {"good": "Gut", "evil": "Böse"}, "groups": [{"id": "dorf", "name": "Dorf", "side": "good"}],
+		"roles": [{"id": "zeugin", "name": "Zeugin", "group": "dorf", "ability": "Sieh."}]}`)
 	lc.send(map[string]any{"type": "setRoleset", "set": script})
-	lc.until(func(m message) bool { return len(m.Content) > 0 && strings.Contains(string(m.Content), "washerwoman") })
+	lc.until(func(m message) bool { return len(m.Content) > 0 && strings.Contains(string(m.Content), "zeugin") })
 
-	lc.send(map[string]any{"type": "deal", "roles": []string{"washerwoman"}})
+	lc.send(map[string]any{"type": "deal", "roles": []string{"zeugin"}})
 	lc.send(map[string]any{"type": "handOut"})
 	lc.send(map[string]any{"type": "start"})
 	lc.until(func(m message) bool { return m.State != nil && m.State.Stage == "running" })
@@ -359,7 +375,7 @@ func TestBotCCatalogEndpointAndTravellerJoinable(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !info.Joinable {
-		t.Fatal("running BotC room with travellers should report joinable=true")
+		t.Fatal("running room with travellers should report joinable=true")
 	}
 }
 

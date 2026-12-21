@@ -124,12 +124,12 @@ export class Led {
   readonly modifiers = computed(() => this.state()?.modifiers ?? []);
   /** Whether game masters may change the roles dealt at random before the start. */
   readonly byHand = computed(() => this.modifiers().includes('byHand'));
-  /** The modifiers that Fabled in play switch on, and those switched on by themselves. */
-  readonly fabledModifiers = computed(
-    () => new Set(this.fabled().flatMap((role) => role.modifiers ?? [])),
+  /** The modifiers that global roles in play switch on, and those switched on by themselves. */
+  readonly globalModifiers = computed(
+    () => new Set(this.globals().flatMap((role) => role.modifiers ?? [])),
   );
   readonly ownModifiers = computed(() =>
-    this.modifiers().filter((id) => !this.fabledModifiers().has(id)),
+    this.modifiers().filter((id) => !this.globalModifiers().has(id)),
   );
   readonly running = computed(() => this.state()?.phase !== undefined);
   /**
@@ -159,11 +159,11 @@ export class Led {
   );
   /** Those groups with roles that people can have. */
   readonly playable = computed(() =>
-    this.groups().filter((group) => group.kind !== 'fabled' && group.roles.length > 0),
+    this.groups().filter((group) => group.kind !== 'global' && group.roles.length > 0),
   );
 
   /** Active roles that belong to nobody. */
-  readonly fabled = computed(() => this.known(this.state()?.fabled));
+  readonly globals = computed(() => this.known(this.state()?.globals));
   /** Roles nobody has, as the leaders have noted them down. */
   readonly bluffs = computed(() => this.known(this.state()?.bluffs));
 

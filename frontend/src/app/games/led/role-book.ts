@@ -70,13 +70,13 @@ import { Led } from './led';
               </dl>
             }
           }
-          @if (jinxes().length) {
-            <h3 class="mt-4 font-semibold">{{ 'games.led.roleBook.jinxes' | translate }}</h3>
+          @if (pairRules().length) {
+            <h3 class="mt-4 font-semibold">{{ 'games.led.roleBook.pairRules' | translate }}</h3>
             <dl class="mt-1 space-y-2">
-              @for (jinx of jinxes(); track $index) {
+              @for (rule of pairRules(); track $index) {
                 <div>
-                  <dt class="font-medium">{{ jinx.roles }}</dt>
-                  <dd class="text-muted text-sm text-pretty">{{ jinx.reason | character }}</dd>
+                  <dt class="font-medium">{{ rule.roles }}</dt>
+                  <dd class="text-muted text-sm text-pretty">{{ rule.text | character }}</dd>
                 </div>
               }
             </dl>
@@ -106,19 +106,20 @@ export class RoleBook {
       t(rules?.ghostVote ? 'ghostVote' : 'noGhostVote'),
       ...(rules?.vote === 'nominations' && rules.clockwise ? [t('clockwise')] : []),
       ...(rules?.travellers ? [t('travellers')] : []),
+      ...(rules?.vote === 'nominations' && rules.nominateDead ? [t('nominateDead')] : []),
       ...(hideRoles || hideSides
         ? [t(hideRoles ? (hideSides ? 'unknownBoth' : 'unknownRole') : 'unknownSide')]
         : []),
       ...(rules?.bluffs ? [t('bluffs')] : []),
-      ...(this.led.set()?.bootlegger ?? []),
+      ...(this.led.set()?.specialRules ?? []).map((rule) => this.i18n.character(rule)),
     ];
   });
 
-  protected readonly jinxes = computed(() => {
+  protected readonly pairRules = computed(() => {
     const list = new Intl.ListFormat(this.i18n.lang(), { type: 'conjunction' });
-    return (this.led.set()?.jinxes ?? []).map(({ roles, reason }) => ({
+    return (this.led.set()?.pairRules ?? []).map(({ roles, text }) => ({
       roles: list.format(roles.map((id) => this.led.roleName(id) ?? id)),
-      reason,
+      text,
     }));
   });
 

@@ -40,8 +40,8 @@ func main() {
 		}
 		return
 	}
-	if err := loadBotCCatalog(); err != nil {
-		slog.Error("load botc catalog", "err", err)
+	if err := loadCatalog(); err != nil {
+		slog.Error("load catalog", "err", err)
 		os.Exit(1)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -256,15 +256,17 @@ func newHub(ctx context.Context, v *voice.Server, opt room.Options) *room.Hub {
 	return hub
 }
 
-func loadBotCCatalog() error {
-	if dir := os.Getenv("BOTC_CATALOG_DIR"); dir != "" {
+// loadCatalog loads the roles that whoever runs the server offers to every
+// game, from role sets in CATALOG_DIR and CATALOG_FILE, see docs/rolesets.
+func loadCatalog() error {
+	if dir := os.Getenv("CATALOG_DIR"); dir != "" {
 		if err := roleset.LoadCatalogDir(dir); err != nil {
-			return fmt.Errorf("BOTC_CATALOG_DIR: %w", err)
+			return fmt.Errorf("CATALOG_DIR: %w", err)
 		}
 	}
-	if file := os.Getenv("BOTC_CATALOG_FILE"); file != "" {
+	if file := os.Getenv("CATALOG_FILE"); file != "" {
 		if err := roleset.LoadCatalogFile(file); err != nil {
-			return fmt.Errorf("BOTC_CATALOG_FILE: %w", err)
+			return fmt.Errorf("CATALOG_FILE: %w", err)
 		}
 	}
 	return nil

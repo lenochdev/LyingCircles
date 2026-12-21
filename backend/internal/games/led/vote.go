@@ -216,11 +216,11 @@ func (g *Game) clockwiseOrder(target string) []string {
 	return append(ids[start:], ids[:start]...)
 }
 
-// leadersNominable reports whether the game masters can be nominated: with the
-// Atheist on the script, whether in play or not, as nobody may learn that from
-// whether it is possible.
+// leadersNominable reports whether the game masters can be nominated: with a
+// role in the set that allows it, whether in play or not, as nobody may learn
+// that from whether it is possible.
 func (g *Game) leadersNominable() bool {
-	return g.set != nil && g.set.Role("atheist") != nil
+	return g.set != nil && slices.ContainsFunc(g.set.Roles, func(r roleset.Role) bool { return r.LeadersNominable })
 }
 
 // leader returns the game master with the id, or nil.
@@ -967,7 +967,7 @@ func (g *Game) banish() error {
 }
 
 // executeLeader records the execution of a game master, if it hits one. Nobody
-// dies; what follows, as good winning with the Atheist, the game master decides.
+// dies; what follows, such as good winning, the game master decides.
 func (g *Game) executeLeader(id string) bool {
 	if g.leader(id) == nil || !g.leadersNominable() {
 		return false
@@ -977,7 +977,7 @@ func (g *Game) executeLeader(id string) bool {
 }
 
 // execute records an execution (defaulting to the current candidate) without
-// requiring the target to be alive (e.g. Zombuul) and optionally letting them
+// requiring the target to be alive (some roles only seem dead) and optionally letting them
 // survive (e.g. Fool, Sailor, Devil's Advocate, Pacifist).
 func (g *Game) execute(target string, survives bool) error {
 	if g.phase != Day {

@@ -139,12 +139,12 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.setSide(c.Target, c.Side)
 	case "setBluffs":
 		return g.setBluffs(c.Roles)
-	case "addFabled":
-		return g.addFabled(c.Role)
-	case "removeFabled":
-		return g.removeFabled(c.Role)
-	case "setGrimoire":
-		return g.setGrimoire(c.Target, c.On)
+	case "addGlobal":
+		return g.addGlobal(c.Role)
+	case "removeGlobal":
+		return g.removeGlobal(c.Role)
+	case "setSeesNotes":
+		return g.setSeesNotes(c.Target, c.On)
 	case "setRevealed":
 		return g.setRevealed(c.Target, c.On)
 	case "setTraveller":

@@ -16,13 +16,12 @@ export interface RoleSet {
   groups: RoleGroup[];
   setup?: Record<string, Record<string, number>> | null;
   roles: Role[];
-  /** A script whose roles come from the catalog of the server. */
-  botc?: boolean;
-  /** Rules that only apply with this script. */
-  bootlegger?: string[];
-  /** What changes if two roles are in the same game. */
-  jinxes?: { roles: [string, string]; reason: Text }[];
-  nightInfo?: NightStep[];
+  author?: string;
+  /** Rules of the set beyond its roles. */
+  specialRules?: Text[];
+  /** What changes if two particular roles are in the same game. */
+  pairRules?: { roles: [string, string]; text: Text }[];
+  nightSteps?: NightStep[];
 }
 
 /** Something to do at night that belongs to no role. */
@@ -51,7 +50,7 @@ export interface Words {
 }
 
 /** The modifiers of the app, see roleset.Modifiers on the server. */
-export const MODIFIERS = ['byHand', 'hideRoles', 'hideSides'] as const;
+export const MODIFIERS = ['byHand', 'hideRoles', 'hideSides', 'repeatRoles'] as const;
 
 export interface Rules {
   /** One after another with raised hands, or everybody at the same time. */
@@ -66,7 +65,6 @@ export interface Rules {
   travellers?: boolean;
   /** Hands are counted one seat after another. */
   clockwise?: boolean;
-  /** Nobody learns their own role, or side, as with the Tor. They note it themselves when told. */
   /** Everybody notes the roles not in play: the leaders together, each player alone. */
   bluffs?: boolean;
   /** Time per seat for that, from 0.4 to 3 seconds in steps of 0.2. */
@@ -75,6 +73,8 @@ export interface Rules {
   showNotes?: boolean;
   /** The leaders may show the role of a player to everybody. */
   showRoles?: boolean;
+  /** Those who are out of the game can be nominated. */
+  nominateDead?: boolean;
 }
 
 /** How votes differ from the rules for now. */
@@ -90,8 +90,8 @@ export interface VotePolicy {
 export interface RoleGroup {
   id: string;
   name: Text;
-  /** Fabled roles belong to nobody, they apply to the whole game. */
-  kind?: 'traveller' | 'fabled';
+  /** Global roles belong to nobody, they apply to the whole game. */
+  kind?: 'traveller' | 'global';
   /** Missing if the leader decides it for each person. */
   side?: Side;
   /** Where the whole group wakes up together, if it does. */
@@ -103,7 +103,7 @@ export interface Role {
   name: Text;
   group: string;
   ability: Text;
-  /** The Lucide icon that stands for the role, see room/role-icons.ts. */
+  /** The name of the Lucide icon that stands for the role, see room/icon-library.ts. */
   icon?: string;
   /** Pictures its set links for it instead, for its own side and for the other. */
   image?: string[];
@@ -118,10 +118,12 @@ export interface Role {
   reminders?: Text[];
   /** Markers that make sense even if nobody has the role. */
   remindersGlobal?: Text[];
-  /** Modifiers the role switches on while it is in play as a Fabled. */
+  /** Modifiers the role switches on while it is in play as a global role. */
   modifiers?: Modifier[];
   /** Votes are secret while somebody alive and unimpaired has the role. */
   secretVotes?: boolean;
+  /** The game masters can be nominated while the role is in the set. */
+  leadersNominable?: boolean;
 }
 
 export interface Message {
@@ -172,7 +174,7 @@ export interface Fate {
   /** How often the player was handed a role. */
   dealt?: number;
   /** Sees the notes of the leaders until the morning. */
-  grimoire?: boolean;
+  seesNotes?: boolean;
   voteWeight?: number;
   /** Can always vote and never uses up a vote. */
   freeVote?: boolean;
@@ -191,7 +193,7 @@ export interface Notes {
 
 export type Player = Person & Fate;
 
-/** Whom you can nominate: a player, or a game master with the Atheist on the script. */
+/** Whom you can nominate: a player, or a game master with a role in the set that allows it. */
 export type Nominee = Person & Pick<Fate, 'alive' | 'traveller'>;
 
 export interface Nomination {
@@ -282,7 +284,7 @@ export interface LedState {
   changedByHand?: boolean;
   /** Who was banished today, even if they stay in the game. */
   executed?: string[];
-  /** Whether the game masters can be nominated, as with the Atheist. */
+  /** Whether the game masters can be nominated, by a role in the set that allows it. */
   leadersNominable?: boolean;
   /** Leaders only: on whose behalf they may still open a nomination today. */
   nominators?: string[];
@@ -291,7 +293,7 @@ export interface LedState {
   /** For the leaders: the finished votes day by day. */
   history?: DayVotes[];
   /** Active roles that belong to nobody. */
-  fabled?: string[];
+  globals?: string[];
   /** What changes how the game is set up, see Modifier. Everybody sees it. */
   modifiers?: Modifier[];
   /** Roles that nobody has. Only for leaders until the end. */
@@ -322,7 +324,7 @@ export interface LedState {
   /** Your own role and side, as they were given to you or as you have changed them. */
   role?: string;
   side?: Side;
-  grimoire?: Notes;
+  leaderNotes?: Notes;
   messages?: Message[];
   /** Who you have met in your den. */
   allies?: string[];
@@ -350,7 +352,7 @@ export type LedCommand =
     }
   | { type: 'setSide'; target: string; side: Side }
   | { type: 'setOwnRole'; role: string; side?: Side }
-  | { type: 'setAlive' | 'setGrimoire' | 'setRevealed'; target: string; on: boolean }
+  | { type: 'setAlive' | 'setSeesNotes' | 'setRevealed'; target: string; on: boolean }
   /** Marks somebody killed in the night, which only the leaders see until they show it. */
   | { type: 'setKilled'; target: string; on: boolean }
   | { type: 'setTraveller'; target: string; on: boolean }
@@ -363,7 +365,7 @@ export type LedCommand =
   | { type: 'execute'; target: string; survives?: boolean }
   | { type: 'setTalksLocked'; on: boolean }
   | { type: 'setBluffs' | 'setOwnBluffs'; roles: string[] }
-  | { type: 'addFabled' | 'removeFabled'; role: string }
+  | { type: 'addGlobal' | 'removeGlobal'; role: string }
   | ({ type: 'addMarker' | 'removeMarker'; target: string } & Marker)
   | { type: 'end'; side: Side }
   /** Uncovers the role of somebody after the end, or without a target all roles. */

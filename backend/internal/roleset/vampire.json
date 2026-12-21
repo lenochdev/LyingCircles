@@ -1,0 +1,231 @@
+{
+  "id": "vampire",
+  "name": { "en": "Vampires", "de": "Vampire" },
+  "text": {
+    "en": "The classic: at night the vampires hunt, by day the village looks for the guilty. Quick to explain and good for large groups.",
+    "de": "Der Klassiker: Nachts jagen die Vampire, tagsüber sucht das Dorf nach den Schuldigen. Schnell erklärt und gut für große Runden."
+  },
+  "intro": {
+    "en": "Vampires live in the village. Each night the clan wakes up and chooses a person who is out. By day you talk it over together and choose someone who has to leave the village. The village wins when nobody of the clan is left. The clan wins as soon as they are at least as many as everybody else.",
+    "de": "Im Dorf leben Vampire. Jede Nacht erwacht der Clan und wählt eine Person, die ausscheidet. Am Tag beratet ihr gemeinsam und wählt jemanden, der das Dorf verlassen muss. Das Dorf gewinnt, wenn niemand vom Clan übrig ist. Der Clan gewinnt, sobald er mindestens so viele zählt wie alle anderen."
+  },
+  "words": {
+    "hall": { "en": "Village Square", "de": "Dorfplatz" },
+    "rooms": [
+      { "en": "Mill", "de": "Mühle" },
+      { "en": "Smithy", "de": "Schmiede" },
+      { "en": "Barn", "de": "Scheune" },
+      { "en": "Bakehouse", "de": "Backhaus" },
+      { "en": "Well", "de": "Brunnen" },
+      { "en": "Forest Edge", "de": "Waldrand" }
+    ],
+    "chamber": { "en": "Hut", "de": "Hütte" },
+    "alive": { "en": "in the village", "de": "im Dorf" },
+    "dead": { "en": "out", "de": "ausgeschieden" },
+    "kill": { "en": "Eliminate", "de": "Ausscheiden lassen" },
+    "revive": { "en": "Bring back", "de": "Zurückholen" },
+    "banish": { "en": "banish", "de": "verbannen" },
+    "banished": { "en": "banished", "de": "verbannt" }
+  },
+  "rules": { "vote": "ballot", "ghostVote": false, "reveal": true, "talks": false },
+  "sides": { "good": { "en": "Village", "de": "Dorf" }, "evil": { "en": "Clan", "de": "Clan" } },
+  "groups": [
+    { "id": "begabte", "name": { "en": "Gifted", "de": "Begabte" }, "side": "good" },
+    { "id": "einfache", "name": { "en": "Common Folk", "de": "Einfache Leute" }, "side": "good" },
+    {
+      "id": "clan",
+      "name": { "en": "Clan", "de": "Clan" },
+      "side": "evil",
+      "den": { "en": "Crypt", "de": "Gruft" }
+    }
+  ],
+  "setup": {
+    "6": { "begabte": 2, "einfache": 3, "clan": 1 },
+    "7": { "begabte": 3, "einfache": 2, "clan": 2 },
+    "8": { "begabte": 3, "einfache": 3, "clan": 2 },
+    "9": { "begabte": 3, "einfache": 4, "clan": 2 },
+    "10": { "begabte": 4, "einfache": 4, "clan": 2 },
+    "11": { "begabte": 4, "einfache": 4, "clan": 3 },
+    "12": { "begabte": 5, "einfache": 4, "clan": 3 },
+    "13": { "begabte": 5, "einfache": 5, "clan": 3 },
+    "14": { "begabte": 5, "einfache": 6, "clan": 3 },
+    "15": { "begabte": 6, "einfache": 5, "clan": 4 },
+    "16": { "begabte": 6, "einfache": 6, "clan": 4 },
+    "17": { "begabte": 6, "einfache": 7, "clan": 4 },
+    "18": { "begabte": 6, "einfache": 8, "clan": 4 },
+    "19": { "begabte": 7, "einfache": 7, "clan": 5 },
+    "20": { "begabte": 7, "einfache": 8, "clan": 5 }
+  },
+  "roles": [
+    {
+      "id": "seherin",
+      "name": { "en": "Seer", "de": "Seherin" },
+      "group": "begabte",
+      "icon": "eye",
+      "firstNight": 40,
+      "otherNights": 40,
+      "ability": {
+        "en": "Each night, point at a person. You learn whether they belong to the clan.",
+        "de": "Zeige jede Nacht auf eine Person. Du erfährst, ob sie zum Clan gehört."
+      }
+    },
+    {
+      "id": "heilerin",
+      "name": { "en": "Healer", "de": "Heilerin" },
+      "group": "begabte",
+      "icon": "heart-pulse",
+      "firstNight": 10,
+      "otherNights": 10,
+      "ability": {
+        "en": "Each night, point at a person, yourself included if you like. The clan cannot harm them that night. Never the same person twice in a row.",
+        "de": "Zeige jede Nacht auf eine Person, gern auch auf dich. Der Clan kann ihr in dieser Nacht nichts anhaben. Nie zweimal nacheinander dieselbe Person."
+      }
+    },
+    {
+      "id": "kraeuterkundige",
+      "name": { "en": "Herbalist", "de": "Kräuterkundige" },
+      "group": "begabte",
+      "icon": "flask-round",
+      "firstNight": 30,
+      "otherNights": 30,
+      "ability": {
+        "en": "You have an antidote and a poison and can use each of them once. At night, you learn whom the clan has chosen. With the antidote you save that person, with the poison you make another one go out.",
+        "de": "Du besitzt ein Gegengift und ein Gift und kannst beide je einmal einsetzen. Nachts erfährst du, wen der Clan gewählt hat. Mit dem Gegengift rettest du diese Person, mit dem Gift lässt du eine andere ausscheiden."
+      },
+      "hint": {
+        "en": "Place a marker as soon as a vial is used up.",
+        "de": "Setze Marker, sobald ein Fläschchen verbraucht ist."
+      }
+    },
+    {
+      "id": "jaegerin",
+      "name": { "en": "Hunter", "de": "Jägerin" },
+      "group": "begabte",
+      "icon": "bow-arrow",
+      "ability": {
+        "en": "When you go out, you name a person at once. They go out with you.",
+        "de": "Wenn du ausscheidest, nennst du sofort eine Person. Sie scheidet mit dir aus."
+      },
+      "hint": {
+        "en": "If it happens at night, ask in the morning before the discussion begins.",
+        "de": "Geschieht es nachts, frag am Morgen, bevor die Beratung beginnt."
+      }
+    },
+    {
+      "id": "nachtwaechter",
+      "name": { "en": "Night Watchman", "de": "Nachtwächter" },
+      "group": "begabte",
+      "icon": "flashlight",
+      "firstNight": 50,
+      "otherNights": 50,
+      "ability": {
+        "en": "Each night, point at a person. You learn whether they woke up that night.",
+        "de": "Zeige jede Nacht auf eine Person. Du erfährst, ob sie in dieser Nacht aufgewacht ist."
+      }
+    },
+    {
+      "id": "fuersprecherin",
+      "name": { "en": "Advocate", "de": "Fürsprecherin" },
+      "group": "begabte",
+      "icon": "scale",
+      "ability": {
+        "en": "Once per game, you may object after the count. Then nobody has to leave that day.",
+        "de": "Einmal pro Spiel darfst du nach dem Auszählen Einspruch erheben. Dann muss an diesem Tag niemand gehen."
+      },
+      "hint": {
+        "en": "After every vote, briefly ask the group before you banish anybody.",
+        "de": "Frag nach jeder Wahl kurz in die Runde, bevor du jemanden verbannst."
+      }
+    },
+    {
+      "id": "knoblauchbaeuerin",
+      "name": { "en": "Garlic Farmer", "de": "Knoblauchbäuerin" },
+      "group": "begabte",
+      "icon": "sprout",
+      "ability": {
+        "en": "The first attack of the clan on you fails.",
+        "de": "Der erste Angriff des Clans auf dich misslingt."
+      },
+      "hint": {
+        "en": "Then nobody goes out in the morning. Place a marker.",
+        "de": "Am Morgen scheidet dann niemand aus. Setze einen Marker."
+      }
+    },
+    {
+      "id": "wirtin",
+      "name": { "en": "Innkeeper", "de": "Wirtin" },
+      "group": "begabte",
+      "icon": "beer",
+      "firstNight": 5,
+      "otherNights": 5,
+      "ability": {
+        "en": "Each night, invite another person. Their ability does not work that night.",
+        "de": "Lade jede Nacht eine andere Person ein. Ihre Fähigkeit wirkt in dieser Nacht nicht."
+      },
+      "hint": {
+        "en": "If the Innkeeper invites someone of the clan, the others hunt anyway. If that person is all that is left of the clan, there is no hunt.",
+        "de": "Lädt sie jemanden vom Clan ein, jagen die Übrigen trotzdem. Besteht der Clan nur noch aus dieser Person, fällt die Jagd aus."
+      }
+    },
+    {
+      "id": "dorfbewohner",
+      "name": { "en": "Villager", "de": "Dorfbewohner" },
+      "group": "einfache",
+      "icon": "house",
+      "max": 12,
+      "ability": {
+        "en": "You have no special ability, but you have a vote. Listen closely and speak up.",
+        "de": "Du hast keine besondere Fähigkeit, aber eine Stimme. Hör genau zu und rede mit."
+      }
+    },
+    {
+      "id": "vampir",
+      "name": { "en": "Vampire", "de": "Vampir" },
+      "group": "clan",
+      "icon": "droplet",
+      "max": 5,
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You wake up at night with the clan. Together you choose a person who goes out.",
+        "de": "Du erwachst nachts mit dem Clan. Gemeinsam wählt ihr eine Person, die ausscheidet."
+      }
+    },
+    {
+      "id": "vampirfuerst",
+      "name": { "en": "Vampire Lord", "de": "Vampirfürst" },
+      "group": "clan",
+      "icon": "crown",
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You wake up at night with the clan. Once per game, you can decide that you choose two people that night.",
+        "de": "Du erwachst nachts mit dem Clan. Einmal pro Spiel kannst du bestimmen, dass ihr in dieser Nacht zwei Personen wählt."
+      }
+    },
+    {
+      "id": "tagwandlerin",
+      "name": { "en": "Daywalker", "de": "Tagwandlerin" },
+      "group": "clan",
+      "icon": "sun",
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You wake up at night with the clan. The Seer learns about you that you do not belong to it.",
+        "de": "Du erwachst nachts mit dem Clan. Die Seherin erfährt über dich, dass du nicht dazugehörst."
+      }
+    },
+    {
+      "id": "jungvampir",
+      "name": { "en": "Fledgling", "de": "Jungvampir" },
+      "group": "clan",
+      "icon": "moon",
+      "firstNight": 20,
+      "otherNights": 20,
+      "ability": {
+        "en": "You wake up at night with the clan. If you go out, the clan chooses two people the next night.",
+        "de": "Du erwachst nachts mit dem Clan. Scheidest du aus, wählt der Clan in der nächsten Nacht zwei Personen."
+      }
+    }
+  ]
+}

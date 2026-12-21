@@ -342,8 +342,8 @@
         "label": "Choose a game",
         "led": "{min} to {max} people and a game master",
         "free": "{min} to {max} people, without a game master",
-        "load": "Load a script or role set",
-        "loadAbout": "A Clocktower script or a role set of your own as a JSON file. It is played with a game master.",
+        "load": "Load a role set",
+        "loadAbout": "A role set of your own as a JSON file. It is played with a game master.",
         "loaded": "Loaded, with a game master",
         "tooLarge": "The file is too large.",
         "noJson": "The file does not contain valid JSON."
@@ -972,8 +972,8 @@
         "noQuestion": "Write a question first.",
         "twoAnswers": "It takes at least two answers."
       },
-      "fabled": {
-        "title": "Fabled",
+      "globals": {
+        "title": "Global roles",
         "about": "They belong to nobody and change the rules. Everybody sees them on the left edge, with the modifiers. Some switch on a modifier of the app as well."
       },
       "modifiers": {
@@ -991,17 +991,21 @@
           "name": "Nobody knows their own side",
           "about": "Everybody gets their side face down. The game master tells them when it is time, and they note it on their token."
         },
+        "repeatRoles": {
+          "name": "Roles more than once",
+          "about": "The game masters can give any role to more people than its role set allows."
+        },
         "changed": "You have changed roles by hand. Draw again to switch the modifier off.",
         "switchedOn": "Modifier on: {name}",
         "switchedOff": "Modifier off: {name}",
-        "byFabled": "On as long as “{name}” is in play.",
-        "fabledOn": "In play now: {name}",
-        "fabledOff": "No longer in play: {name}"
+        "byGlobal": "On as long as “{name}” is in play.",
+        "globalOn": "In play now: {name}",
+        "globalOff": "No longer in play: {name}"
       },
       "newcomer": {
         "joined": "{name} joined during the game and has no role yet.",
         "role": "Role",
-        "more": "Not in the script",
+        "more": "Not in the role set",
         "side": "Side",
         "traveller": "Travelling: everybody knows the role, and the group can send the person into exile. The side stays secret.",
         "give": "Give role"
@@ -1029,6 +1033,7 @@
         "ghostVote": "One last vote after being out",
         "travellers": "Joining during the game",
         "clockwise": "Count hands around the circle instead of all at once",
+        "nominateDead": "Those who are out can be nominated",
         "bluffs": "Everybody notes roles not in the game",
         "showNotes": "The game master can show a player their notes",
         "showRoles": "The game master can show a role to everybody"
@@ -1056,7 +1061,7 @@
         "rules": "Rules: {name}",
         "script": "Script: {name}",
         "several": "(more than one possible)",
-        "jinxes": "When two roles meet",
+        "pairRules": "When two roles meet",
         "night": "At night everybody stays together and mutes when not speaking. The game master fetches whoever may do something into a private talk.",
         "ballot": "During the day everybody votes at the same time. Whoever gets the most votes has to leave. If there is a tie, nobody does.",
         "nominations": "During the day you nominate one after another, by telling the game master, and raise your hands. It falls on whoever gets the most hands, but at least from half of those who are still in the game.",
@@ -1068,6 +1073,7 @@
         "noGhostVote": "Whoever is out no longer votes.",
         "clockwise": "Hands are counted around the circle, the nominated person last. Until it is your turn, you can raise or lower your hand.",
         "travellers": "Whoever comes later can still join and is then usually travelling: everybody knows the role, but not the side. Travellers are not nominated but sent into exile. That takes half of everybody, including those who are out.",
+        "nominateDead": "Those who are out of the game can still be nominated.",
         "unknownRole": "Nobody knows their own role. The game master tells you when it is time, and you note it on your token.",
         "unknownSide": "Nobody knows their own side. The game master tells you when it is time, and you note it on your token.",
         "unknownBoth": "Nobody knows their own role or side. The game master tells you when it is time, and you note it on your token.",
@@ -1210,7 +1216,7 @@
       "alreadyExiled": "An exile has already been called for this person today.",
       "leadersNominate": "The game master opens nominations. Tell them whom you nominate.",
       "onBehalf": "Choose who nominates.",
-      "leadersNotNominable": "The game master can only be nominated with the Atheist on the script.",
+      "leadersNotNominable": "The game master can only be nominated with a role in the set that allows it.",
       "badAlignment": "Invalid alignment.",
       "badMinVotes": "Invalid minimum number of votes.",
       "badOption": "Invalid option.",
@@ -1220,8 +1226,8 @@
       "cannotVoteFor": "You cannot vote for this person.",
       "chooseSomebody": "At least one person has to be chosen.",
       "exileTravellers": "Only living travellers can be exiled.",
-      "fabledInactive": "This Fabled is not active.",
-      "fabledNotDealt": "Fabled are not given to people.",
+      "globalInactive": "This global role is not in play.",
+      "globalNotDealt": "Global roles are not given to people.",
       "ghostVotes": "Ghost votes must be between 0 and {max}.",
       "groupNotTogether": "This group does not wake up together.",
       "livingMayNotVote": "The living may not vote right now.",
@@ -1275,65 +1281,23 @@
       "badSplit": "The split for {count} people is invalid.",
       "splitSum": "The split for {count} people adds up to {sum} roles.",
       "catalogText": "“{field}” must be a text of its own: a string, or an object with en and de.",
-      "badLink": "The link under “{field}” must start with https:// or http://.",
       "badImage": "Role “{id}” may link up to {max} pictures, and each link must start with https:// or http://.",
       "impairments": "impairments can have at most {max} words of 1 to 30 characters.",
-      "unknownModifier": "Role {id} has a modifier that does not exist."
+      "unknownModifier": "Role {id} has a modifier that does not exist.",
+      "missing": "A role set is missing.",
+      "notObject": "A role set is a JSON object, see the documentation of role sets.",
+      "badJSON": "Invalid role set JSON: {detail}",
+      "noFit": "Role “{id}” does not fit here.",
+      "unknownRole": "The role set names “{id}”, which the catalog of this server does not have.",
+      "specialRules": "specialRules can have at most {max} rules of up to {length} characters each.",
+      "pairRule": "The pair rule for “{first}” and “{second}” needs two different roles of the set and a text.",
+      "nightStep": "The night step “{id}” needs an id, a name and places of 0 or more."
     },
     "json": {
       "syntax": "Something is wrong in line {line}, column {column}.",
       "kind": "The value of “{field}” has the wrong type.",
       "text": "A text must be a string or an object with en and de.",
       "form": "A value has the wrong type."
-    },
-    "botc": {
-      "noFit": "Role “{id}” does not fit here.",
-      "setMissing": "A role set is missing.",
-      "badSetJSON": "Invalid role set JSON: {detail}",
-      "badShape": "A role set must be a JSON object or a BotC script array.",
-      "badScriptJSON": "Invalid BotC script JSON: {detail}",
-      "emptyScript": "The BotC script is empty.",
-      "badEntry": "Invalid script entry: {detail}",
-      "badScriptEntry": "Invalid entry in the BotC script.",
-      "badObject": "Invalid object in the BotC script: {detail}",
-      "badMeta": "Invalid _meta data in the BotC script: {detail}",
-      "badRole": "Invalid role “{id}” in the BotC script: {detail}",
-      "roleWithoutId": "A role in the BotC script has no id.",
-      "badTeam": "Role “{id}” has no valid team.",
-      "noRoles": "The BotC script contains no roles.",
-      "unknownRole": "Unknown BotC role “{id}”.",
-      "scriptBy": "Blood on the Clocktower script by {author}.",
-      "script": "Blood on the Clocktower script.",
-      "intro": "A Demon walks among the townsfolk. Good wins when the Demon is executed. Evil wins when only two players remain alive.",
-      "groups": {
-        "townsfolk": "Townsfolk",
-        "outsider": "Outsiders",
-        "minion": "Minions",
-        "demon": "Demons",
-        "traveller": "Travellers",
-        "fabled": "Fabled",
-        "loric": "Loric"
-      },
-      "words": {
-        "hall": "Town Square",
-        "tavern": "Tavern",
-        "library": "Library",
-        "clocktower": "Clocktower",
-        "graveyard": "Graveyard",
-        "mill": "Mill",
-        "garden": "Garden",
-        "chamber": "Cottage",
-        "alive": "alive",
-        "dead": "dead",
-        "kill": "Kill",
-        "revive": "Revive",
-        "banish": "execute",
-        "banished": "executed"
-      },
-      "sides": {
-        "good": "Good",
-        "evil": "Evil"
-      }
     },
     "table": {
       "alreadyInTalk": "You are already in a private talk.",

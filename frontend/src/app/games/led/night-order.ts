@@ -79,7 +79,7 @@ export class NightOrder {
       .map((id) => ({
         id,
         tonight: night > 0 && (night === 1) === (id === 'firstNight'),
-        entries: this.entries(set.roles, set.nightInfo ?? [], id, people),
+        entries: this.entries(set.roles, set.nightSteps ?? [], id, people),
       }))
       .filter((night) => night.entries.some((entry) => entry.token));
   });

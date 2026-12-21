@@ -342,8 +342,8 @@
         "label": "Spiel auswählen",
         "led": "{min} bis {max} Personen und eine Spielleitung",
         "free": "{min} bis {max} Personen, ohne Spielleitung",
-        "load": "Skript oder Rollenset laden",
-        "loadAbout": "Ein Clocktower-Skript oder ein eigenes Rollenset als JSON-Datei. Gespielt wird mit Spielleitung.",
+        "load": "Rollenset laden",
+        "loadAbout": "Ein eigenes Rollenset als JSON-Datei. Gespielt wird mit Spielleitung.",
         "loaded": "Geladen, mit Spielleitung",
         "tooLarge": "Die Datei ist zu groß.",
         "noJson": "Die Datei enthält kein gültiges JSON."
@@ -972,8 +972,8 @@
         "noQuestion": "Schreib zuerst eine Frage.",
         "twoAnswers": "Es braucht mindestens zwei Antworten."
       },
-      "fabled": {
-        "title": "Fabelwesen",
+      "globals": {
+        "title": "Globale Rollen",
         "about": "Sie gehören niemandem und ändern die Regeln. Alle sehen sie am linken Rand, bei den Modifikatoren. Manche schalten auch einen Modifikator der App ein."
       },
       "modifiers": {
@@ -991,17 +991,21 @@
           "name": "Niemand kennt die eigene Seite",
           "about": "Alle bekommen ihre Seite verdeckt. Die Spielleitung sagt sie ihnen, wenn es so weit ist, und sie tragen sie auf ihrem Token ein."
         },
+        "repeatRoles": {
+          "name": "Rollen mehrfach",
+          "about": "Die Spielleitung kann jede Rolle an mehr Personen geben, als ihr Rollenset erlaubt."
+        },
         "changed": "Du hast Rollen von Hand verändert. Lose neu aus, um den Modifikator abzuschalten.",
         "switchedOn": "Modifikator an: {name}",
         "switchedOff": "Modifikator aus: {name}",
-        "byFabled": "An, solange „{name}“ im Spiel ist.",
-        "fabledOn": "Jetzt im Spiel: {name}",
-        "fabledOff": "Nicht mehr im Spiel: {name}"
+        "byGlobal": "An, solange „{name}“ im Spiel ist.",
+        "globalOn": "Jetzt im Spiel: {name}",
+        "globalOff": "Nicht mehr im Spiel: {name}"
       },
       "newcomer": {
         "joined": "{name} ist während der Partie dazugekommen und hat noch keine Rolle.",
         "role": "Rolle",
-        "more": "Nicht im Skript",
+        "more": "Nicht im Rollenset",
         "side": "Seite",
         "traveller": "Auf Reisen: Alle kennen die Rolle, und die Runde kann die Person ins Exil schicken. Die Seite bleibt geheim.",
         "give": "Rolle geben"
@@ -1029,6 +1033,7 @@
         "ghostVote": "Eine letzte Stimme nach dem Aus",
         "travellers": "Einstieg während der Partie",
         "clockwise": "Hände reihum zählen statt auf einmal",
+        "nominateDead": "Wer ausgeschieden ist, kann nominiert werden",
         "bluffs": "Alle notieren Rollen, die nicht im Spiel sind",
         "showNotes": "Die Spielleitung kann jemandem ihre Notizen zeigen",
         "showRoles": "Die Spielleitung kann eine Rolle allen zeigen"
@@ -1056,7 +1061,7 @@
         "rules": "Regeln: {name}",
         "script": "Skript: {name}",
         "several": "(mehrfach möglich)",
-        "jinxes": "Wenn zwei Rollen zusammentreffen",
+        "pairRules": "Wenn zwei Rollen zusammentreffen",
         "night": "Nachts bleiben alle beisammen und schalten stumm, wenn sie nichts sagen. Die Spielleitung holt, wer etwas tun darf, in ein Privatgespräch.",
         "ballot": "Am Tag wählen alle gleichzeitig. Wer die meisten Stimmen bekommt, muss gehen. Bei Gleichstand trifft es niemanden.",
         "nominations": "Am Tag nominiert ihr reihum, indem ihr es der Spielleitung sagt, und hebt die Hand. Es trifft, wer die meisten Hände bekommt, mindestens aber von der Hälfte derer, die noch im Spiel sind.",
@@ -1068,6 +1073,7 @@
         "noGhostVote": "Wer ausgeschieden ist, stimmt nicht mehr ab.",
         "clockwise": "Gezählt wird reihum, zuletzt die nominierte Person. Bis du dran bist, kannst du die Hand heben oder senken.",
         "travellers": "Wer später kommt, kann noch einsteigen und ist dann meist auf Reisen: Alle kennen die Rolle, aber nicht die Seite. Wer auf Reisen ist, wird nicht nominiert, sondern ins Exil geschickt. Dafür braucht es die Hälfte aller, auch der Ausgeschiedenen.",
+        "nominateDead": "Auch wer ausgeschieden ist, kann noch nominiert werden.",
         "unknownRole": "Niemand kennt die eigene Rolle. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
         "unknownSide": "Niemand kennt die eigene Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
         "unknownBoth": "Niemand kennt die eigene Rolle oder Seite. Die Spielleitung sagt es dir, wenn es so weit ist, und du trägst es auf deinem Token ein.",
@@ -1210,7 +1216,7 @@
       "alreadyExiled": "Für diese Person wurde heute schon ein Exil beantragt.",
       "leadersNominate": "Nominierungen eröffnet die Spielleitung. Sag ihr, wen du nominierst.",
       "onBehalf": "Wähle, wer nominiert.",
-      "leadersNotNominable": "Die Spielleitung kann nur nominiert werden, wenn der Atheist auf dem Skript steht.",
+      "leadersNotNominable": "Die Spielleitung kann nur nominiert werden, wenn eine Rolle des Sets das erlaubt.",
       "badAlignment": "Ungültige Gesinnung.",
       "badMinVotes": "Ungültige Mindeststimmenzahl.",
       "badOption": "Ungültige Auswahlmöglichkeit.",
@@ -1220,8 +1226,8 @@
       "cannotVoteFor": "Für diese Person kannst du nicht stimmen.",
       "chooseSomebody": "Es muss mindestens eine Person gewählt sein.",
       "exileTravellers": "Nur lebende Reisende können ins Exil geschickt werden.",
-      "fabledInactive": "Dieses Fabelwesen ist nicht aktiv.",
-      "fabledNotDealt": "Fabelwesen werden nicht an Personen vergeben.",
+      "globalInactive": "Diese globale Rolle ist nicht im Spiel.",
+      "globalNotDealt": "Globale Rollen werden nicht an Personen vergeben.",
       "ghostVotes": "Geisterstimmen müssen zwischen 0 und {max} liegen.",
       "groupNotTogether": "Diese Gruppe wacht nicht gemeinsam auf.",
       "livingMayNotVote": "Lebende dürfen gerade nicht abstimmen.",
@@ -1275,65 +1281,23 @@
       "badSplit": "Aufteilung für {count} Personen ist ungültig.",
       "splitSum": "Aufteilung für {count} Personen ergibt {sum} Rollen.",
       "catalogText": "„{field}“ muss ein eigener Text sein: eine Zeichenkette oder ein Objekt mit en und de.",
-      "badLink": "Der Link unter „{field}“ muss mit https:// oder http:// beginnen.",
       "badImage": "Rolle „{id}“ darf bis zu {max} Bilder verlinken, und jeder Link muss mit https:// oder http:// beginnen.",
       "impairments": "impairments darf höchstens {max} Wörter mit 1 bis 30 Zeichen haben.",
-      "unknownModifier": "Rolle {id} hat einen Modifikator, den es nicht gibt."
+      "unknownModifier": "Rolle {id} hat einen Modifikator, den es nicht gibt.",
+      "missing": "Es fehlt ein Rollenset.",
+      "notObject": "Ein Rollenset ist ein JSON-Objekt, siehe die Beschreibung der Rollensets.",
+      "badJSON": "Ungültiges Rollenset-JSON: {detail}",
+      "noFit": "Rolle „{id}“ passt hier nicht.",
+      "unknownRole": "Das Rollenset nennt „{id}“, aber der Katalog dieses Servers hat diese Rolle nicht.",
+      "specialRules": "specialRules darf höchstens {max} Regeln mit je bis zu {length} Zeichen haben.",
+      "pairRule": "Die Paarregel für „{first}“ und „{second}“ braucht zwei verschiedene Rollen des Sets und einen Text.",
+      "nightStep": "Der Nachtschritt „{id}“ braucht eine ID, einen Namen und Plätze ab 0."
     },
     "json": {
       "syntax": "In Zeile {line}, Spalte {column} stimmt etwas nicht.",
       "kind": "Der Wert von „{field}“ hat den falschen Typ.",
       "text": "Ein Text muss eine Zeichenkette sein oder ein Objekt mit en und de.",
       "form": "Ein Wert hat den falschen Typ."
-    },
-    "botc": {
-      "noFit": "Rolle „{id}“ passt hier nicht.",
-      "setMissing": "Es fehlt ein Rollenset.",
-      "badSetJSON": "Ungültiges Rollenset-JSON: {detail}",
-      "badShape": "Rollenset muss ein JSON-Objekt oder ein BotC-Skript-Array sein.",
-      "badScriptJSON": "Ungültiges BotC-Skript-JSON: {detail}",
-      "emptyScript": "Das BotC-Skript ist leer.",
-      "badEntry": "Ungültiger Skript-Eintrag: {detail}",
-      "badScriptEntry": "Ungültiger Eintrag im BotC-Skript.",
-      "badObject": "Ungültiges Objekt im BotC-Skript: {detail}",
-      "badMeta": "Ungültige _meta-Daten im BotC-Skript: {detail}",
-      "badRole": "Ungültige Rolle „{id}“ im BotC-Skript: {detail}",
-      "roleWithoutId": "Eine Rolle im BotC-Skript hat keine ID.",
-      "badTeam": "Rolle „{id}“ hat kein gültiges Team.",
-      "noRoles": "Das BotC-Skript enthält keine Rollen.",
-      "unknownRole": "Unbekannte BotC-Rolle „{id}“.",
-      "scriptBy": "Blood-on-the-Clocktower-Skript von {author}.",
-      "script": "Blood-on-the-Clocktower-Skript.",
-      "intro": "Ein Dämon wandelt unter den Bürgern. Gut gewinnt, wenn der Dämon hingerichtet wird. Böse gewinnt, sobald nur noch zwei Personen leben.",
-      "groups": {
-        "townsfolk": "Bürger",
-        "outsider": "Außenseiter",
-        "minion": "Schergen",
-        "demon": "Dämonen",
-        "traveller": "Reisende",
-        "fabled": "Fabelwesen",
-        "loric": "Legenden"
-      },
-      "words": {
-        "hall": "Dorfplatz",
-        "tavern": "Taverne",
-        "library": "Bibliothek",
-        "clocktower": "Glockenturm",
-        "graveyard": "Friedhof",
-        "mill": "Mühle",
-        "garden": "Garten",
-        "chamber": "Kammer",
-        "alive": "lebendig",
-        "dead": "tot",
-        "kill": "Töten",
-        "revive": "Wiederbeleben",
-        "banish": "hinrichten",
-        "banished": "hingerichtet"
-      },
-      "sides": {
-        "good": "Gut",
-        "evil": "Böse"
-      }
     },
     "table": {
       "alreadyInTalk": "Du bist bereits in einem Privatgespräch.",
