@@ -12,6 +12,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -45,7 +46,17 @@ type API struct {
 	voice *voice.Server // nil if voice is not configured
 	// sockets counts the open connections of each address.
 	sockets *limit.Counter
+
+	// statsMu guards the numbers of the start page, counted at most every
+	// statsAge.
+	statsMu sync.Mutex
+	stats   room.Stats
+	statsAt time.Time
 }
+
+// statsAge is how long the numbers of the start page are kept before they are
+// counted again, so that many start pages do not lock every room.
+const statsAge = 5 * time.Second
 
 // How often one address may ask for something, see limit: how many times at
 // once, and after how long once more. Everybody behind the same router shares
@@ -72,6 +83,7 @@ func New(hub *room.Hub, v *voice.Server, static fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /api/catalog", a.catalog)
+	mux.HandleFunc("GET /api/stats", a.counts)
 	mux.HandleFunc("POST /api/scripts", limited(scriptLimit, a.script))
 	mux.HandleFunc("POST /api/rooms", limited(roomLimit, a.create))
 	mux.HandleFunc("GET /api/rooms/{code}", a.info)
@@ -195,6 +207,18 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	Reply(w, http.StatusCreated, session{Code: rm.Code, Token: token})
+}
+
+// counts tells the start page how many rooms are open and how many people play
+// in them right now. Nothing more: no codes, names or games.
+func (a *API) counts(w http.ResponseWriter, _ *http.Request) {
+	a.statsMu.Lock()
+	if now := time.Now(); now.Sub(a.statsAt) >= statsAge {
+		a.stats, a.statsAt = a.hub.Stats(), now
+	}
+	st := a.stats
+	a.statsMu.Unlock()
+	Reply(w, http.StatusOK, st)
 }
 
 // catalog lists the roles of the catalog of the server whose groups are of a

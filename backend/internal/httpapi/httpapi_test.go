@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -557,5 +558,22 @@ func TestAddressesThatAskTooOftenWait(t *testing.T) {
 	}
 	if code := status("127.0.0.1:1000"); code != http.StatusCreated {
 		t.Errorf("this machine: %d", code)
+	}
+}
+
+func TestStatsEndpoint(t *testing.T) {
+	srv := newServer(t)
+	var leader struct{ Code string }
+	post(t, srv.URL+"/api/rooms", "", nameRequest{"Leitung"}, &leader)
+	res, err := http.Get(srv.URL + "/api/stats")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	// Nobody is connected to the room yet, and nothing else is told: no
+	// codes, names or games.
+	if res.StatusCode != http.StatusOK || strings.TrimSpace(string(body)) != `{"rooms":0,"players":0}` {
+		t.Errorf("stats = %d %s", res.StatusCode, body)
 	}
 }

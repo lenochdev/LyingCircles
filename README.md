@@ -2,7 +2,9 @@
 
 Social deduction games for the browser, to host yourself: you sit in a circle, and some of you lie.
 Voice and video are built in, with private rooms for talks. Playing needs no account, only a link.
-Between two games you can switch to another game in the same room.
+Between two games you can switch to another game in the same room. The start page shows how many rooms
+are open and how many people play in them, and nothing else about them: rooms are only found through
+their link.
 
 The page is in English and German. Everybody reads it in their own language, including roles and
 words, and can switch at the top right, where the characters can also have another language than the

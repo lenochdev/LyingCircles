@@ -462,3 +462,58 @@ func TestEverybodyLearnsWhenTheHostsAreGone(t *testing.T) {
 		}
 	})
 }
+
+func TestStats(t *testing.T) {
+	h := NewHub(Options{})
+	create := func() *Room {
+		t.Helper()
+		r, _, err := h.Create("Leitung")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	join := func(r *Room, name string) string {
+		t.Helper()
+		token, err := r.Join(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := r.Auth(token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	if st := h.Stats(); st != (Stats{}) {
+		t.Errorf("no rooms: %+v", st)
+	}
+
+	playing, watched, empty := create(), create(), create()
+	ada := join(playing, "Ada")
+	if err := playing.Apply(ada, json.RawMessage(`{"type":"sit","seat":0}`)); err != nil {
+		t.Fatal(err)
+	}
+	gone := playing.Subscribe(join(playing, "Gast"))
+	playing.Subscribe(ada)
+	playing.Subscribe(ada) // a second tab
+	leader := host(playing)
+	playing.Subscribe(leader)
+	watched.Subscribe(join(watched, "Zuschauerin"))
+	join(empty, "Nie da")
+
+	// The host of the first game leads it, so they play too.
+	if !playing.table.Leads(playing.table.Person(leader)) {
+		t.Fatal("the host does not lead the first game")
+	}
+	if st := h.Stats(); st != (Stats{Rooms: 2, Players: 2}) {
+		t.Errorf("stats: %+v, want 2 rooms with 2 players", st)
+	}
+	playing.Unsubscribe(gone)
+	watched.mu.Lock()
+	watched.closed = true
+	watched.mu.Unlock()
+	if st := h.Stats(); st != (Stats{Rooms: 1, Players: 2}) {
+		t.Errorf("stats after leaving: %+v, want 1 room with 2 players", st)
+	}
+}

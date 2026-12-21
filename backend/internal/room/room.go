@@ -153,6 +153,45 @@ func (h *Hub) Get(code string) (*Room, error) {
 	return nil, ErrNotFound
 }
 
+// Stats are how many rooms are open and how many people play in them right
+// now, for the start page. They tell nothing about any one room.
+type Stats struct {
+	// Rooms counts the rooms somebody is connected to.
+	Rooms int `json:"rooms"`
+	// Players counts those connected who sit at a table or lead a game, not
+	// those who only watch from the gallery.
+	Players int `json:"players"`
+}
+
+// Stats counts the open rooms and the players connected to them.
+func (h *Hub) Stats() Stats {
+	h.mu.Lock()
+	rooms := make([]*Room, 0, len(h.rooms))
+	for _, r := range h.rooms {
+		rooms = append(rooms, r)
+	}
+	h.mu.Unlock()
+	var st Stats
+	for _, r := range rooms {
+		r.mu.Lock()
+		open, players := false, map[string]bool{}
+		if !r.closed {
+			for s := range r.subs {
+				open = true
+				if p := r.table.Person(s.PersonID); p != nil && !r.table.InGallery(p) {
+					players[p.ID] = true
+				}
+			}
+		}
+		r.mu.Unlock()
+		if open {
+			st.Rooms++
+		}
+		st.Players += len(players)
+	}
+	return st
+}
+
 // Sweep removes rooms nobody has used for a while.
 func (h *Hub) Sweep(now time.Time) {
 	h.mu.Lock()

@@ -23,6 +23,10 @@
   },
   "home": {
     "intro": "Ihr sitzt im Kreis, und einige von euch lügen. Redet miteinander und findet heraus, wem ihr glauben könnt. Es gibt mehrere Spiele für 3 bis 20 Personen, mit und ohne Spielleitung. Wechseln könnt ihr nach jeder Partie, im selben Raum.",
+    "activity": {
+      "rooms": "{count, plural, =0 {Gerade kein Raum offen} one {Ein Raum offen} other {# Räume offen}}",
+      "players": "{count, plural, =0 {niemand spielt} one {eine Person spielt} other {# Personen spielen}}"
+    },
     "create": "Neuen Raum öffnen",
     "next": "Danach bekommst du einen Link zum Einladen und wählst, was ihr spielt.",
     "open": "Raum öffnen",
