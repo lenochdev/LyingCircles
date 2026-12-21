@@ -276,8 +276,10 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
             <app-role-token class="w-full" [token]="token" />
           </button>
         } @else {
+          <!-- Only in the way of the picture to show what the role does. -->
           <app-role-token
-            class="pointer-events-none absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
+            class="absolute top-[calc(var(--picture)*0.52)] left-[calc(50%+var(--picture)*0.2)] w-[max(1.5rem,var(--picture)*0.46)] transition-[filter,opacity] duration-700"
+            [class.pointer-events-none]="!token.about"
             [class.token-dealt]="flash > 0"
             [class.fog]="person.away"
             aria-hidden="true"

@@ -451,7 +451,9 @@
     },
     "seatMarkers": {
       "marker": "Marker bei {name}: {marker}",
-      "put": "Marker zu {name} legen"
+      "put": "Marker zu {name} legen",
+      "more": "{count} weitere Marker bei {name} zeigen",
+      "fewer": "Weniger Marker bei {name} zeigen"
     },
     "seatActions": {
       "write": "An {name} schreiben"

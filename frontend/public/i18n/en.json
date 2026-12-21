@@ -451,7 +451,9 @@
     },
     "seatMarkers": {
       "marker": "Reminder token by {name}: {marker}",
-      "put": "Put a reminder token by {name}"
+      "put": "Put a reminder token by {name}",
+      "more": "Show {count} more markers by {name}",
+      "fewer": "Show fewer markers by {name}"
     },
     "seatActions": {
       "write": "Write to {name}"

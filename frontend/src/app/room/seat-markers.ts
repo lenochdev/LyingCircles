@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { LucideMinus } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Person } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
@@ -77,6 +78,11 @@ export function marksFor(
 const SIZE = 0.36;
 const STEP = 0.42;
 const MARGIN = 0.05;
+/**
+ * At most so many reminders show by a picture. With more, the last place shows how
+ * many more there are, and opens the row to all of them.
+ */
+const MAX_SHOWN = 3;
 
 /**
  * How far from the middle of the picture the first reminder sits, in pictures,
@@ -101,19 +107,41 @@ interface Slot {
   top: string;
   marker?: SeatMarker;
   token?: SeatToken;
+  /** Opens the row to the reminders not shown, or closes it again. */
+  toggle?: 'more' | 'less';
 }
 
 /**
  * The reminders by somebody's picture, in a row towards the middle of the
- * circle. Where you can put more, empty places show at the end of the row while
- * you point at the seat, while it has the focus and while it is selected.
+ * circle, no more than MAX_SHOWN unless opened. Where you can put more, empty
+ * places show at the end of the row while you point at the seat, while it has the
+ * focus and while it is selected.
  */
 @Component({
   selector: 'app-seat-markers',
-  imports: [RoleToken, TranslatePipe],
+  imports: [LucideMinus, RoleToken, TranslatePipe],
   template: `
     @for (slot of slots(); track $index) {
-      @if (slot.marker && slot.token) {
+      @if (slot.toggle) {
+        <button
+          type="button"
+          class="border-line bg-night/85 text-ink hover:border-lamp focus-visible:border-lamp absolute flex aspect-square w-(--mark) items-center justify-center rounded-full border-2 text-[length:calc(var(--mark)*0.4)] font-bold tabular-nums"
+          [style.left]="slot.left"
+          [style.top]="slot.top"
+          [attr.aria-expanded]="slot.toggle === 'less'"
+          [attr.aria-label]="
+            (slot.toggle === 'more' ? 'room.seatMarkers.more' : 'room.seatMarkers.fewer')
+              | translate: { name: name(), count: hidden() }
+          "
+          (click)="open.set(slot.toggle === 'more')"
+        >
+          @if (slot.toggle === 'more') {
+            +{{ hidden() }}
+          } @else {
+            <svg lucideMinus class="size-1/2" aria-hidden="true"></svg>
+          }
+        </button>
+      } @else if (slot.marker && slot.token) {
         @if (editable()) {
           <button
             type="button"
@@ -175,6 +203,12 @@ export class SeatMarks {
   readonly shown = input(false);
   readonly opened = output<void>();
 
+  /** Whether the row shows all reminders, also more than MAX_SHOWN. */
+  protected readonly open = signal(false);
+  /** How many reminders the closed row leaves out. */
+  protected readonly hidden = computed(() =>
+    Math.max(0, this.markers().list.length - (MAX_SHOWN - 1)),
+  );
   protected readonly editable = computed(
     () => !!this.markers().add || this.markers().list.some((marker) => marker.remove),
   );
@@ -183,13 +217,19 @@ export class SeatMarks {
     // Towards the middle of the circle.
     const [x, y] = [-this.x(), -this.y()];
     const start = markerStart(x, y, this.token());
-    const empty = add ? Math.max(2, list.length + 1) - list.length : 0;
-    return [...list, ...Array<undefined>(empty).fill(undefined)].map((marker, i) => {
+    const many = list.length > MAX_SHOWN;
+    const shown = many && !this.open() ? list.slice(0, MAX_SHOWN - 1) : list;
+    const toggles: Slot['toggle'][] = many ? [this.open() ? 'less' : 'more'] : [];
+    const empty = !add ? 0 : many ? 1 : Math.max(2, list.length + 1) - list.length;
+    const places = [...shown, ...toggles, ...Array<undefined>(empty).fill(undefined)];
+    return places.map((place, i) => {
+      const marker = typeof place === 'object' ? place : undefined;
       // Larger reminders than SIZE start further out, and keep their distance.
       const d = `(${start} * var(--picture) + (var(--mark) - ${SIZE} * var(--picture)) / 2 + ${i * (STEP / SIZE)} * var(--mark))`;
       return {
         left: `calc(50% + ${x} * ${d} - var(--mark) / 2)`,
         top: `calc(var(--picture) / 2 + ${y} * ${d} - var(--mark) / 2)`,
+        toggle: typeof place === 'string' ? place : undefined,
         marker,
         token: marker && {
           name: marker.text,

@@ -58,6 +58,8 @@ export interface SeatToken extends TokenFace {
   fields?: TokenField[];
   /** Goes up when the role is handed to you, so that the token shows it. */
   flash?: number;
+  /** What the role does, shown with its name when pointing at the token. */
+  about?: string;
 }
 
 /** Something else to set with the token, such as the side. */
@@ -100,6 +102,7 @@ export function tokenFor(
     tone: shown?.tone,
     icon: shown?.icon,
     image: shown?.image,
+    about: shown?.about,
     noted: !!note,
     chosen: note?.id,
     set: noting ? (role) => store.send({ type: 'note', target: person.id, role }) : undefined,
@@ -329,6 +332,8 @@ function wrap(words: string[], width: (text: string) => number, room: number): n
       '@container bg-night flex aspect-square items-center justify-center overflow-hidden rounded-full border-2 shadow-md shadow-black/60',
     '[class]': 'look()',
     '[class.border-dashed]': 'token().noted',
+    '[attr.data-tip]': 'token().about || null',
+    '[attr.data-tip-head]': 'token().about ? token().name : null',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

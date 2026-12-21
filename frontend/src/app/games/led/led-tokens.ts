@@ -66,6 +66,7 @@ export class LedTokens {
         ...this.led.look(role, side),
         id: role.id,
         name: this.i18n.local(role.name),
+        about: this.i18n.local(role.ability),
       };
       const shown = (player?.markers ?? []).map((marker) => this.marker(person, marker, leads));
       if (leads && player) {
@@ -76,6 +77,7 @@ export class LedTokens {
             tone: known?.tone,
             icon: known?.icon,
             image: known?.image,
+            about: known?.about,
           },
           markers: {
             list: shown,
@@ -142,6 +144,7 @@ export class LedTokens {
     return {
       ...this.led.look(role, side ?? this.led.roleSide(role)),
       name: role && this.i18n.local(role.name),
+      about: role && this.i18n.local(role.ability),
       chosen: role?.id,
       set: running ? (id) => this.led.send({ type: 'setOwnRole', role: id }) : undefined,
       clearable: running && !!role,

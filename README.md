@@ -127,7 +127,9 @@ role, or the sign of Lying Circles while it is unknown. Reminder tokens carry th
 come from, so that they can be told apart where there is no room for its name. During a game players set each token to the role they suspect,
 their own included. Pointing at a seat shows empty places towards the middle of the circle, where they
 put reminder tokens, from the roles or in their own words. Only they see these notes, which have a
-dashed border and stay with the seat. Players note the game masters in the corner the same way, because
+dashed border and stay with the seat. With more than three by a picture, two show with the number of the
+others, which opens the row to all of them. Pointing at a token shows at once what it is: a role token
+the name and what the role does, a reminder its words; the same goes for every other tip on the page. Players note the game masters in the corner the same way, because
 some roles, like the Atheist, make them part of the game; their reminders go down from there. With the
 Atheist on the script, a game master can also be nominated and executed like a player. Nobody dies
 of it, and the game master decides what follows, as good winning when the Atheist is in play. With a
