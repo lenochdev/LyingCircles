@@ -12,6 +12,39 @@ page.
 
 Names, roles, texts and design are original.
 
+## A look at it
+
+Open a room on the start page and send the others its link. Nobody needs an account.
+
+![The start page, with a field for your name and a button that opens a room](docs/images/start-page.webp)
+
+**Night, as the game master sees it** (The Unlit Observatory): every role is on its token in the circle,
+with reminder tokens beside it. The list on the right goes through the night, and “Talk” asks somebody
+to talk alone. The dashed skull marks who does not live to see the morning.
+
+![The game master at night, with all roles in the circle and the order of the night](docs/images/game-master-night.webp)
+
+**Day, as a player sees it:** you know only your own role. The tokens with a dashed border are your own
+notes about the others. Clara and Emil are in a private talk, so they fade into fog.
+
+![A player by day, with their own role and notes about the others](docs/images/player-day.webp)
+
+**A private talk:** the other players do not hear you, and the table goes on without you in gray.
+
+![A private talk between two players, with a chat of its own](docs/images/private-talk.webp)
+
+**A nomination:** Priya wants to banish Lucia. The hand of the clock goes around the circle and counts the
+raised hands, seat by seat.
+
+![The votes on a nomination are being counted around the circle](docs/images/nomination.webp)
+
+**Without a game master** (The Harbor Council): the server deals the roles, counts the votes and keeps the
+record. This player is a smuggler and sees who the others are.
+
+![The Harbor Council during a vote, with the decrees, the own role and the record](docs/images/harbor-council.webp)
+
+The pictures people show are characters they pick; with the camera on, their video takes that place by day.
+
 ## Games
 
 | Game                  | What it is about                                                        | People | Led by     |
@@ -496,6 +529,7 @@ frontend/src/app/
   room/              Parts for all games: layout of the page, circle, menus, chat, rooms, voice, clock
   games/             Views per game, loaded only when needed
 docs/rolesets/       The format of role sets: explanation, JSON Schema, examples
+docs/images/         The pictures of this file
 ```
 
 Three rules keep secrets secret and strangers out:
