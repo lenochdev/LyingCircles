@@ -62,9 +62,10 @@ export class LedSounds {
     );
 
     this.watch(
+      // Out of the lobby, the first night falls as the game begins.
       () => led.state()?.phase ?? '',
       (now, was) => {
-        if (now === was || !was) return undefined;
+        if (now === was) return undefined;
         return now === 'night' ? 'dusk' : now === 'day' ? 'dawn' : undefined;
       },
     );

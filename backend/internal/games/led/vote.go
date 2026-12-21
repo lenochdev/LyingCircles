@@ -84,6 +84,9 @@ type nomination struct {
 	// worths is how each raised hand counted when its seat was counted.
 	worths map[string]int
 	votes  int
+	// spent are those whose vote the count used up, to give it back when the
+	// nomination is called off afterwards, see undo.
+	spent []string
 }
 
 // poll is a vote in which everybody names somebody (or a custom option) at the same time.
@@ -640,12 +643,9 @@ func (g *Game) finishNomination(v *nomination) {
 			if p == nil || p.ghostVotes <= 0 {
 				continue
 			}
-			if p.alive {
-				if p.needsVoteToken {
-					p.ghostVotes--
-				}
-			} else if !p.freeVote && !g.votePolicy.FreeDeadVotes {
+			if p.alive && p.needsVoteToken || !p.alive && !p.freeVote && !g.votePolicy.FreeDeadVotes {
 				p.ghostVotes--
+				v.spent = append(v.spent, id)
 			}
 		}
 	}
@@ -682,14 +682,64 @@ func (g *Game) closeVote(withCountdown bool) error {
 }
 
 // cancelVote removes the vote. After a nomination both people count as not
-// nominated.
+// nominated. A nomination counted already goes as well while the game masters
+// have not decided on it, see undone, and gives back the votes it used up.
 func (g *Game) cancelVote() error {
 	if !g.voting() {
+		if n := g.undone(); n != nil {
+			g.undo(n)
+			return nil
+		}
 		return errNoVote
 	}
 	g.polls = slices.DeleteFunc(g.polls, func(v *poll) bool { return v.open })
 	g.nominations = slices.DeleteFunc(g.nominations, func(n *nomination) bool { return n.open })
 	return nil
+}
+
+// restartVote begins the nomination going on, or the one counted last that
+// the game masters have not decided on, all over again: by the same person
+// about the same, with the hands that are up now.
+func (g *Game) restartVote() error {
+	n := g.vote()
+	if n == nil {
+		n = g.undone()
+	}
+	if n == nil || n.exile {
+		return errNoVote
+	}
+	// Whatever has happened since, it can begin again before it goes.
+	if g.player(n.by) == nil {
+		return errOnBehalf
+	}
+	if err := g.nominable(n.target); err != nil {
+		return err
+	}
+	g.undo(n)
+	return g.nominate(n.by, n.target)
+}
+
+// undone is the last nomination of the day if it is counted, not about an
+// exile, and the game masters have not decided on it yet, or nil.
+func (g *Game) undone() *nomination {
+	if len(g.nominations) == 0 {
+		return nil
+	}
+	n := g.nominations[len(g.nominations)-1]
+	if n.open || n.exile || n.round != g.round || n.verdict != noVerdict && n.verdict != judging {
+		return nil
+	}
+	return n
+}
+
+// undo takes a nomination back, with the votes its count used up.
+func (g *Game) undo(n *nomination) {
+	for _, id := range n.spent {
+		if p := g.player(id); p != nil {
+			p.ghostVotes++
+		}
+	}
+	g.nominations = slices.DeleteFunc(g.nominations, func(o *nomination) bool { return o == n })
 }
 
 // blindVotes tells whether the next vote is secret: because the game

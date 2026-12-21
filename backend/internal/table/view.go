@@ -3,6 +3,7 @@ package table
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"lyingcircles.com/internal/text"
 )
@@ -18,6 +19,12 @@ type View struct {
 	Chats     []ChatThread `json:"chats,omitempty"`
 	// Gallery are the messages between the gallery and the leaders, for them.
 	Gallery []ChatMessage `json:"gallery,omitempty"`
+	// Public are the messages of the players and the leaders to all of them,
+	// for everybody.
+	Public []ChatMessage `json:"public,omitempty"`
+	// Whispers are the latest messages between neighbors, without what they
+	// said, for everybody.
+	Whispers []Whisper `json:"whispers,omitempty"`
 	// TalkChat are the messages in the talk you are in.
 	TalkChat    []ChatMessage    `json:"talkChat,omitempty"`
 	TalkInvites []TalkInviteView `json:"talkInvites,omitempty"`
@@ -266,6 +273,8 @@ func (t *Table) ViewFor(id string) View {
 	if leads || t.InGallery(viewer) {
 		v.Gallery = t.gallery
 	}
+	v.Public = t.public
+	v.Whispers = t.recentWhispers(time.Now())
 	if tk := t.talkBySpace(viewer.Space); tk != nil {
 		for _, m := range tk.messages {
 			if slices.Contains(m.readers, viewer.ID) {

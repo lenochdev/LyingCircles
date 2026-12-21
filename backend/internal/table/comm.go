@@ -113,6 +113,24 @@ type Allowed struct {
 	PlayerChat  bool `json:"playerChat"`
 	LeaderChat  bool `json:"leaderChat"`
 	PrivateTalk bool `json:"privateTalk"`
+	// PublicChat is whether players write to everybody at the table now, see
+	// sendPublic.
+	PublicChat bool `json:"publicChat"`
+}
+
+// WhisperLife is how long everybody hears of a message between neighbors, see
+// Whisper.
+const WhisperLife = 15 * time.Second
+
+// Whisper tells everybody that a player wrote to somebody next to them, as
+// others would see somebody whisper at a table: who to whom and how long it
+// was, never what.
+type Whisper struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+	// Length is how many characters it had.
+	Length int   `json:"length"`
+	At     int64 `json:"at"`
 }
 
 // ChatMessage is one text message between two people.
@@ -231,6 +249,7 @@ func (t *Table) allowed() Allowed {
 		PlayerChat:  t.comm.PlayerChat != ChatNone && t.allowedWhen(t.comm.PlayerChatWhen),
 		LeaderChat:  t.CanLeaderChat(),
 		PrivateTalk: t.comm.PrivateTalk != TalkOff && t.allowedWhen(t.comm.PrivateTalkWhen) && !t.talksHeld(),
+		PublicChat:  t.allowedWhen(WhenDay),
 	}
 }
 
@@ -435,6 +454,11 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 		}
 	}
 
+	now := time.Now()
+	if !actorLeads && !targetLeads && !t.InGallery(actor) && !t.InGallery(target) &&
+		slices.Contains(t.Neighbors(actor.ID), target.ID) {
+		t.whisper(actor.ID, target.ID, utf8.RuneCountInString(body), now)
+	}
 	pair := canonicalPeers(actor.ID, target.ID)
 	if t.chats == nil {
 		t.chats = map[[2]string][]ChatMessage{}
@@ -443,12 +467,30 @@ func (t *Table) sendChat(actor *Person, targetID, body string) error {
 		From: actor.ID,
 		To:   target.ID,
 		Text: body,
-		At:   time.Now().UnixMilli(),
+		At:   now.UnixMilli(),
 
 		private: !t.comm.LeaderSeesChat,
 	}))
 	t.trimChats()
 	return nil
+}
+
+// whisper lets everybody see that a player wrote to a neighbor, for
+// WhisperLife.
+func (t *Table) whisper(from, to string, length int, now time.Time) {
+	t.whispers = append(t.recentWhispers(now), Whisper{From: from, To: to, Length: length, At: now.UnixMilli()})
+}
+
+// recentWhispers are the whispers of the last WhisperLife, in a new slice.
+func (t *Table) recentWhispers(now time.Time) []Whisper {
+	since := now.Add(-WhisperLife).UnixMilli()
+	var out []Whisper
+	for _, w := range t.whispers {
+		if w.At > since {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // trimChat drops the oldest messages of a chat until it keeps no more than
@@ -889,6 +931,24 @@ func (t *Table) cleanupPersonComm(id string) {
 	}
 }
 
+// sendPublic writes to everybody at the table: from the players and the
+// leaders to all of them, while the gallery reads along. Players write there
+// when they may speak, so not at night in a led game.
+func (t *Table) sendPublic(actor *Person, body string) error {
+	if t.InGallery(actor) {
+		return text.Err("server.table.galleryReadsPublic")
+	}
+	if !t.Leads(actor) && !t.allowedWhen(WhenDay) {
+		return text.Err("server.table.publicChatClosed")
+	}
+	body, err := cleanMessage(body)
+	if err != nil {
+		return err
+	}
+	t.public = trimChat(append(t.public, ChatMessage{From: actor.ID, Text: body, At: time.Now().UnixMilli()}))
+	return nil
+}
+
 // sendGallery writes to everybody in the gallery and to the leaders.
 func (t *Table) sendGallery(actor *Person, body string) error {
 	if !t.InGallery(actor) && !t.Leads(actor) {
@@ -962,6 +1022,9 @@ func (t *Table) rekey(from, to string) {
 	}
 	for i := range t.gallery {
 		t.gallery[i].From = swap(t.gallery[i].From)
+	}
+	for i := range t.public {
+		t.public[i].From = swap(t.public[i].From)
 	}
 	if at, ok := t.away[from]; ok {
 		delete(t.away, from)

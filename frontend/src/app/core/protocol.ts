@@ -82,6 +82,19 @@ export interface ChatMessage {
   at: number;
 }
 
+/**
+ * That a player wrote to somebody next to them, which everybody sees, as one sees
+ * somebody whisper at a table: how long it was, never what.
+ */
+export interface Whisper {
+  from: string;
+  to: string;
+  /** How many characters it had. */
+  length: number;
+  /** In milliseconds since 1970. The server forgets it after 15 seconds. */
+  at: number;
+}
+
 export type Pair = [string, string];
 
 export interface Chat {
@@ -131,7 +144,7 @@ export interface TableState {
   kind: string;
   comm: Comm;
   /** What of it is possible right now. */
-  allowed: { playerChat: boolean; leaderChat: boolean; privateTalk: boolean };
+  allowed: { playerChat: boolean; leaderChat: boolean; privateTalk: boolean; publicChat: boolean };
   /** Whether nobody may begin a private talk now, the leaders neither, as during a nomination. */
   talksHeld?: boolean;
   /** Who sits next to you. */
@@ -140,6 +153,10 @@ export interface TableState {
   chats?: Chat[];
   /** The messages of the gallery and the leaders, for them. */
   gallery?: ChatMessage[];
+  /** The messages of the players and the leaders to all of them, for everybody. */
+  public?: ChatMessage[];
+  /** The latest messages between neighbors, without what they said. */
+  whispers?: Whisper[];
   /** The messages in the talk you are in, as far as you were there when they were written. */
   talkChat?: ChatMessage[];
   /** Invitations to a talk from you or to you, with the others already in the talk of the inviter. */
@@ -178,7 +195,7 @@ export type TableCommand =
   | { type: 'note'; target: string; role: string }
   | { type: 'mark'; target: string; role?: string; text: string; on: boolean }
   | { type: 'letSee'; target: string; on: boolean }
-  | { type: 'sendGallery' | 'sendTalk'; text: string }
+  | { type: 'sendGallery' | 'sendPublic' | 'sendTalk'; text: string }
   | { type: 'setSeats'; count: number }
   | { type: 'setSameView'; on: boolean }
   | { type: 'setComm'; comm: Comm }

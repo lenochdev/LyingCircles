@@ -40,6 +40,7 @@ func (t *Table) NextFade() time.Time {
 		first(messages)
 	}
 	first(t.gallery)
+	first(t.public)
 	for _, tk := range t.talks {
 		first(tk.messages)
 	}
@@ -64,6 +65,7 @@ func (t *Table) Fade(now time.Time) {
 		}
 	}
 	t.gallery = slices.DeleteFunc(t.gallery, old)
+	t.public = slices.DeleteFunc(t.public, old)
 	for _, tk := range t.talks {
 		tk.messages = slices.DeleteFunc(tk.messages, old)
 	}

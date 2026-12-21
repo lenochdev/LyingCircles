@@ -77,7 +77,7 @@
         "chat": "Chat",
         "reads": "Die Spielleitung liest den Chat mit.",
         "cannotRead": "Die Spielleitung kann den Chat nicht lesen.",
-        "pick": "{what, select, both {Wähle im Kreis jemanden, um zu schreiben oder allein zu sprechen.} write {Wähle im Kreis jemanden, um zu schreiben.} other {Wähle im Kreis jemanden, um allein zu sprechen.}}"
+        "pick": "Wähle im Kreis jemanden, um zu schreiben."
       },
       "contacts": {
         "off": "Der Chat ist ausgeschaltet.",
@@ -158,6 +158,12 @@
         "isIn": "{name} ist dabei.",
         "listen": "Zuhören",
         "listenOne": "{names} zuhören"
+      },
+      "publicChat": {
+        "name": "Alle",
+        "partner": "alle",
+        "readers": "Das lesen alle am Tisch, auch der Zuschauerbereich.",
+        "notNow": "Gerade kannst du nicht allen schreiben, nur wenn du sprechen darfst."
       }
     },
     "absentPanel": {
@@ -1013,7 +1019,8 @@
         "reject": "Ablehnen",
         "ifAccepted": "Wird sie angenommen, wird {name} am Ende des Tages {banished}.",
         "ifTie": "Gleichstand: Wird sie angenommen, wird niemand {banished}.",
-        "now": "Sofort auszählen"
+        "now": "Sofort auszählen",
+        "restart": "Abstimmung neu starten"
       },
       "houseRules": {
         "title": "Hausregeln",
@@ -1392,7 +1399,9 @@
       "galleryQuiet": "Aus dem Zuschauerbereich hörst du nur zu.",
       "nobodyThere": "Dort ist niemand, dem du zuhören könntest.",
       "galleryFirst": "Schicke {name} zuerst in den Zuschauerbereich, damit der Platz bleibt.",
-      "talksHeld": "Während einer Nominierung beginnt niemand ein Privatgespräch, bis sie entschieden ist."
+      "talksHeld": "Während einer Nominierung beginnt niemand ein Privatgespräch, bis sie entschieden ist.",
+      "galleryReadsPublic": "Der Zuschauerbereich liest im Chat für alle mit, schreibt dort aber nicht.",
+      "publicChatClosed": "Spielende schreiben allen nur, wenn sie sprechen dürfen, nicht in der Nacht."
     }
   }
 }

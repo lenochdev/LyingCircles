@@ -11,25 +11,27 @@ import {
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
-import { ChatDock, Contacts, GALLERY, dockFor } from './contacts';
+import { ChatDock, Contacts, GALLERY, PUBLIC, dockFor } from './contacts';
 import { ConversationList, Entry } from './conversation-list';
 import { clockTime } from './conversations';
 import { Dock } from './dock';
 import { GalleryChat } from './gallery-chat';
 import { Messages } from './messages';
+import { PublicChat } from './public-chat';
 
 /** The entry for those who lead the game. It cannot be mistaken for the id of a person. */
 const LEADERS = 'leaders';
 
 /**
- * How players write to each other: to those next to them, and to whom they select
- * in the circle. The content is the chat with the leaders, if the game has any.
- * From the gallery, people write to each other and to the hosts. Talks alone
- * begin by the picture in the circle, see seat-actions.ts.
+ * How players write to each other: to everybody at the table, to those next to them,
+ * and to whom they select in the circle. The content is the chat with the leaders, if
+ * the game has any. From the gallery, people write to each other and to the hosts,
+ * and read what the table writes to everybody. Only to write: talks alone begin by
+ * the picture in the circle, see seat-actions.ts.
  */
 @Component({
   selector: 'app-contact-panel',
-  imports: [ConversationList, Dock, GalleryChat, Messages],
+  imports: [ConversationList, Dock, GalleryChat, Messages, PublicChat],
   template: `
     @if (title(); as title) {
       <app-dock [title]="title" [unread]="unread()">
@@ -42,6 +44,8 @@ const LEADERS = 'leaders';
           <ng-content />
         } @else if (current() === gallery) {
           <app-gallery-chat />
+        } @else if (current() === everybody) {
+          <app-public-chat />
         } @else if (person(); as person) {
           <app-messages
             [conversation]="person.id"
@@ -73,12 +77,9 @@ export class ContactPanel implements ChatDock {
 
   protected readonly leaders = LEADERS;
   protected readonly gallery = GALLERY;
+  protected readonly everybody = PUBLIC;
   protected readonly inGallery = this.store.inGallery;
   private readonly scope = computed(() => this.contacts.comm()?.playerChat ?? 'none');
-  /** Whether the room has talks alone, or you can have one anyway. */
-  private readonly talks = computed(
-    () => (this.contacts.comm()?.privateTalk ?? 'off') !== 'off' || this.contacts.canTalk(),
-  );
   /** Old messages can still be read when the chat has been turned off. */
   protected readonly chats = computed(
     () => this.scope() !== 'none' || this.contacts.conversations().length > 0,
@@ -113,6 +114,11 @@ export class ContactPanel implements ChatDock {
       return person && !person.free ? person : [];
     });
     const fromLeaders = this.fromLeaders();
+    const everybody = {
+      id: PUBLIC,
+      name: this.i18n.t('room.contact.publicChat.name'),
+      unread: this.contacts.publicUnread(),
+    };
     return [
       ...(this.inGallery()
         ? [
@@ -132,6 +138,7 @@ export class ContactPanel implements ChatDock {
               unread: fromLeaders,
             },
           ]),
+      everybody,
       ...people.map(({ id, name }) => ({ id, name, unread: unread.get(id) ?? 0 })),
     ];
   });
@@ -155,16 +162,12 @@ export class ContactPanel implements ChatDock {
     })),
   );
 
-  protected readonly title = computed(() =>
-    this.chats() || this.fromLeaders() !== undefined || this.inGallery()
-      ? this.i18n.t('room.contact.contactPanel.chat')
-      : '',
-  );
+  /** Everybody at the table has the chat of everybody. */
+  protected readonly title = computed(() => this.i18n.t('room.contact.contactPanel.chat'));
   protected readonly note = computed(() => {
     const t = (key: string) => this.i18n.t(key);
     const comm = this.contacts.comm();
-    const canTalk = this.contacts.canTalk();
-    if (this.inGallery()) return '';
+    if (this.inGallery() || this.current() === PUBLIC) return '';
     if (this.person()) {
       if (!this.chats() || !this.store.kind()?.led) return '';
       return t(
@@ -173,12 +176,7 @@ export class ContactPanel implements ChatDock {
           : 'room.contact.contactPanel.cannotRead',
       );
     }
-    const write = this.scope() === 'anyone';
-    const talk = !!(this.talks() && canTalk);
-    if (!write && !talk) return '';
-    return this.i18n.t('room.contact.contactPanel.pick', {
-      what: write && talk ? 'both' : write ? 'write' : 'talk',
-    });
+    return this.scope() === 'anyone' ? t('room.contact.contactPanel.pick') : '';
   });
 
   constructor() {

@@ -6,6 +6,8 @@ import { chatKey, conversations, nameList } from './conversations';
 
 /** The key of the chat of the gallery, which cannot be mistaken for that of two people. */
 export const GALLERY = 'gallery';
+/** The key of the chat of everybody at the table, like GALLERY. */
+export const PUBLIC = 'public';
 
 /** How you and somebody else are about to talk alone. */
 export type Relation = 'talking' | 'invited' | 'invites you' | undefined;
@@ -57,6 +59,14 @@ export class Contacts {
     const messages = this.gallery();
     const answered = messages.filter((m) => m.from === this.you()).at(-1)?.at ?? 0;
     const read = Math.max(answered, this.seen().get(GALLERY) ?? 0);
+    return messages.filter((m) => m.from !== this.you() && m.at > read).length;
+  });
+  /** The messages of the players and the leaders to all of them, which the gallery reads too. */
+  readonly public = computed(() => this.store.state()?.public ?? []);
+  readonly publicUnread = computed(() => {
+    const messages = this.public();
+    const answered = messages.filter((m) => m.from === this.you()).at(-1)?.at ?? 0;
+    const read = Math.max(answered, this.seen().get(PUBLIC) ?? 0);
     return messages.filter((m) => m.from !== this.you() && m.at > read).length;
   });
   /** How many messages of each person you have not read yet. */
@@ -203,6 +213,10 @@ export class Contacts {
 
   send(target: string, text: string): void {
     this.store.send({ type: 'sendChat', target, text });
+  }
+
+  sendToEverybody(text: string): void {
+    this.store.send({ type: 'sendPublic', text });
   }
 
   sendToGallery(text: string): void {

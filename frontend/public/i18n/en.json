@@ -77,7 +77,7 @@
         "chat": "Chat",
         "reads": "The game master reads the chat.",
         "cannotRead": "The game master cannot read the chat.",
-        "pick": "{what, select, both {Choose somebody in the circle to write to them or to talk alone.} write {Choose somebody in the circle to write to them.} other {Choose somebody in the circle to talk alone.}}"
+        "pick": "Choose somebody in the circle to write to them."
       },
       "contacts": {
         "off": "The chat is turned off.",
@@ -158,6 +158,12 @@
         "isIn": "{name} is there too.",
         "listen": "Listen in",
         "listenOne": "Listen in on {names}"
+      },
+      "publicChat": {
+        "name": "Everybody",
+        "partner": "everybody",
+        "readers": "Everybody at the table reads this, the gallery too.",
+        "notNow": "Now you cannot write to everybody, only while you may speak."
       }
     },
     "absentPanel": {
@@ -1013,7 +1019,8 @@
         "reject": "Reject",
         "ifAccepted": "If accepted, {name} will be {banished} at the end of the day.",
         "ifTie": "A tie: if accepted, nobody will be {banished}.",
-        "now": "Count right away"
+        "now": "Count right away",
+        "restart": "Start the vote again"
       },
       "houseRules": {
         "title": "House rules",
@@ -1392,7 +1399,9 @@
       "galleryQuiet": "From the gallery you only listen.",
       "nobodyThere": "There is nobody there to listen to.",
       "galleryFirst": "Send {name} to the gallery first, so that the seat stays.",
-      "talksHeld": "Nobody begins a private talk during a nomination, until it is decided."
+      "talksHeld": "Nobody begins a private talk during a nomination, until it is decided.",
+      "galleryReadsPublic": "The gallery reads along in the chat of everybody, but does not write there.",
+      "publicChatClosed": "Players write to everybody only when they may speak, not at night."
     }
   }
 }

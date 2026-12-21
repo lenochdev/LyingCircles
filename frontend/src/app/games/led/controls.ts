@@ -13,7 +13,7 @@ import { Toggle } from '../../room/toggle';
 import { Led } from './led';
 import { LedCommand } from './protocol';
 import { QuestionForm } from './question-form';
-import { VoteControls } from './vote-controls';
+import { VoteControls, VoteUndo } from './vote-controls';
 import { VoteSettings } from './vote-settings';
 import { lastBallot } from './votes';
 
@@ -23,7 +23,15 @@ import { lastBallot } from './votes';
  */
 @Component({
   selector: 'app-controls',
-  imports: [LucideToolCase, QuestionForm, Toggle, TranslatePipe, VoteControls, VoteSettings],
+  imports: [
+    LucideToolCase,
+    QuestionForm,
+    Toggle,
+    TranslatePipe,
+    VoteControls,
+    VoteSettings,
+    VoteUndo,
+  ],
   template: `
     @if (led.state(); as state) {
       <section class="panel" aria-labelledby="controls-title">
@@ -129,6 +137,7 @@ import { lastBallot } from './votes';
               >
                 {{ 'games.led.controls.acceptAnyway' | translate }}
               </button>
+              <app-vote-undo />
             }
             @if (exile(); as person) {
               <button

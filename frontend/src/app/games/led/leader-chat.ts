@@ -12,13 +12,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../../core/i18n';
 import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
-import { ChatDock, Contacts, GALLERY, dockFor } from '../../room/contact/contacts';
+import { ChatDock, Contacts, GALLERY, PUBLIC, dockFor } from '../../room/contact/contacts';
 import { ConversationList, Entry } from '../../room/contact/conversation-list';
 import { chatKey, clockTime } from '../../room/contact/conversations';
 import { Dock } from '../../room/contact/dock';
 import { GalleryChat } from '../../room/contact/gallery-chat';
 import { Messages } from '../../room/contact/messages';
-import { TalkButton } from '../../room/contact/talk-button';
+import { PublicChat } from '../../room/contact/public-chat';
 import { Led } from './led';
 import { Thread } from './thread';
 
@@ -30,10 +30,13 @@ interface Chat extends Entry {
   player?: string;
 }
 
-/** For leaders: the chats with the players, with each other and between the players. */
+/**
+ * For leaders: the chats with the players, with each other and between the players.
+ * Only to write: talks begin by the pictures, see seat-actions.ts.
+ */
 @Component({
   selector: 'app-leader-chat',
-  imports: [ConversationList, Dock, GalleryChat, Messages, TalkButton, Thread, TranslatePipe],
+  imports: [ConversationList, Dock, GalleryChat, Messages, PublicChat, Thread, TranslatePipe],
   template: `
     <app-dock [title]="'room.contact.contactPanel.chat' | translate" [unread]="unread()">
       <app-conversation-list
@@ -44,6 +47,8 @@ interface Chat extends Entry {
       @if (entry(); as entry) {
         @if (entry.id === gallery) {
           <app-gallery-chat />
+        } @else if (entry.id === everybody) {
+          <app-public-chat />
         } @else if (entry.player) {
           <app-thread [target]="entry.player" />
         } @else {
@@ -55,9 +60,6 @@ interface Chat extends Entry {
             (sent)="contacts.send(entry.partner!, $event)"
             (read)="markRead()"
           />
-          @if (leader(); as leader) {
-            <app-talk-button [person]="leader" />
-          }
         }
       } @else {
         <p class="text-pretty">{{ 'games.led.leaderChat.pick' | translate }}</p>
@@ -80,6 +82,7 @@ export class LeaderChat implements ChatDock {
   private readonly dock = viewChild.required(Dock);
 
   protected readonly gallery = GALLERY;
+  protected readonly everybody = PUBLIC;
 
   /** The last choice, here or in the circle. */
   protected readonly picked = linkedSignal<string | null, string | null>({
@@ -117,6 +120,11 @@ export class LeaderChat implements ChatDock {
             },
           ]
         : []),
+      {
+        id: PUBLIC,
+        name: this.i18n.t('room.contact.publicChat.name'),
+        unread: this.contacts.publicUnread(),
+      },
       ...silent,
       ...chats.filter((chat) => chat.partner),
       ...players,
@@ -124,10 +132,6 @@ export class LeaderChat implements ChatDock {
     ];
   });
   protected readonly entry = computed(() => this.entries().find((e) => e.id === this.picked()));
-  /** The other leader you have picked, to talk with alone. */
-  protected readonly leader = computed(() =>
-    this.store.leaders().find(({ id }) => id === this.entry()?.partner),
-  );
   protected readonly unread = computed(() =>
     this.entries().reduce((sum, entry) => sum + entry.unread, 0),
   );
@@ -149,6 +153,7 @@ export class LeaderChat implements ChatDock {
   });
   protected readonly note = computed(() => {
     const comm = this.contacts.comm();
+    if (this.picked() === PUBLIC || this.picked() === GALLERY) return '';
     if ((comm?.playerChat ?? 'none') === 'none') return '';
     return this.i18n.t(
       comm?.leaderSeesChat ? 'games.led.leaderChat.readAlong' : 'games.led.leaderChat.hidden',

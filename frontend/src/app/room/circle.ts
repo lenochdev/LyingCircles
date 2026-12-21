@@ -6,19 +6,22 @@ import {
   afterNextRender,
   afterRenderEffect,
   computed,
+  effect,
   signal,
   inject,
   input,
   model,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { LucideIcon } from '@lucide/angular';
+import { LucideIcon, LucideMail } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { I18n } from '../core/i18n';
-import { Person } from '../core/protocol';
+import { Person, Whisper } from '../core/protocol';
 import { RoomStore } from '../core/room-store';
 import { Contacts } from './contact/contacts';
+import { Flight, Fly, flight, whisperKey } from './flight';
 import { Leaders } from './leaders';
 import { MarkerPicker, MarkerTarget } from './marker-picker';
 import { SeatToken, TokenChoice, opens } from './role-token';
@@ -251,7 +254,7 @@ function point({ x, y }: Point): string {
 /** The people around the table. The content of the element goes in the middle. */
 @Component({
   selector: 'app-circle',
-  imports: [Leaders, MarkerPicker, Seat, TokenPicker, TranslatePipe],
+  imports: [Fly, Leaders, LucideMail, MarkerPicker, Seat, TokenPicker, TranslatePipe],
   template: `
     <!-- Who talks with whom, below the pictures, also those of the leaders. -->
     <svg class="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden="true">
@@ -380,6 +383,18 @@ function point({ x, y }: Point): string {
         </div>
       </div>
     </div>
+    <!-- Above the pictures: whoever writes to somebody next to them, as everybody sees it. -->
+    @for (flight of flights(); track flight.key) {
+      <span
+        class="text-lamp pointer-events-none absolute top-0 left-0 z-30 opacity-0 drop-shadow-[0_0_6px_var(--color-night)]"
+        [style.font-size.px]="flight.size"
+        [appFlight]="flight"
+        (landed)="land(flight.key)"
+        aria-hidden="true"
+      >
+        <svg lucideMail size="1em" strokeWidth="2.25" class="block"></svg>
+      </span>
+    }
     <app-token-picker [target]="tokenTarget()" [choices]="choices()" (closed)="picking.set(null)" />
     <app-marker-picker [target]="markerTarget()" (closed)="picking.set(null)" />
   `,
@@ -507,8 +522,16 @@ export class Circle {
     return { base, turn, ms: Math.max(0, sweep.ms) };
   });
   private frame = 0;
+  /** The letters on their way between neighbours, see Whisper. */
+  protected readonly flights = signal<Flight[]>([]);
+  /** The whispers that have flown, or were there already as the page loaded. */
+  private flown: Set<string> | undefined;
 
   constructor() {
+    effect(() => {
+      const whispers = this.store.state()?.whispers;
+      if (this.store.state()) untracked(() => this.fly(whispers ?? []));
+    });
     // The button of an empty seat is gone once you sit there, so keep the focus.
     afterRenderEffect(() => {
       if (this.own() !== this.wanted) return;
@@ -595,6 +618,43 @@ export class Circle {
     this.drawn = drawn;
     this.lines.set(lines);
     this.arrowPath.set(arrowPath);
+  }
+
+  /** Lets the new whispers fly, but none of those that were there as the page loaded. */
+  private fly(whispers: Whisper[]): void {
+    const first = !this.flown;
+    const flown = this.flown ?? new Set<string>();
+    this.flown = new Set(whispers.map(whisperKey));
+    if (first) return;
+    const fresh = whispers.filter((whisper) => !flown.has(whisperKey(whisper)));
+    if (!fresh.length) return;
+    const host = this.element.nativeElement;
+    const origin = host.getBoundingClientRect();
+    const ring = this.ring().nativeElement.getBoundingClientRect();
+    const middle = {
+      x: ring.left + ring.width / 2 - origin.left,
+      y: ring.top + ring.height / 2 - origin.top,
+    };
+    const picture = (id: string) => {
+      const box = host.querySelector(`[data-picture="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      if (!box?.width) return undefined;
+      return {
+        x: box.left + box.width / 2 - origin.left,
+        y: box.top + box.height / 2 - origin.top,
+        r: box.width / 2,
+      };
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const flights = fresh.flatMap((whisper) => {
+      const from = picture(whisper.from);
+      const to = picture(whisper.to);
+      return from && to ? flight(whisper, from, to, middle, still) : [];
+    });
+    if (flights.length) this.flights.update((now) => [...now, ...flights]);
+  }
+
+  protected land(key: string): void {
+    this.flights.update((now) => now.filter((flight) => flight.key !== key));
   }
 
   /** The seat whose token or reminders are open, if any. */

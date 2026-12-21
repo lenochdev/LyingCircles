@@ -189,6 +189,8 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.closeVote(c.On)
 	case "cancelVote":
 		return g.cancelVote()
+	case "restartVote":
+		return g.restartVote()
 	case "banish":
 		return g.banish()
 	case "execute":

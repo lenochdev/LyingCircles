@@ -107,6 +107,9 @@ So that the game master can handle unusual abilities too, there are tools for it
   many votes as the last accepted one, the game master accepts or rejects it before the day goes on.
   The game master can also accept the last nomination of the day with too few votes, until the next
   one begins; that puts its nominee on the block, even with fewer votes than whoever was there.
+  Until the game master has decided on a nomination, also once its votes are counted, it can be started
+  again, by the same person about the same, or declared invalid; the votes of the dead it used up come
+  back.
   Whoever is banished gets a red flash over their picture, a skull rising from it, and a deep sound.
   Whoever an accepted nomination is about goes at the end of the day and has a skull at the top of
   their picture. As many votes as the last accepted one make a tie, which saves everybody and takes the
@@ -182,8 +185,13 @@ Following ends at a click, when the spectator goes somewhere else or leaves a ta
 they may no longer see everything; then they are back with the others. A talk or room in which only
 spectators are left closes for them at once, and they go back to the main room.
 
-**Chat and private talks:** The chat sits at the bottom left and can be folded away. It lists the game
-master and everybody who sits next to you. An empty seat beside you is a place as well: nobody there
+**Chat and private talks:** The chat sits at the bottom left and can be folded away; it is only for
+writing, talks begin and end at the pictures. It lists the game master, everybody, and everybody who
+sits next to you. What you write to everybody, the players and the game masters at the table read, and
+the gallery reads along without writing there; players write to everybody when they may speak, not at
+night. When a player writes to somebody next to them, everybody sees a letter fly from one picture to
+the other, as one sees somebody whisper at a table: a few words make a small, quick one, much text a
+large, slow one. What it says stays between the two, and the game master if they read along. An empty seat beside you is a place as well: nobody there
 to write to, and whoever sits beyond it is not your neighbor. If you select somebody in the circle, two buttons appear
 beside their role token: one invites them to a private talk, or answers their invitation, and one opens
 the chat with them, ready to write, if that is allowed. In a talk you are alone in a voice room of your
@@ -267,7 +275,7 @@ hears and sees, and has no microphone or camera.
 Sound effects mark what happens: somebody asks you to talk alone, you go into a private talk and leave
 it, a nomination begins, the countdown before its hands are counted, the hand of the clock moving on
 (tick and tock in turn, `clock-tick-a` and `clock-tick-b`), somebody banished, night falling and day
-breaking, and the gong that calls everybody back. Each is a short file in `frontend/public/sounds`:
+breaking (also as the game begins with the first night), and the gong that calls everybody back. Each is a short file in `frontend/public/sounds`:
 replace it by another of the same name to change it. Talks, the clock, the banishment, night, day and the
 gong are recordings in OGG (Ogg Vorbis, which Safari plays from version 18.4 on; where a file does not
 play, its effect stays silent); the countdown and the nomination are WAV files made by

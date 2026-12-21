@@ -6,13 +6,36 @@ import { Led } from './led';
 import { nextSeat } from './votes';
 
 /**
+ * Begins the nomination going on, or the one counted last, all over again, or calls
+ * it off, until the game masters have decided on it. The votes it used up come back.
+ */
+@Component({
+  selector: 'app-vote-undo',
+  imports: [TranslatePipe],
+  template: `
+    <button type="button" class="btn" (click)="led.send({ type: 'restartVote' })">
+      {{ 'games.led.voteControls.restart' | translate }}
+    </button>
+    <button type="button" class="btn" (click)="led.send({ type: 'cancelVote' })">
+      {{ 'games.led.voteControls.cancelNomination' | translate }}
+    </button>
+  `,
+  host: { class: 'contents' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class VoteUndo {
+  protected readonly led = inject(Led);
+}
+
+/**
  * Counts the vote that is going on, all at once or one seat after another with the
  * time per seat of the house rules. Afterwards the game masters accept or reject a
- * nomination that could send somebody away.
+ * nomination that could send somebody away. Until then they can call a nomination
+ * off or begin it again, see Undo.
  */
 @Component({
   selector: 'app-vote-controls',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, VoteUndo],
   template: `
     @if (judged(); as judged) {
       <p class="text-sm text-pretty">{{ judged }}</p>
@@ -22,6 +45,7 @@ import { nextSeat } from './votes';
       <button type="button" class="btn" (click)="judge(false)">
         {{ 'games.led.voteControls.reject' | translate }}
       </button>
+      <app-vote-undo />
     } @else {
       @if (clock(); as clock) {
         @if (clock.running) {
@@ -52,9 +76,13 @@ import { nextSeat } from './votes';
           ) | translate
         }}
       </button>
-      <button type="button" class="btn" (click)="led.send({ type: 'cancelVote' })">
-        {{ cancel() }}
-      </button>
+      @if (led.poll() || led.vote()?.exile) {
+        <button type="button" class="btn" (click)="led.send({ type: 'cancelVote' })">
+          {{ cancel() }}
+        </button>
+      } @else {
+        <app-vote-undo />
+      }
     }
   `,
   host: { class: 'contents' },
@@ -90,12 +118,9 @@ export class VoteControls {
     this.led.send({ type: 'judgeNomination', on: accept });
   }
 
-  protected readonly cancel = computed(() => {
-    if (this.led.poll()) return this.i18n.t('games.led.voteControls.cancelPoll');
-    return this.i18n.t(
-      this.led.vote()?.exile
-        ? 'games.led.voteControls.cancelExile'
-        : 'games.led.voteControls.cancelNomination',
-    );
-  });
+  protected readonly cancel = computed(() =>
+    this.i18n.t(
+      this.led.poll() ? 'games.led.voteControls.cancelPoll' : 'games.led.voteControls.cancelExile',
+    ),
+  );
 }

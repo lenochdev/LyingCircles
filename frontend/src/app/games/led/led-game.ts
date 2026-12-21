@@ -16,7 +16,6 @@ import { Arrow, Circle, HandAction, SeatInfo, SeatSkull, Sweep } from '../../roo
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
-import { TalkButton } from '../../room/contact/talk-button';
 import { People } from '../../room/people';
 import { Settings } from '../../room/settings';
 import { StartMenu } from '../../room/start-menu';
@@ -85,7 +84,6 @@ const TICK_MS = 120;
     StartMenu,
     StartPanel,
     TableInfo,
-    TalkButton,
     Thread,
     VoteHistory,
   ],
@@ -155,9 +153,6 @@ const TICK_MS = 120;
           [fromLeaders]="store.inGallery() ? undefined : led.unread(store.state()?.you?.id ?? '')"
         >
           <app-thread />
-          @for (leader of store.leaders(); track leader.id) {
-            <app-talk-button [person]="leader" />
-          }
         </app-contact-panel>
       }
     </app-board>

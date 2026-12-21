@@ -75,6 +75,10 @@ func TestCommConfigurableForAllGames(t *testing.T) {
 	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p4", "text": "Hallo Nachbar"}); err != nil {
 		t.Fatal(err)
 	}
+	// Everybody sees that p1 whispered to p4, and how long it was, not what.
+	if w := tb.ViewFor("p3").Whispers; len(w) != 1 || w[0].From != "p1" || w[0].To != "p4" || w[0].Length != 13 {
+		t.Fatalf("whispers for p3 = %+v", w)
+	}
 	if err := applyCmd(t, tb, "p1", map[string]any{"type": "sendChat", "target": "p3", "text": "Darf nicht"}); err == nil {
 		t.Fatal("non-neighbor chat should fail in ChatNeighbors mode")
 	}
@@ -255,7 +259,8 @@ func TestAllowedFollowsTheRulesOfTheRoom(t *testing.T) {
 	c := tb.Comm()
 	c.PlayerChat, c.PrivateTalk, c.LeaderChatWhen = ChatNone, TalkOff, WhenNever
 	do(t, tb, "p1", map[string]any{"type": "setComm", "comm": c})
-	if a := tb.ViewFor("p2").Allowed; a != (Allowed{}) {
+	// The chat of everybody is not part of the rules of the room.
+	if a := tb.ViewFor("p2").Allowed; a != (Allowed{PublicChat: true}) {
 		t.Errorf("allowed = %+v", a)
 	}
 }
@@ -399,5 +404,32 @@ func TestChatsKeepSoMuchText(t *testing.T) {
 	_, newest := tb.chats[[2]string{"a", "39"}]
 	if len(tb.chats)*len(half) > maxAllChatBytes || oldest || !newest {
 		t.Errorf("%d chats are left, the oldest %v, the newest %v", len(tb.chats), oldest, newest)
+	}
+}
+
+// Everybody at the table writes to all of them, the gallery reads along, and in a
+// led game the players do not write at night.
+func TestPublicChat(t *testing.T) {
+	tb := newTable(t)
+	if err := tb.Enter("v", "Visitor"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, tb, "a", command{"type": "sendPublic", "text": "Hallo alle"})
+	must(t, tb, "H", command{"type": "sendPublic", "text": "Willkommen"})
+	fails(t, tb, "v", command{"type": "sendPublic", "text": "Ich auch"})
+	for _, id := range []string{"a", "b", "H", "v"} {
+		if p := tb.ViewFor(id).Public; len(p) != 2 || p[0].From != "a" || p[1].Text != "Willkommen" {
+			t.Fatalf("%s reads %+v", id, p)
+		}
+	}
+	if !tb.ViewFor("a").Allowed.PublicChat {
+		t.Error("in the lobby players write to everybody")
+	}
+	tb.stage = Running
+	tb.game.(*plain).night = true
+	fails(t, tb, "a", command{"type": "sendPublic", "text": "Psst"})
+	must(t, tb, "H", command{"type": "sendPublic", "text": "Schlaft gut"})
+	if tb.ViewFor("a").Allowed.PublicChat {
+		t.Error("at night players do not write to everybody")
 	}
 }

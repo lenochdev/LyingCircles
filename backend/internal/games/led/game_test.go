@@ -624,6 +624,58 @@ func TestKilledInTheNightShowsWhenTheGameMastersSaySo(t *testing.T) {
 	}
 }
 
+// Counted, a nomination can still be called off or begun again until the game
+// masters have decided on it, and the votes of the dead come back.
+func TestCountedNominationCanBeUndone(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "setAlive", Target: "p5", On: false})
+	ghost := func() int { return g.ViewFor("L").Game.Players["p5"].GhostVotes }
+	if ghost() != 1 {
+		t.Fatalf("p5 has %d votes, want 1", ghost())
+	}
+	vote := func(ids ...string) {
+		t.Helper()
+		must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+		for _, id := range ids {
+			must(t, g, id, Command{Type: "raiseHand", On: true})
+		}
+		must(t, g, "L", Command{Type: "closeVote"})
+	}
+	// Enough votes, waiting for a verdict: called off.
+	vote("p1", "p3", "p5")
+	if g.judging() == nil || ghost() != 0 {
+		t.Fatalf("the vote must wait for a verdict and use up the vote of p5: %d", ghost())
+	}
+	must(t, g, "L", Command{Type: "cancelVote"})
+	if len(g.ViewFor("L").Game.Nominations) != 0 || ghost() != 1 {
+		t.Fatalf("called off, nothing stays and p5 votes again: %d", ghost())
+	}
+	// Too few votes: begun again, by the same about the same.
+	vote("p5")
+	must(t, g, "L", Command{Type: "restartVote"})
+	v := g.ViewFor("L").Game
+	if n := v.Nominations; len(n) != 1 || !n[0].Open || n[0].By != "p1" || n[0].Target != "p2" || n[0].Votes != 0 {
+		t.Fatalf("begun again: %+v", n)
+	}
+	if ghost() != 1 {
+		t.Error("p5 votes again")
+	}
+	// Going on, it begins again too, but decided it stays.
+	must(t, g, "p3", Command{Type: "raiseHand", On: true})
+	must(t, g, "L", Command{Type: "restartVote"})
+	if g.vote() == nil || len(g.vote().hands) != 0 {
+		t.Error("begun again from the start")
+	}
+	for _, id := range []string{"p1", "p3", "p4"} {
+		must(t, g, id, Command{Type: "raiseHand", On: true})
+	}
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "judgeNomination", On: true})
+	fails(t, g, "L", Command{Type: "cancelVote"})
+	fails(t, g, "L", Command{Type: "restartVote"})
+}
+
 func TestCancelledVoteDoesNotCount(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
@@ -695,7 +747,7 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 		"setVotePolicy", "setPlayerVote", "setCandidate", "judgeNomination", "setTalksLocked",
 		"start", "nextPhase",
 		"setAlive", "setKilled", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
-		"startVote", "pauseVote", "closeVote", "cancelVote",
+		"startVote", "pauseVote", "closeVote", "cancelVote", "restartVote",
 		"banish", "execute", "exile", "removeTraveller",
 		"gather", "end", "reset"} {
 		if err := g.Apply("p1", Command{Type: c, Target: "p1"}); err != table.ErrLeaderOnly {

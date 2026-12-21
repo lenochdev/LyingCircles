@@ -16,6 +16,15 @@ type command map[string]any
 type plain struct {
 	Base
 	skipped []string
+	// night makes the game as at night, see CommState.
+	night bool
+}
+
+func (g *plain) CommState() CommState {
+	if g.night {
+		return CommState{}
+	}
+	return g.Base.CommState()
 }
 
 func (g *plain) Start() error                         { return nil }

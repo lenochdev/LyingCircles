@@ -153,7 +153,12 @@ type Table struct {
 	comm    Comm
 	chats   map[[2]string][]ChatMessage
 	// gallery are the messages of the people in the gallery and the leaders.
-	gallery     []ChatMessage
+	gallery []ChatMessage
+	// public are the messages of the players and the leaders to all of them.
+	public []ChatMessage
+	// whispers are the latest messages between neighbors that everybody sees
+	// being written, see Whisper.
+	whispers    []Whisper
 	talkInvites []TalkInvite
 	talks       []*privateTalk
 	// talkSerial numbers the spaces of talks, so that each has its own.
@@ -465,6 +470,8 @@ func (t *Table) apply(actorID string, raw json.RawMessage) error {
 		return t.sendChat(actor, c.Target, c.Text)
 	case "sendGallery":
 		return t.sendGallery(actor, c.Text)
+	case "sendPublic":
+		return t.sendPublic(actor, c.Text)
 	case "sendTalk":
 		return t.sendTalk(actor, c.Text)
 	case "inviteTalk":

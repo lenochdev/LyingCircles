@@ -370,7 +370,7 @@ export type LedCommand =
   | { type: 'unveil'; target?: string }
   | { type: 'nextPhase'; from: Phase }
   | { type: 'openPoll'; text?: string; options?: string[]; allowDead?: boolean }
-  | { type: 'startVote' | 'pauseVote' | 'cancelVote' }
+  | { type: 'startVote' | 'pauseVote' | 'cancelVote' | 'restartVote' }
   /** With on, after a countdown, if nothing has been counted yet. */
   | { type: 'closeVote'; on?: boolean }
   /** The time per seat when hands are counted around the circle, also during a vote. */
