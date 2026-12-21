@@ -92,7 +92,9 @@ type GrimoirePlayerView struct {
 }
 
 type PlayerView struct {
-	Alive      bool `json:"alive"`
+	Alive bool `json:"alive"`
+	// Killed in the night and not shown yet, only for the game masters.
+	Killed     bool `json:"killed,omitempty"`
 	GhostVotes int  `json:"ghostVotes"`
 	Traveller  bool `json:"traveller,omitempty"`
 	Exiled     bool `json:"exiled,omitempty"`
@@ -262,7 +264,7 @@ func (g *Game) view(viewer *table.Person) View {
 		}
 		if leads {
 			w := p.voteWeight
-			pv.Given, pv.VoteWeight = p.given, &w
+			pv.Given, pv.VoteWeight, pv.Killed = p.given, &w, p.killed
 			pv.HideRole, pv.HideSide, pv.Grimoire = p.hideRole, p.hideSide, p.grimoire
 			pv.Handed, pv.Dealt = p.handed, p.dealt
 			pv.FreeVote, pv.NeedsVoteToken = p.freeVote, p.needsVoteToken

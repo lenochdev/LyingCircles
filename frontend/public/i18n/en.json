@@ -797,7 +797,17 @@
         "locked": "The game master is keeping everybody together right now.",
         "doomed": "will be {banished} at the end of the day",
         "hasNominated": "Has nominated today",
-        "wasNominated": "Was nominated today"
+        "wasNominated": "Was nominated today",
+        "killed": "killed in the night, not shown yet",
+        "out": "{out}{votes, plural, =0 {, no vote left} one {, one vote left} other {, # votes left}}",
+        "skull": {
+          "revive": "Bring {name} back to life",
+          "die": "Let {name} die",
+          "kill": "Mark {name} killed, to show later",
+          "unkill": "Take back that {name} was killed",
+          "show": "{name} was killed: show everybody",
+          "killed": "{name} was killed, not shown yet"
+        }
       },
       "center": {
         "leader": "The game master",

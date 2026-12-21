@@ -12,7 +12,7 @@ import { Person } from '../../core/protocol';
 import { RoomStore } from '../../core/room-store';
 import { Board } from '../../room/board';
 import { ProfileMenu } from '../../room/profile-menu';
-import { Arrow, Circle, HandAction, SeatInfo, Sweep } from '../../room/circle';
+import { Arrow, Circle, HandAction, SeatInfo, SeatSkull, Sweep } from '../../room/circle';
 import { CommSettings } from '../../room/contact/comm-settings';
 import { ContactPanel } from '../../room/contact/contact-panel';
 import { GalleryPanel } from '../../room/gallery-panel';
@@ -32,7 +32,7 @@ import { HouseRules } from './house-rules';
 import { LeaderChat } from './leader-chat';
 import { Modifiers } from './modifiers';
 import { LedSounds } from './led-sounds';
-import { Led } from './led';
+import { Led, upperFirst } from './led';
 import { LedTokens } from './led-tokens';
 import { NightList } from './night-list';
 import { Notes } from './notes';
@@ -227,6 +227,10 @@ export class LedGame {
       covered: this.i18n.t('games.led.ledGame.covered'),
       hasNominated: this.i18n.t('games.led.ledGame.hasNominated'),
       wasNominated: this.i18n.t('games.led.ledGame.wasNominated'),
+      killed: this.i18n.t('games.led.ledGame.killed'),
+      out: (votes: number) =>
+        this.i18n.t('games.led.ledGame.out', { out: upperFirst(words?.dead ?? ''), votes }),
+      skull: (key: string, name: string) => this.i18n.t(`games.led.ledGame.skull.${key}`, { name }),
       doomed: this.i18n.t('games.led.ledGame.doomed', {
         banished: this.led.words()?.banished ?? '',
       }),
@@ -239,7 +243,12 @@ export class LedGame {
     const unveiled = this.led.unveiling() ? new Set(this.led.state()?.unveiled) : undefined;
     const leads = this.store.isLeader();
     const running = this.led.running();
+    const night = this.led.state()?.phase === 'night';
     const banishedNow = this.led.banishedNow();
+    const setAlive = (target: string, on: boolean) =>
+      this.led.send({ type: 'setAlive', target, on });
+    const setKilled = (target: string, on: boolean) =>
+      this.led.send({ type: 'setKilled', target, on });
     // The game masters keep watch over who has nominated today and who was
     // nominated: the game does not stop anybody.
     const today = leads && this.led.state()?.phase === 'day' ? this.led.state()?.nominations : [];
@@ -264,6 +273,48 @@ export class LedGame {
       const side = player?.side ?? this.led.roleSide(role);
       const showSide = !!role && !!side;
       const covered = !!(leads && unveiled && player?.role && !unveiled.has(person.id));
+      // The skull of whoever is out stays and fades without a vote left. Who was killed
+      // in the night only the leaders see, until they show it with a click.
+      const votes = player?.ghostVotes ?? 0;
+      const killed = alive && !!player?.killed;
+      const acts = leads && running && !!player;
+      const name = person.name;
+      let skull: SeatSkull | undefined;
+      if (player && !alive) {
+        skull = {
+          kind: 'dead',
+          spent: votes <= 0 && !(leads && player.freeVote),
+          label: acts ? `${t.out(votes)}. ${t.skull('revive', name)}` : t.out(votes),
+          run: acts ? () => setAlive(person.id, true) : undefined,
+        };
+      } else if (killed) {
+        skull = {
+          kind: 'killed',
+          label: t.skull(acts ? 'show' : 'killed', name),
+          run: acts ? () => setAlive(person.id, false) : undefined,
+        };
+      }
+      const skulls: SeatSkull[] | undefined =
+        acts && alive
+          ? [
+              {
+                kind: 'dead',
+                offer: true,
+                label: t.skull(killed ? 'show' : 'die', name),
+                run: () => setAlive(person.id, false),
+              },
+              ...(night || killed
+                ? [
+                    {
+                      kind: 'killed' as const,
+                      pressed: killed,
+                      label: t.skull(killed ? 'unkill' : 'kill', name),
+                      run: () => setKilled(person.id, !killed),
+                    },
+                  ]
+                : []),
+            ]
+          : undefined;
       return {
         lit: alive,
         status: [
@@ -281,11 +332,15 @@ export class LedGame {
             ? this.i18n.t('games.led.ledGame.belongsTo', { side: this.led.sideName(side) })
             : '',
           covered ? t.covered : '',
+          killed ? t.killed : '',
+          player && !alive ? t.out(votes) : '',
           nominators.has(person.id) ? t.hasNominated : '',
           nominees.has(person.id) ? t.wasNominated : '',
         ],
         // Whoever goes at the end of the day, if it stays that way.
         doomed: doomed === person.id ? t.doomed : undefined,
+        skull,
+        skulls,
         badges: [
           ...(voters.has(person.id) ? [LucideCheck] : []),
           ...(next === person.id ? [LucideHourglass] : []),

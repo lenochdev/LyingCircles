@@ -797,7 +797,17 @@
         "locked": "Die Spielleitung hält gerade alle zusammen.",
         "doomed": "wird am Ende des Tages {banished}",
         "hasNominated": "Hat heute nominiert",
-        "wasNominated": "Wurde heute nominiert"
+        "wasNominated": "Wurde heute nominiert",
+        "killed": "in der Nacht getötet, noch nicht gezeigt",
+        "out": "{out}{votes, plural, =0 {, keine Stimme mehr} one {, noch eine Stimme} other {, noch # Stimmen}}",
+        "skull": {
+          "revive": "{name} wiederbeleben",
+          "die": "{name} sterben lassen",
+          "kill": "{name} als getötet markieren, erst später zeigen",
+          "unkill": "Zurücknehmen, dass {name} getötet wurde",
+          "show": "{name} wurde getötet: allen als tot zeigen",
+          "killed": "{name} wurde getötet, noch nicht gezeigt"
+        }
       },
       "center": {
         "leader": "Die Spielleitung",

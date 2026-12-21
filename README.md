@@ -80,6 +80,11 @@ So that the game master can handle unusual abilities too, there are tools for it
   such as voting rights of their own, showing them the notes of the game master until the morning, or
   showing their role to everybody. The last two only if the house rules allow them, which the game
   master can also switch on during the game.
+- **Death:** at the top of the picture of a player selected in the circle, a skull lets the game master
+  have them die. It stays there on whoever is out, for everybody, beyond the grey of the picture, and
+  fades away once they have no vote left; a click of the game master on it brings them back. At night
+  a dashed skull beside it marks somebody killed instead, which nobody else sees, in the morning
+  neither, until the game master clicks it and everybody sees them dead.
 - **House rules:** votes, side rooms, travellers and what the game master may show, with the
   modifiers below them.
 - **Not in the game:** if the house rules have it, a mask on the left edge holds the roles somebody

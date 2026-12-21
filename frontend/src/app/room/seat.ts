@@ -25,7 +25,7 @@ import { RoomStore } from '../core/room-store';
 import { Voice } from '../core/voice';
 import { Avatar } from './avatar';
 import { LeaveTalk } from './leave-talk';
-import type { Badge, HandAction, SeatInfo } from './circle';
+import type { Badge, HandAction, SeatInfo, SeatSkull } from './circle';
 import { Shortcuts } from './keyboard';
 import { RoleToken, opens } from './role-token';
 import { SeatActions } from './seat-actions';
@@ -140,7 +140,8 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
             </span>
           }
         }
-        @if (seat.doomed; as doomed) {
+        @if (seat.doomed && !skullShown()) {
+          @let doomed = seat.doomed;
           <span
             class="bg-evil text-night border-night absolute -top-[calc(var(--act)*0.35)] left-1/2 flex aspect-square w-(--act) -translate-x-1/2 items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.55)] shadow-lg [--act:max(1.5rem,var(--picture)*0.3)]"
             [attr.title]="doomed"
@@ -253,6 +254,47 @@ export interface SeatView extends Omit<SeatInfo, 'status'> {
         <svg lucideHand size="1em"></svg>
       </button>
     }
+    <!-- At the top of the picture, in the place of the skull of whoever goes at the end of the day. -->
+    @if (selected() && seat.skulls?.length) {
+      <span
+        class="absolute -top-[calc(var(--act)*0.35)] left-1/2 flex -translate-x-1/2 gap-1 [--act:max(1.5rem,var(--picture)*0.3)]"
+      >
+        @for (skull of seat.skulls; track skull.kind) {
+          <button
+            type="button"
+            [class]="skullClass(skull, true)"
+            [attr.aria-pressed]="skull.pressed ?? null"
+            [attr.aria-label]="skull.label"
+            [title]="skull.label"
+            (click)="skull.run?.()"
+          >
+            <svg lucideSkull size="1em"></svg>
+          </button>
+        }
+      </span>
+    } @else if (seat.skull; as skull) {
+      @if (skull.run) {
+        <button
+          type="button"
+          class="absolute -top-[calc(var(--act)*0.35)] left-1/2 -translate-x-1/2 [--act:max(1.5rem,var(--picture)*0.3)]"
+          [class]="skullClass(skull, true)"
+          [attr.aria-label]="skull.label"
+          [title]="skull.label"
+          (click)="skull.run()"
+        >
+          <svg lucideSkull size="1em"></svg>
+        </button>
+      } @else {
+        <span
+          class="absolute -top-[calc(var(--act)*0.35)] left-1/2 -translate-x-1/2 [--act:max(1.5rem,var(--picture)*0.3)]"
+          [class]="skullClass(skull, false)"
+          [title]="skull.label"
+          aria-hidden="true"
+        >
+          <svg lucideSkull size="1em"></svg>
+        </span>
+      }
+    }
     <!-- While you are in a talk, down on the left of your picture, across from the role token. -->
     @if (seat.own) {
       <app-leave-talk
@@ -331,6 +373,29 @@ export class Seat {
   private readonly i18n = inject(I18n);
   protected readonly shortcuts = inject(Shortcuts);
   protected readonly opens = opens;
+
+  /** Whether a skull of whoever is out, or the buttons for it, are at the top of the picture. */
+  protected skullShown(): boolean {
+    const seat = this.view();
+    return !!seat.skull || (this.selected() && !!seat.skulls?.length);
+  }
+
+  /**
+   * How a skull looks: on whoever is out like the dead, faded once they have no vote
+   * left; dashed while killed and not shown yet. A button lights up to the touch.
+   */
+  protected skullClass(skull: SeatSkull, button: boolean): string {
+    const base =
+      'flex aspect-square w-(--act) items-center justify-center rounded-full border-2 text-[length:calc(var(--act)*0.55)] shadow-lg transition-[color,background-color,opacity]';
+    const dashed = skull.kind === 'killed' ? 'border-dashed' : '';
+    const look = skull.pressed
+      ? 'bg-ink text-night border-ink'
+      : skull.offer || skull.kind === 'killed'
+        ? 'bg-night/80 text-ink/70 border-ink/60'
+        : 'bg-night text-ink border-ink';
+    const touch = button ? 'hover:bg-ink hover:text-night hover:opacity-100' : '';
+    return `${base} ${look} ${dashed} ${skull.spent ? 'opacity-30' : ''} ${touch}`;
+  }
 
   /** A symbol on the picture, with its tip if it has one. */
   protected badgeOf(badge: NonNullable<SeatInfo['badges']>[number]): Badge {

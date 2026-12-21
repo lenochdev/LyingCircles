@@ -129,6 +129,9 @@ type player struct {
 	hideSide bool
 	// revealed makes the player's role publicly visible to everyone (Vizier, Banshee).
 	revealed bool
+	// killed marks a player killed in the night whom the game masters have not
+	// shown dead yet: only they see it, until they do, see setAlive.
+	killed bool
 	// grimoire gives the player a temporary Grimoire snapshot (Spy, Widow); cleared at dawn.
 	grimoire  bool
 	traveller bool
@@ -973,7 +976,7 @@ func (g *Game) Start() error {
 	for _, p := range players {
 		active[p.ID] = p
 		p.alive, p.exiled, p.ghostVotes, p.voteWeight = true, false, 0, 1
-		p.revealed, p.grimoire = false, false
+		p.revealed, p.grimoire, p.killed = false, false, false
 		p.freeVote, p.needsVoteToken = false, false
 		p.messages, p.allies, p.bluffs = nil, nil, nil
 	}
@@ -1145,6 +1148,8 @@ func (g *Game) setAlive(target string, alive bool) error {
 	if !g.running() {
 		return table.ErrPhase
 	}
+	// Shown dead or back to life, the mark of the night has done its part.
+	p.killed = false
 	if p.alive == alive {
 		return nil
 	}
@@ -1154,6 +1159,21 @@ func (g *Game) setAlive(target string, alive bool) error {
 	} else if g.rules.GhostVote {
 		p.ghostVotes = 1
 	}
+	return nil
+}
+
+// setKilled marks a living player killed, as in the night, without anybody
+// but the game masters seeing it; they show it with setAlive when they like,
+// such as in the morning. With on false the mark goes again.
+func (g *Game) setKilled(target string, on bool) error {
+	p := g.player(target)
+	if p == nil {
+		return table.ErrPerson
+	}
+	if !g.running() {
+		return table.ErrPhase
+	}
+	p.killed = on && p.alive
 	return nil
 }
 

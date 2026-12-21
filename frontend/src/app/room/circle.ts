@@ -40,6 +40,13 @@ export interface SeatInfo {
    * what it means. The status says so as well.
    */
   doomed?: string;
+  /** The skull of whoever is out, in its place, see SeatSkull. */
+  skull?: SeatSkull;
+  /**
+   * While selected, for the leaders, the skulls that let somebody die, in place of
+   * the one of the picture: now, or killed and shown later.
+   */
+  skulls?: SeatSkull[];
   /** The token beside the picture, in games with roles. */
   token?: SeatToken;
   /** The reminders by the picture, in games with roles. */
@@ -71,6 +78,24 @@ export interface SeatInfo {
   voteTurn?: boolean;
   /** Where a hand was counted: how far the count had come with it. */
   voteCount?: number;
+}
+
+/**
+ * A skull at the top of the picture. On whoever is out it stays, and fades once
+ * they have no vote left. Who was killed and is not shown yet has a dashed one,
+ * which only the leaders see. With run it is a button for the leaders.
+ */
+export interface SeatSkull {
+  kind: 'dead' | 'killed';
+  /** Out without a vote left. */
+  spent?: boolean;
+  /** What it means or does, as its tip and for screen readers. */
+  label: string;
+  /** Whether what it stands for is the case, for a button that switches it. */
+  pressed?: boolean;
+  /** A button for what is not the case yet, such as to let somebody die: it looks lighter. */
+  offer?: boolean;
+  run?: () => void;
 }
 
 /** A symbol on the picture with what it means, as a tip; the status says it too. */

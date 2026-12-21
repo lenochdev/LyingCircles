@@ -176,6 +176,8 @@ export interface Fate {
   voteWeight?: number;
   /** Can always vote and never uses up a vote. */
   freeVote?: boolean;
+  /** Killed in the night and not shown yet, for the leaders. */
+  killed?: boolean;
   /** Uses up votes even while alive. */
   needsVoteToken?: boolean;
   messages?: Message[];
@@ -349,6 +351,8 @@ export type LedCommand =
   | { type: 'setSide'; target: string; side: Side }
   | { type: 'setOwnRole'; role: string; side?: Side }
   | { type: 'setAlive' | 'setGrimoire' | 'setRevealed'; target: string; on: boolean }
+  /** Marks somebody killed in the night, which only the leaders see until they show it. */
+  | { type: 'setKilled'; target: string; on: boolean }
   | { type: 'setTraveller'; target: string; on: boolean }
   | { type: 'setGhostVotes'; target: string; count: number }
   | { type: 'setVoteWeight'; target: string; weight: number }

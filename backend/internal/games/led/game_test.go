@@ -596,6 +596,34 @@ func TestNotesStayUntilTheLastGameIsCleared(t *testing.T) {
 	}
 }
 
+// Killed in the night, a player stays alive for everybody but the game masters,
+// also in the morning, until the game masters show it.
+func TestKilledInTheNightShowsWhenTheGameMastersSaySo(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "setKilled", Target: "p2", On: true})
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	if p := g.ViewFor("p1").Game.Players["p2"]; !p.Alive || p.Killed {
+		t.Fatalf("players must not see it in the morning: %+v", p)
+	}
+	if p := g.ViewFor("L").Game.Players["p2"]; !p.Alive || !p.Killed {
+		t.Fatalf("the game masters see the mark: %+v", p)
+	}
+	must(t, g, "L", Command{Type: "setAlive", Target: "p2", On: false})
+	if p := g.ViewFor("p1").Game.Players["p2"]; p.Alive {
+		t.Fatal("shown, everybody sees p2 dead")
+	}
+	if g.ViewFor("L").Game.Players["p2"].Killed {
+		t.Error("the mark has done its part")
+	}
+	// Only the living can be killed, and the mark can go again.
+	must(t, g, "L", Command{Type: "setKilled", Target: "p2", On: true})
+	must(t, g, "L", Command{Type: "setKilled", Target: "p3", On: true})
+	must(t, g, "L", Command{Type: "setKilled", Target: "p3", On: false})
+	if v := g.ViewFor("L").Game; v.Players["p2"].Killed || v.Players["p3"].Killed {
+		t.Error("no mark on the dead, none taken back")
+	}
+}
+
 func TestCancelledVoteDoesNotCount(t *testing.T) {
 	g := newGame(t)
 	must(t, g, "L", Command{Type: "nextPhase", From: g.phase})
@@ -666,7 +694,7 @@ func TestPlayersCannotUseLeaderCommands(t *testing.T) {
 		"setBluffs", "addFabled", "removeFabled", "setGrimoire", "setRevealed", "setTraveller",
 		"setVotePolicy", "setPlayerVote", "setCandidate", "judgeNomination", "setTalksLocked",
 		"start", "nextPhase",
-		"setAlive", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
+		"setAlive", "setKilled", "setGhostVotes", "setVoteWeight", "addMarker", "removeMarker",
 		"startVote", "pauseVote", "closeVote", "cancelVote",
 		"banish", "execute", "exile", "removeTraveller",
 		"gather", "end", "reset"} {

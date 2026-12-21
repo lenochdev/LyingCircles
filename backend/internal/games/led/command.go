@@ -167,6 +167,8 @@ func (g *Game) lead(actor *table.Person, c Command) error {
 		return g.sleep(c.Group)
 	case "setAlive":
 		return g.setAlive(c.Target, c.On)
+	case "setKilled":
+		return g.setKilled(c.Target, c.On)
 	case "setGhostVotes":
 		return g.setGhostVotes(c.Target, c.Count)
 	case "setVoteWeight":
