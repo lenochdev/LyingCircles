@@ -15,14 +15,14 @@ export const EFFECTS = {
   /** You leave a private talk. */
   talkLeave: 'sounds/talk-leave.ogg',
   /** 3, 2 and 1 before the hands of a vote are counted. */
-  countdown: 'sounds/countdown.wav',
+  countdown: 'sounds/countdown.ogg',
   /** The countdown is over and the counting begins. */
-  countdownGo: 'sounds/countdown-go.wav',
+  countdownGo: 'sounds/countdown-go.ogg',
   /** The hand of the clock moves on to the next seat: tick, and tock at the next. */
   clockTickA: 'sounds/clock-tick-a.ogg',
   clockTickB: 'sounds/clock-tick-b.ogg',
   /** A nomination begins. */
-  nomination: 'sounds/nomination.wav',
+  nomination: 'sounds/nomination.ogg',
   /** Somebody is banished. */
   execution: 'sounds/execution.ogg',
   /** Night falls. */
