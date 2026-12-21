@@ -1,22 +1,64 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
+import { LucideToolCase } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoomStore } from '../../core/room-store';
 import { Toggle } from '../../room/toggle';
 import { Led } from './led';
 import { LedCommand } from './protocol';
+import { QuestionForm } from './question-form';
 import { VoteControls } from './vote-controls';
+import { VoteSettings } from './vote-settings';
 import { lastBallot } from './votes';
 
-/** The buttons that move the game forward. */
+/**
+ * The buttons that move the game forward, and behind a tool case beside the title
+ * what the leaders need now and then: the vote settings and a question for everybody.
+ */
 @Component({
   selector: 'app-controls',
-  imports: [Toggle, TranslatePipe, VoteControls],
+  imports: [LucideToolCase, QuestionForm, Toggle, TranslatePipe, VoteControls, VoteSettings],
   template: `
     @if (led.state(); as state) {
       <section class="panel" aria-labelledby="controls-title">
-        <h2 id="controls-title" class="panel-title">
-          {{ 'games.led.controls.title' | translate }}
-        </h2>
+        <div class="mb-3 flex items-center gap-2">
+          <h2 id="controls-title" class="flex-1 text-lg font-semibold">
+            {{ 'games.led.controls.title' | translate }}
+          </h2>
+          @if (led.running()) {
+            <button
+              type="button"
+              class="btn btn-quiet min-h-9 px-2"
+              aria-controls="controls-tools"
+              [attr.aria-expanded]="tools()"
+              [attr.aria-label]="'games.led.toolbox.title' | translate"
+              [title]="'games.led.toolbox.title' | translate"
+              [class.text-lamp]="tools()"
+              (click)="tools.set(!tools())"
+            >
+              <svg lucideToolCase size="20" aria-hidden="true"></svg>
+            </button>
+          }
+        </div>
+        @if (tools() && led.running()) {
+          <div
+            id="controls-tools"
+            class="border-line mb-3 flex flex-col gap-3 border-b pb-3"
+            role="group"
+            [attr.aria-label]="'games.led.toolbox.title' | translate"
+          >
+            <app-vote-settings />
+            @if (state.phase === 'day' && !led.vote() && !led.poll()) {
+              <app-question-form />
+            }
+          </div>
+        }
         @for (person of newcomers(); track person.id) {
           <p class="mb-3 flex items-center gap-2">
             <span class="min-w-0 flex-1 text-pretty">{{
@@ -76,6 +118,18 @@ import { lastBallot } from './votes';
           } @else if (led.vote() || led.poll() || led.judging()) {
             <app-vote-controls />
           } @else {
+            @if (tooFew(); as few) {
+              <p class="text-sm text-pretty">
+                {{ 'games.led.controls.tooFew' | translate: few }}
+              </p>
+              <button
+                type="button"
+                class="btn"
+                (click)="send({ type: 'judgeNomination', on: true })"
+              >
+                {{ 'games.led.controls.acceptAnyway' | translate }}
+              </button>
+            }
             @if (exile(); as person) {
               <button
                 type="button"
@@ -152,6 +206,8 @@ export class Controls {
 
   /** The id of a person who needs the attention of the leaders. */
   readonly picked = output<string>();
+  /** Whether the tools are unfolded. */
+  protected readonly tools = signal(false);
 
   protected readonly newcomers = computed(() =>
     this.led.running() ? this.led.players().filter((person) => !person.role) : [],
@@ -175,6 +231,13 @@ export class Controls {
     if (!last?.exile || last.votes < last.needed) return undefined;
     const person = this.led.player(last.target);
     return person?.alive && person.traveller ? person : undefined;
+  });
+  /** The last nomination of the day, if it had too few votes; it can be accepted anyway. */
+  protected readonly tooFew = computed(() => {
+    const last = this.led.state()?.nominations.at(-1);
+    if (!last || last.open || last.exile || last.verdict) return undefined;
+    const name = this.led.player(last.target)?.name ?? this.store.name(last.target);
+    return { name, votes: last.votes, needed: last.needed };
   });
   protected readonly voted = computed(() => lastBallot(this.led.state()?.polls ?? []));
   protected readonly hasTalks = computed(

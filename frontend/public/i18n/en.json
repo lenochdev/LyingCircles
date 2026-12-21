@@ -857,7 +857,9 @@
         "night": "Begin the night",
         "together": "Everybody stays together",
         "togetherHint": "Nobody goes to a side room, and private talks are only with the game master.",
-        "wins": "{side} wins"
+        "wins": "{side} wins",
+        "tooFew": "Too few votes for {name}: {votes} of {needed}. You can accept the nomination anyway.",
+        "acceptAnyway": "Accept anyway"
       },
       "nightList": {
         "title": "Order of the night",

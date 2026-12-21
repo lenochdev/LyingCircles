@@ -458,11 +458,11 @@ func TestTheGameMastersAcceptNominations(t *testing.T) {
 		t.Fatalf("half of 5, rounded up, is 3, not %d", needed())
 	}
 
-	// Too few votes need no verdict.
+	// Too few votes need no verdict, and there is nothing to reject.
 	if n := vote("p1", "p2", "p1", "p2"); n.Verdict != "" || n.Needed != 3 {
 		t.Fatalf("2 of 3: %+v", n)
 	}
-	fails(t, g, "L", Command{Type: "judgeNomination", On: true})
+	fails(t, g, "L", Command{Type: "judgeNomination", On: false})
 
 	// Enough wait for one, and nothing goes on until then.
 	if n := vote("p2", "p3", "p1", "p2", "p4"); n.Verdict != "judging" {
@@ -502,6 +502,31 @@ func TestTheGameMastersAcceptNominations(t *testing.T) {
 	}
 	fails(t, g, "L", Command{Type: "banish"})
 	must(t, g, "L", Command{Type: "nextPhase", From: Day})
+}
+
+// The game masters may accept a nomination with too few votes anyway, the
+// last one of the day, until the next begins.
+func TestTooFewVotesCanBeAcceptedAnyway(t *testing.T) {
+	g := newGame(t)
+	must(t, g, "L", Command{Type: "nextPhase", From: Night})
+	must(t, g, "L", Command{Type: "nominate", By: "p1", Target: "p2"})
+	must(t, g, "p1", Command{Type: "raiseHand", On: true})
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "nominate", By: "p2", Target: "p3"})
+	must(t, g, "L", Command{Type: "closeVote"})
+	must(t, g, "L", Command{Type: "judgeNomination", On: true}) // none at all
+	v := g.ViewFor("L").Game
+	if v.Nominations[1].Verdict != "accepted" || v.Candidate != "p3" {
+		t.Fatalf("p3 must be on the block: %+v", v)
+	}
+	if v.Nominations[0].Verdict != "" {
+		t.Error("only the last one of the day")
+	}
+	fails(t, g, "L", Command{Type: "judgeNomination", On: true}) // already accepted
+	// One vote beats it now, if it reaches half of the living.
+	if v.VotesNeeded != 3 {
+		t.Errorf("the next needs %d", v.VotesNeeded)
+	}
 }
 
 func TestCancelledVoteDoesNotCount(t *testing.T) {

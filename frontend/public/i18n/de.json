@@ -857,7 +857,9 @@
         "night": "Nacht beginnen",
         "together": "Alle bleiben zusammen",
         "togetherHint": "Niemand geht in einen Nebenraum, und Privatgespräche gibt es nur mit der Spielleitung.",
-        "wins": "{side} gewinnt"
+        "wins": "{side} gewinnt",
+        "tooFew": "Zu wenige Stimmen für {name}: {votes} von {needed}. Du kannst die Nominierung trotzdem annehmen.",
+        "acceptAnyway": "Trotzdem annehmen"
       },
       "nightList": {
         "title": "Ablauf der Nacht",

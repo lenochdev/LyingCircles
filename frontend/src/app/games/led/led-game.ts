@@ -46,7 +46,6 @@ import { StartPanel } from './start-panel';
 import { TableInfo } from './table-info';
 import { Thread } from './thread';
 import { EndPanel } from './end-panel';
-import { Toolbox } from './toolbox';
 import { isCounted, nextSeat } from './votes';
 
 /** Games with nights and days that a human leads. */
@@ -87,7 +86,6 @@ const TICK_MS = 120;
     TableInfo,
     TalkButton,
     Thread,
-    Toolbox,
     VoteHistory,
   ],
   providers: [Catalog, Led, LedTokens, RoleChoice],
@@ -109,9 +107,6 @@ const TICK_MS = 120;
       <app-vote-history corner />
       <app-chosen-roles corner />
       <app-modifiers left-edge />
-      @if (store.isLeader() && store.state()?.stage !== 'ended') {
-        <app-toolbox left-edge />
-      }
       <app-bluffs left-edge />
       <app-rooms-menu left-edge [confined]="confined()" />
       <app-role-book right-edge />

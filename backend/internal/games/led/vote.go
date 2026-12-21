@@ -727,9 +727,14 @@ func (g *Game) judging() *nomination {
 	return nil
 }
 
-// judge accepts or rejects the nomination that waits for it.
+// judge accepts or rejects the nomination that waits for it. The game
+// masters can also accept the last one of the day when it had too few votes,
+// as long as no other has begun since.
 func (g *Game) judge(accept bool) error {
 	v := g.judging()
+	if v == nil && accept {
+		v = g.tooFew()
+	}
 	if v == nil {
 		return errNoVerdict
 	}
@@ -739,6 +744,19 @@ func (g *Game) judge(accept bool) error {
 		g.candidateOverride = nil
 	}
 	return nil
+}
+
+// tooFew is the last nomination of the day if it is over and had too few
+// votes to send anybody away, or nil.
+func (g *Game) tooFew() *nomination {
+	if len(g.nominations) == 0 {
+		return nil
+	}
+	n := g.nominations[len(g.nominations)-1]
+	if n.open || n.exile || n.verdict != noVerdict {
+		return nil
+	}
+	return n
 }
 
 // bar is how many votes the last accepted nomination had, which the next one
@@ -832,7 +850,8 @@ func (g *Game) candidateResult() (id string, blind bool) {
 		}
 		return "", false
 	}
-	best := 0
+	// Accepted with too few votes, even none at all, it still counts.
+	best := -1
 	for _, n := range g.accepted() {
 		switch {
 		case n.votes > best:

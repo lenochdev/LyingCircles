@@ -91,6 +91,8 @@ So that the game master can handle unusual abilities too, there are tools for it
 - **Verdicts:** a nomination needs half of the living players, rounded up, and one vote more than the
   last one the game master accepted; everybody sees how many. After a nomination that gets them, or as
   many votes as the last accepted one, the game master accepts or rejects it before the day goes on.
+  The game master can also accept the last nomination of the day with too few votes, until the next
+  one begins.
   Whoever an accepted nomination is about goes at the end of the day and has a skull at the top of
   their picture. As many votes as the last accepted one make a tie, which saves everybody and takes the
   skull away. In a secret vote the players learn neither the verdict nor more than the half of the
@@ -153,7 +155,7 @@ own seat, not take over another one.
 **Following:** Spectators who see everything can follow a game master or a player, in their panel or in
 the overview of the people. They go along wherever that person goes, into every private talk and every
 room, and listen there without being heard or seen; they only read the chat of a talk. They can also
-listen in on running talks and open rooms themselves, behind the door, wherever somebody is. Players do
+listen in on running talks and open rooms themselves, behind the speech bubbles, wherever somebody is. Players do
 not see who listens, not even in the voice chat; only game masters and those who see everything do.
 Following ends at a click, when the spectator goes somewhere else or leaves a talk themselves, and when
 they may no longer see everything; then they are back with the others. A talk or room in which only
@@ -212,9 +214,10 @@ the game master and the gallery included, even if all are there already. While t
 everybody together, nobody goes to a side room, and private talks are only with the game master; such a
 talk goes on when everybody is called back.
 
-On the left, in the middle, a door symbol leads to the rooms and the private talks going on. A number on
-the symbol shows how many talks you can see. Above it, the game master finds a tool case with the tools
-that are needed now and then. On the right, in the middle, a book holds the rules of each game, and with
+On the left, in the middle, speech bubbles lead to the rooms and the private talks going on. A number on
+the symbol shows how many talks you can see. The game master finds the tools that are needed now and
+then, the vote settings and a question for everybody, behind a tool case in the title of the control
+panel. On the right, in the middle, a book holds the rules of each game, and with
 a game master a script beside it lists all roles, and a moon the order in which they wake up on the
 first night and on the others. The script and the night order can stay open at the right edge of wide
 screens with the pin in their title, and the circle moves aside for them. The menus are at the top right, in groups. First
