@@ -29,12 +29,20 @@ export const EFFECTS = {
   dusk: 'sounds/dusk.ogg',
   /** Day breaks. */
   dawn: 'sounds/dawn.ogg',
+  /** Everybody is called back to the main place. */
+  gong: 'sounds/gong.ogg',
 } as const;
 
 export type Effect = keyof typeof EFFECTS;
 
 /** How loud the effects are, so that they never drown the voices. */
 const VOLUME = 0.5;
+
+/**
+ * How many times louder than the others an effect is played whose recording is
+ * quieter: the gong is meant to be heard.
+ */
+const LOUDER: Partial<Record<Effect, number>> = { gong: 2 };
 
 /** How fast an effect fades out when it begins again before it is over. */
 const CUT = 0.015;
@@ -72,7 +80,7 @@ export class Effects {
       const source = context.createBufferSource();
       source.buffer = buffer;
       const gain = context.createGain();
-      gain.gain.value = VOLUME;
+      gain.gain.value = VOLUME * (LOUDER[effect] ?? 1);
       source.connect(gain).connect(context.destination);
       const before = this.playing.get(effect);
       if (before) {

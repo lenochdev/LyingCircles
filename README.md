@@ -251,16 +251,17 @@ mark, and a click on them brings the voices. The microphone (key .) and the came
 off at once, before joining too, so that you can join muted. Whoever watches from the gallery only
 hears and sees, and has no microphone or camera.
 
-Sound effects mark what happens: somebody asks you to talk alone, you go into a private talk and
-leave it, a nomination begins, the countdown before its hands are counted, the hand of the clock moving
-on (tick and tock in turn, `clock-tick-a` and `clock-tick-b`), somebody banished, night falling and day
-breaking. Each is a short file in
-`frontend/public/sounds`: replace it by another of the same name to change it. Talks, the clock, the
-banishment, night and day are recordings in OGG (Ogg Vorbis, which Safari plays from version 18.4 on;
-where a file does not play, its effect stays silent); the countdown and the nomination are WAV files made
-by `frontend/scripts/make-sounds.py`. Another format the browsers play, such as MP3, works when its name is
-changed in `frontend/src/app/core/effects.ts` too. An effect that begins again before it is over cuts
-itself short, so that a fast clock does not pile up its ticks.
+Sound effects mark what happens: somebody asks you to talk alone, you go into a private talk and leave
+it, a nomination begins, the countdown before its hands are counted, the hand of the clock moving on
+(tick and tock in turn, `clock-tick-a` and `clock-tick-b`), somebody banished, night falling and day
+breaking, and the gong that calls everybody back. Each is a short file in `frontend/public/sounds`:
+replace it by another of the same name to change it. Talks, the clock, the banishment, night, day and the
+gong are recordings in OGG (Ogg Vorbis, which Safari plays from version 18.4 on; where a file does not
+play, its effect stays silent); the countdown and the nomination are WAV files made by
+`frontend/scripts/make-sounds.py`. Another format the browsers play, such as MP3, works when its name is
+changed in `frontend/src/app/core/effects.ts` too; `LOUDER` there plays a quieter recording louder, as
+the gong. An effect that begins again before it is over cuts itself short, so that a fast clock does not
+pile up its ticks.
 
 Keys, while you are not writing: Space raises or lowers your hand, and in a nomination your vote. Enter
 and then a click on somebody asks them to talk alone, or accepts if they have asked you; Esc cancels.

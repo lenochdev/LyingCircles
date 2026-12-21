@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { LucideBellRing } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Gong } from '../core/gong';
+import { Effects } from '../core/effects';
 import { RoomStore } from '../core/room-store';
 
 /**
@@ -50,7 +50,7 @@ import { RoomStore } from '../core/room-store';
 })
 export class CallBack {
   private readonly store = inject(RoomStore);
-  private readonly gong = inject(Gong);
+  private readonly effects = inject(Effects);
 
   protected readonly calls = computed(() => this.store.state()?.calls ?? 0);
   /** The call you have put off, so that only the next one asks again. */
@@ -65,7 +65,7 @@ export class CallBack {
       if (!this.store.state()) return;
       const calls = this.calls();
       // Not when you come in, only when it sounds while you are there.
-      if (heard !== undefined && calls > heard) this.gong.play();
+      if (heard !== undefined && calls > heard) this.effects.play('gong');
       heard = calls;
     });
   }
