@@ -586,6 +586,10 @@ its roles and rules along, a dialog then asks the host to upload them too: every
 the night order, as role sets, lists of characters or a night order. It shows what is still missing.
 Once all is there, the server makes a role set of the script, see [Scripts of other games](docs/rolesets#scripts-of-other-games).
 
+## Contributing
+
+Help is welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 Copyright (C) 2026 Jörn Lenoch
