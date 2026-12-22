@@ -2,10 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { Sound } from './sound';
 
 /**
- * The sound effects of the game. Each is a file in public/sounds that can simply be
- * replaced by another one of the same name; any format the browsers play works if
- * the name here is changed with it. Ogg Vorbis plays in Safari from version 18.4 on;
- * where a file does not play, its effect stays silent.
+ * The sound effects of the game. Each is a file in public/sounds. None come along,
+ * as recordings need a license that lets everybody pass them on: add one with the
+ * name given here. Any format the browsers play works if the name is changed with
+ * it. Ogg Vorbis plays in Safari from version 18.4 on; where a file is missing or
+ * does not play, its effect stays silent.
  */
 export const EFFECTS = {
   /** Somebody asks you into a private talk. */

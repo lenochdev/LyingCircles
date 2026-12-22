@@ -25,6 +25,8 @@ FROM gcr.io/distroless/static-debian12@sha256:d75cdd72874d4790092fcb1b058493ecf6
 COPY --from=backend /out/server /server
 COPY --from=frontend /src/dist/lyingcircles/browser /static
 COPY --from=backend /data /data
+COPY LICENSE THIRD-PARTY-NOTICES.txt /licenses/
+COPY --from=frontend /src/dist/lyingcircles/3rdpartylicenses.txt /licenses/
 ENV STATIC_DIR=/static
 VOLUME /data
 # The server asks itself, see cmd/server: the image has no other program.

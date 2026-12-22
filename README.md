@@ -312,11 +312,13 @@ hears and sees, and has no microphone or camera.
 Sound effects mark what happens: somebody asks you to talk alone, you go into a private talk and leave
 it, a nomination begins, the countdown before its hands are counted, the hand of the clock moving on
 (tick and tock in turn, `clock-tick-a` and `clock-tick-b`), somebody banished, night falling and day
-breaking (also as the game begins with the first night), and the gong that calls everybody back. Each is
-a short file in `frontend/public/sounds`: replace it by another of the same name to change it. All are
-recordings in OGG (Ogg Vorbis, which Safari plays from version 18.4 on; where a file does not play, its
-effect stays silent). Another format the browsers play, such as MP3, works when its name is changed in
-`frontend/src/app/core/effects.ts` too. All effects are as loud as each other: the page
+breaking (also as the game begins with the first night), and the gong that calls everybody back. **No
+recordings come along**, so all effects are silent until you add your own: each is a short file in
+`frontend/public/sounds`, with the name that `frontend/src/app/core/effects.ts` gives it. The names are
+those of OGG files (Ogg Vorbis, which Safari plays from version 18.4 on; where a file is missing or does
+not play, its effect stays silent). Only add recordings here whose license lets everybody pass them on,
+and name them in `THIRD-PARTY-NOTICES.txt`. Another format the browsers play, such as MP3, works when its name is changed in
+`effects.ts` too. All effects are as loud as each other: the page
 measures each file as it loads, its loudest moment weighted roughly as the ear hears it, and plays it
 louder or quieter to match, short of distorting it. An effect that begins again before it is over cuts itself short, so that a fast clock does not
 pile up its ticks.
@@ -583,3 +585,18 @@ A script of Blood on the Clocktower can be loaded there as well. Because the ser
 its roles and rules along, a dialog then asks the host to upload them too: every role, the jinxes and
 the night order, as role sets, lists of characters or a night order. It shows what is still missing.
 Once all is there, the server makes a role set of the script, see [Scripts of other games](docs/rolesets#scripts-of-other-games).
+
+## License
+
+Copyright (C) 2026 Jörn Lenoch
+
+Lying Circles is free software: you can redistribute it and/or modify it under the terms of the
+[GNU Affero General Public License](LICENSE) as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version. It comes without any warranty.
+
+Whoever lets others play on a changed version must offer them its source code (section 13 of the
+license). Parts by others, such as the icons and the font, stay under their own licenses, see
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+Blood on the Clocktower is a game by The Pandemonium Institute. Lying Circles has nothing to do with
+them; it only reads scripts for it that people upload themselves, and brings none of its roles or texts.
