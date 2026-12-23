@@ -4,8 +4,7 @@ Thank you for helping! Bug reports, translations, role sets, sounds and code are
 
 ## Reporting a problem
 
-Look into the issues and [KNOWN-ISSUES.md](KNOWN-ISSUES.md) first, which also lists what is meant to be
-the way it is. Then open an issue that says:
+Look into the existing issues first. Then open an issue that says:
 
 - what you did, what you expected and what happened instead,
 - the game, how many people were in the room, and whether you were a player, a game master or a spectator,
